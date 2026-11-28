@@ -4,6 +4,7 @@
 - **Date:** 2026-11-27
 - **Source:** orchestrator run `run_20261127_133045` (search visibility phase 3; PRD criteria settled in the PRD review: filtered pages get noindex,follow to avoid thousands of thin variants)
 - **Code:** `apps/web/src/lib/catalog-seo.ts`, `apps/web/src/lib/catalog-view.ts`, `apps/web/src/app/catalog/page.tsx`
+- **Amendment (2026-11-28, run_20261128_165203):** filtered views stay noindex,follow, but their canonical is now self-referencing: the view's own absolute URL with the normalised query from catalogViewStateToSearchParams (unknown keys dropped); the plain /catalog keeps /catalog.
 
 ## Context
 
