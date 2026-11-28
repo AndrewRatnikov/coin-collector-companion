@@ -6,7 +6,7 @@ export const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 // Resend's shared sender works with no domain setup, but can only deliver to the Resend
 // account owner's own inbox (backlog_password-management.md decision 2). Override with
 // EMAIL_FROM once a sending domain is verified.
-export const DEFAULT_EMAIL_FROM = 'Coin Collector Companion <onboarding@resend.dev>';
+export const DEFAULT_EMAIL_FROM = 'Coin Companion <onboarding@resend.dev>';
 
 // backlog_password-management.md Step 3, task 3.2. Calls Resend's REST API directly with
 // the built-in fetch instead of the `resend` SDK: it's one POST, and skipping the SDK
@@ -38,9 +38,9 @@ export class EmailService {
       body: JSON.stringify({
         from: this.config.get<string>('EMAIL_FROM') || DEFAULT_EMAIL_FROM,
         to: [to],
-        subject: 'Reset your Coin Collector Companion password',
+        subject: 'Reset your Coin Companion password',
         text: [
-          'Someone asked to reset the password for your Coin Collector Companion account.',
+          'Someone asked to reset the password for your Coin Companion account.',
           '',
           `Reset it here (the link expires in 1 hour and works once): ${resetUrl}`,
           '',

@@ -4,6 +4,7 @@
 - **Date:** 2026-11-27
 - **Source:** orchestrator run `run_20261127_133045` (search visibility phase 3; the user's task fixed the title notation, the BreadcrumbList and the Thing with PropertyValues, and ruled out Product and ratings)
 - **Code:** `apps/web/src/lib/catalog-seo.ts`, `apps/web/src/components/seo/coin-page-json-ld.tsx`, `apps/web/src/lib/set-page-seo.ts`, `apps/web/src/app/catalog/[coinId]/page.tsx`
+- **Amendment (2026-11-28, run_20261128_165203):** the title is now "{coinPageName} · {country display name} · Coin Companion" (coinPageName = coinPageHeading plus the denomination only when the heading lacks it as a whole word; USA shown as United States), and the coin breadcrumb and Thing name use coinPageName; the description is unchanged.
 
 ## Context
 

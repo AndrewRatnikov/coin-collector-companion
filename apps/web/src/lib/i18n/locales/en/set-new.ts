@@ -10,7 +10,7 @@ const setNew = {
   'setNew.startHeading': 'How do you want to start?',
   'setNew.optionCanonicalTitle': 'Curated checklist',
   'setNew.optionCanonicalDescription':
-    'A complete series list maintained by Coin Collector Companion. The easiest way to start.',
+    'A complete series list maintained by Coin Companion. The easiest way to start.',
   'setNew.optionPublicTitle': "Copy a collector's set",
   'setNew.optionPublicDescription': 'Start from a set another collector has shared.',
   'setNew.optionBlankTitle': 'Start empty',

@@ -2,7 +2,7 @@
 // Merged into the full dictionary by `./index.ts` (see that file for the typing).
 const privacy = {
   'privacy.title': 'Privacy',
-  'privacy.intro': 'What Coin Collector Companion keeps about you, and what it sends to other services.',
+  'privacy.intro': 'What Coin Companion keeps about you, and what it sends to other services.',
   'privacy.storedHeading': 'What the app stores',
   'privacy.storedBody':
     'Your account email and a hash of your password, the sets you build, and the coins you mark as owned with their grades. Nothing else.',

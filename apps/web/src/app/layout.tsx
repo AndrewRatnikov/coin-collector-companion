@@ -37,7 +37,7 @@ const metadataBase = siteMetadataBase(process.env.NEXT_PUBLIC_SITE_URL);
 
 export const metadata: Metadata = {
   ...(metadataBase ? { metadataBase } : {}),
-  title: 'Coin Collector Companion',
+  title: SITE_BRAND,
   // Metadata is static, so it stays English.
   description: enLanding['landing.metaDescription'],
   // Social defaults for pages that don't set their own. No images (Next then merges the root
@@ -45,12 +45,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: SITE_BRAND,
-    title: 'Coin Collector Companion',
+    title: SITE_BRAND,
     description: enLanding['landing.metaDescription'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Coin Collector Companion',
+    title: SITE_BRAND,
     description: enLanding['landing.metaDescription'],
   },
 };

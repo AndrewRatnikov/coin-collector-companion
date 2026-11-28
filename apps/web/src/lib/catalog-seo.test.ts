@@ -2,11 +2,18 @@
  * Tests for: coin and catalog metadata and JSON-LD builders (apps/web/src/lib/catalog-seo.ts)
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Module: catalog-seo (CREATE),
  *                  Module: set-page-seo (MODIFY)
- * Covers criteria: #6, #7, #8, #9, #10, #13, #14 (from prd.md)
+ *                  runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
+ * Covers criteria: #6, #7, #8, #9, #10, #13, #14 (from run_20261127_133045 prd.md);
+ *                  #9, #10, #12, #13, #14, #15 (from run_20261128_165203 prd.md)
  *
  * The expected titles follow the template in plan.md § Approach §2. Fixtures were checked against the
  * real getCoinName: a key date with variety VDB is titled "1909-S VDB", a 1984-D coin with variety
  * "Type 2" is titled "Type 2".
+ *
+ * run_20261128_165203: the coin title is "{coinPageName} · {country display name} · Coin Companion", where
+ * coinPageName adds the denomination after the heading only when the heading lacks it as a whole word.
+ * The breadcrumb's last crumb and the Thing name are coinPageName. A filtered catalog view has a self
+ * canonical (its own normalised query) with noindex,follow.
  *
  * CONTRACT_GAPs: none
  */
@@ -23,17 +30,18 @@ import {
   buildCoinThingJsonLd,
   catalogPageMetadata,
   coinBreadcrumb,
+  coinCountryDisplayName,
   coinNotation,
   coinPageDescription,
   coinPageHeading,
   coinPageMetadata,
+  coinPageName,
   coinPageTitle,
   hasLicensedImage,
 } from '@/lib/catalog-seo';
 import { EMPTY_CATALOG_VIEW_STATE, parseCatalogSearchParams } from '@/lib/catalog-view';
 import {
   buildBreadcrumbJsonLd,
-  coinJsonLdName,
   defaultOpenGraphImage,
   defaultTwitterImage,
   SOCIAL_IMAGE_ALT,
@@ -87,6 +95,55 @@ const PLAIN = makeCoin({
   name: 'Lincoln Memorial Cent',
   isKeyDate: false,
 });
+
+// The four fixture coins from the plan (fields as stored in scripts/import-catalog/fixtures).
+const MORGAN = makeCoin({
+  country: 'USA',
+  denomination: 'Dollar',
+  year: 1878,
+  mintMark: 'CC',
+  variety: '',
+  name: 'Morgan Dollar',
+  isKeyDate: false,
+});
+
+const WHEAT_VDB = makeCoin({
+  country: 'USA',
+  denomination: 'Cent',
+  year: 1909,
+  mintMark: 'S',
+  variety: 'VDB',
+  name: 'Lincoln Wheat Cent',
+  isKeyDate: true,
+});
+
+const UKRAINE = makeCoin({
+  country: 'Ukraine',
+  denomination: '25 Kopiyok',
+  year: 1992,
+  mintMark: '',
+  variety: '',
+  name: 'Ukraine 25 Kopiyok',
+  isKeyDate: false,
+});
+
+const DELAWARE_QUARTER = makeCoin({
+  country: 'USA',
+  denomination: 'Quarter',
+  year: 1999,
+  mintMark: 'P',
+  variety: 'Delaware',
+  name: '50 State Quarters',
+  isKeyDate: false,
+});
+
+/** Words of a title, lower-cased, split on spaces and the middle dot. */
+function titleWords(title: string): string[] {
+  return title
+    .toLowerCase()
+    .split(/[\s·]+/)
+    .filter((word) => word !== '');
+}
 
 describe('constants', () => {
   it('has the fixed strings', () => {
@@ -149,18 +206,137 @@ describe('coinPageHeading', () => {
   });
 });
 
+describe('coinCountryDisplayName', () => {
+  it('spells USA out as United States', () => {
+    expect(coinCountryDisplayName('USA')).toBe('United States');
+  });
+
+  it('trims the value before looking at it', () => {
+    expect(coinCountryDisplayName('  USA ')).toBe('United States');
+    expect(coinCountryDisplayName(' Ukraine ')).toBe('Ukraine');
+  });
+
+  it.each([['Ukraine'], ['Canada'], ['United States'], ['Austria']])('returns %j as stored', (country) => {
+    expect(coinCountryDisplayName(country)).toBe(country);
+  });
+
+  it('gives different outputs for different inputs', () => {
+    expect(coinCountryDisplayName('USA')).not.toBe(coinCountryDisplayName('Ukraine'));
+  });
+
+  it.each([[''], ['   '], [null], [undefined]])('returns an empty string for %j', (country) => {
+    expect(coinCountryDisplayName(country)).toBe('');
+  });
+});
+
+describe('coinPageName', () => {
+  it('is the heading when the denomination word is already in it (Morgan Dollar)', () => {
+    expect(coinPageHeading(MORGAN)).toBe('1878-CC Morgan Dollar');
+    expect(coinPageName(MORGAN)).toBe('1878-CC Morgan Dollar');
+  });
+
+  it('adds the denomination word once for a Lincoln Wheat Cent with a variety (the heading is only "1909-S VDB")', () => {
+    expect(coinPageHeading(WHEAT_VDB)).toBe('1909-S VDB');
+    expect(coinPageName(WHEAT_VDB)).toBe('1909-S VDB Cent');
+  });
+
+  it('adds the denomination after the heading when it is missing (Ukrainian coin)', () => {
+    expect(coinPageName(UKRAINE)).toBe('1992 25 Kopiyok');
+  });
+
+  it('adds the denomination after the heading when it is missing (quarter with a design variety)', () => {
+    expect(coinPageName(DELAWARE_QUARTER)).toBe('1999-P Delaware Quarter');
+  });
+
+  it('adds the denomination after a heading that lacks it', () => {
+    expect(coinPageHeading(FULL)).toBe('1909-S VDB');
+    expect(coinPageName(FULL)).toBe('1909-S VDB 1 Cent');
+    expect(coinPageName(PLAIN)).toBe('1984-D Type 2 1 Cent');
+  });
+
+  it('adds nothing for an empty or blank denomination', () => {
+    expect(coinPageName(makeCoin({ ...PLAIN, denomination: '' }))).toBe(coinPageHeading(PLAIN));
+    expect(coinPageName(makeCoin({ ...PLAIN, denomination: '   ' }))).toBe(coinPageHeading(PLAIN));
+  });
+
+  it('trims the denomination before adding it', () => {
+    expect(coinPageName(makeCoin({ ...PLAIN, denomination: ' 1 Cent ' }))).toBe('1984-D Type 2 1 Cent');
+  });
+
+  it('matches the denomination case-insensitively', () => {
+    const coin = makeCoin({ ...PLAIN, variety: 'Dollar Reverse', denomination: 'dollar' });
+    const heading = coinPageHeading(coin);
+    expect(heading.toLowerCase()).toContain('dollar');
+    expect(coinPageName(coin)).toBe(heading);
+  });
+
+  it('matches whole words only: Centennial and Cents do not count as Cent', () => {
+    for (const variety of ['Centennial', 'Silver Cents']) {
+      const coin = makeCoin({ ...PLAIN, variety, denomination: 'Cent' });
+      const heading = coinPageHeading(coin);
+      expect(heading).toContain(variety);
+      expect(coinPageName(coin)).toBe(`${heading} Cent`);
+    }
+  });
+
+  it('matches whole words only: Quarters does not count as Quarter, Quarter does', () => {
+    const plural = makeCoin({ ...PLAIN, variety: 'State Quarters', denomination: 'Quarter' });
+    expect(coinPageName(plural)).toBe(`${coinPageHeading(plural)} Quarter`);
+    const singular = makeCoin({ ...PLAIN, variety: 'State Quarter', denomination: 'Quarter' });
+    expect(coinPageName(singular)).toBe(coinPageHeading(singular));
+  });
+
+  it('matches a multi-word denomination as a phrase', () => {
+    const present = makeCoin({ ...PLAIN, variety: '25 Kopiyok Jubilee', denomination: '25 Kopiyok' });
+    expect(coinPageName(present)).toBe(coinPageHeading(present));
+    const absent = makeCoin({ ...PLAIN, variety: 'Jubilee', denomination: '25 Kopiyok' });
+    expect(coinPageName(absent)).toBe(`${coinPageHeading(absent)} 25 Kopiyok`);
+  });
+
+  it('does not treat denomination text as a pattern', () => {
+    const coin = makeCoin({ ...PLAIN, variety: 'Type 2', denomination: '1/2 Dollar (Half)' });
+    expect(() => coinPageName(coin)).not.toThrow();
+    expect(coinPageName(coin)).toBe('1984-D Type 2 1/2 Dollar (Half)');
+  });
+});
+
 describe('coinPageTitle', () => {
-  it('is heading · country · denomination · brand (key date)', () => {
-    expect(coinPageTitle(FULL)).toBe('1909-S VDB · United States · 1 Cent · Coin Companion');
+  it('is name · country display · brand for the four fixture coins', () => {
+    expect(coinPageTitle(MORGAN)).toBe('1878-CC Morgan Dollar · United States · Coin Companion');
+    expect(coinPageTitle(WHEAT_VDB)).toBe('1909-S VDB Cent · United States · Coin Companion');
+    expect(coinPageTitle(UKRAINE)).toBe('1992 25 Kopiyok · Ukraine · Coin Companion');
+    expect(coinPageTitle(DELAWARE_QUARTER)).toBe('1999-P Delaware Quarter · United States · Coin Companion');
+  });
+
+  it.each([
+    ['Morgan dollar', MORGAN, 'dollar'],
+    ['Lincoln Wheat cent with a variety', WHEAT_VDB, 'cent'],
+    ['Ukrainian coin', UKRAINE, 'kopiyok'],
+    ['quarter with a design variety', DELAWARE_QUARTER, 'quarter'],
+  ])('repeats no word and names the denomination exactly once for the %s', (_label, coin, denominationWord) => {
+    const words = titleWords(coinPageTitle(coin));
+
+    expect(new Set(words).size).toBe(words.length);
+    expect(words.filter((word) => word === denominationWord)).toHaveLength(1);
+  });
+
+  it('spells the country out for display (USA becomes United States, others as stored)', () => {
+    expect(coinPageTitle(MORGAN)).toContain(' · United States · ');
+    expect(coinPageTitle(MORGAN)).not.toContain('USA');
+    expect(coinPageTitle(UKRAINE)).toContain(' · Ukraine · ');
+  });
+
+  it('puts the denomination after a heading that lacks it, not as its own part (key date)', () => {
+    expect(coinPageTitle(FULL)).toBe('1909-S VDB 1 Cent · United States · Coin Companion');
   });
 
   it('follows the coin (non-key date)', () => {
-    expect(coinPageTitle(PLAIN)).toBe('1984-D Type 2 · United States · 1 Cent · Coin Companion');
+    expect(coinPageTitle(PLAIN)).toBe('1984-D Type 2 1 Cent · United States · Coin Companion');
     expect(coinPageTitle(PLAIN)).not.toBe(coinPageTitle(FULL));
   });
 
   it('drops an unknown country or denomination with its separator', () => {
-    expect(coinPageTitle(makeCoin({ ...PLAIN, country: '' }))).toBe('1984-D Type 2 · 1 Cent · Coin Companion');
+    expect(coinPageTitle(makeCoin({ ...PLAIN, country: '' }))).toBe('1984-D Type 2 1 Cent · Coin Companion');
     expect(coinPageTitle(makeCoin({ ...PLAIN, denomination: '' }))).toBe(
       '1984-D Type 2 · United States · Coin Companion',
     );
@@ -171,8 +347,18 @@ describe('coinPageTitle', () => {
 
   it('trims the country and the denomination', () => {
     expect(coinPageTitle(makeCoin({ ...PLAIN, country: ' United States ', denomination: ' 1 Cent ' }))).toBe(
-      '1984-D Type 2 · United States · 1 Cent · Coin Companion',
+      '1984-D Type 2 1 Cent · United States · Coin Companion',
     );
+    expect(coinPageTitle(makeCoin({ ...PLAIN, country: ' USA ' }))).toBe(
+      '1984-D Type 2 1 Cent · United States · Coin Companion',
+    );
+  });
+
+  it('keeps the country even when the collector name already contains it', () => {
+    const coin = makeCoin({ ...PLAIN, country: 'Ukraine', variety: 'Ukraine Jubilee' });
+    const title = coinPageTitle(coin);
+
+    expect(title).toContain(' · Ukraine · ');
   });
 });
 
@@ -187,6 +373,10 @@ describe('coinPageDescription', () => {
     const text = coinPageDescription(PLAIN);
     expect(text).toBe('1984-D Type 2, United States, 1 Cent.');
     expect(text).not.toMatch(/null|undefined|Mintage|Composition|Diameter/);
+  });
+
+  it('keeps the stored country and the plain heading (unchanged by the title rules)', () => {
+    expect(coinPageDescription(MORGAN)).toBe('1878-CC Morgan Dollar, USA, Dollar.');
   });
 
   it.each([
@@ -236,8 +426,22 @@ describe('coinPageMetadata with a coin', () => {
     const meta = coinPageMetadata(ID, FULL, ORIGIN);
 
     expect(meta.title).toBe(coinPageTitle(FULL));
+    expect(meta.title).toBe('1909-S VDB 1 Cent · United States · Coin Companion');
     expect(meta.description).toBe(coinPageDescription(FULL));
     expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog/${ID}`);
+  });
+
+  it('uses the same title in og:title and twitter:title as in the page title, for each fixture coin', () => {
+    for (const coin of [MORGAN, WHEAT_VDB, UKRAINE, DELAWARE_QUARTER]) {
+      const meta = coinPageMetadata(ID, coin, ORIGIN);
+
+      expect(meta.title).toBe(coinPageTitle(coin));
+      expect(meta.openGraph?.title).toBe(coinPageTitle(coin));
+      expect(meta.twitter?.title).toBe(coinPageTitle(coin));
+    }
+    expect(coinPageMetadata(ID, MORGAN, ORIGIN).openGraph?.title).not.toBe(
+      coinPageMetadata(ID, UKRAINE, ORIGIN).openGraph?.title,
+    );
   });
 
   it('uses the coin image and a summary card when the image is licensed', () => {
@@ -352,28 +556,56 @@ describe('catalogPageMetadata', () => {
   });
 
   it.each([
-    ['a country', { country: 'USA' }],
-    ['a denomination', { denominations: ['1 Cent'] }],
-    ['a search term', { name: 'wheat' }],
-    ['a year', { yearMin: 1900 }],
-    ['key dates only', { keyDateOnly: true }],
-    ['a non-default sort', { sort: 'year_desc' as const }],
-    ['page 2', { page: 2 }],
-  ])('is noindex,follow with the plain canonical for %s', (_label, change) => {
+    ['a country', { country: 'USA' }, '?country=USA'],
+    ['a denomination', { denominations: ['1 Cent'] }, '?denomination=1+Cent'],
+    ['two denominations', { denominations: ['1 Cent', '5 Cents'] }, '?denomination=1+Cent&denomination=5+Cents'],
+    ['a search term', { name: 'wheat' }, '?name=wheat'],
+    ['a year', { yearMin: 1900 }, '?yearMin=1900'],
+    ['key dates only', { keyDateOnly: true }, '?keyDateOnly=true'],
+    ['a non-default sort', { sort: 'year_desc' as const }, '?sort=year_desc'],
+    ['page 2', { page: 2 }, '?page=2'],
+    ['several filters', { country: 'USA', denominations: ['1 Cent'], page: 2 }, '?country=USA&denomination=1+Cent&page=2'],
+  ])('is noindex,follow with its own URL as the canonical for %s', (_label, change, query) => {
     const meta = catalogPageMetadata({ ...EMPTY_CATALOG_VIEW_STATE, ...change }, ORIGIN);
 
     expect(meta.robots).toEqual({ index: false, follow: true });
-    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog`);
-    expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog` });
+    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog${query}`);
+    expect(meta.alternates?.canonical).not.toBe(`${ORIGIN}/catalog`);
+    expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog${query}` });
     expect(meta.title).toBe(CATALOG_TITLE);
   });
 
+  it('gives two different filtered views two different canonicals', () => {
+    const usa = catalogPageMetadata({ ...EMPTY_CATALOG_VIEW_STATE, country: 'USA' }, ORIGIN);
+    const ukraine = catalogPageMetadata({ ...EMPTY_CATALOG_VIEW_STATE, country: 'Ukraine' }, ORIGIN);
+
+    expect(usa.alternates?.canonical).toBe(`${ORIGIN}/catalog?country=USA`);
+    expect(ukraine.alternates?.canonical).toBe(`${ORIGIN}/catalog?country=Ukraine`);
+  });
+
+  it('drops unknown query keys from the self canonical', () => {
+    const state = parseCatalogSearchParams(new URLSearchParams('country=USA&utm_source=x'));
+    const meta = catalogPageMetadata(state, ORIGIN);
+
+    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog?country=USA`);
+    expect(meta.robots).toEqual({ index: false, follow: true });
+  });
+
+  it('puts the origin it is given into a filtered canonical and og:url', () => {
+    const meta = catalogPageMetadata({ ...EMPTY_CATALOG_VIEW_STATE, country: 'USA' }, 'https://other.example');
+
+    expect(meta.alternates?.canonical).toBe('https://other.example/catalog?country=USA');
+    expect(meta.openGraph).toMatchObject({ url: 'https://other.example/catalog?country=USA' });
+  });
+
   it.each([['utm_source=x'], ['sort=bogus'], ['page=1'], ['sort=year_asc'], ['country=']])(
-    'stays indexable for ?%s',
+    'stays indexable with the plain canonical for ?%s',
     (query) => {
       const meta = catalogPageMetadata(parseCatalogSearchParams(new URLSearchParams(query)), ORIGIN);
 
       expect(meta).not.toHaveProperty('robots');
+      expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog`);
+      expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog` });
     },
   );
 
@@ -390,22 +622,33 @@ describe('coinBreadcrumb', () => {
       { name: 'Catalog', path: '/catalog' },
       { name: 'United States', path: '/catalog?country=United+States' },
       { name: '1 Cent', path: '/catalog?country=United+States&denomination=1+Cent' },
-      { name: '1909-S VDB', path: `/catalog/${ID}` },
+      { name: '1909-S VDB 1 Cent', path: `/catalog/${ID}` },
     ]);
+  });
+
+  it('names the last crumb with coinPageName and keeps the stored country and the denomination crumb', () => {
+    const crumbs = coinBreadcrumb(MORGAN);
+
+    expect(crumbs.map((c) => c.name)).toEqual(['Catalog', 'USA', 'Dollar', '1878-CC Morgan Dollar']);
+    expect(crumbs.at(-1)?.name).toBe(coinPageName(MORGAN));
+    expect(coinBreadcrumb(UKRAINE).at(-1)?.name).toBe('1992 25 Kopiyok');
+    expect(coinBreadcrumb(UKRAINE).at(-1)?.name).not.toBe(crumbs.at(-1)?.name);
   });
 
   it('omits the country and denomination crumbs without a country', () => {
     expect(coinBreadcrumb(makeCoin({ country: '' }))).toEqual([
       { name: 'Catalog', path: '/catalog' },
-      { name: '1909-S VDB', path: `/catalog/${ID}` },
+      { name: '1909-S VDB 1 Cent', path: `/catalog/${ID}` },
     ]);
     expect(coinBreadcrumb(makeCoin({ country: '   ' }))).toHaveLength(2);
   });
 
   it('omits only the denomination crumb without a denomination', () => {
-    const crumbs = coinBreadcrumb(makeCoin({ denomination: '  ' }));
+    const coin = makeCoin({ denomination: '  ' });
+    const crumbs = coinBreadcrumb(coin);
 
-    expect(crumbs.map((c) => c.name)).toEqual(['Catalog', 'United States', coinPageHeading(makeCoin({ denomination: '  ' }))]);
+    expect(crumbs.map((c) => c.name)).toEqual(['Catalog', 'United States', coinPageName(coin)]);
+    expect(crumbs.at(-1)?.name).toBe(coinPageHeading(coin));
   });
 
   it('trims the country and denomination values', () => {
@@ -434,7 +677,7 @@ describe('buildCoinThingJsonLd', () => {
     expect(buildCoinThingJsonLd(FULL, ORIGIN)).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Thing',
-      name: coinJsonLdName(FULL),
+      name: '1909-S VDB 1 Cent',
       url: `${ORIGIN}/catalog/${ID}`,
       image: IMAGE,
       additionalProperty: [
@@ -449,11 +692,15 @@ describe('buildCoinThingJsonLd', () => {
     });
   });
 
-  it('names the coin with the shared JSON-LD name', () => {
-    const json = buildCoinThingJsonLd(FULL, ORIGIN) as { name: string };
+  it('names the coin with coinPageName, without repeating the denomination', () => {
+    const name = (coin: CatalogCoin) => (buildCoinThingJsonLd(coin, ORIGIN) as { name: string }).name;
 
-    expect(json.name).toBe(coinJsonLdName(FULL));
-    expect(json.name).toContain('VDB');
+    expect(name(FULL)).toBe(coinPageName(FULL));
+    expect(name(FULL)).toContain('VDB');
+    expect(name(MORGAN)).toBe('1878-CC Morgan Dollar');
+    expect(name(UKRAINE)).toBe('1992 25 Kopiyok');
+    expect(name(DELAWARE_QUARTER)).toBe('1999-P Delaware Quarter');
+    expect(name(MORGAN)).not.toBe(name(UKRAINE));
   });
 
   it('keeps only the year for a coin with nothing else known, and has no image key', () => {

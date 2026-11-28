@@ -12,7 +12,7 @@ export const OPENAPI_JSON_PATH = 'api/docs-json';
 /** Call after configureApp(app), so the document's paths carry the /api/v1 prefix. */
 export function setupSwagger(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Coin Collector Companion API')
+    .setTitle('Coin Companion API')
     .setDescription('Gap-view collection tracker API')
     .setVersion('1.0')
     .addBearerAuth()

@@ -68,12 +68,24 @@ describe('setupSwagger', () => {
     expect(returned).toEqual(expect.objectContaining({ openapi: expect.any(String), paths: expect.any(Object) }));
   });
 
+  it('titles the returned OpenAPI document "Coin Companion API"', () => {
+    const doc = returned as { info: { title: string } };
+    expect(doc.info.title).toBe('Coin Companion API');
+    expect(doc.info.title).not.toContain('Collector');
+  });
+
   it('serves the JSON at /api/docs-json without a token', async () => {
     const res = await request(app.getHttpServer()).get('/api/docs-json');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('application/json');
     expect(res.body.openapi).toEqual(expect.any(String));
     expect(res.body.info.title).toEqual(expect.any(String));
+  });
+
+  it('serves the title "Coin Companion API" in the JSON at /api/docs-json', async () => {
+    const res = await request(app.getHttpServer()).get('/api/docs-json');
+    expect(res.body.info.title).toBe('Coin Companion API');
+    expect(JSON.stringify(res.body.info)).not.toContain('Coin Collector Companion');
   });
 
   it('keeps the Swagger UI at /api/docs', async () => {

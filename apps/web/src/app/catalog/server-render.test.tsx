@@ -2,12 +2,17 @@
  * Tests for: /catalog server page (apps/web/src/app/catalog/page.tsx) and CatalogPageView initial data
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Page: CatalogPage,
  *                  Component: CatalogPageView, Module: server-catalog
- * Covers criteria: #11, #12, #13, #14, #15 (from prd.md)
+ *                  runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
+ * Covers criteria: #11, #12, #13, #14, #15 (from run_20261127_133045 prd.md);
+ *                  #9, #10 (from run_20261128_165203 prd.md)
  *
  * The page is built with renderToString and the catalog data hook is NOT mocked: the coin links must
  * be in the HTML without any client fetch. The API is mocked at the server helper (serverApiGet).
  * next/navigation's useSearchParams is mocked to the same params as the page's searchParams.
  * The client API module (getCatalog, getCatalogFacets) is mocked for the hydration and signed-in tests.
+ *
+ * run_20261128_165203: a filtered view is noindex,follow with its own normalised URL as the canonical and
+ * og:url (it was /catalog); the plain view keeps /catalog and no robots key.
  *
  * CONTRACT_GAPs: none
  */
@@ -314,28 +319,39 @@ describe('/catalog generateMetadata (criteria 13 and 14)', () => {
     [{ sort: 'year_asc' }],
     [{ country: '' }],
     [{ utm_source: 'x', sort: 'bogus', page: '1' }],
-  ])('is indexable (no robots key) for %j', async (searchParams) => {
+  ])('is indexable (no robots key) with the plain canonical for %j', async (searchParams) => {
     const meta = await generateMetadata(props(searchParams));
 
     expect(meta).not.toHaveProperty('robots');
     expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog`);
+    expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog` });
   });
 
   it.each([
-    [{ country: 'USA' }],
-    [{ denomination: ['1 Cent', '5 Cents'] }],
-    [{ name: 'wheat' }],
-    [{ yearMin: '1900' }],
-    [{ keyDateOnly: 'true' }],
-    [{ sort: 'year_desc' }],
-    [{ page: '2' }],
-    [{ utm_source: 'x', country: 'USA' }],
-  ])('is noindex,follow with the plain canonical for %j', async (searchParams) => {
+    [{ country: 'USA' }, '?country=USA'],
+    [{ denomination: ['1 Cent', '5 Cents'] }, '?denomination=1+Cent&denomination=5+Cents'],
+    [{ name: 'wheat' }, '?name=wheat'],
+    [{ yearMin: '1900' }, '?yearMin=1900'],
+    [{ keyDateOnly: 'true' }, '?keyDateOnly=true'],
+    [{ sort: 'year_desc' }, '?sort=year_desc'],
+    [{ page: '2' }, '?page=2'],
+    [{ utm_source: 'x', country: 'USA' }, '?country=USA'],
+  ])('is noindex,follow with its own URL as the canonical for %j', async (searchParams, query) => {
     const meta = await generateMetadata(props(searchParams));
 
     expect(meta.robots).toEqual({ index: false, follow: true });
-    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog`);
-    expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog` });
+    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog${query}`);
+    expect(meta.alternates?.canonical).not.toBe(`${ORIGIN}/catalog`);
+    expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog${query}` });
+    expect(meta.title).toBe(CATALOG_TITLE);
+  });
+
+  it('drops tracking parameters from the canonical, so two links to the same view share one canonical', async () => {
+    const clean = await generateMetadata(props({ country: 'USA' }));
+    const tracked = await generateMetadata(props({ country: 'USA', utm_source: 'newsletter' }));
+
+    expect(tracked.alternates?.canonical).toBe(clean.alternates?.canonical);
+    expect(JSON.stringify(tracked)).not.toContain('utm_source');
   });
 });
 

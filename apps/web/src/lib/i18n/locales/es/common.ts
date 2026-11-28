@@ -12,7 +12,7 @@ const common: Record<keyof typeof enCommon, string> = {
   'nav.mySubmissions': 'Mis envíos',
   'nav.logOut': 'Cerrar sesión',
   'nav.logIn': 'Iniciar sesión',
-  'nav.brand': 'Coin Collector Companion',
+  'nav.brand': 'Coin Companion',
   'nav.glossary': 'Glosario',
   'nav.settings': 'Configuración',
   'nav.admin': 'Administración',

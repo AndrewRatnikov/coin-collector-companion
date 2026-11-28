@@ -2,7 +2,9 @@
  * Tests for: NewSetPage (two-step new-set flow)
  * Contract source: runs/run_20261013_062900/plan.md § Interface Contract → Page: NewSetPage
  *                   runs/run_20261017_142658/plan.md § Approach §3 (preview title and subtitle via getCoinName)
- * Covers criteria: #1-#16, #22 (from runs/run_20261013_062900/prd.md)
+ *                   runs/run_20261128_165203/plan.md § Approach §2 (brand name "Coin Companion")
+ * Covers criteria: #1-#16, #22 (from runs/run_20261013_062900/prd.md);
+ *                  #6 (from runs/run_20261128_165203/prd.md)
  *
  * This file replaces the previous picker/pending-list tests (run_20260728_071525), which tested the
  * create-then-patch design that D1 of the new plan removes. `set-new-page`, `set-new-name-input`,
@@ -12,6 +14,9 @@
  * show getCoinName(coin).title and .subtitle (set-new-preview-title / set-new-preview-subtitle) instead of
  * the removed getAlbumCardText. COIN_A and COIN_B share baseCoin (same name, no variety), so their titles
  * are equal; the rows are told apart by their subtitles, which carry the year and mint mark.
+ *
+ * run_20261128_165203: only the canonical option description changes, from "maintained by Coin Collector
+ * Companion" to "maintained by Coin Companion".
  *
  * CONTRACT_GAP: none.
  *
@@ -389,8 +394,9 @@ describe('NewSetPage', () => {
 
       expect(screen.getByTestId('set-new-option-canonical')).toHaveTextContent('Curated checklist');
       expect(screen.getByTestId('set-new-option-canonical')).toHaveTextContent(
-        'A complete series list maintained by Coin Collector Companion. The easiest way to start.',
+        'A complete series list maintained by Coin Companion. The easiest way to start.',
       );
+      expect(screen.getByTestId('set-new-option-canonical')).not.toHaveTextContent('Collector');
       expect(screen.getByTestId('set-new-option-public')).toHaveTextContent("Copy a collector's set");
       expect(screen.getByTestId('set-new-option-public')).toHaveTextContent(
         'Start from a set another collector has shared.',

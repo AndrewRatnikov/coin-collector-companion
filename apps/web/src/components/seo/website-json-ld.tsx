@@ -1,4 +1,5 @@
 import enLanding from '@/lib/i18n/locales/en/landing';
+import { SITE_BRAND } from '@/lib/set-page-seo';
 import { siteOrigin } from '@/lib/site-url';
 
 /**
@@ -10,7 +11,7 @@ export function buildWebsiteJsonLd(origin: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'Coin Collector Companion',
+    name: SITE_BRAND,
     url: `${origin}/`,
     description: enLanding['landing.metaDescription'],
   };

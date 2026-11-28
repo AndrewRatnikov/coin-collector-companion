@@ -2,10 +2,15 @@
  * Tests for: metadata output per public page type (backlog item 3.8)
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Root layout (MODIFY),
  *                  Module: catalog-seo, Module: set-page-seo
- * Covers criteria: #14, #16 (from prd.md)
+ *                  runs/run_20261128_165203/plan.md § Interface Contract → Root layout metadata (MODIFY),
+ *                  Module: catalog-seo (MODIFY)
+ * Covers criteria: #14, #16 (from run_20261127_133045 prd.md); #2, #9, #10 (from run_20261128_165203 prd.md)
  *
  * Uses the real builders for every page type: landing (the root layout's metadata), checklist list,
  * checklist detail, public set, catalog and coin.
+ *
+ * run_20261128_165203: the landing title is "Coin Companion" (root, Open Graph and Twitter); a filtered
+ * catalog view is noindex,follow with its own URL as the canonical.
  *
  * CONTRACT_GAPs: none
  */
@@ -146,14 +151,30 @@ describe('metadata per page type', () => {
     expect(catalogPageMetadata(EMPTY_CATALOG_VIEW_STATE, other).alternates?.canonical).toBe(`${other}/catalog`);
     expect(coinPageMetadata(COIN_ID, COIN, other).alternates?.canonical).toBe(`${other}/catalog/${COIN_ID}`);
   });
+
+  it('titles the coin page "{name} · {country display name} · Coin Companion" with no repeated denomination', () => {
+    const meta = coinPageMetadata(COIN_ID, COIN, ORIGIN);
+
+    expect(meta.title).toBe('1909-S VDB 1 Cent · United States · Coin Companion');
+    expect(meta.openGraph).toMatchObject({ title: '1909-S VDB 1 Cent · United States · Coin Companion' });
+  });
 });
 
 describe('metadata for pages that are not indexable', () => {
-  it('marks a filtered catalog noindex,follow with the plain canonical', () => {
+  it('marks a filtered catalog noindex,follow with its own URL as the canonical', () => {
     const meta = catalogPageMetadata({ ...EMPTY_CATALOG_VIEW_STATE, country: 'USA' }, ORIGIN);
 
     expect(meta.robots).toEqual({ index: false, follow: true });
-    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog`);
+    expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog?country=USA`);
+    expect(meta.openGraph).toMatchObject({ url: `${ORIGIN}/catalog?country=USA` });
+  });
+
+  it('gives a different filtered view a different canonical, and the plain catalog keeps /catalog', () => {
+    const page2 = catalogPageMetadata({ ...EMPTY_CATALOG_VIEW_STATE, page: 2 }, ORIGIN);
+
+    expect(page2.alternates?.canonical).toBe(`${ORIGIN}/catalog?page=2`);
+    expect(page2.robots).toEqual({ index: false, follow: true });
+    expect(catalogPageMetadata(EMPTY_CATALOG_VIEW_STATE, ORIGIN).alternates?.canonical).toBe(`${ORIGIN}/catalog`);
   });
 
   it('marks the coin fallback noindex,nofollow when asked, with fixed text instead of coin data', () => {
@@ -167,7 +188,8 @@ describe('metadata for pages that are not indexable', () => {
 
 describe('landing metadata (root layout)', () => {
   it('has the site title and description', () => {
-    expect(landingMetadata.title).toBe('Coin Collector Companion');
+    expect(landingMetadata.title).toBe('Coin Companion');
+    expect(landingMetadata.title).toBe(SITE_BRAND);
     expect(landingMetadata.description).toBe(enLanding['landing.metaDescription']);
   });
 
@@ -175,7 +197,7 @@ describe('landing metadata (root layout)', () => {
     expect(landingMetadata.openGraph).toMatchObject({
       type: 'website',
       siteName: SITE_BRAND,
-      title: 'Coin Collector Companion',
+      title: 'Coin Companion',
       description: enLanding['landing.metaDescription'],
     });
   });
@@ -183,9 +205,13 @@ describe('landing metadata (root layout)', () => {
   it('has Twitter defaults with a large card', () => {
     expect(landingMetadata.twitter).toMatchObject({
       card: 'summary_large_image',
-      title: 'Coin Collector Companion',
+      title: 'Coin Companion',
       description: enLanding['landing.metaDescription'],
     });
+  });
+
+  it('never names the product "Coin Collector Companion" in the title or description', () => {
+    expect(JSON.stringify(landingMetadata)).not.toContain('Coin Collector Companion');
   });
 
   it('sets no images, URL or canonical, so every page that does not override them inherits nothing wrong', () => {
