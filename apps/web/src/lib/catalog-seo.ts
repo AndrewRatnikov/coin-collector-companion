@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { getCoinName, type CatalogCoin } from '@coin-collector/shared';
-import { isPlainCatalogView, type CatalogViewState } from '@/lib/catalog-view';
+import { catalogViewStateToSearchParams, type CatalogViewState } from '@/lib/catalog-view';
 import { catalogCountryHref, catalogDenominationHref } from '@/lib/coin-page';
 import {
   SITE_BRAND,
-  coinJsonLdName,
   defaultOpenGraphImage,
   defaultTwitterImage,
   type BreadcrumbItem,
@@ -59,9 +58,36 @@ function headingParts(coin: CatalogCoin): string[] {
   );
 }
 
-/** `1909-S VDB · United States · 1 Cent · Coin Companion`; unknown parts are dropped. */
+/** The country spelled out for display: `USA` becomes `United States`, others as stored (trimmed). */
+export function coinCountryDisplayName(country: string | null | undefined): string {
+  const value = cleanText(country);
+  return value === 'USA' ? 'United States' : value;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** `phrase` occurs in `text` case-insensitively, bounded by the string edge or a non-letter/digit. */
+function containsWholePhrase(text: string, phrase: string): boolean {
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(phrase)}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+}
+
+/**
+ * The heading plus the denomination, which is added only when the heading doesn't already have it
+ * as a whole word or phrase: `1878-CC Morgan Dollar`, `1909-S VDB Cent`, `1992 25 Kopiyok`.
+ */
+export function coinPageName(coin: CatalogCoin): string {
+  const heading = coinPageHeading(coin);
+  const denomination = cleanText(coin.denomination);
+  if (denomination === '' || containsWholePhrase(heading, denomination)) return heading;
+  return `${heading} ${denomination}`;
+}
+
+/** `1878-CC Morgan Dollar · United States · Coin Companion`; an unknown country is dropped. */
 export function coinPageTitle(coin: CatalogCoin): string {
-  return `${headingParts(coin).join(SEPARATOR)}${SEPARATOR}${SITE_BRAND}`;
+  const parts = [coinPageName(coin), coinCountryDisplayName(coin.country)].filter((part) => part !== '');
+  return `${parts.join(SEPARATOR)}${SEPARATOR}${SITE_BRAND}`;
 }
 
 /** One sentence for the coin, then one per known spec: mintage, composition, diameter. */
@@ -116,10 +142,11 @@ export function coinPageMetadata(
 
 /**
  * Only the plain catalog is indexable. Every filtered, sorted or paged view is noindex,follow
- * and points its canonical at /catalog.
+ * with a self canonical: its own URL with the normalised query (unknown keys dropped).
  */
 export function catalogPageMetadata(state: CatalogViewState, origin: string): Metadata {
-  const url = `${origin}${CATALOG_PATH}`;
+  const query = catalogViewStateToSearchParams(state).toString();
+  const url = query === '' ? `${origin}${CATALOG_PATH}` : `${origin}${CATALOG_PATH}?${query}`;
   const metadata: Metadata = {
     title: CATALOG_TITLE,
     description: CATALOG_DESCRIPTION,
@@ -138,7 +165,7 @@ export function catalogPageMetadata(state: CatalogViewState, origin: string): Me
       images: [defaultTwitterImage(origin)],
     },
   };
-  if (!isPlainCatalogView(state)) metadata.robots = { index: false, follow: true };
+  if (query !== '') metadata.robots = { index: false, follow: true };
   return metadata;
 }
 
@@ -153,7 +180,7 @@ export function coinBreadcrumb(coin: CatalogCoin): BreadcrumbItem[] {
       items.push({ name: denomination, path: catalogDenominationHref(country, denomination) });
     }
   }
-  items.push({ name: coinPageHeading(coin), path: coinPath(coin.id) });
+  items.push({ name: coinPageName(coin), path: coinPath(coin.id) });
   return items;
 }
 
@@ -192,7 +219,7 @@ export function buildCoinThingJsonLd(coin: CatalogCoin, origin: string): object 
   const json: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Thing',
-    name: coinJsonLdName(coin),
+    name: coinPageName(coin),
     url: `${origin}${coinPath(coin.id)}`,
   };
   if (hasLicensedImage(coin)) json.image = (coin.imageUrl ?? '').trim();
