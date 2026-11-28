@@ -1,7 +1,10 @@
 /**
  * Tests for: WebsiteJsonLd (apps/web/src/components/seo/website-json-ld.tsx)
  * Contract source: runs/run_20261127_065505/plan.md § Interface Contract → Component: WebsiteJsonLd
- * Covers criteria: #12 (from prd.md)
+ *                   runs/run_20261128_165203/plan.md § Interface Contract → WebSite JSON-LD (MODIFY)
+ * Covers criteria: #12 (from run_20261127_065505 prd.md); #3 (from run_20261128_165203 prd.md)
+ *
+ * run_20261128_165203: the WebSite name is "Coin Companion" (was "Coin Collector Companion").
  *
  * CONTRACT_GAPs: none
  */
@@ -20,10 +23,16 @@ describe('buildWebsiteJsonLd', () => {
     expect(buildWebsiteJsonLd('https://site.example')).toEqual({
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Coin Collector Companion',
+      name: 'Coin Companion',
       url: 'https://site.example/',
       description: en['landing.metaDescription'],
     });
+  });
+
+  it('names the site "Coin Companion" whatever the origin, never the old name', () => {
+    expect(buildWebsiteJsonLd('https://one.example').name).toBe('Coin Companion');
+    expect(buildWebsiteJsonLd('https://two.example').name).toBe('Coin Companion');
+    expect(JSON.stringify(buildWebsiteJsonLd('https://one.example'))).not.toContain('Collector');
   });
 
   it('has no potentialAction / SearchAction', () => {
@@ -66,7 +75,7 @@ describe('WebsiteJsonLd', () => {
     expect(JSON.parse(script.innerHTML)).toEqual({
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Coin Collector Companion',
+      name: 'Coin Companion',
       url: 'https://site.example/',
       description: en['landing.metaDescription'],
     });

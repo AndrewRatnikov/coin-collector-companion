@@ -2,13 +2,20 @@
  * Tests for: /catalog/[coinId] server page (apps/web/src/app/catalog/[coinId]/page.tsx)
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Page: CoinDetailPage,
  *                  Component: CoinDetailView, Component: CoinPageJsonLd, Module: server-catalog
- * Covers criteria: #1, #2, #3, #4, #4a, #5, #6, #7, #8, #9, #10, #15 (from prd.md)
+ *                  runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
+ * Covers criteria: #1, #2, #3, #4, #4a, #5, #6, #7, #8, #9, #10, #15 (from run_20261127_133045 prd.md);
+ *                  #12, #13, #14, #15 (from run_20261128_165203 prd.md)
  *
  * The page is built with renderToString and the data TanStack hooks are NOT mocked: the coin must be
  * in the HTML without any client fetch. The API is mocked at the server helper (serverApiGet), with
  * the real ServerApiError class, and routed by path (coin, checklist list, checklist details).
  * Only the collection and user-sets hooks are wrapped so the hydration test can give them an idle
  * result; every other test runs the real hooks. getStoredToken is wrapped the same way.
+ *
+ * run_20261128_165203: the title is "{coinPageName} · {country display name} · Coin Companion" (USA is
+ * shown as United States, the denomination is added only when the heading lacks it); the last breadcrumb
+ * and the Thing name are coinPageName. The country crumb keeps the stored value "USA". The description
+ * is unchanged.
  *
  * CONTRACT_GAPs: none
  */
@@ -104,6 +111,32 @@ const PLAIN = makeCoin({
   material: null,
   mintage: null,
   isKeyDate: false,
+});
+
+const MORGAN = makeCoin({
+  country: 'USA',
+  denomination: 'Dollar',
+  year: 1878,
+  mintMark: 'CC',
+  variety: '',
+  name: 'Morgan Dollar',
+  isKeyDate: false,
+  imageUrl: null,
+  imageSource: null,
+  imageLicense: null,
+});
+
+const UKRAINE = makeCoin({
+  country: 'Ukraine',
+  denomination: '25 Kopiyok',
+  year: 1992,
+  mintMark: '',
+  variety: '',
+  name: 'Ukraine 25 Kopiyok',
+  isKeyDate: false,
+  imageUrl: null,
+  imageSource: null,
+  imageLicense: null,
 });
 
 function slot(coinId: string, position: number) {
@@ -392,13 +425,13 @@ describe('/catalog/[coinId] JSON-LD (criterion 10)', () => {
           name: '1 Cent',
           item: `${ORIGIN}/catalog?country=USA&denomination=1+Cent`,
         },
-        { '@type': 'ListItem', position: 4, name: '1909-S VDB', item: `${ORIGIN}/catalog/${ID}` },
+        { '@type': 'ListItem', position: 4, name: '1909-S VDB 1 Cent', item: `${ORIGIN}/catalog/${ID}` },
       ],
     });
     expect(jsonLd(container, 'coin-thing-json-ld')).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Thing',
-      name: 'Lincoln Wheat Cent · 1909-S VDB · USA · 1 Cent',
+      name: '1909-S VDB 1 Cent',
       url: `${ORIGIN}/catalog/${ID}`,
       image: IMAGE,
       additionalProperty: [
@@ -411,6 +444,16 @@ describe('/catalog/[coinId] JSON-LD (criterion 10)', () => {
         { '@type': 'PropertyValue', name: 'Weight', value: 3.11, unitCode: 'GRM', unitText: 'g' },
       ],
     });
+  });
+
+  it('names the Thing and the last crumb for another coin without repeating its denomination', async () => {
+    mockApi({ coin: MORGAN });
+
+    const container = await renderContainer();
+
+    expect(jsonLd(container, 'coin-thing-json-ld').name).toBe('1878-CC Morgan Dollar');
+    const crumbs = jsonLd(container, 'coin-breadcrumb-json-ld').itemListElement as { name: string }[];
+    expect(crumbs.map((c) => c.name)).toEqual(['Catalog', 'USA', 'Dollar', '1878-CC Morgan Dollar']);
   });
 
   it('has no image and only known properties for a coin without a licensed image or specs', async () => {
@@ -442,17 +485,21 @@ describe('/catalog/[coinId] generateMetadata (criteria 6 to 9)', () => {
     const meta = await generateMetadata(params());
 
     expect(serverApiGetMock).toHaveBeenCalledWith(`/catalog/${ID}`, { revalidate: 86400 });
-    expect(meta.title).toBe('1909-S VDB · USA · 1 Cent · Coin Companion');
+    expect(meta.title).toBe('1909-S VDB 1 Cent · United States · Coin Companion');
     expect(meta.description).toBe('1909-S VDB, USA, 1 Cent. Mintage: 484,000. Composition: Bronze. Diameter: 19.05 mm.');
     expect(meta.alternates?.canonical).toBe(`${ORIGIN}/catalog/${ID}`);
     expect(meta.openGraph).toEqual({
-      title: '1909-S VDB · USA · 1 Cent · Coin Companion',
+      title: '1909-S VDB 1 Cent · United States · Coin Companion',
       description: '1909-S VDB, USA, 1 Cent. Mintage: 484,000. Composition: Bronze. Diameter: 19.05 mm.',
       url: `${ORIGIN}/catalog/${ID}`,
       type: 'website',
       images: [{ url: IMAGE, alt: '1909-S VDB' }],
     });
-    expect(meta.twitter).toMatchObject({ card: 'summary', images: [{ url: IMAGE, alt: '1909-S VDB' }] });
+    expect(meta.twitter).toMatchObject({
+      card: 'summary',
+      title: '1909-S VDB 1 Cent · United States · Coin Companion',
+      images: [{ url: IMAGE, alt: '1909-S VDB' }],
+    });
     expect(meta).not.toHaveProperty('robots');
   });
 
@@ -461,10 +508,28 @@ describe('/catalog/[coinId] generateMetadata (criteria 6 to 9)', () => {
 
     const meta = await generateMetadata(params());
 
-    expect(meta.title).toBe('1984-D Type 2 · USA · 1 Cent · Coin Companion');
+    expect(meta.title).toBe('1984-D Type 2 1 Cent · United States · Coin Companion');
     expect(meta.description).toBe('1984-D Type 2, USA, 1 Cent.');
     expect(meta.openGraph).toMatchObject({ images: [defaultOpenGraphImage(ORIGIN)] });
     expect(meta.twitter).toMatchObject({ card: 'summary_large_image', images: [defaultTwitterImage(ORIGIN)] });
+  });
+
+  it('does not repeat the denomination when the collector name already has it (Morgan dollar)', async () => {
+    mockApi({ coin: MORGAN });
+
+    const meta = await generateMetadata(params());
+
+    expect(meta.title).toBe('1878-CC Morgan Dollar · United States · Coin Companion');
+    expect(meta.openGraph).toMatchObject({ title: '1878-CC Morgan Dollar · United States · Coin Companion' });
+    expect(meta.twitter).toMatchObject({ title: '1878-CC Morgan Dollar · United States · Coin Companion' });
+  });
+
+  it('shows a country that is not USA as stored, after the name with its denomination (Ukrainian coin)', async () => {
+    mockApi({ coin: UKRAINE });
+
+    const meta = await generateMetadata(params());
+
+    expect(meta.title).toBe('1992 25 Kopiyok · Ukraine · Coin Companion');
   });
 
   it('uses the default image when the image has no license', async () => {

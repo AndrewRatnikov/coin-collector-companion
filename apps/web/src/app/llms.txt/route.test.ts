@@ -2,7 +2,10 @@
 /**
  * Tests for: GET /llms.txt (apps/web/src/app/llms.txt/route.ts)
  * Contract source: runs/run_20261127_065505/plan.md § Interface Contract → Route handler: /llms.txt
- * Covers criteria: #9 (from prd.md)
+ *                   runs/run_20261128_165203/plan.md § Interface Contract → llms.txt (MODIFY)
+ * Covers criteria: #9 (from run_20261127_065505 prd.md); #4 (from run_20261128_165203 prd.md)
+ *
+ * run_20261128_165203: the body starts with "# Coin Companion" (was "# Coin Collector Companion").
  *
  * CONTRACT_GAPs: none
  */
@@ -47,7 +50,8 @@ describe('llms.txt route', () => {
     const body = await (await GET()).text();
     expect(getMock).toHaveBeenCalledTimes(1);
     expect(getMock.mock.calls[0]).toEqual(['/sets/canonical']);
-    expect(body.startsWith('# Coin Collector Companion')).toBe(true);
+    expect(body.startsWith('# Coin Companion\n')).toBe(true);
+    expect(body).not.toContain('Collector Companion');
     expect(body).toContain(
       '- [Lincoln Wheat Cents](https://site.example/sets/canonical/11111111-1111-4111-8111-111111111111): 150 coins',
     );

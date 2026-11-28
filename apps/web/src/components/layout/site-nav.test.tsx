@@ -2,8 +2,10 @@
  * Tests for: SiteNav
  * Contract source: runs/run_20261018_085900/plan.md § Interface Contract → Component: SiteNav
  *                   runs/run_20261125_225035/plan.md § Interface Contract → Component: SiteNav (MODIFY)
+ *                   runs/run_20261128_165203/plan.md § Approach §2 (nav.brand is "Coin Companion")
  * Covers criteria: #1, #2, #4, #7, #10, #11, #12 (from run_20261018_085900's prd.md);
- *                  #1, #2, #3, #6 (from run_20261125_225035's prd.md)
+ *                  #1, #2, #3, #6 (from run_20261125_225035's prd.md);
+ *                  #6 (from run_20261128_165203's prd.md)
  *
  * run_20261018_085900: SiteNav is rewritten (responsive header, My sets / Collection /
  * Catalog primary items, Checklists, Create account, current-user fetch moved here from
@@ -16,6 +18,8 @@
  * run_20261125_225035: the signed-in bar is My sets, Checklists (/sets/canonical), Catalog,
  * Collection; site-nav-checklists-link now also renders signed in. The signed-in tab bar has
  * four tabs. /want-list has the mobile title "Want list".
+ *
+ * run_20261128_165203: the brand text reads "Coin Companion" (was "Coin Collector Companion").
  *
  * Note: jsdom applies no Tailwind classes, so desktop and mobile elements are both in the
  * DOM; everything is scoped by testid.
@@ -411,7 +415,8 @@ describe('SiteNav', () => {
       render(<SiteNav />);
 
       const brand = screen.getByTestId('site-nav-brand');
-      expect(brand).toHaveTextContent('Coin Collector Companion');
+      expect(brand).toHaveTextContent('Coin Companion');
+      expect(brand).not.toHaveTextContent('Collector');
       expect(brand.getAttribute('href')).toBe('/');
     });
 
@@ -421,7 +426,8 @@ describe('SiteNav', () => {
 
       await screen.findByTestId('site-nav-account-trigger');
       const brand = screen.getByTestId('site-nav-brand');
-      expect(brand).toHaveTextContent('Coin Collector Companion');
+      expect(brand).toHaveTextContent('Coin Companion');
+      expect(brand).not.toHaveTextContent('Collector');
       expect(brand.getAttribute('href')).toBe('/');
     });
   });
@@ -451,7 +457,7 @@ describe('SiteNav', () => {
 
       await screen.findByTestId('site-nav-account-trigger');
       expect(screen.getByTestId('site-nav-page-title')).toHaveTextContent('Want list');
-      expect(screen.getByTestId('site-nav-page-title')).not.toHaveTextContent('Coin Collector Companion');
+      expect(screen.getByTestId('site-nav-page-title')).not.toHaveTextContent('Coin Companion');
     });
 
     it('shows the page title "Checklists" at /sets/canonical', async () => {

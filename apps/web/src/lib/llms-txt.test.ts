@@ -2,7 +2,11 @@
 /**
  * Tests for: llms.txt builder (apps/web/src/lib/llms-txt.ts)
  * Contract source: runs/run_20261127_065505/plan.md § Interface Contract → Module: llms.txt builder
- * Covers criteria: #9, #10, #10a (from prd.md)
+ *                   runs/run_20261128_165203/plan.md § Interface Contract → llms.txt (MODIFY)
+ * Covers criteria: #9, #10, #10a (from run_20261127_065505 prd.md); #4 (from run_20261128_165203 prd.md)
+ *
+ * run_20261128_165203: line 1 is "# Coin Companion" and the about paragraph starts "Coin Companion is a
+ * free coin catalog"; the old name appears nowhere in the output.
  *
  * CONTRACT_GAPs: none
  */
@@ -100,9 +104,17 @@ describe('buildLlmsTxt', () => {
 
   it('starts with the title and the landing meta description as a quote', () => {
     const lines = text.split('\n');
-    expect(lines[0]).toBe('# Coin Collector Companion');
+    expect(lines[0]).toBe('# Coin Companion');
     expect(lines[1]).toBe('');
     expect(lines[2]).toBe(`> ${en['landing.metaDescription']}`);
+  });
+
+  it('names the product "Coin Companion" in the about paragraph and never by the old name', () => {
+    expect(text).toContain('Coin Companion is a free coin catalog');
+    expect(text).not.toContain('Coin Collector Companion');
+    const degraded = buildLlmsTxt({ siteOrigin: SITE, apiBaseUrl: null, checklists: null });
+    expect(degraded).toContain('Coin Companion is a free coin catalog');
+    expect(degraded).not.toContain('Coin Collector Companion');
   });
 
   it('uses \\n line endings and ends with exactly one newline', () => {
