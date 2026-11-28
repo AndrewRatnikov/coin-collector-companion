@@ -12,7 +12,7 @@ const setNew: Record<keyof typeof enSetNew, string> = {
   'setNew.startHeading': '¿Cómo quieres empezar?',
   'setNew.optionCanonicalTitle': 'Lista curada',
   'setNew.optionCanonicalDescription':
-    'Una lista completa de una serie, mantenida por Coin Collector Companion. La forma más fácil de empezar.',
+    'Una lista completa de una serie, mantenida por Coin Companion. La forma más fácil de empezar.',
   'setNew.optionPublicTitle': 'Copiar la colección de un coleccionista',
   'setNew.optionPublicDescription': 'Empieza desde una colección que otro coleccionista ha compartido.',
   'setNew.optionBlankTitle': 'Empezar vacía',

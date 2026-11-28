@@ -10,7 +10,7 @@ const common = {
   'nav.mySubmissions': 'My submissions',
   'nav.logOut': 'Log out',
   'nav.logIn': 'Log in',
-  'nav.brand': 'Coin Collector Companion',
+  'nav.brand': 'Coin Companion',
   'nav.glossary': 'Glossary',
   'nav.settings': 'Settings',
   'nav.admin': 'Admin',

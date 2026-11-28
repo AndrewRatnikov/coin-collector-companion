@@ -4,7 +4,7 @@ import type enPrivacy from '../en/privacy';
 // Typed against `en/privacy.ts`, so a missing or extra key fails `tsc --noEmit`. Merged by `./index.ts`.
 const privacy: Record<keyof typeof enPrivacy, string> = {
   'privacy.title': 'Privacidad',
-  'privacy.intro': 'Qué guarda Coin Collector Companion sobre ti y qué envía a otros servicios.',
+  'privacy.intro': 'Qué guarda Coin Companion sobre ti y qué envía a otros servicios.',
   'privacy.storedHeading': 'Qué guarda la app',
   'privacy.storedBody':
     'El email de tu cuenta y un hash de tu contraseña, las colecciones que creas y las monedas que marcas como tuyas con su grado. Nada más.',
