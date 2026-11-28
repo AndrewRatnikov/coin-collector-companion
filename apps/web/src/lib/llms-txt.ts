@@ -1,5 +1,6 @@
 import type { CanonicalSetSummary } from '@coin-collector/shared';
 import enLanding from '@/lib/i18n/locales/en/landing';
+import { SITE_BRAND } from '@/lib/set-page-seo';
 
 /**
  * Builds /llms.txt: a short Markdown description of the site and its public read API for AI
@@ -75,7 +76,7 @@ export const PUBLIC_API_ENDPOINTS: readonly { method: 'GET'; path: string; descr
   ];
 
 const ABOUT =
-  'Coin Collector Companion is a free coin catalog and collection tracker. Collectors browse a catalog of circulation and commemorative coins by country, denomination, year, mint mark and variety, start from a curated checklist or from another collector’s public set, mark the coins they own, and see the gaps: the coins still missing from each set. The catalog, the curated checklists and public sets are open to everyone; an account is only needed to track your own collection.';
+  'Coin Companion is a free coin catalog and collection tracker. Collectors browse a catalog of circulation and commemorative coins by country, denomination, year, mint mark and variety, start from a curated checklist or from another collector’s public set, mark the coins they own, and see the gaps: the coins still missing from each set. The catalog, the curated checklists and public sets are open to everyone; an account is only needed to track your own collection.';
 
 const LICENCE =
   'Catalog data derived from [Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content), used under CC BY-SA 4.0.';
@@ -87,7 +88,7 @@ export function buildLlmsTxt(input: {
 }): string {
   const { siteOrigin, apiBaseUrl, checklists } = input;
   const blocks: string[] = [
-    '# Coin Collector Companion',
+    `# ${SITE_BRAND}`,
     `> ${enLanding['landing.metaDescription']}`,
     ABOUT,
     [
