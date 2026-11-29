@@ -14,6 +14,9 @@ out/
 .next/
 .turbo/
 
+# Wrangler local state (apps/keep-warm: deploy / dry-run)
+.wrangler/
+
 # Next.js
 next-env.d.ts
 
