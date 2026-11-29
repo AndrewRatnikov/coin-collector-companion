@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: no match state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f2f2;color:#201f1d;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:lining-nums}
+a{color:inherit;text-decoration:none}
+button,input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="display:flex;flex-direction:column;min-height:100%;background:#f3f2f2"><main style="max-width:680px;margin:0 auto;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:16px;width:100%">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><label style="display:flex;align-items:center;gap:8px;height:40px;width:260px;max-width:100%;box-sizing:border-box;padding:0 12px;border:1px solid #bab6b6;border-radius:4px;background:#fff;color:#605d5d"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="#605d5d" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="#605d5d" stroke-width="1.5" stroke-linecap="round"/></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search your sets</span><input type="search" value="sacagawea 2031" placeholder="Search your sets" style="border:0;outline:0;background:transparent;flex:1;min-width:0;font-size:14px;color:#201f1d"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" aria-pressed="false" style="flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bab6b6;background:#fff;color:#201f1d;font-size:13px;font-weight:500;white-space:nowrap">All <span style="font-family:'IBM Plex Mono',monospace;font-weight:500;font-variant-numeric:tabular-nums;font-size:12px;opacity:.9">15</span></button><button type="button" aria-pressed="true" style="flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #7d5411;background:#7d5411;color:#fff;font-size:13px;font-weight:500;white-space:nowrap">In progress <span style="font-family:'IBM Plex Mono',monospace;font-weight:500;font-variant-numeric:tabular-nums;font-size:12px;opacity:.9">12</span></button><button type="button" aria-pressed="false" style="flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bab6b6;background:#fff;color:#201f1d;font-size:13px;font-weight:500;white-space:nowrap">Complete <span style="font-family:'IBM Plex Mono',monospace;font-weight:500;font-variant-numeric:tabular-nums;font-size:12px;opacity:.9">2</span></button><button type="button" aria-pressed="false" style="flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bab6b6;background:#fff;color:#201f1d;font-size:13px;font-weight:500;white-space:nowrap">Empty <span style="font-family:'IBM Plex Mono',monospace;font-weight:500;font-variant-numeric:tabular-nums;font-size:12px;opacity:.9">1</span></button></div></div>
+<div role="status" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:28px 24px;border:1px solid #d7d3d3;border-radius:7px;background:#fff"><p style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:22px">No sets match “sacagawea 2031”</p><p style="margin:0;color:#444141">Nothing in progress has that name. Try fewer words, or look in all 15 sets.</p><button type="button" style="min-height:44px;padding:0 18px;border:1px solid #bab6b6;border-radius:4px;background:#fff;font-weight:500;font-size:14px">Clear search and filter</button></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":340}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
