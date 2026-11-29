@@ -56,6 +56,7 @@ jobs:
           pnpm --filter api exec prisma generate
           pnpm --filter api typecheck
           pnpm --filter web typecheck
+          pnpm --filter keep-warm typecheck
 
       - name: Build API
         run: pnpm --filter api build
@@ -73,6 +74,9 @@ jobs:
 
       - name: Web unit tests
         run: pnpm --filter web test
+
+      - name: Keep-warm worker tests
+        run: pnpm --filter keep-warm test
 
       - name: E2E tests
         run: pnpm --filter api test:e2e

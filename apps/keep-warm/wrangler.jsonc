@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "coin-companion-keep-warm",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-19",
+  // Every 10 minutes: under Render's 15-minute idle limit for free web services.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  // Not a secret: the public health route.
+  "vars": { "HEALTH_URL": "https://api.coincompanion.app/api/v1/health" },
+  "observability": { "enabled": true, "logs": { "enabled": true } }
+}

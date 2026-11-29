@@ -27,7 +27,7 @@
     },
     {
       "name": "typecheck",
-      "run": "pnpm --filter @coin-collector/shared typecheck && pnpm --filter api typecheck && pnpm --filter web typecheck"
+      "run": "pnpm --filter @coin-collector/shared typecheck && pnpm --filter api typecheck && pnpm --filter web typecheck && pnpm --filter keep-warm typecheck"
     },
     {
       "name": "api build (as Render builds it)",
@@ -45,6 +45,10 @@
     {
       "name": "web unit tests",
       "run": "pnpm --filter web test"
+    },
+    {
+      "name": "keep-warm unit tests",
+      "run": "pnpm --filter keep-warm test"
     },
     {
       "name": "migrations apply to a fresh database",

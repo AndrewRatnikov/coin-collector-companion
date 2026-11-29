@@ -14,5 +14,6 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: false
+  workerd: true
 
 minimumReleaseAge: 10080

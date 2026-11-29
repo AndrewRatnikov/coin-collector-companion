@@ -52,11 +52,13 @@ describe('Node major pin', () => {
     }
   });
 
-  it.each(['apps/api/package.json', 'apps/web/package.json', 'scripts/import-catalog/package.json'])(
-    '%s devDependencies @types/node is on major 26',
-    (rel) => {
-      const pkg = JSON.parse(read(rel)) as { devDependencies?: Record<string, string> };
-      expect(pkg.devDependencies?.['@types/node']).toMatch(/^\^26\.\d+\.\d+$/);
-    },
-  );
+  it.each([
+    'apps/api/package.json',
+    'apps/keep-warm/package.json',
+    'apps/web/package.json',
+    'scripts/import-catalog/package.json',
+  ])('%s devDependencies @types/node is on major 26', (rel) => {
+    const pkg = JSON.parse(read(rel)) as { devDependencies?: Record<string, string> };
+    expect(pkg.devDependencies?.['@types/node']).toMatch(/^\^26\.\d+\.\d+$/);
+  });
 });
