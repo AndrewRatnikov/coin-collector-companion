@@ -81,6 +81,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 
 - **Stack:** pnpm monorepo, NestJS + Neon (Postgres) API deployed on Render, Next.js + Tailwind web deployed on Vercel, TypeScript throughout. Build on the existing monorepo already in progress.
 - **Scale:** designed for personal use and small-scale testing — comfortably within free tiers of Neon, Render, and Vercel, not for real multi-tenant load.
+- **Cold starts:** the API on Render is kept warm by a scheduled ping every 10 minutes (a Cloudflare Worker cron requesting `GET /api/v1/health`), so visitors and crawlers don't wait on a cold start. Neon's free-plan autosuspend stays an accepted trade-off: the health route never touches the database, so the ping doesn't wake it, and a resume costs only a few hundred milliseconds. Decided 2026-11-29 ([ADR](adr/2026-11-29-render-api-kept-warm-by-cloudflare-cron.md)).
 - **Auth:** required to distinguish anonymous (browse-only) from logged-in (collection/set management) access. Decision: hand-rolled email/password + JWT (see System Design §4.2) — the same bcrypt/Passport-JWT module already built and verified working under v1 (`CLAUDE.md` backlog 2.1–2.5), restored rather than rebuilt. Chosen upfront over Neon Auth, skipping the originally-planned spike entirely, once Neon Auth turned out to still be in Beta — a proven, self-contained mechanism outweighed "no extra service to run" for a solo one-week timeline with only manual testing to validate an unfamiliar Beta integration.
 
 ## Success Metrics

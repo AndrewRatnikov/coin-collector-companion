@@ -93,6 +93,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-27](2026-11-27-only-the-plain-catalog-is-indexable-other-views-noindex-follow.md) | Only the plain catalog is indexable: every other view is noindex,follow with its canonical on /catalog, and the server renders the page the URL asks for | Accepted |
 | [2026-11-27](2026-11-27-catalog-server-page-is-initial-data-only-for-its-own-filters-with-one-signed-in-refetch.md) | The catalog's server page is TanStack initial data only for the server's exact filters, and a signed-in visitor refetches it once after mount | Accepted |
 | [2026-11-27](2026-11-27-coin-page-title-description-social-image-and-json-ld.md) | The coin page title, description, social image and structured data follow one format: collector notation, known specs only, a Thing with PropertyValues | Accepted |
+| [2026-11-29](2026-11-29-render-api-kept-warm-by-cloudflare-cron.md) | The Render API is kept warm by a Cloudflare Worker cron every 10 minutes; Neon is left to autosuspend | Accepted |
 
 ## Where else decisions live
 
