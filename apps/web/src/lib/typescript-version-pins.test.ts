@@ -21,6 +21,7 @@ function read(rel: string): string {
 const WORKSPACES: Array<[string, string]> = [
   ['.', 'package.json'],
   ['apps/api', 'apps/api/package.json'],
+  ['apps/keep-warm', 'apps/keep-warm/package.json'],
   ['apps/web', 'apps/web/package.json'],
   ['packages/shared', 'packages/shared/package.json'],
   ['scripts/import-catalog', 'scripts/import-catalog/package.json'],
