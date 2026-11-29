@@ -41,7 +41,8 @@ The frontend and backend are **separate services** on purpose, rather than one N
 coin-collector-companion/
 ├── apps/
 │   ├── web/                  # Next.js app
-│   └── api/                  # NestJS API: auth, catalog, sets, collection, feedback, email
+│   ├── api/                  # NestJS API: auth, catalog, sets, collection, feedback, email
+│   └── keep-warm/            # Cloudflare Worker cron that keeps the Render API warm
 ├── packages/shared/          # contract types shared by web and api
 ├── scripts/import-catalog/   # offline catalog import from fixtures/*.json
 ├── seed/templates/           # versioned canonical-set definitions
@@ -98,13 +99,14 @@ Run the API on port 4000 as shown above. The API only allows `http://localhost:3
 
 ```bash
 pnpm lint
-pnpm --filter <api|web|@coin-collector/shared> typecheck
+pnpm --filter <api|web|keep-warm|@coin-collector/shared> typecheck
 pnpm --filter api test        # unit tests
 pnpm --filter api test:e2e    # e2e tests against the database in DATABASE_URL
 pnpm --filter web test
+pnpm --filter keep-warm test
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, the API and web builds, migrations, the API and web unit tests and the API e2e tests on pushes and pull requests to `main`.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck (including the keep-warm worker), the API and web builds, migrations, the API, web and keep-warm unit tests and the API e2e tests on pushes and pull requests to `main`. CI never deploys the keep-warm worker.
 
 ## Deployment
 
@@ -117,7 +119,15 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, the API and web builds, mi
 - **Web (Vercel):** set `NEXT_PUBLIC_API_URL` to the API host plus `/api/v1` (`https://api.coincompanion.app/api/v1`), and `NEXT_PUBLIC_SITE_URL` to the site's absolute URL (`https://coincompanion.app`); it becomes Next's `metadataBase`, so Open Graph and Twitter image URLs are absolute on that domain (unset or not an absolute http(s) URL leaves Next's default). `NEXT_PUBLIC_SITE_URL` is **required in production**: robots.txt, the sitemap, `/llms.txt` and the landing page's JSON-LD build their absolute URLs from it, and unset they fall back to `http://localhost:3000`. Optionally set `API_URL` (server-only, the API base including `/api/v1`) for the server-side fetches of the sitemap and `/llms.txt` and of the server-rendered pages `/catalog`, `/catalog/[id]`, `/sets/canonical`, `/sets/canonical/[id]` and `/sets/public/[id]`; unset or blank, they use `NEXT_PUBLIC_API_URL`. For analytics, set `NEXT_PUBLIC_POSTHOG_TOKEN` (the PostHog project token; unset means analytics is off) and `NEXT_PUBLIC_POSTHOG_REGION` (`us`, the default, or `eu`).
 - **Analytics (PostHog):** the web app sends events cookieless through its own `/relay` proxy (Next.js rewrites to PostHog), so that traffic counts toward Vercel data transfer; it's small because there is no session replay. In the PostHog project: (1) enable **cookieless server hash mode** (Project settings → Web analytics), or PostHog drops the cookieless events; (2) turn on **Discard client IP data**.
 - **Migrations:** the Render build applies pending migrations. `render.yaml`'s `buildCommand` runs `pnpm --filter api exec prisma migrate deploy` after `prisma generate` and before the API build, so code can't go live ahead of its schema. If a migration fails, the build fails and the previous deploy keeps serving. Migrations run before the new code is live, while the old code is still serving, so a destructive or non-backward-compatible change still needs an expand/contract sequence (add, ship, remove in a later migration). A Render rollback doesn't undo a migration.
-- **Cold starts:** Render's free tier sleeps after 15 minutes idle, so the first request after that takes 30–60 seconds. Neon also autosuspends. Both are accepted trade-offs.
+- **Cold starts:** Render's free tier sleeps after 15 minutes idle, and the first request after that takes 30–60 seconds, so the API is kept warm by the keep-warm worker (below). Only Neon's autosuspend, a few hundred milliseconds on the first query after idle, is an accepted trade-off.
+
+### Keep-warm worker
+
+`apps/keep-warm` is a Cloudflare Worker (`coin-companion-keep-warm`) with a cron trigger every 10 minutes (`*/10 * * * *`) and no routes. Each run requests `GET https://api.coincompanion.app/api/v1/health` (the `HEALTH_URL` var in `wrangler.jsonc`) with a 60-second timeout and logs the status and duration. A non-200, a timeout or a network failure is logged as an error line, never thrown. The health route runs no database query, so the ping keeps Render awake but lets Neon sleep ([ADR](docs/adr/2026-11-29-render-api-kept-warm-by-cloudflare-cron.md)). It must stay the only free web service in the Render workspace: 24/7 uses 720-744 of the 750 free hours a month.
+
+- **Deploy** (by hand; CI never deploys it): run `pnpm --filter keep-warm exec wrangler login` once, then `pnpm --filter keep-warm run deploy`.
+- **Check:** Cloudflare dashboard > Workers > coin-companion-keep-warm > Logs for each run's status and duration, and the Cron Events tab for the trigger's run history.
+- **Stop:** delete the cron trigger (Worker > Settings > Triggers) or delete the Worker. The API then goes back to sleeping after 15 minutes idle.
 
 ### Search engines and AI agents
 
