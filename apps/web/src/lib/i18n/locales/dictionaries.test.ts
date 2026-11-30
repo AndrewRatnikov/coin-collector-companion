@@ -474,7 +474,7 @@ describe('locale dictionaries', () => {
       }
       expect(placeholders(en['dashboard.noMatchTitle'])).toEqual(['{query}']);
       expect(placeholders(en['dashboard.resultsStatus'])).toEqual(['{n}', '{total}']);
-      expect(placeholders(en['dashboard.stripClosest'])).toEqual(['{n}', '{name}']);
+      expect(placeholders(en['dashboard.stripClosest'])).toEqual(['{name}', '{n}']);
       expect(placeholders(en['dashboard.stripMissingOne'])).toEqual([]);
     });
 
