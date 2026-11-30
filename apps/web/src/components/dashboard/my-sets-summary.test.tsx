@@ -2,10 +2,14 @@
  * Tests for: MySetsSummary
  * Contract source: runs/run_20261018_105617/plan.md § Interface Contract → Component: MySetsSummary
  *                   runs/run_20261120_215525/plan.md § Interface Contract → Component: MySetsSummary (MODIFY)
+ *                   runs/run_20261129_232630/plan.md § Interface Contract → Component: MySetsSummary (MODIFY)
  * Covers criteria: #4 (three tiles, closest excludes complete, complete state) (from prd.md);
  *                  #13 (run_20261120_215525: the tile link opens /want-list whenever uniqueMissingCount > 0)
+ *                  #2 (run_20261129_232630: the desktop strip keeps the tiles; the phone strip is new)
  * Fixture-only change (run_20261102_194108): the UserSetListItem factory gains `minGrade: null`.
  * run_20261120_215525: the four link tests are rewritten to the uniqueMissingCount rule; the rest is unchanged.
+ * run_20261129_232630: every earlier test is unchanged (the desktop strip keeps every tile testid); a new
+ * describe block at the end covers the phone strip. jsdom applies no Tailwind, so both are in the DOM.
  *
  * CONTRACT_GAPS: none
  */
@@ -222,5 +226,88 @@ describe('MySetsSummary: collection tile', () => {
     });
 
     expect(screen.getByTestId('dashboard-tile-collection-value')).toHaveTextContent(/^7$/);
+  });
+});
+
+describe('MySetsSummary: phone strip (run_20261129_232630 criterion 2)', () => {
+  it('renders the phone strip inside the summary region', () => {
+    renderSummary([makeSet({ id: 's1', name: 'Set', ownedCount: 1, totalCount: 4 })]);
+
+    const strip = screen.getByTestId('dashboard-strip-phone');
+    expect(within(screen.getByTestId('dashboard-summary')).getByTestId('dashboard-strip-phone')).toBe(strip);
+  });
+
+  it('shows "{n} coins missing" from the summary', () => {
+    renderSummary([makeSet({ id: 's1', name: 'Set', ownedCount: 1, totalCount: 4 })]);
+
+    expect(screen.getByTestId('dashboard-strip-missing')).toHaveTextContent('14 coins missing');
+  });
+
+  it('shows a different count for a different summary', () => {
+    renderSummary([makeSet({ id: 's1', name: 'Set', ownedCount: 1, totalCount: 4 })], {
+      ...SUMMARY,
+      uniqueMissingCount: 3,
+    });
+
+    expect(screen.getByTestId('dashboard-strip-missing')).toHaveTextContent('3 coins missing');
+  });
+
+  it('uses the singular for exactly one missing coin', () => {
+    renderSummary([makeSet({ id: 's1', name: 'Set', ownedCount: 1, totalCount: 4 })], {
+      ...SUMMARY,
+      uniqueMissingCount: 1,
+    });
+
+    const missing = screen.getByTestId('dashboard-strip-missing');
+    expect(missing).toHaveTextContent('1 coin missing');
+    expect(missing).not.toHaveTextContent('1 coins');
+  });
+
+  it('links the closest set as "Closest: {name} · {n} to go"', () => {
+    renderSummary([
+      makeSet({ id: 'a', name: 'Other', ownedCount: 2, totalCount: 10 }),
+      makeSet({ id: 'c', name: 'Almost', ownedCount: 7, totalCount: 16 }),
+    ]);
+
+    const link = screen.getByTestId('dashboard-strip-closest');
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', '/sets/c');
+    expect(link).toHaveTextContent('Closest: Almost · 9 to go');
+    expect(within(link).getByTestId('dashboard-strip-closest-name')).toHaveTextContent(/^Almost$/);
+  });
+
+  it('follows the closest set when the sets differ', () => {
+    renderSummary([
+      makeSet({ id: 'x', name: 'Near', ownedCount: 9, totalCount: 10 }),
+      makeSet({ id: 'y', name: 'Far', ownedCount: 1, totalCount: 10 }),
+    ]);
+
+    const link = screen.getByTestId('dashboard-strip-closest');
+    expect(link).toHaveAttribute('href', '/sets/x');
+    expect(link).toHaveTextContent('Closest: Near · 1 to go');
+  });
+
+  it('skips complete sets when picking the closest', () => {
+    renderSummary([
+      makeSet({ id: 'done', name: 'Done', ownedCount: 5, totalCount: 5 }),
+      makeSet({ id: 'wip', name: 'Working', ownedCount: 1, totalCount: 5 }),
+    ]);
+
+    expect(screen.getByTestId('dashboard-strip-closest')).toHaveAttribute('href', '/sets/wip');
+  });
+
+  it('shows only the missing item when every set is complete', () => {
+    renderSummary([makeSet({ id: 'done', name: 'Done', ownedCount: 5, totalCount: 5 })]);
+
+    expect(screen.getByTestId('dashboard-strip-missing')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-strip-closest')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-strip-closest-name')).not.toBeInTheDocument();
+  });
+
+  it('shows only the missing item when every set is empty', () => {
+    renderSummary([makeSet({ id: 'e', name: 'Empty', ownedCount: 0, totalCount: 0 })]);
+
+    expect(screen.getByTestId('dashboard-strip-missing')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-strip-closest')).not.toBeInTheDocument();
   });
 });

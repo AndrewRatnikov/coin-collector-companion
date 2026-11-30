@@ -7,9 +7,11 @@
  *                   runs/run_20261120_215525/plan.md § Interface Contract → Locale files
  *                   runs/run_20261120_225014/plan.md § Interface Contract → i18n
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Dictionaries: privacy.analyticsBody
+ *                   runs/run_20261129_232630/plan.md § Interface Contract → Copy keys (browse-sets area, en and es)
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
- *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432
+ *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
+ *                  and #15 of run_20261129_232630
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -39,6 +41,11 @@
  *
  * run_20261123_220432: a new block at the end pins the corrected privacy.analyticsBody copy. Existing
  * assertions are untouched.
+ *
+ * run_20261129_232630: a new block at the end pins the My sets search, filter, no-match and strip copy
+ * and asserts dashboard.yourSets is gone. Existing assertions are untouched.
+ *
+ * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
@@ -417,6 +424,78 @@ describe('locale dictionaries', () => {
     it('the area files carry the same corrected text as the merged dictionaries', () => {
       expect((enPrivacy as Record<string, string>)['privacy.analyticsBody']).toContain('40 characters');
       expect((esPrivacy as Record<string, string>)['privacy.analyticsBody']).toContain('40 caracteres');
+    });
+  });
+
+  describe('run_20261129_232630 criterion 15: My sets search, filters, no-match and strip copy', () => {
+    const COPY: Record<string, { en: string; es: string }> = {
+      'dashboard.searchLabel': { en: 'Search your sets', es: 'Buscar en tus colecciones' },
+      'dashboard.searchPlaceholder': { en: 'Search your sets', es: 'Buscar en tus colecciones' },
+      'dashboard.filterGroupLabel': { en: 'Filter by progress', es: 'Filtrar por progreso' },
+      'dashboard.filterAll': { en: 'All', es: 'Todas' },
+      'dashboard.filterInProgress': { en: 'In progress', es: 'En curso' },
+      'dashboard.filterComplete': { en: 'Complete', es: 'Completas' },
+      'dashboard.filterEmpty': { en: 'Empty', es: 'Vacías' },
+      'dashboard.badgeNoCoins': { en: 'No coins yet', es: 'Aún sin monedas' },
+      'dashboard.noMatchTitle': { en: 'No sets match “{query}”', es: 'Ninguna colección coincide con “{query}”' },
+      'dashboard.noMatchBody': {
+        en: 'Try fewer words, or look in all {n} sets.',
+        es: 'Prueba con menos palabras o busca entre las {n} colecciones.',
+      },
+      'dashboard.noMatchClear': { en: 'Clear search and filter', es: 'Borrar búsqueda y filtro' },
+      'dashboard.noGroupTitle': { en: 'No sets in this group', es: 'No hay colecciones en este grupo' },
+      'dashboard.noGroupShowAll': { en: 'Show all sets', es: 'Ver todas las colecciones' },
+      'dashboard.stripMissing': { en: '{n} coins missing', es: 'Faltan {n} monedas' },
+      'dashboard.stripMissingOne': { en: '1 coin missing', es: 'Falta 1 moneda' },
+      'dashboard.stripClosest': { en: 'Closest: {name} · {n} to go', es: 'Más cerca: {name} · faltan {n}' },
+      'dashboard.resultsStatus': {
+        en: 'Showing {n} of {total} sets',
+        es: 'Mostrando {n} de {total} colecciones',
+      },
+    };
+
+    it('defines every new key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps the new keys in the browse-sets area files', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect((enBrowseSets as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esBrowseSets as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every new key', () => {
+      for (const key of Object.keys(COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['dashboard.noMatchTitle'])).toEqual(['{query}']);
+      expect(placeholders(en['dashboard.resultsStatus'])).toEqual(['{n}', '{total}']);
+      expect(placeholders(en['dashboard.stripClosest'])).toEqual(['{n}', '{name}']);
+      expect(placeholders(en['dashboard.stripMissingOne'])).toEqual([]);
+    });
+
+    it('translates the filter and status labels into Spanish', () => {
+      for (const key of [
+        'dashboard.filterInProgress',
+        'dashboard.filterComplete',
+        'dashboard.filterEmpty',
+        'dashboard.badgeNoCoins',
+        'dashboard.noGroupTitle',
+        'dashboard.resultsStatus',
+      ]) {
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('removes dashboard.yourSets from both locales and both area files', () => {
+      expect(en['dashboard.yourSets']).toBeUndefined();
+      expect(es['dashboard.yourSets']).toBeUndefined();
+      expect(Object.keys(enBrowseSets)).not.toContain('dashboard.yourSets');
+      expect(Object.keys(esBrowseSets)).not.toContain('dashboard.yourSets');
     });
   });
 });

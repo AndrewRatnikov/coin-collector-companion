@@ -1,9 +1,13 @@
 /**
  * Tests for: my-sets helpers
  * Contract source: runs/run_20261018_105617/plan.md § Interface Contract → Module: my-sets.ts (CREATE)
+ *                   runs/run_20261129_232630/plan.md § Interface Contract → Module: my-sets helpers (MODIFY)
  * Covers criteria: #4 (closest excludes complete), #6 (sorts, deterministic ties), #8 (popular checklists),
- *                  #5 (source kind) (from prd.md)
+ *                  #5 (source kind) (from prd.md);
+ *                  #6, #7, #17 (run_20261129_232630: status, counts, status + name filter)
  * Fixture-only change (run_20261102_194108): the UserSetListItem factory gains `minGrade: null`.
+ * run_20261129_232630: new describe blocks at the end for getMySetStatus, countMySetsByStatus, filterMySets
+ * and MY_SETS_FILTERS. Every earlier test is unchanged.
  *
  * CONTRACT_GAPS: none
  */
@@ -12,8 +16,12 @@ import { describe, expect, it } from 'vitest';
 import type { CanonicalSetSummary, UserSetListItem } from '@coin-collector/shared';
 import {
   DEFAULT_MY_SETS_SORT,
+  MY_SETS_FILTERS,
   MY_SETS_SORTS,
+  countMySetsByStatus,
+  filterMySets,
   getClosestToComplete,
+  getMySetStatus,
   getPopularChecklists,
   getSetSourceKind,
   sortMySets,
@@ -298,5 +306,172 @@ describe('getSetSourceKind', () => {
 
   it('prefers curated when both ids are set', () => {
     expect(getSetSourceKind({ clonedFromCanonicalId: 'cs-1', clonedFromUserSetId: 'us-1' })).toBe('curated');
+  });
+});
+
+describe('MY_SETS_FILTERS', () => {
+  it('lists the chips in order: all, in-progress, complete, empty', () => {
+    expect([...MY_SETS_FILTERS]).toEqual(['all', 'in-progress', 'complete', 'empty']);
+  });
+});
+
+describe('getMySetStatus', () => {
+  it('is empty when the set has no coins', () => {
+    expect(getMySetStatus({ ownedCount: 0, totalCount: 0 })).toBe('empty');
+  });
+
+  it('is complete when every coin is owned', () => {
+    expect(getMySetStatus({ ownedCount: 4, totalCount: 4 })).toBe('complete');
+    expect(getMySetStatus({ ownedCount: 1, totalCount: 1 })).toBe('complete');
+  });
+
+  it('is in-progress when some coins are owned and some are missing', () => {
+    expect(getMySetStatus({ ownedCount: 3, totalCount: 4 })).toBe('in-progress');
+    expect(getMySetStatus({ ownedCount: 1, totalCount: 100 })).toBe('in-progress');
+  });
+
+  it('is in-progress, not empty, for a set with coins and none owned', () => {
+    expect(getMySetStatus({ ownedCount: 0, totalCount: 10 })).toBe('in-progress');
+    expect(getMySetStatus({ ownedCount: 0, totalCount: 1 })).toBe('in-progress');
+  });
+
+  it('treats owned above total as complete', () => {
+    expect(getMySetStatus({ ownedCount: 5, totalCount: 4 })).toBe('complete');
+  });
+
+  it('reads a full list item as well as a bare count pair', () => {
+    expect(getMySetStatus(makeSet({ id: 'a', name: 'A', ownedCount: 2, totalCount: 2 }))).toBe('complete');
+    expect(getMySetStatus(makeSet({ id: 'b', name: 'B', ownedCount: 1, totalCount: 2 }))).toBe('in-progress');
+  });
+});
+
+describe('countMySetsByStatus', () => {
+  it('counts all sets and one count per status', () => {
+    const sets = [
+      makeSet({ id: 'p1', name: 'P1', ownedCount: 1, totalCount: 4 }),
+      makeSet({ id: 'p2', name: 'P2', ownedCount: 0, totalCount: 4 }),
+      makeSet({ id: 'p3', name: 'P3', ownedCount: 3, totalCount: 4 }),
+      makeSet({ id: 'c1', name: 'C1', ownedCount: 2, totalCount: 2 }),
+      makeSet({ id: 'e1', name: 'E1', ownedCount: 0, totalCount: 0 }),
+      makeSet({ id: 'e2', name: 'E2', ownedCount: 0, totalCount: 0 }),
+    ];
+
+    expect(countMySetsByStatus(sets)).toEqual({ all: 6, 'in-progress': 3, complete: 1, empty: 2 });
+  });
+
+  it('gives a different result for a different list', () => {
+    const sets = [
+      makeSet({ id: 'c1', name: 'C1', ownedCount: 2, totalCount: 2 }),
+      makeSet({ id: 'c2', name: 'C2', ownedCount: 7, totalCount: 7 }),
+    ];
+
+    expect(countMySetsByStatus(sets)).toEqual({ all: 2, 'in-progress': 0, complete: 2, empty: 0 });
+  });
+
+  it('returns zero for every key with no sets', () => {
+    expect(countMySetsByStatus([])).toEqual({ all: 0, 'in-progress': 0, complete: 0, empty: 0 });
+  });
+});
+
+describe('filterMySets', () => {
+  const sets = [
+    makeSet({ id: 'wheat', name: 'Lincoln Wheat Cents', ownedCount: 3, totalCount: 10 }),
+    makeSet({ id: 'colec', name: 'Colección de Plata', ownedCount: 4, totalCount: 4 }),
+    makeSet({ id: 'morgan', name: 'Morgan Dollars', ownedCount: 0, totalCount: 10 }),
+    makeSet({ id: 'blank', name: 'Blank Set', ownedCount: 0, totalCount: 0 }),
+    makeSet({ id: 'wheat2', name: 'Wheat Key Dates', ownedCount: 9, totalCount: 10 }),
+  ];
+
+  describe('status', () => {
+    it('keeps every set for "all" and an empty query, in input order', () => {
+      expect(ids(filterMySets(sets, 'all', ''))).toEqual(['wheat', 'colec', 'morgan', 'blank', 'wheat2']);
+    });
+
+    it('keeps only in-progress sets, including one with none owned', () => {
+      expect(ids(filterMySets(sets, 'in-progress', ''))).toEqual(['wheat', 'morgan', 'wheat2']);
+    });
+
+    it('keeps only complete sets', () => {
+      expect(ids(filterMySets(sets, 'complete', ''))).toEqual(['colec']);
+    });
+
+    it('keeps only empty sets', () => {
+      expect(ids(filterMySets(sets, 'empty', ''))).toEqual(['blank']);
+    });
+
+    it('returns no sets when the status has no match', () => {
+      const onlyProgress = [makeSet({ id: 'a', name: 'A', ownedCount: 1, totalCount: 2 })];
+
+      expect(filterMySets(onlyProgress, 'complete', '')).toEqual([]);
+    });
+  });
+
+  describe('name', () => {
+    it('matches ignoring case', () => {
+      expect(ids(filterMySets(sets, 'all', 'MORGAN'))).toEqual(['morgan']);
+      expect(ids(filterMySets(sets, 'all', 'morgan'))).toEqual(['morgan']);
+    });
+
+    it('matches a substring anywhere in the name, not only a prefix', () => {
+      expect(ids(filterMySets(sets, 'all', 'dollars'))).toEqual(['morgan']);
+      expect(ids(filterMySets(sets, 'all', 'heat'))).toEqual(['wheat', 'wheat2']);
+    });
+
+    it('trims the query', () => {
+      expect(ids(filterMySets(sets, 'all', '  morgan  '))).toEqual(['morgan']);
+    });
+
+    it('treats a whitespace-only query as no query', () => {
+      expect(ids(filterMySets(sets, 'all', '   '))).toEqual(['wheat', 'colec', 'morgan', 'blank', 'wheat2']);
+    });
+
+    it('ignores diacritics in the name and in the query', () => {
+      expect(ids(filterMySets(sets, 'all', 'coleccion'))).toEqual(['colec']);
+      expect(ids(filterMySets(sets, 'all', 'colección'))).toEqual(['colec']);
+      expect(ids(filterMySets(sets, 'all', 'COLECCIÓN'))).toEqual(['colec']);
+    });
+
+    it('matches the whole query, not word by word', () => {
+      expect(ids(filterMySets(sets, 'all', 'wheat cents'))).toEqual(['wheat']);
+      expect(filterMySets(sets, 'all', 'cents wheat')).toEqual([]);
+    });
+
+    it('returns an empty array when nothing matches', () => {
+      expect(filterMySets(sets, 'all', 'zzz')).toEqual([]);
+    });
+
+    it('matches against nameOf when given, not set.name', () => {
+      const nameOf = (s: UserSetListItem) => (s.id === 'morgan' ? 'Dólares Morgan' : s.name);
+
+      expect(ids(filterMySets(sets, 'all', 'dolares', nameOf))).toEqual(['morgan']);
+      expect(filterMySets(sets, 'all', 'dollars', nameOf)).toEqual([]);
+    });
+  });
+
+  describe('status and name together', () => {
+    it('applies both: wheat sets that are in progress', () => {
+      expect(ids(filterMySets(sets, 'in-progress', 'wheat'))).toEqual(['wheat', 'wheat2']);
+    });
+
+    it('returns nothing when the name matches only a set of another status', () => {
+      expect(filterMySets(sets, 'complete', 'wheat')).toEqual([]);
+      expect(ids(filterMySets(sets, 'complete', 'plata'))).toEqual(['colec']);
+    });
+  });
+
+  describe('purity', () => {
+    it('returns a new array in input order and leaves the input untouched', () => {
+      const input = [...sets];
+
+      const result = filterMySets(input, 'all', '');
+
+      expect(result).not.toBe(input);
+      expect(ids(input)).toEqual(ids(sets));
+      expect(ids(filterMySets([...sets].reverse(), 'all', 'wheat'))).toEqual(['wheat2', 'wheat']);
+    });
+
+    it('returns an empty array for no sets', () => {
+      expect(filterMySets([], 'all', 'a')).toEqual([]);
+    });
   });
 });
