@@ -88,3 +88,46 @@ export function getSetSourceKind(
   if (set.clonedFromUserSetId) return 'collector';
   return null;
 }
+
+export type MySetStatus = 'in-progress' | 'complete' | 'empty';
+
+export type MySetsFilter = 'all' | MySetStatus;
+
+/** The status chips, in display order. */
+export const MY_SETS_FILTERS: readonly MySetsFilter[] = ['all', 'in-progress', 'complete', 'empty'];
+
+/** Empty when the set has no coins, complete when every coin is owned, otherwise in progress. */
+export function getMySetStatus(set: Pick<UserSetListItem, 'ownedCount' | 'totalCount'>): MySetStatus {
+  if (set.totalCount === 0) return 'empty';
+  return set.ownedCount >= set.totalCount ? 'complete' : 'in-progress';
+}
+
+/** How many sets each chip would show: `all` plus one count per status. */
+export function countMySetsByStatus(sets: readonly UserSetListItem[]): Record<MySetsFilter, number> {
+  const counts: Record<MySetsFilter, number> = { all: sets.length, 'in-progress': 0, complete: 0, empty: 0 };
+  for (const set of sets) counts[getMySetStatus(set)] += 1;
+  return counts;
+}
+
+// Case- and diacritic-insensitive form: "Colección" and "coleccion" both become "coleccion".
+function normalizeForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
+ * The sets with the given status (`all` keeps every set) whose name contains the trimmed query,
+ * ignoring case and diacritics. A blank query keeps all. A new array in input order.
+ */
+export function filterMySets(
+  sets: readonly UserSetListItem[],
+  filter: MySetsFilter,
+  query: string,
+  nameOf: (set: UserSetListItem) => string = (set) => set.name,
+): UserSetListItem[] {
+  const needle = normalizeForSearch(query.trim());
+  return sets.filter(
+    (set) =>
+      (filter === 'all' || getMySetStatus(set) === filter) &&
+      (needle === '' || normalizeForSearch(nameOf(set)).includes(needle)),
+  );
+}
