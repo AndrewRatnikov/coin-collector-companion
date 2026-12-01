@@ -647,8 +647,9 @@ describe('PublicSetsPage: run_20261130_224602', () => {
       mockData({ total: 100 });
       const view = render(<PublicSetsPage />);
 
-      fireEvent.click(screen.getAllByTestId('public-sets-pagination-page')[3]);
-      mockData({ items: [], page: 4, limit: 20, total: 61 }, { isPlaceholderData: false });
+      fireEvent.click(screen.getAllByTestId('public-sets-pagination-page')[4]);
+      expect(lastArgs()).toMatchObject({ page: 5 });
+      mockData({ items: [], page: 5, limit: 20, total: 61 }, { isPlaceholderData: false });
       view.rerender(<PublicSetsPage />);
 
       expect(lastArgs()).toMatchObject({ page: 4 });
