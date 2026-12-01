@@ -108,11 +108,21 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-type Attempt = { body: string } | { failure: string; retryAfter: string | null };
+type Attempt<T> = { body: T } | { failure: string; retryAfter: string | null };
+
+// Reads the body of an OK response. A thrown error is retried, except a CommonsApiError,
+// which is final (e.g. a response that can't give bytes at all).
+type BodyReader<T> = (response: FetchResponseLike) => Promise<T>;
 
 // One attempt: a retryable failure (429, 5xx, a thrown fetch or body read) is returned,
 // any other non-OK status throws at once.
-async function attemptRequest(url: string, fetchFn: FetchLike, userAgent: string, what: string): Promise<Attempt> {
+async function attemptRequest<T>(
+  url: string,
+  fetchFn: FetchLike,
+  userAgent: string,
+  what: string,
+  read: BodyReader<T>,
+): Promise<Attempt<T>> {
   let response: FetchResponseLike;
   try {
     response = await fetchFn(url, { headers: { 'User-Agent': userAgent } });
@@ -127,22 +137,23 @@ async function attemptRequest(url: string, fetchFn: FetchLike, userAgent: string
     throw new CommonsApiError(`Commons API request for ${what} failed: ${detail}`);
   }
   try {
-    return { body: await response.text() };
+    return { body: await read(response) };
   } catch (err) {
+    if (err instanceof CommonsApiError) throw err;
     return { failure: errorMessage(err), retryAfter: null };
   }
 }
 
 // One awaited request, paced and retried (see CommonsPacing). After the last attempt, or
-// when Commons asks for a longer wait than the cap, a CommonsApiError. A body that isn't
-// JSON or carries an API `error` object is a CommonsApiError without retry.
-async function requestJson(
+// when Commons asks for a longer wait than the cap, a CommonsApiError.
+async function pacedRequest<T>(
   url: string,
   fetchFn: FetchLike,
   userAgent: string,
   what: string,
   pacing: CommonsPacing,
-): Promise<unknown> {
+  read: BodyReader<T>,
+): Promise<T> {
   const delayMs = pacing.delayMs ?? REQUEST_DELAY_MS;
   const maxAttempts = pacing.maxAttempts ?? MAX_ATTEMPTS;
   const retryBaseDelayMs = pacing.retryBaseDelayMs ?? RETRY_BASE_DELAY_MS;
@@ -151,8 +162,8 @@ async function requestJson(
   let wait = delayMs;
   for (let attempt = 1; ; attempt += 1) {
     await pacing.sleep(wait);
-    const result = await attemptRequest(url, fetchFn, userAgent, what);
-    if ('body' in result) return parseBody(result.body, what);
+    const result = await attemptRequest(url, fetchFn, userAgent, what, read);
+    if ('body' in result) return result.body;
     const failed = `Commons API request for ${what} failed: ${result.failure}`;
     if (attempt >= maxAttempts) {
       throw new CommonsApiError(`${failed} (gave up after ${maxAttempts} attempts)`);
@@ -166,6 +177,43 @@ async function requestJson(
     wait = asked !== null ? Math.max(asked, delayMs) : Math.min(retryBaseDelayMs * 2 ** (attempt - 1), maxRetryWaitMs);
     pacing.onRetry?.(`${failed}; retrying in ${wait / 1000} s (attempt ${attempt + 1} of ${maxAttempts})`);
   }
+}
+
+// A body that isn't JSON or carries an API `error` object is a CommonsApiError without retry.
+async function requestJson(
+  url: string,
+  fetchFn: FetchLike,
+  userAgent: string,
+  what: string,
+  pacing: CommonsPacing,
+): Promise<unknown> {
+  const body = await pacedRequest(url, fetchFn, userAgent, what, pacing, (response) => response.text());
+  return parseBody(body, what);
+}
+
+export interface BinaryBody {
+  bytes: Uint8Array;
+  // The response's Content-Type header as sent (unparsed), null when absent.
+  contentType: string | null;
+}
+
+// Downloads a file (e.g. an image from upload.wikimedia.org) with the same pacing, retry
+// cap and User-Agent as the API requests. A response that can't give bytes is a
+// CommonsApiError without retry.
+export async function requestBytes(
+  url: string,
+  fetchFn: FetchLike,
+  userAgent: string,
+  what: string,
+  pacing: CommonsPacing,
+): Promise<BinaryBody> {
+  return pacedRequest(url, fetchFn, userAgent, what, pacing, async (response) => {
+    if (typeof response.arrayBuffer !== 'function') {
+      throw new CommonsApiError(`Commons request for ${what} returned no binary body`);
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return { bytes, contentType: response.headers?.get('Content-Type') ?? null };
+  });
 }
 
 function parseBody(body: string, what: string): unknown {

@@ -158,6 +158,8 @@ export interface FetchResponseLike {
   status: number;
   statusText: string;
   text(): Promise<string>;
+  // Read by requestBytes in lib/commons.ts (upload-images); the generator doesn't use it.
+  arrayBuffer?(): Promise<ArrayBuffer>;
   // Read by find-images (lib/commons.ts) for Retry-After; the generator doesn't use it.
   headers?: { get(name: string): string | null };
 }
