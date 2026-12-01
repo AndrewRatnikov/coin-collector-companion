@@ -19,6 +19,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 - No marketplace, buying/selling, or trading between users.
 - No deeper social layer — no following collectors, no dedicated public profile pages, no comments/likes/activity feeds. (This is not "no sharing": user-created sets themselves are public and cloneable by default in v1 — see Requirement 18 — the cut is about not building social features on top of that, not about sets being private.)
 - No image recognition / scan-to-identify.
+- No user photo uploads. Catalog reference images may be re-hosted in the project's own object storage (Cloudflare R2, free tier), uploaded only by the offline import (`scripts/import-catalog`); user photo uploads remain a non-goal.
 - No per-coin notes (purchase price, provenance) in v1. A coin's condition is recorded only as its optional grade (see below).
 - No duplicate tracking (owning multiple of the same coin).
 - Grading is limited to one optional adjectival grade per owned coin (G, VG, F, VF, XF, AU, UNC, worst to best) and an optional per-set minimum grade that marks lower-graded owned coins as "needs upgrade", never as a gap. No Sheldon 1–70 numbers, no third-party (PCGS/NGC) certification data, no per-set grades and no duplicates; "Proof" is a strike type, not a grade.
@@ -118,7 +119,7 @@ Captured now so it isn't lost, not because any of it is scheduled or committed �
 | Feature area | Free (v1 scope, stays free) | Premium (candidate) |
 |---|---|---|
 | Custom sets | Capped — e.g. 3–5 custom sets per user | Unlimited custom sets |
-| Coin images | Catalog reference images only (hotlinked, §4.3 of System Design) | User-uploaded photos of the collector's actual coins (Cloudflare R2 — the same storage already earmarked for Phase 3's `CoinItem.imageUrls` in the original Phase 1 build, per `CLAUDE.md`) |
+| Coin images | Catalog reference images only, re-hosted in the project's Cloudflare R2 bucket by the offline import (hotlinked from Commons until uploaded; §4.3 of System Design) | User-uploaded photos of the collector's actual coins (Cloudflare R2 — the same storage already earmarked for Phase 3's `CoinItem.imageUrls` in the original Phase 1 build, per `CLAUDE.md`) |
 | Catalog scopes | Simple filters — country, denomination, coin name, year range (Requirement 9) | Deeper analytics — dynamic value/market tracking, metal-content breakdowns (e.g. "your collection contains 4.2oz of pure silver"), progress charts over time |
 
 The analytics row isn't free to build on today's schema — `coins` (System Design §4.1) has no value, metal-composition, or weight fields, and none of that data is in the v1 open-source import scope (§4.3). Treat it as a distinct future data-sourcing problem, not a UI feature to bolt onto existing catalog data; don't let its presence here imply the schema already supports it.
