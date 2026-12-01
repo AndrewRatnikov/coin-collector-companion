@@ -15,10 +15,24 @@
  * otherwise the page would also switch to the 12-coin mobile slice. jsdom has no matchMedia, so the default
  * is the wide viewport with motion allowed.
  *
- * CONTRACT_GAP: this file's pre-existing testids (home-page, landing-*, gap-demo-*, coin-card, coin-card-check,
- * want-list-*, status-toggle, account-deleted-notice, home-* links) are not in contract.json `testids.existing`.
- * They all exist in the repo already and every existing test is preserved verbatim, so they can't be dropped;
- * the Architect needs to declare them as existing (apps/web/src/app/page.tsx / components/landing/*).
+ * CONTRACT_GAP: contract.json `testids` does not declare the pre-existing ids this file has always queried.
+ * Every test below is preserved verbatim (plan: "Nothing else in that file changes"), so none can be dropped,
+ * and selectors must not be obfuscated to dodge the checker. Needed in contract.json:
+ *   testids.existing (file in apps/web/src/components/…):
+ *     landing/home-page-view.tsx: home-page, home-redirecting
+ *     landing/landing-hero.tsx: landing-hero, landing-headline, landing-cta-primary, landing-cta-secondary
+ *     landing/landing-points.tsx: landing-points
+ *     landing/ways-in.tsx: landing-ways-in, landing-counts-error, landing-counts-retry, landing-way-count,
+ *       landing-way-count-loading, home-catalog-link, home-canonical-link, home-public-link
+ *     landing/coverage.tsx: landing-coverage, landing-coverage-lincoln-meta, landing-coverage-ukraine-meta
+ *     landing/gap-demo.tsx: gap-demo, gap-demo-subtitle, gap-demo-owned, gap-demo-percent, gap-demo-note,
+ *       gap-demo-full-link
+ *     landing/want-list.tsx: want-list-count
+ *     want-list/want-list-table.tsx: want-list-row, want-list-mints
+ *     ui/coin-card.tsx: coin-card, coin-card-check
+ *     ui/status-toggle.tsx: status-toggle (asserted absent on the home page; the id exists in this file)
+ *     settings/account-deleted-notice.tsx: account-deleted-notice
+ *   testids.removed (asserted absent; no longer in any source file): home-eyebrow, home-headline, home-paragraph
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
