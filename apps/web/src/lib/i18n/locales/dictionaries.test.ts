@@ -8,10 +8,11 @@
  *                   runs/run_20261120_225014/plan.md § Interface Contract → i18n
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Dictionaries: privacy.analyticsBody
  *                   runs/run_20261129_232630/plan.md § Interface Contract → Copy keys (browse-sets area, en and es)
+ *                   runs/run_20261130_224602/plan.md § Interface Contract → Copy keys
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
- *                  and #15 of run_20261129_232630
+ *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -44,6 +45,9 @@
  *
  * run_20261129_232630: a new block at the end pins the My sets search, filter, no-match and strip copy
  * and asserts dashboard.yourSets is gone. Existing assertions are untouched.
+ *
+ * run_20261130_224602: a new block at the end pins the 21 canonicalSets.* and 23 publicSets.* keys of the
+ * sets lists brief (exact English and Spanish text). Existing assertions are untouched.
  *
  * CONTRACT_GAPS: none
  */
@@ -496,6 +500,139 @@ describe('locale dictionaries', () => {
       expect(es['dashboard.yourSets']).toBeUndefined();
       expect(Object.keys(enBrowseSets)).not.toContain('dashboard.yourSets');
       expect(Object.keys(esBrowseSets)).not.toContain('dashboard.yourSets');
+    });
+  });
+
+  describe('run_20261130_224602 criterion 27: canonical and public sets lists copy', () => {
+    const COPY: Record<string, { en: string; es: string }> = {
+      'canonicalSets.countOne': { en: '1 checklist', es: '1 colección' },
+      'canonicalSets.countMany': { en: '{n} checklists', es: '{n} colecciones' },
+      'canonicalSets.searchLabel': { en: 'Search checklists', es: 'Buscar colecciones' },
+      'canonicalSets.searchPlaceholder': {
+        en: 'Search checklists, e.g. Morgan',
+        es: 'Buscar colecciones, p. ej. Morgan',
+      },
+      'canonicalSets.filterGroupLabel': { en: 'Filter by size', es: 'Filtrar por tamaño' },
+      'canonicalSets.filterAll': { en: 'All', es: 'Todas' },
+      'canonicalSets.filterSmall': { en: 'Up to 25 coins', es: 'Hasta 25 monedas' },
+      'canonicalSets.filterMedium': { en: '26–100', es: '26–100' },
+      'canonicalSets.filterLarge': { en: 'Over 100', es: 'Más de 100' },
+      'canonicalSets.sortLabel': { en: 'Sort', es: 'Ordenar' },
+      'canonicalSets.sortName': { en: 'Name A–Z', es: 'Nombre A–Z' },
+      'canonicalSets.sortMostCoins': { en: 'Most coins', es: 'Más monedas' },
+      'canonicalSets.sortFewestCoins': { en: 'Fewest coins', es: 'Menos monedas' },
+      'canonicalSets.coinCountOne': { en: '1 coin', es: '1 moneda' },
+      'canonicalSets.coinCountMany': { en: '{n} coins', es: '{n} monedas' },
+      'canonicalSets.showing': { en: 'Showing {n} of {total}', es: 'Mostrando {n} de {total}' },
+      'canonicalSets.noMatchTitle': {
+        en: 'No checklists match “{query}”',
+        es: 'Ninguna colección coincide con “{query}”',
+      },
+      'canonicalSets.noMatchBody': {
+        en: 'Try fewer words, or look in all {n} checklists.',
+        es: 'Prueba con menos palabras o busca entre las {n} colecciones.',
+      },
+      'canonicalSets.noMatchClear': { en: 'Clear search and filter', es: 'Borrar búsqueda y filtro' },
+      'canonicalSets.noGroupTitle': {
+        en: 'No checklists of this size',
+        es: 'No hay colecciones de este tamaño',
+      },
+      'canonicalSets.noGroupShowAll': { en: 'Show all checklists', es: 'Ver todas las colecciones' },
+      'publicSets.countOne': { en: '1 set', es: '1 colección' },
+      'publicSets.countMany': { en: '{n} sets', es: '{n} colecciones' },
+      'publicSets.searchLabel': { en: 'Search public sets', es: 'Buscar colecciones públicas' },
+      'publicSets.searchPlaceholder': {
+        en: 'Search public sets by name',
+        es: 'Buscar colecciones públicas por nombre',
+      },
+      'publicSets.filterGroupLabel': { en: 'Filter by origin', es: 'Filtrar por origen' },
+      'publicSets.filterAll': { en: 'All', es: 'Todas' },
+      'publicSets.filterChecklist': { en: 'Based on a checklist', es: 'Basadas en una colección canónica' },
+      'publicSets.filterCollector': {
+        en: 'Cloned from a collector’s set',
+        es: 'Clonadas de la colección de un coleccionista',
+      },
+      'publicSets.filterBlank': { en: 'Started blank', es: 'Empezadas en blanco' },
+      'publicSets.sortLabel': { en: 'Sort', es: 'Ordenar' },
+      'publicSets.sortNewest': { en: 'Newest first', es: 'Más recientes primero' },
+      'publicSets.sortMostCoins': { en: 'Most coins', es: 'Más monedas' },
+      'publicSets.sortName': { en: 'Name A–Z', es: 'Nombre A–Z' },
+      'publicSets.coinCountOne': { en: '1 coin', es: '1 moneda' },
+      'publicSets.coinCountMany': { en: '{n} coins', es: '{n} monedas' },
+      'publicSets.showing': {
+        en: 'Showing {from}–{to} of {total}',
+        es: 'Mostrando {from}–{to} de {total}',
+      },
+      'publicSets.prevShort': { en: 'Prev', es: 'Ant.' },
+      'publicSets.nextShort': { en: 'Next', es: 'Sig.' },
+      'publicSets.noMatchTitle': {
+        en: 'No sets match “{query}”',
+        es: 'Ninguna colección coincide con “{query}”',
+      },
+      'publicSets.noMatchBody': {
+        en: 'Try fewer words, or look in all {n} public sets.',
+        es: 'Prueba con menos palabras o busca entre las {n} colecciones públicas.',
+      },
+      'publicSets.noMatchClear': { en: 'Clear search and filter', es: 'Borrar búsqueda y filtro' },
+      'publicSets.noGroupTitle': {
+        en: 'No public sets in this group',
+        es: 'No hay colecciones públicas en este grupo',
+      },
+      'publicSets.noGroupShowAll': { en: 'Show all sets', es: 'Ver todas las colecciones' },
+    };
+
+    it('covers 21 canonicalSets keys and 23 publicSets keys', () => {
+      expect(Object.keys(COPY).filter((key) => key.startsWith('canonicalSets.'))).toHaveLength(21);
+      expect(Object.keys(COPY).filter((key) => key.startsWith('publicSets.'))).toHaveLength(23);
+    });
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps every key in the browse-sets area files', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect((enBrowseSets as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esBrowseSets as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of Object.keys(COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['canonicalSets.countMany'])).toEqual(['{n}']);
+      expect(placeholders(en['canonicalSets.showing'])).toEqual(['{n}', '{total}']);
+      expect(placeholders(en['canonicalSets.noMatchTitle'])).toEqual(['{query}']);
+      expect(placeholders(en['publicSets.showing'])).toEqual(['{from}', '{to}', '{total}']);
+      expect(placeholders(en['publicSets.noMatchBody'])).toEqual(['{n}']);
+      expect(placeholders(en['publicSets.countOne'])).toEqual([]);
+    });
+
+    it('translates the labels that differ between the languages', () => {
+      for (const key of [
+        'canonicalSets.searchLabel',
+        'canonicalSets.filterGroupLabel',
+        'canonicalSets.filterLarge',
+        'canonicalSets.sortFewestCoins',
+        'publicSets.filterCollector',
+        'publicSets.sortNewest',
+        'publicSets.showing',
+        'publicSets.noGroupTitle',
+      ]) {
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('uses curly quotes in the no-match titles and the en dash in the ranges', () => {
+      expect(en['canonicalSets.noMatchTitle']).toContain('“{query}”');
+      expect(en['publicSets.noMatchTitle']).toContain('“{query}”');
+      expect(en['publicSets.filterCollector']).toContain('collector’s');
+      expect(en['publicSets.showing']).toContain('{from}–{to}');
+      expect(en['canonicalSets.filterMedium']).toBe('26–100');
     });
   });
 });

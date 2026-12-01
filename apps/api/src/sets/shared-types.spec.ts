@@ -3,19 +3,22 @@
  * CanonicalSetSummary, CanonicalSetCoinItem, CanonicalSetDetail, UserSetCoinItem, UserSetDetail,
  * UserSetCoinSummary, PatchSetCoinsRequest, OwnershipItem, SetOwnershipRequest,
  * SetOwnershipResponse, GapSlot, GapViewResponse, PublicSetSummary, UserSetListItem,
- * SuggestedCanonicalSet, UserSetsSummaryResponse, UpdateSetRequest, CoinGrade)
+ * SuggestedCanonicalSet, UserSetsSummaryResponse, UpdateSetRequest, CoinGrade,
+ * PublicSetOrigin, PublicSetSort, PublicSetsQuery, PublicSetOriginCounts, PublicSetsResponse)
  * Contract source: runs/run_20260719_200109/plan.md § Interface Contract (Shared types)
  *                   runs/run_20260720_070901/plan.md § Interface Contract (Shared types)
  *                   runs/run_20260720_142942/plan.md § Interface Contract (Shared types)
  *                   runs/run_20261013_062900/plan.md § Interface Contract (Shared types)
  *                   runs/run_20261018_105617/plan.md § Interface Contract (Shared types)
  *                   runs/run_20261102_194108/plan.md § Interface Contract (Shared: widened types)
+ *                   runs/run_20261130_224602/plan.md § Interface Contract (Shared types)
  * Covers criteria: #11 (from runs/run_20260719_200109/prd.md)
  *                   #17 (from runs/run_20260720_070901/prd.md)
  *                   #12 (from runs/run_20260720_142942/prd.md)
  *                   #18, #19 (from runs/run_20261013_062900/prd.md)
  *                   #2, #3, #7 (from runs/run_20261018_105617/prd.md)
  *                   #3, #5, #10, #11, #12, #13 (from runs/run_20261102_194108/prd.md)
+ *                   #6, #7 (from runs/run_20261130_224602/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -34,6 +37,10 @@
  * and ts-jest fails the file. The same technique pins UserSetListItem (run_20261018_105617) and
  * the coin grade fields (run_20261102_194108): grade / minGrade are required and nullable,
  * needsUpgrade / upgradeCount are optional.
+ *
+ * run_20261130_224602: the new public-sets constants are runtime values, so they are imported normally;
+ * the new interfaces are pinned with the same @ts-expect-error technique. Everything above the last
+ * describe block is carried over unchanged.
  */
 
 import type {
@@ -59,7 +66,13 @@ import type {
   GapSlot,
   GapViewResponse,
   UpdateSetRequest,
+  PublicSetOrigin,
+  PublicSetSort,
+  PublicSetsQuery,
+  PublicSetOriginCounts,
+  PublicSetsResponse,
 } from '@coin-collector/shared';
+import { DEFAULT_PUBLIC_SET_SORT, PUBLIC_SET_ORIGINS, PUBLIC_SET_SORTS } from '@coin-collector/shared';
 
 const sampleCatalogCoin: CatalogCoin = {
   id: '99999999-9999-9999-9999-999999999999',
@@ -593,5 +606,84 @@ describe('shared package: coin grades (criteria #3, #10, #11, #12, #13 from run_
     expect(clear.minGrade).toBeNull();
     expect(both.name).toBe('Renamed');
     expect(invalid.name).toBeUndefined();
+  });
+});
+
+describe('shared package: public sets list query, sorts and counts (criteria #6, #7 from run_20261130_224602/prd.md)', () => {
+  const publicSet: PublicSetSummary = {
+    id: '11111111-1111-1111-1111-111111111111',
+    userId: '22222222-2222-2222-2222-222222222222',
+    name: "Bob's Set",
+    clonedFromCanonicalId: null,
+    clonedFromUserSetId: null,
+    minGrade: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    coinCount: 4,
+  };
+
+  it('PUBLIC_SET_ORIGINS lists the three origins in chip order', () => {
+    expect([...PUBLIC_SET_ORIGINS]).toEqual(['checklist', 'collector', 'blank']);
+  });
+
+  it('PUBLIC_SET_SORTS lists the three sorts, newest first', () => {
+    expect([...PUBLIC_SET_SORTS]).toEqual(['newest', 'coins_desc', 'name_asc']);
+  });
+
+  it('DEFAULT_PUBLIC_SET_SORT is newest and is one of the sorts', () => {
+    expect(DEFAULT_PUBLIC_SET_SORT).toBe('newest');
+    expect(PUBLIC_SET_SORTS).toContain(DEFAULT_PUBLIC_SET_SORT);
+  });
+
+  it('PublicSetOrigin and PublicSetSort accept their values and reject others', () => {
+    const origin: PublicSetOrigin = 'collector';
+    const sort: PublicSetSort = 'coins_desc';
+    // @ts-expect-error "canonical" is not a public set origin
+    const badOrigin: PublicSetOrigin = 'canonical';
+    // @ts-expect-error "oldest" is not a public set sort
+    const badSort: PublicSetSort = 'oldest';
+
+    expect(origin).not.toBe(badOrigin);
+    expect(sort).not.toBe(badSort);
+  });
+
+  it('PublicSetsQuery makes every key optional', () => {
+    const empty: PublicSetsQuery = {};
+    const full: PublicSetsQuery = { page: 2, limit: 20, q: 'wheat', origin: 'blank', sort: 'name_asc' };
+    const invalid: PublicSetsQuery = {
+      // @ts-expect-error origin must be a PublicSetOrigin
+      origin: 'other',
+    };
+
+    expect(empty.q).toBeUndefined();
+    expect(full.sort).toBe('name_asc');
+    expect(full.page).not.toBe(empty.page);
+    expect(invalid.page).toBeUndefined();
+  });
+
+  it('PublicSetOriginCounts requires all four counts', () => {
+    // @ts-expect-error blank is missing
+    const missing: PublicSetOriginCounts = { all: 3, checklist: 1, collector: 1 };
+    const counts: PublicSetOriginCounts = { all: 3, checklist: 1, collector: 1, blank: 1 };
+
+    expect(counts.all).toBe(3);
+    expect(missing.all).toBe(counts.all);
+  });
+
+  it('PublicSetsResponse is a paginated response of PublicSetSummary that also carries counts', () => {
+    const response: PublicSetsResponse = {
+      items: [publicSet],
+      page: 1,
+      limit: 20,
+      total: 1,
+      counts: { all: 9, checklist: 3, collector: 2, blank: 4 },
+    };
+    // @ts-expect-error counts is required on the public list response
+    const withoutCounts: PublicSetsResponse = { items: [], page: 1, limit: 20, total: 0 };
+
+    expect(response.items[0].coinCount).toBe(4);
+    expect(response.counts.all).toBe(9);
+    expect(response.total).not.toBe(response.counts.all);
+    expect(withoutCounts.total).toBe(0);
   });
 });

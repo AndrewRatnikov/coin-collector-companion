@@ -8,6 +8,8 @@
  *                   runs/run_20261018_105617/plan.md § Interface Contract (API: GET /sets, GET /sets/summary)
  *                   runs/run_20261102_194108/plan.md § Interface Contract (API: PATCH /sets/:id, POST /sets clone,
  *                   GET /sets/:id/gaps)
+ *                   runs/run_20261130_224602/plan.md § Interface Contract (API: GET /api/v1/sets/public) and
+ *                   Approach §2 (the exact Prisma calls of findAllPublic)
  * Covers criteria: #1, #3, #4, #5, #6, #7, #8, #9, #10 (from runs/run_20260719_200109/prd.md)
  *                   #1, #2 [validated in dto spec, not here], #3, #4, #5, #6, #7, #8, #9, #10,
  *                   #11, #12, #17 (from runs/run_20260720_070901/prd.md)
@@ -20,6 +22,8 @@
  *                   getSummary unique-missing dedupe / no sets / suggestion)
  *                   #10, #11, #12, #13, #14, #15 (from runs/run_20261102_194108/prd.md — minGrade update,
  *                   clone does not copy it, gap view grade / needsUpgrade / upgradeCount)
+ *                   #1, #2, #3, #5, #6 (from runs/run_20261130_224602/prd.md — findAllPublic: filtered total,
+ *                   q, origin, sort orders, in-memory name_asc, counts)
  *
  * CONTRACT_GAP: none.
  *
@@ -40,8 +44,15 @@
  *
  * The same holds for findAllForUser and getSummary (run_20261018_105617): the mocked rows are
  * pre-shaped as if the WHERE / include filters already ran.
+ *
+ * run_20261130_224602: findAllPublic now always passes a `where` object (`{}` when unfiltered), orders
+ * `[{ createdAt: 'desc' }, { id: 'asc' }]` by default and returns `counts`. The old assertions that
+ * expected `orderBy: { createdAt: 'asc' }` and an undefined `where` are updated; every other test in
+ * this file is unchanged. `userSet.count` is called once with no argument (counts.all) and with
+ * `{ where }` objects for the rest, so the count mock below answers by argument, not by call order.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SetsService } from './sets.service';
@@ -1101,7 +1112,7 @@ describe('SetsService', () => {
     });
   });
 
-  describe('findAllPublic — pagination (criteria #10, #16 from run_20260720_070901/prd.md)', () => {
+  describe('findAllPublic — pagination (criteria #10, #16 from run_20260720_070901/prd.md; #1 from run_20261130_224602/prd.md)', () => {
     it('defaults to page 1 / limit 20 when the DTO is unmodified', async () => {
       const result = await service.findAllPublic(makePublicQuery());
 
@@ -1128,11 +1139,12 @@ describe('SetsService', () => {
       expect(result.limit).toBe(100);
     });
 
-    it('applies no where filter — every UserSet row across every user (criterion #12)', async () => {
+    it('passes an empty where object when nothing is filtered — every UserSet row across every user (criterion #12)', async () => {
       await service.findAllPublic(makePublicQuery());
 
       const call = mockPrismaService.userSet.findMany.mock.calls[0][0];
-      expect(call.where).toBeUndefined();
+      expect(call.where).toEqual({});
+      expect(mockPrismaService.userSet.count).toHaveBeenCalledWith({ where: {} });
     });
 
     it('returns total from the separate count query, not items.length', async () => {
@@ -1148,7 +1160,7 @@ describe('SetsService', () => {
       expect(result.total).toBe(50);
     });
 
-    it('returns the { items, page, limit, total } shape', async () => {
+    it('returns the { items, page, limit, total, counts } shape', async () => {
       mockPrismaService.userSet.findMany.mockResolvedValue([{ id: 'x', _count: { coins: 3 } }]);
       mockPrismaService.userSet.count.mockResolvedValue(1);
 
@@ -1159,18 +1171,20 @@ describe('SetsService', () => {
         page: 2,
         limit: 5,
         total: 1,
+        counts: { all: 1, checklist: 1, collector: 1, blank: 1 },
       });
     });
   });
 
   describe('findAllPublic — coinCount (criterion #19 from run_20261013_062900/prd.md)', () => {
-    it('asks Prisma for the coins count alongside skip, take and createdAt ordering', async () => {
+    it('asks Prisma for the coins count alongside where, skip, take and the newest-first ordering', async () => {
       await service.findAllPublic(makePublicQuery({ page: 2, limit: 10 }));
 
       expect(mockPrismaService.userSet.findMany).toHaveBeenCalledWith({
+        where: {},
         skip: 10,
         take: 10,
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         include: { _count: { select: { coins: true } } },
       });
     });
@@ -1201,6 +1215,338 @@ describe('SetsService', () => {
       const result = await service.findAllPublic(makePublicQuery());
 
       expect(result.items.map((item) => item.minGrade)).toEqual(['VF', null]);
+    });
+  });
+
+  describe('findAllPublic — q, origin, sort and counts (criteria #1-#6 from run_20261130_224602/prd.md)', () => {
+    const ORIGIN_WHERE = {
+      checklist: { clonedFromCanonicalId: { not: null } },
+      collector: { clonedFromUserSetId: { not: null } },
+      blank: { clonedFromCanonicalId: null, clonedFromUserSetId: null },
+    } as const;
+    const ORIGINS = ['checklist', 'collector', 'blank'] as const;
+    const INCLUDE_COUNT = { _count: { select: { coins: true } } };
+
+    interface CountAnswers {
+      all: number;
+      checklist: number;
+      collector: number;
+      blank: number;
+      filtered: number;
+    }
+
+    /** Answers userSet.count by its argument: no argument is counts.all, a bare origin where is that origin, any other where is the filtered total. */
+    function mockCounts(answers: CountAnswers) {
+      mockPrismaService.userSet.count.mockImplementation(async (args?: { where?: unknown }) => {
+        if (args === undefined) return answers.all;
+        for (const origin of ORIGINS) {
+          if (isDeepStrictEqual(args.where, ORIGIN_WHERE[origin])) return answers[origin];
+        }
+        return answers.filtered;
+      });
+    }
+
+    const COUNTS: CountAnswers = { all: 30, checklist: 11, collector: 7, blank: 12, filtered: 5 };
+
+    function row(id: string, name: string, createdAt: string, coins = 0) {
+      return {
+        id,
+        userId: 'user-1',
+        name,
+        clonedFromCanonicalId: null,
+        clonedFromUserSetId: null,
+        minGrade: null,
+        createdAt: new Date(createdAt),
+        updatedAt: new Date(createdAt),
+        _count: { coins },
+      };
+    }
+
+    describe('q (criteria #1, #2)', () => {
+      it('filters findMany and the total count by a case-insensitive name contains', async () => {
+        await service.findAllPublic(makePublicQuery({ q: 'wheat' }));
+
+        const expectedWhere = { name: { contains: 'wheat', mode: 'insensitive' } };
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual(expectedWhere);
+        expect(mockPrismaService.userSet.count).toHaveBeenCalledWith({ where: expectedWhere });
+      });
+
+      it('trims the text before matching', async () => {
+        await service.findAllPublic(makePublicQuery({ q: '  Morgan  ' }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual({
+          name: { contains: 'Morgan', mode: 'insensitive' },
+        });
+      });
+
+      it('passes whatever text was given, not a hard-coded one', async () => {
+        await service.findAllPublic(makePublicQuery({ q: 'peace' }));
+        await service.findAllPublic(makePublicQuery({ q: 'Lincoln' }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where.name.contains).toBe('peace');
+        expect(mockPrismaService.userSet.findMany.mock.calls[1][0].where.name.contains).toBe('Lincoln');
+      });
+
+      it.each(['', '   ', '\t \n'])('ignores an empty or whitespace-only q (%j)', async (q) => {
+        await service.findAllPublic(makePublicQuery({ q }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual({});
+        expect(mockPrismaService.userSet.count).toHaveBeenCalledWith({ where: {} });
+      });
+
+      it('ignores an absent q', async () => {
+        await service.findAllPublic(makePublicQuery({ q: undefined }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual({});
+      });
+    });
+
+    describe('origin (criterion #3)', () => {
+      it.each(ORIGINS)('filters %s sets with its where clause on findMany and the total count', async (origin) => {
+        await service.findAllPublic(makePublicQuery({ origin }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual(ORIGIN_WHERE[origin]);
+        expect(mockPrismaService.userSet.count).toHaveBeenCalledWith({ where: ORIGIN_WHERE[origin] });
+      });
+
+      it('gives different clauses for different origins', async () => {
+        await service.findAllPublic(makePublicQuery({ origin: 'checklist' }));
+        await service.findAllPublic(makePublicQuery({ origin: 'blank' }));
+
+        const [first, second] = mockPrismaService.userSet.findMany.mock.calls.map((call) => call[0].where);
+        expect(first).not.toEqual(second);
+      });
+
+      it('combines q and origin in one where object', async () => {
+        await service.findAllPublic(makePublicQuery({ q: 'cents', origin: 'collector' }));
+
+        const expectedWhere = {
+          name: { contains: 'cents', mode: 'insensitive' },
+          clonedFromUserSetId: { not: null },
+        };
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual(expectedWhere);
+        expect(mockPrismaService.userSet.count).toHaveBeenCalledWith({ where: expectedWhere });
+      });
+    });
+
+    describe('counts (criterion #6)', () => {
+      it('asks for counts.all with no argument, exactly once, and one count per origin with its bare where', async () => {
+        await service.findAllPublic(makePublicQuery());
+
+        const calls = mockPrismaService.userSet.count.mock.calls;
+        expect(calls.filter((call) => call.length === 0)).toHaveLength(1);
+        expect(calls).toContainEqual([{ where: ORIGIN_WHERE.checklist }]);
+        expect(calls).toContainEqual([{ where: ORIGIN_WHERE.collector }]);
+        expect(calls).toContainEqual([{ where: ORIGIN_WHERE.blank }]);
+        // the filtered total is the fifth count
+        expect(calls).toHaveLength(5);
+      });
+
+      it('returns the four origin counts next to the filtered total', async () => {
+        mockCounts(COUNTS);
+
+        const result = await service.findAllPublic(makePublicQuery({ q: 'wheat' }));
+
+        expect(result.total).toBe(5);
+        expect(result.counts).toEqual({ all: 30, checklist: 11, collector: 7, blank: 12 });
+      });
+
+      it('leaves counts unchanged by q and origin while total follows them', async () => {
+        mockCounts(COUNTS);
+        const plain = await service.findAllPublic(makePublicQuery());
+        const searched = await service.findAllPublic(makePublicQuery({ q: 'wheat' }));
+        const filtered = await service.findAllPublic(makePublicQuery({ q: 'wheat', origin: 'blank' }));
+
+        expect(searched.counts).toEqual(plain.counts);
+        expect(filtered.counts).toEqual(plain.counts);
+        expect(plain.total).toBe(5);
+        expect(plain.counts.all).toBe(30);
+      });
+
+      it('never puts q, origin or the page window into the four counts queries', async () => {
+        await service.findAllPublic(makePublicQuery({ q: 'wheat', origin: 'blank', page: 3, limit: 10 }));
+
+        const calls = mockPrismaService.userSet.count.mock.calls;
+        expect(calls).toHaveLength(5);
+        expect(calls.filter((call) => call.length === 0)).toHaveLength(1);
+        expect(calls).toContainEqual([{ where: ORIGIN_WHERE.checklist }]);
+        expect(calls).toContainEqual([{ where: ORIGIN_WHERE.collector }]);
+        expect(calls).toContainEqual([{ where: ORIGIN_WHERE.blank }]);
+        // the remaining call is the filtered total and is the only one that carries the search text
+        expect(calls).toContainEqual([
+          { where: { name: { contains: 'wheat', mode: 'insensitive' }, ...ORIGIN_WHERE.blank } },
+        ]);
+        for (const call of calls.filter((c) => c.length > 0)) {
+          expect(call[0]).not.toHaveProperty('skip');
+          expect(call[0]).not.toHaveProperty('take');
+        }
+      });
+
+      it('reports counts even when the page is empty', async () => {
+        mockCounts({ all: 4, checklist: 1, collector: 1, blank: 2, filtered: 0 });
+
+        const result = await service.findAllPublic(makePublicQuery({ q: 'nothing matches' }));
+
+        expect(result.items).toEqual([]);
+        expect(result.total).toBe(0);
+        expect(result.counts).toEqual({ all: 4, checklist: 1, collector: 1, blank: 2 });
+      });
+    });
+
+    describe('sort newest and coins_desc (criterion #5)', () => {
+      it('orders by createdAt descending, then id, by default and when newest is asked for', async () => {
+        await service.findAllPublic(makePublicQuery());
+        await service.findAllPublic(makePublicQuery({ sort: 'newest' }));
+        await service.findAllPublic(makePublicQuery({ sort: undefined }));
+
+        for (const [args] of mockPrismaService.userSet.findMany.mock.calls) {
+          expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'asc' }]);
+        }
+        expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(3);
+      });
+
+      it('orders coins_desc by coin count, then newest, then id, in one findMany with skip and take', async () => {
+        await service.findAllPublic(makePublicQuery({ sort: 'coins_desc', page: 2, limit: 5 }));
+
+        expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(1);
+        expect(mockPrismaService.userSet.findMany).toHaveBeenCalledWith({
+          where: {},
+          skip: 5,
+          take: 5,
+          orderBy: [{ coins: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }],
+          include: INCLUDE_COUNT,
+        });
+      });
+
+      it('gives newest and coins_desc different orderings', async () => {
+        await service.findAllPublic(makePublicQuery({ sort: 'newest' }));
+        await service.findAllPublic(makePublicQuery({ sort: 'coins_desc' }));
+
+        const [first, second] = mockPrismaService.userSet.findMany.mock.calls.map((call) => call[0].orderBy);
+        expect(first).not.toEqual(second);
+      });
+    });
+
+    describe('sort name_asc (criterion #5, decision D2)', () => {
+      // Created order (newest first): a2 (Feb), then the January rows.
+      const ROWS = [
+        row('z', 'Zebra', '2026-01-01T00:00:00.000Z', 1),
+        row('a1', 'apple', '2026-01-01T00:00:00.000Z', 2),
+        row('b', 'Banana', '2026-01-01T00:00:00.000Z', 3),
+        row('a2', 'Apple', '2026-02-01T00:00:00.000Z', 4),
+        row('c2', 'Cherry', '2026-01-01T00:00:00.000Z', 5),
+        row('c1', 'cherry', '2026-01-01T00:00:00.000Z', 6),
+      ];
+      const SORTED_IDS = ['a2', 'a1', 'b', 'c1', 'c2', 'z'];
+
+      function byId(ids: string[]) {
+        return ids.map((id) => {
+          const found = ROWS.find((r) => r.id === id);
+          if (!found) throw new Error(`missing fixture ${id}`);
+          return found;
+        });
+      }
+
+      function mockTwoSteps(ids: string[]) {
+        mockPrismaService.userSet.findMany
+          .mockResolvedValueOnce(
+            ROWS.map(({ id, name, createdAt }) => ({ id, name, createdAt })),
+          )
+          // the second query returns the page rows in a different order than the sort
+          .mockResolvedValueOnce(byId(ids).reverse());
+      }
+
+      it('reads every matching row with a select first, with no skip or take', async () => {
+        mockTwoSteps(['a2', 'a1', 'b', 'c1', 'c2', 'z']);
+
+        await service.findAllPublic(makePublicQuery({ sort: 'name_asc' }));
+
+        const first = mockPrismaService.userSet.findMany.mock.calls[0][0];
+        expect(first).toEqual({ where: {}, select: { id: true, name: true, createdAt: true } });
+        expect(first).not.toHaveProperty('skip');
+        expect(first).not.toHaveProperty('take');
+      });
+
+      it('orders names case-insensitively: "apple" before "Zebra", ties by newest then id', async () => {
+        mockTwoSteps(SORTED_IDS);
+
+        const result = await service.findAllPublic(makePublicQuery({ sort: 'name_asc', limit: 20 }));
+
+        // Apple (Feb) and apple (Jan) tie on name, so the newer one comes first.
+        // Cherry and cherry tie on name and date, so id ascending decides (c1 before c2).
+        expect(result.items.map((item) => item.id)).toEqual(SORTED_IDS);
+        const secondCall = mockPrismaService.userSet.findMany.mock.calls[1][0];
+        expect(secondCall.where.id.in).toEqual(SORTED_IDS);
+      });
+
+      it('fetches only the page ids with the coin count, and keeps the sorted order whatever order Prisma answers in', async () => {
+        mockTwoSteps(['b', 'c1']);
+
+        const result = await service.findAllPublic(makePublicQuery({ sort: 'name_asc', page: 2, limit: 2 }));
+
+        expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(2);
+        expect(mockPrismaService.userSet.findMany).toHaveBeenNthCalledWith(2, {
+          where: { id: { in: ['b', 'c1'] } },
+          include: INCLUDE_COUNT,
+        });
+        expect(result.items.map((item) => item.id)).toEqual(['b', 'c1']);
+        expect(result.page).toBe(2);
+        expect(result.limit).toBe(2);
+      });
+
+      it('slices a different window for a different page', async () => {
+        mockTwoSteps(['c2', 'z']);
+
+        const result = await service.findAllPublic(makePublicQuery({ sort: 'name_asc', page: 3, limit: 2 }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[1][0].where).toEqual({ id: { in: ['c2', 'z'] } });
+        expect(result.items.map((item) => item.id)).toEqual(['c2', 'z']);
+      });
+
+      it('maps the rows to a flat coinCount without _count', async () => {
+        mockTwoSteps(['c2', 'z']);
+
+        const result = await service.findAllPublic(makePublicQuery({ sort: 'name_asc', page: 3, limit: 2 }));
+
+        expect(result.items.map((item) => item.coinCount)).toEqual([5, 1]);
+        result.items.forEach((item) => expect(item).not.toHaveProperty('_count'));
+      });
+
+      it('returns no items and runs no second query when the page is past the end', async () => {
+        mockPrismaService.userSet.findMany.mockResolvedValueOnce(
+          ROWS.map(({ id, name, createdAt }) => ({ id, name, createdAt })),
+        );
+        mockCounts({ ...COUNTS, filtered: 6 });
+
+        const result = await service.findAllPublic(makePublicQuery({ sort: 'name_asc', page: 9, limit: 20 }));
+
+        expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(1);
+        expect(result.items).toEqual([]);
+        expect(result.total).toBe(6);
+        expect(result.counts.all).toBe(30);
+      });
+
+      it('applies q and origin to the first query', async () => {
+        mockPrismaService.userSet.findMany.mockResolvedValueOnce([]);
+
+        await service.findAllPublic(makePublicQuery({ sort: 'name_asc', q: ' cherry ', origin: 'blank' }));
+
+        expect(mockPrismaService.userSet.findMany.mock.calls[0][0].where).toEqual({
+          name: { contains: 'cherry', mode: 'insensitive' },
+          clonedFromCanonicalId: null,
+          clonedFromUserSetId: null,
+        });
+      });
+
+      it('does not order by name in the database', async () => {
+        mockTwoSteps(SORTED_IDS);
+
+        await service.findAllPublic(makePublicQuery({ sort: 'name_asc' }));
+
+        for (const [args] of mockPrismaService.userSet.findMany.mock.calls) {
+          expect(args).not.toHaveProperty('orderBy');
+        }
+      });
     });
   });
 
