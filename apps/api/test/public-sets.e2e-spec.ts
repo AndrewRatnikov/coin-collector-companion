@@ -28,7 +28,10 @@ async function buildApp(): Promise<NestExpressApplication> {
   return app;
 }
 
-const pause = () => new Promise((resolve) => setTimeout(resolve, 10));
+const pause = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 10);
+  });
 
 describe('Public sets search, origin, sort and counts (e2e)', () => {
   let app: NestExpressApplication;
@@ -55,7 +58,11 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
     return request(app.getHttpServer()).get(`${PUBLIC}${query}`);
   }
 
-  async function createSet(name: string, coinIds: string[], extra: Record<string, string> = {}) {
+  async function createSet(
+    name: string,
+    coinIds: string[],
+    extra: { clonedFromCanonicalId?: string; clonedFromUserSetId?: string } = {},
+  ) {
     const created = await prisma.userSet.create({
       data: {
         userId,
