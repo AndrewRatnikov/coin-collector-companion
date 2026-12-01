@@ -15,7 +15,10 @@
  * otherwise the page would also switch to the 12-coin mobile slice. jsdom has no matchMedia, so the default
  * is the wide viewport with motion allowed.
  *
- * CONTRACT_GAPs: none
+ * CONTRACT_GAP: this file's pre-existing testids (home-page, landing-*, gap-demo-*, coin-card, coin-card-check,
+ * want-list-*, status-toggle, account-deleted-notice, home-* links) are not in contract.json `testids.existing`.
+ * They all exist in the repo already and every existing test is preserved verbatim, so they can't be dropped;
+ * the Architect needs to declare them as existing (apps/web/src/app/page.tsx / components/landing/*).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
