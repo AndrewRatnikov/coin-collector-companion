@@ -4,8 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { UserSet } from '../generated/prisma/client';
-import { getCoinName, meetsMinGrade } from '@coin-collector/shared';
+import type { Prisma, UserSet } from '../generated/prisma/client';
+import { DEFAULT_PUBLIC_SET_SORT, getCoinName, meetsMinGrade } from '@coin-collector/shared';
 import type {
   CanonicalSetDetail,
   CanonicalSetSummary,
@@ -13,8 +13,9 @@ import type {
   CoinGrade,
   GapSlot,
   GapViewResponse,
-  PaginatedResponse,
-  PublicSetSummary,
+  PublicSetOrigin,
+  PublicSetSort,
+  PublicSetsResponse,
   SuggestedCanonicalSet,
   UserSetCoinSummary,
   UserSetDetail,
@@ -32,6 +33,32 @@ import { PatchSetCoinsDto } from './dto/patch-set-coins.dto';
 import { FindPublicSetsQueryDto } from './dto/find-public-sets-query.dto';
 
 const MAX_LIMIT = 100;
+
+// GET /sets/public?origin=: how a set was started. Also the bare clauses of the origin counts.
+const PUBLIC_ORIGIN_WHERE: Record<PublicSetOrigin, Prisma.UserSetWhereInput> = {
+  checklist: { clonedFromCanonicalId: { not: null } },
+  collector: { clonedFromUserSetId: { not: null } },
+  blank: { clonedFromCanonicalId: null, clonedFromUserSetId: null },
+};
+
+// name_asc is not here: it is ordered in memory (see findAllPublic).
+const PUBLIC_SORT_ORDER: Record<Exclude<PublicSetSort, 'name_asc'>, Prisma.UserSetOrderByWithRelationInput[]> = {
+  newest: [{ createdAt: 'desc' }, { id: 'asc' }],
+  coins_desc: [{ coins: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }],
+};
+
+// Case-insensitive name, then newest, then id: the same Name A–Z as the canonical page,
+// independent of the database collation.
+function comparePublicByName(
+  a: { id: string; name: string; createdAt: Date },
+  b: { id: string; name: string; createdAt: Date },
+): number {
+  const byName = a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+  if (byName !== 0) return byName;
+  const byDate = b.createdAt.getTime() - a.createdAt.getTime();
+  if (byDate !== 0) return byDate;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
 
 // Most owned coins first; ties by name, then id, so the suggestion is deterministic.
 function compareSuggestions(a: SuggestedCanonicalSet, b: SuggestedCanonicalSet): number {
@@ -328,22 +355,56 @@ export class SetsService {
     return set;
   }
 
-  async findAllPublic(query: FindPublicSetsQueryDto): Promise<PaginatedResponse<PublicSetSummary>> {
+  async findAllPublic(query: FindPublicSetsQueryDto): Promise<PublicSetsResponse> {
     const page = query.page;
     const limit = Math.min(query.limit, MAX_LIMIT);
+    const q = (query.q ?? '').trim();
+    const sort = query.sort ?? DEFAULT_PUBLIC_SET_SORT;
+    const where: Prisma.UserSetWhereInput = {
+      ...(q ? { name: { contains: q, mode: 'insensitive' as const } } : {}),
+      ...(query.origin ? PUBLIC_ORIGIN_WHERE[query.origin] : {}),
+    };
+    const include = { _count: { select: { coins: true } } } satisfies Prisma.UserSetInclude;
 
-    const [rows, total] = await Promise.all([
-      this.prisma.userSet.findMany({
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: 'asc' },
-        include: { _count: { select: { coins: true } } },
-      }),
+    const loadRows = async () => {
+      if (sort !== 'name_asc') {
+        return this.prisma.userSet.findMany({
+          where,
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: PUBLIC_SORT_ORDER[sort],
+          include,
+        });
+      }
+      // Decision D2: order every match in memory, then fetch only the page by id.
+      const keys = await this.prisma.userSet.findMany({
+        where,
+        select: { id: true, name: true, createdAt: true },
+      });
+      const pageIds = [...keys]
+        .sort(comparePublicByName)
+        .slice((page - 1) * limit, page * limit)
+        .map((key) => key.id);
+      if (pageIds.length === 0) return [];
+      const found = await this.prisma.userSet.findMany({ where: { id: { in: pageIds } }, include });
+      const byId = new Map(found.map((row) => [row.id, row]));
+      return pageIds.flatMap((id) => {
+        const row = byId.get(id);
+        return row ? [row] : [];
+      });
+    };
+
+    const [rows, total, all, checklist, collector, blank] = await Promise.all([
+      loadRows(),
+      this.prisma.userSet.count({ where }),
       this.prisma.userSet.count(),
+      this.prisma.userSet.count({ where: PUBLIC_ORIGIN_WHERE.checklist }),
+      this.prisma.userSet.count({ where: PUBLIC_ORIGIN_WHERE.collector }),
+      this.prisma.userSet.count({ where: PUBLIC_ORIGIN_WHERE.blank }),
     ]);
 
     const items = rows.map(({ _count, ...set }) => ({ ...set, coinCount: _count.coins }));
-    return { items, page, limit, total };
+    return { items, page, limit, total, counts: { all, checklist, collector, blank } };
   }
 
   async findPublicById(id: string): Promise<UserSetDetail> {
