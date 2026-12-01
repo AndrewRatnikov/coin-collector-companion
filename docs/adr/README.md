@@ -95,6 +95,9 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-27](2026-11-27-coin-page-title-description-social-image-and-json-ld.md) | The coin page title, description, social image and structured data follow one format: collector notation, known specs only, a Thing with PropertyValues | Accepted |
 | [2026-11-29](2026-11-29-render-api-kept-warm-by-cloudflare-cron.md) | The Render API is kept warm by a Cloudflare Worker cron every 10 minutes; Neon is left to autosuspend | Accepted |
 | [2026-11-29](2026-11-29-my-sets-filtered-on-client-by-status-and-name.md) | My sets filters by status and name in the browser over the list it already loads | Accepted |
+| [2026-11-30](2026-11-30-list-toolbar-controls-shared-with-md-and-lg-sizes.md) | List toolbar controls are shared components with an md size for My sets and an lg size for the browse lists | Accepted |
+| [2026-11-30](2026-11-30-public-sets-list-filtered-sorted-and-counted-on-the-server.md) | GET /sets/public filters, sorts and counts on the server, and returns the origin counts with every page | Accepted |
+| [2026-11-30](2026-11-30-public-sets-name-order-computed-in-api-memory.md) | Public sets "Name A-Z" is ordered in the API's memory, then the page is fetched by id | Accepted |
 
 ## Where else decisions live
 
