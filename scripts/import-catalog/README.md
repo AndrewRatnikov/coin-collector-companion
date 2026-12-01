@@ -238,7 +238,8 @@ is safe).
 **What is written.** `"image": { "url", "source", "license", "copyrighted",
 "attributionRequired" }`, inserted after the coin's last member without reformatting anything
 else in the file. `url` is Commons' 500 px thumbnail on `upload.wikimedia.org` (the original file
-when there is no thumbnail): the web app hotlinks it and nothing is re-hosted. `source` is the
+when there is no thumbnail): it stays in the fixture as the record of the image's origin, and
+the web app hotlinks it until `pnpm run upload-images` has copied it to R2 (see below). `source` is the
 file's Artist (or its Credit when there is no Artist), HTML stripped; `license` is its
 LicenseShortName; empty fields are left out.
 
@@ -261,3 +262,75 @@ done on Andrew's machine:
 3. Commit the fixtures, then run the production import (`pnpm run import`) under growth 2.9.
 4. Check a Ukrainian coin page, the catalog list, the collection and a set album on a phone
    (320-390 px): round photos, not stretched, and the footer's Wikipedia credit still there.
+
+## Uploading images to R2
+
+```
+cd scripts/import-catalog
+pnpm run upload-images                                   # every fixture under fixtures/
+pnpm run upload-images -- fixtures/<file>.json ...       # specific file(s) only
+```
+
+`upload-images` copies catalog images into the project's Cloudflare R2 bucket so the app no
+longer depends on Wikimedia Commons to serve them
+(`docs/adr/2026-12-01-catalog-images-hosted-in-cloudflare-r2.md`). It is the only code that
+uploads anything: nothing in `apps/api` or `apps/web` does.
+
+**What it selects.** Every coin whose `image` passes the licence gate, `toImageFields` in
+`lib/image.ts` (the same function the import uses, not a copy), so a CC BY or CC BY-SA image is
+never uploaded (`docs/catalog-data-licensing.md` §4). The same URL used by several coins is
+handled once.
+
+**What it does per image, one at a time.**
+
+1. An image URL already in `image-manifest.json` counts as already present: no download, no R2
+   call. The manifest is trusted, not re-checked against the bucket.
+2. Otherwise it downloads the image from its fixture URL through the same request path as
+   `find-images`: the same `User-Agent` (add a contact with `WIKIPEDIA_CONTACT`), a 1 s wait
+   before each request, and the same retry cap for 429, 5xx and network failures.
+3. The object key is content-addressed, `coins/<sha256 of the bytes>.<ext>`, with the extension
+   from the Content-Type (`jpg`, `png`, `gif`, `webp`, `svg`; any other type is a failed image).
+4. If the key already exists in the bucket (HeadObject), nothing is uploaded; otherwise it is
+   uploaded with its Content-Type and `Cache-Control: public, max-age=31536000, immutable`.
+5. The result is written to `image-manifest.json` right away.
+
+**The manifest.** `scripts/import-catalog/image-manifest.json` is committed. It maps each fixture
+image URL to `{ "key", "sha256", "bytes", "contentType", "uploadedAt" }`, sorted by URL. New
+entries are inserted without reformatting the other lines, as the fixture writer does, so a
+re-run's diff shows only the new images. Nothing prunes it, and nothing deletes R2 objects: an
+image removed from a fixture keeps its entry and object until they are removed by hand.
+
+**Output and exit codes.** One line per image (`uploaded: <url> -> <R2 URL>`,
+`already present: <url>`, or `failed: <url>: <reason>` on stderr), then
+`Images: N uploaded, N already present, N failed`. A failed image is reported and skipped and
+never stops the others; the command still exits 0. It exits 2, before any network call, on an
+unknown option or a path not ending in `.json`, on missing R2 variables, on a fixture that can't
+be read, isn't JSON or has no `coins` array, and on a malformed manifest.
+
+**Environment.** Read from `apps/api/.env` when it exists (like the import); values already set
+in the environment win. All five are listed, empty, in `apps/api/.env.example`:
+
+| Variable | Used by |
+|----------|---------|
+| `R2_ACCOUNT_ID` | upload only: the endpoint is `https://<account id>.r2.cloudflarestorage.com`, region `auto` |
+| `R2_ACCESS_KEY_ID` | upload only (an R2 API token with write access to the bucket) |
+| `R2_SECRET_ACCESS_KEY` | upload only |
+| `R2_BUCKET` | upload only |
+| `R2_PUBLIC_BASE_URL` | upload (for the printed URLs) and the import: the bucket's public URL |
+
+They are for this local command and the local import only. **None of them goes into Render or
+Vercel**: the API and the web app never talk to R2. Any of the five missing or blank makes the
+command exit 2 with a message naming them, before any request.
+
+**How the import uses it.** `pnpm run import` reads `image-manifest.json` (a local file, no
+network call). When `R2_PUBLIC_BASE_URL` is set and the manifest has an entry for a coin's
+image URL, the coin's `imageUrl` becomes `${R2_PUBLIC_BASE_URL}/${key}`; otherwise it stays the
+fixture URL. `imageSource` and `imageLicense` are the Commons ones either way, and fixtures keep
+their Commons URLs. The import prints which of the two it is using.
+
+**Manual steps (pending, growth 2.9).** The tests (`apps/api/scripts/import-catalog-upload-images.spec.ts`,
+`import-catalog-image-manifest.spec.ts`, `import-catalog-commons-bytes.spec.ts`,
+`import-catalog-import-coins.spec.ts`) use fakes for the bucket and the downloader and never touch
+the network. The real run is done by hand: create the bucket and its public URL, fill in the five
+variables in `apps/api/.env`, run `pnpm run upload-images`, commit `image-manifest.json`, then run
+the production import with `R2_PUBLIC_BASE_URL` set and check a few coin pages.
