@@ -6,9 +6,11 @@
   "scripts": {
     "import": "ts-node --transpile-only import-coins.ts",
     "generate": "ts-node --transpile-only generate-fixture.ts",
-    "find-images": "ts-node --transpile-only find-images.ts"
+    "find-images": "ts-node --transpile-only find-images.ts",
+    "upload-images": "ts-node --transpile-only upload-images.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1176.0",
     "@coin-collector/shared": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1"
