@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import type { UserSetListItem, UserSetsSummaryResponse } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
@@ -9,6 +9,7 @@ import { MySetsSummary } from '@/components/dashboard/my-sets-summary';
 import { NextSetSuggestion } from '@/components/dashboard/next-set-suggestion';
 import { SetRow, SetRowSkeleton } from '@/components/dashboard/set-row';
 import { SetDeletedNotice } from '@/components/sets/set-deleted-notice';
+import { FilterChip, FilterChipGroup, SearchField, SortSelect } from '@/components/ui/list-toolbar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSetsSummary, useUserSets } from '@/lib/hooks/use-user-sets';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -100,7 +101,6 @@ export default function DashboardPage() {
   const [announce, setAnnounce] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const allChipRef = useRef<HTMLButtonElement>(null);
-  const searchId = useId();
 
   const isError = setsQuery.isError || summaryQuery.isError;
   const isLoading = !isError && (setsQuery.isLoading || summaryQuery.isLoading);
@@ -335,67 +335,37 @@ export default function DashboardPage() {
             ) : (
               <div className="flex flex-col gap-[14px]">
                 <div data-testid="dashboard-toolbar" className="flex flex-wrap items-center gap-3">
-                  <label htmlFor={searchId} className="sr-only">
-                    {t('dashboard.searchLabel')}
-                  </label>
-                  <input
-                    ref={searchRef}
-                    id={searchId}
-                    data-testid="dashboard-search"
-                    type="search"
+                  <SearchField
+                    label={t('dashboard.searchLabel')}
                     value={query}
                     placeholder={t('dashboard.searchPlaceholder')}
-                    onChange={(event) => changeQuery(event.target.value)}
-                    className="h-10 w-[300px] rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3 text-sm text-text placeholder:text-neutral-600 focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent-200 max-[899px]:w-full"
+                    onChange={changeQuery}
+                    testId="dashboard-search"
+                    inputRef={searchRef}
+                    className="w-[300px] max-[899px]:w-full"
                   />
-                  <div
-                    data-testid="dashboard-filter"
-                    role="group"
-                    aria-label={t('dashboard.filterGroupLabel')}
-                    className="flex flex-nowrap gap-2 max-[899px]:w-full max-[899px]:overflow-x-auto"
-                  >
-                    {MY_SETS_FILTERS.map((value) => {
-                      const active = filter === value;
-                      return (
-                        <button
-                          key={value}
-                          ref={value === 'all' ? allChipRef : undefined}
-                          type="button"
-                          data-testid={FILTER_TESTIDS[value].chip}
-                          aria-pressed={active}
-                          onClick={() => changeFilter(value)}
-                          className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-[14px] text-[13px] font-medium ${FOCUS_RING} ${
-                            active
-                              ? 'border-accent-700 bg-accent-700 text-white'
-                              : 'border-neutral-400 bg-white text-text hover:border-accent'
-                          }`}
-                        >
-                          {t(FILTER_LABEL_KEYS[value])}
-                          <span
-                            data-testid={FILTER_TESTIDS[value].count}
-                            className="font-mono lining-nums tabular-nums"
-                          >
-                            {counts[value]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <label className="ml-auto flex items-center gap-2 text-[13px] text-neutral-800 max-[899px]:w-full max-[899px]:justify-end">
-                    {t('dashboard.sortLabel')}
-                    <select
-                      data-testid="dashboard-sort"
-                      value={sort}
-                      onChange={(event) => setSort(event.target.value as MySetsSort)}
-                      className="h-9 rounded-[var(--radius-md)] border border-neutral-400 bg-white px-2 text-[13px] text-text focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent-200"
-                    >
-                      {MY_SETS_SORTS.map((value) => (
-                        <option key={value} value={value}>
-                          {t(SORT_LABEL_KEYS[value])}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <FilterChipGroup label={t('dashboard.filterGroupLabel')} testId="dashboard-filter">
+                    {MY_SETS_FILTERS.map((value) => (
+                      <FilterChip
+                        key={value}
+                        buttonRef={value === 'all' ? allChipRef : undefined}
+                        label={t(FILTER_LABEL_KEYS[value])}
+                        count={counts[value]}
+                        active={filter === value}
+                        onClick={() => changeFilter(value)}
+                        testId={FILTER_TESTIDS[value].chip}
+                        countTestId={FILTER_TESTIDS[value].count}
+                      />
+                    ))}
+                  </FilterChipGroup>
+                  <SortSelect
+                    label={t('dashboard.sortLabel')}
+                    value={sort}
+                    options={MY_SETS_SORTS.map((value) => ({ value, label: t(SORT_LABEL_KEYS[value]) }))}
+                    onChange={setSort}
+                    testId="dashboard-sort"
+                    className="ml-auto max-[899px]:w-full max-[899px]:justify-end"
+                  />
                 </div>
 
                 <p data-testid="dashboard-results-status" aria-live="polite" className="sr-only">
