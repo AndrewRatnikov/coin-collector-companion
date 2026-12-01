@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { UserSetDetail } from '@coin-collector/shared';
 import { getPublicSet, getPublicSets, type PublicSetsFilters } from '@/lib/public-sets-api';
 
@@ -20,6 +20,8 @@ export function usePublicSets(filters: PublicSetsFilters = {}) {
   return useQuery({
     queryKey: ['public-sets', filters],
     queryFn: () => getPublicSets(filters),
+    // A filter, sort or page change keeps showing the previous results (dimmed) until the new ones arrive.
+    placeholderData: keepPreviousData,
   });
 }
 

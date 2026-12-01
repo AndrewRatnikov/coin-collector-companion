@@ -4,8 +4,7 @@ import type {
   CanonicalSetDetail,
   CanonicalSetSummary,
   GapViewResponse,
-  PaginatedResponse,
-  PublicSetSummary,
+  PublicSetsResponse,
   UserSetCoinSummary,
   UserSetDetail,
   UserSetListItem,
@@ -94,13 +93,16 @@ export class SetsController {
   @Public()
   @Get('public')
   @ApiOperation({
-    summary: 'List every public (user) set across all users, paginated',
+    summary: 'List every public (user) set across all users: searchable by name, filterable by origin, sorted, paginated',
     security: [],
   })
-  @ApiOkResponse({ description: 'Paginated list of UserSet rows' })
+  @ApiOkResponse({
+    description:
+      'Paginated list of UserSet rows with coinCount. total is the count after q and origin; counts holds the origin counts over every public set (all = unfiltered total)',
+  })
   findAllPublic(
     @Query() query: FindPublicSetsQueryDto,
-  ): Promise<PaginatedResponse<PublicSetSummary>> {
+  ): Promise<PublicSetsResponse> {
     return this.setsService.findAllPublic(query);
   }
 

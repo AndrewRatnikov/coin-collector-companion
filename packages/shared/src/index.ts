@@ -241,6 +241,35 @@ export interface PublicSetSummary extends UserSetSummary {
   coinCount: number;
 }
 
+// GET /sets/public?origin=&sort=. The default lists the newest sets first.
+export type PublicSetOrigin = 'checklist' | 'collector' | 'blank';
+export const PUBLIC_SET_ORIGINS: readonly PublicSetOrigin[] = ['checklist', 'collector', 'blank'];
+export type PublicSetSort = 'newest' | 'coins_desc' | 'name_asc';
+export const PUBLIC_SET_SORTS: readonly PublicSetSort[] = ['newest', 'coins_desc', 'name_asc'];
+export const DEFAULT_PUBLIC_SET_SORT: PublicSetSort = 'newest';
+
+/** Query of GET /sets/public. Every key optional. */
+export interface PublicSetsQuery {
+  page?: number;
+  limit?: number;
+  q?: string;
+  origin?: PublicSetOrigin;
+  sort?: PublicSetSort;
+}
+
+/** Origin counts over every public set; unaffected by q and origin. all = unfiltered total. */
+export interface PublicSetOriginCounts {
+  all: number;
+  checklist: number;
+  collector: number;
+  blank: number;
+}
+
+/** GET /sets/public response. `total` is the count after q and origin. */
+export interface PublicSetsResponse extends PaginatedResponse<PublicSetSummary> {
+  counts: PublicSetOriginCounts;
+}
+
 // GET /sets list item: the caller's own set with its progress. UserSetSummary itself stays
 // count-free (create and rename responses don't carry these fields).
 export interface UserSetListItem extends UserSetSummary {
