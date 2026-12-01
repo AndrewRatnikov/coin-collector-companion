@@ -18,7 +18,7 @@ export function formatImageBlock(image: RawCoinImage, indent: string): string {
   return JSON.stringify(image, null, 2).split('\n').join(`\n${indent}`);
 }
 
-interface Member {
+export interface Member {
   key: string;
   keyStart: number;
   valueStart: number;
@@ -32,7 +32,8 @@ interface ElementSpan {
   members: Member[] | null;
 }
 
-class Scanner {
+// Exported for lib/image-manifest.ts, which writes the manifest the same way.
+export class Scanner {
   constructor(private readonly text: string) {}
 
   fail(message: string, at: number): never {

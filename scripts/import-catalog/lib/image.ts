@@ -1,3 +1,4 @@
+import type { ImageManifest } from './image-manifest';
 import type { RawCoinImage } from './types';
 
 export interface CoinImageFields {
@@ -23,4 +24,29 @@ export function toImageFields(image: RawCoinImage | null | undefined): CoinImage
     imageSource: image.source ?? null,
     imageLicense: image.license ?? null,
   };
+}
+
+// Where uploaded catalog images are served from (R2_PUBLIC_BASE_URL) and which fixture
+// image URLs were uploaded (image-manifest.json, see lib/image-manifest.ts).
+export interface ImageHosting {
+  baseUrl: string;
+  manifest: ImageManifest;
+}
+
+export function r2ImageUrl(baseUrl: string, key: string): string {
+  return `${baseUrl.replace(/\/+$/, '')}/${key}`;
+}
+
+// The same gate as toImageFields, then the R2 URL for an image the upload command has
+// copied. imageSource and imageLicense always stay the fixture's: Commons remains the
+// image's source wherever the bytes are served from.
+export function toHostedImageFields(
+  image: RawCoinImage | null | undefined,
+  hosting?: ImageHosting,
+): CoinImageFields {
+  const fields = toImageFields(image);
+  if (fields.imageUrl === null || !hosting) return fields;
+  const entry = hosting.manifest.get(fields.imageUrl);
+  if (!entry) return fields;
+  return { ...fields, imageUrl: r2ImageUrl(hosting.baseUrl, entry.key) };
 }
