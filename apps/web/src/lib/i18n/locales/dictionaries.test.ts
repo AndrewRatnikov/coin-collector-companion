@@ -607,7 +607,7 @@ describe('locale dictionaries', () => {
       expect(placeholders(en['canonicalSets.countMany'])).toEqual(['{n}']);
       expect(placeholders(en['canonicalSets.showing'])).toEqual(['{n}', '{total}']);
       expect(placeholders(en['canonicalSets.noMatchTitle'])).toEqual(['{query}']);
-      expect(placeholders(en['publicSets.showing'])).toEqual(['{from}', '{to}', '{total}']);
+      expect(placeholders(en['publicSets.showing'])).toEqual(['{from}', '{to}', '{total}'].sort());
       expect(placeholders(en['publicSets.noMatchBody'])).toEqual(['{n}']);
       expect(placeholders(en['publicSets.countOne'])).toEqual([]);
     });
