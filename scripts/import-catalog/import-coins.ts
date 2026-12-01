@@ -6,7 +6,9 @@ import { PrismaPg } from '@prisma/adapter-pg';
 // versions as apps/api, so the generated code and the adapter agree.
 import { PrismaClient } from '../../apps/api/src/generated/prisma/client';
 import { sanitizeIdentityField } from '@coin-collector/shared';
-import { toImageFields } from './lib/image';
+import { toHostedImageFields } from './lib/image';
+import type { ImageHosting } from './lib/image';
+import { MANIFEST_FILE, loadImageHosting } from './lib/image-manifest';
 import { toSpecFields } from './lib/specs';
 import { chunk, planCoinImport } from './lib/plan';
 import type { CoinImportConflict, DesiredCoinRow } from './lib/plan';
@@ -50,6 +52,9 @@ export type ImportPrismaClient = Pick<PrismaClient, 'coin' | '$transaction'>;
 export interface ImportOptions {
   // Read-only pre-flight: run the plan, write nothing, print the same counts.
   check: boolean;
+  // R2_PUBLIC_BASE_URL + image-manifest.json: an uploaded image's imageUrl points at R2.
+  // Absent: imageUrl is the fixture URL, as before.
+  imageHosting?: ImageHosting;
 }
 
 export interface FileImportResult {
@@ -120,7 +125,7 @@ export async function importFixtureFile(
     mintMark: sanitizeIdentityField(entry.mintMark),
     variety: sanitizeIdentityField(entry.variety),
     name: raw.name,
-    ...toImageFields(entry.image),
+    ...toHostedImageFields(entry.image, options.imageHosting),
     ...toSpecFields(raw, entry),
   }));
 
@@ -210,11 +215,23 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   // when it exists (environment variables take precedence), then connect through PrismaPg.
   const envFile = join(__dirname, '..', '..', 'apps', 'api', '.env');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
+  // Images the upload command copied to R2 are served from there; reads a local file only,
+  // no network call. Fixtures keep their Commons URLs.
+  const manifestPath = join(__dirname, MANIFEST_FILE);
+  const imageHosting = loadImageHosting(
+    process.env.R2_PUBLIC_BASE_URL,
+    existsSync(manifestPath) ? readFileSync(manifestPath, 'utf-8') : null,
+  );
+  console.log(
+    imageHosting
+      ? `Images: R2 URLs from ${MANIFEST_FILE} (${imageHosting.manifest.size} entries), fixture URLs otherwise`
+      : 'Images: fixture URLs (R2_PUBLIC_BASE_URL is not set)',
+  );
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    return await runImport(prisma, fixturePaths, { check });
+    return await runImport(prisma, fixturePaths, { check, imageHosting });
   } finally {
     await prisma.$disconnect();
   }
