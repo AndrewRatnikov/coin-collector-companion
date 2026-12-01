@@ -227,11 +227,20 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
     it('ignore q and origin, while total follows the filter exactly', async () => {
       const searched = await list(`?limit=1&q=${token}`).expect(200);
       const filtered = await list(`?limit=1&q=${token}&origin=blank`).expect(200);
+      // A q that matches nothing: total is 0, but counts must still include every set inserted here.
+      // Counts filtered by q would give 0 here on any database, so these fail for that implementation
+      // and still hold while parallel suites add rows.
+      const none = await list(`?limit=1&q=${token}NoSuchSet`).expect(200);
 
       // Filtered by origin=blank and q, counts still include the checklist and collector sets inserted here.
       expect(filtered.body.counts.checklist - before.checklist).toBeGreaterThanOrEqual(1);
       expect(filtered.body.counts.collector - before.collector).toBeGreaterThanOrEqual(1);
       expect(searched.body.counts.all - before.all).toBeGreaterThanOrEqual(4);
+      expect(none.body.total).toBe(0);
+      expect(none.body.counts.all - before.all).toBeGreaterThanOrEqual(4);
+      expect(none.body.counts.blank - before.blank).toBeGreaterThanOrEqual(2);
+      expect(none.body.counts.checklist - before.checklist).toBeGreaterThanOrEqual(1);
+      expect(none.body.counts.collector - before.collector).toBeGreaterThanOrEqual(1);
       // total is scoped by the unique token, so it is exact even with parallel suites.
       expect(searched.body.total).toBe(4);
       expect(filtered.body.total).toBe(2);
