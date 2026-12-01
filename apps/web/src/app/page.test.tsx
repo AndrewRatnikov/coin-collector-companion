@@ -8,6 +8,9 @@
  * (home-eyebrow / home-headline / home-paragraph) is gone with those test ids, the count tests are carried over
  * onto the new landing-way-count elements, and the signed-in redirect tests are kept as they were.
  *
+ * run_20261130_224602: fixture-only change. `publicData(total)` now builds a full PublicSetsResponse, because
+ * `counts` became a required field. Nothing else in this file changes.
+ *
  * Every matchMedia mock answers by query (`prefers-reduced-motion` and `(max-width: 899px)` independently),
  * otherwise the page would also switch to the 12-coin mobile slice. jsdom has no matchMedia, so the default
  * is the wide viewport with motion allowed.
@@ -85,7 +88,9 @@ function catalogData(total: number) {
 }
 
 function publicData(total: number) {
-  return publicSetsResult({ data: { items: [], page: 1, limit: 1, total } });
+  return publicSetsResult({
+    data: { items: [], page: 1, limit: 1, total, counts: { all: total, checklist: 0, collector: 0, blank: total } },
+  });
 }
 
 function set(id: string, name: string, coinCount = 10) {
