@@ -1,13 +1,19 @@
 /**
  * Tests for: DeleteAccountSection
  * Contract source: runs/run_20261001_214421/plan.md § Interface Contract → Component: DeleteAccountSection
- * Covers criteria: #11, #12, #13, #14, #18 (from prd.md)
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → Settings
+ * Covers criteria: #11, #12, #13, #14, #18 (from run_20261001_214421's prd.md),
+ *                  #21 (from run_20261202_211025's prd.md)
  *
  * CONTRACT_GAP: none.
  *
- * `deleteAccount` from '@/lib/auth-api' is mocked (no network). next/navigation's useRouter is
- * mocked. The component is rendered inside a real QueryClientProvider so queryClient.clear can
- * be spied on.
+ * `deleteAccount` and `deleteAccountWithEmail` from '@/lib/auth-api' are mocked (no network).
+ * next/navigation's useRouter is mocked. The component is rendered inside a real
+ * QueryClientProvider so queryClient.clear can be spied on.
+ *
+ * run_20261202_211025: the auth-api mock gains deleteAccountWithEmail and `renderSection` takes an
+ * optional hasPassword; a new describe block covers the email-confirmation mode. Every existing
+ * test is unchanged (the prop defaults to true).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +21,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DeleteAccountSection } from '@/components/settings/delete-account-section';
-import { deleteAccount } from '@/lib/auth-api';
+import { deleteAccount, deleteAccountWithEmail } from '@/lib/auth-api';
 import { ApiError } from '@/lib/api-client';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
 
@@ -27,17 +33,19 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/auth-api', () => ({
   deleteAccount: vi.fn(),
+  deleteAccountWithEmail: vi.fn(),
 }));
 
 const deleteAccountMock = vi.mocked(deleteAccount);
+const deleteAccountWithEmailMock = vi.mocked(deleteAccountWithEmail);
 
 let qc: QueryClient;
 let clearSpy: ReturnType<typeof vi.spyOn>;
 
-function renderSection() {
+function renderSection(hasPassword?: boolean) {
   return render(
     <QueryClientProvider client={qc}>
-      <DeleteAccountSection />
+      {hasPassword === undefined ? <DeleteAccountSection /> : <DeleteAccountSection hasPassword={hasPassword} />}
     </QueryClientProvider>,
   );
 }
@@ -54,6 +62,7 @@ describe('DeleteAccountSection', () => {
     sessionStorage.clear();
     replaceMock.mockClear();
     deleteAccountMock.mockReset();
+    deleteAccountWithEmailMock.mockReset();
     qc = new QueryClient();
     clearSpy = vi.spyOn(qc, 'clear');
   });
@@ -203,6 +212,98 @@ describe('DeleteAccountSection', () => {
       expect(clearSpy).toHaveBeenCalledTimes(1);
       expect(sessionStorage.getItem('ccc-account-deleted')).toBe('1');
       expect(screen.queryByTestId('settings-delete-account-error')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20261202_211025: accounts without a password confirm with their email', () => {
+    it('with hasPassword true (explicit) it still asks for the password, not the email', async () => {
+      renderSection(true);
+      await openStep();
+
+      expect(screen.getByTestId('settings-delete-account-password')).toBeInTheDocument();
+      expect(screen.queryByTestId('settings-delete-account-email')).not.toBeInTheDocument();
+    });
+
+    it('with hasPassword false it shows an email input and no password input', async () => {
+      renderSection(false);
+      await openStep();
+
+      const email = screen.getByTestId('settings-delete-account-email');
+      expect(email).toHaveAttribute('type', 'email');
+      expect(email).toHaveAttribute('id', 'deleteAccountEmail');
+      expect(screen.getByText('Your account email')).toBeInTheDocument();
+      expect(screen.queryByTestId('settings-delete-account-password')).not.toBeInTheDocument();
+      expect(screen.getByTestId('settings-delete-account-acknowledge')).toHaveAttribute('type', 'checkbox');
+    });
+
+    it('keeps submit disabled until the email is non-empty AND the box is ticked', async () => {
+      renderSection(false);
+      const user = await openStep();
+      expect(screen.getByTestId('settings-delete-account-submit')).toBeDisabled();
+
+      await user.type(screen.getByTestId('settings-delete-account-email'), 'collector@example.com');
+      expect(screen.getByTestId('settings-delete-account-submit')).toBeDisabled();
+
+      await user.click(screen.getByTestId('settings-delete-account-acknowledge'));
+      expect(screen.getByTestId('settings-delete-account-submit')).toBeEnabled();
+
+      await user.clear(screen.getByTestId('settings-delete-account-email'));
+      expect(screen.getByTestId('settings-delete-account-submit')).toBeDisabled();
+      expect(deleteAccountWithEmailMock).not.toHaveBeenCalled();
+    });
+
+    it('calls deleteAccountWithEmail (never deleteAccount) and then runs the usual success path', async () => {
+      setStoredToken('tok-abc');
+      deleteAccountWithEmailMock.mockResolvedValue(undefined);
+      renderSection(false);
+      const user = await openStep();
+      await user.type(screen.getByTestId('settings-delete-account-email'), 'collector@example.com');
+      await user.click(screen.getByTestId('settings-delete-account-acknowledge'));
+      await user.click(screen.getByTestId('settings-delete-account-submit'));
+
+      await waitFor(() => {
+        expect(replaceMock).toHaveBeenCalledWith('/');
+      });
+      expect(deleteAccountWithEmailMock).toHaveBeenCalledWith('collector@example.com');
+      expect(deleteAccountMock).not.toHaveBeenCalled();
+      expect(getStoredToken()).toBeNull();
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+      expect(sessionStorage.getItem('ccc-account-deleted')).toBe('1');
+    });
+
+    it('shows the wrong-email message on a 401 and keeps the session', async () => {
+      setStoredToken('tok-abc');
+      deleteAccountWithEmailMock.mockRejectedValue(new ApiError(401, 'Email does not match'));
+      renderSection(false);
+      const user = await openStep();
+      await user.type(screen.getByTestId('settings-delete-account-email'), 'wrong@example.com');
+      await user.click(screen.getByTestId('settings-delete-account-acknowledge'));
+      await user.click(screen.getByTestId('settings-delete-account-submit'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-delete-account-error')).toHaveTextContent(
+          "That email doesn't match your account.",
+        );
+      });
+      expect(replaceMock).not.toHaveBeenCalled();
+      expect(getStoredToken()).toBe('tok-abc');
+      expect(clearSpy).not.toHaveBeenCalled();
+    });
+
+    it('shows the generic error, not the wrong-email text, for a non-401 failure', async () => {
+      deleteAccountWithEmailMock.mockRejectedValue(new ApiError(500, 'Internal error'));
+      renderSection(false);
+      const user = await openStep();
+      await user.type(screen.getByTestId('settings-delete-account-email'), 'collector@example.com');
+      await user.click(screen.getByTestId('settings-delete-account-acknowledge'));
+      await user.click(screen.getByTestId('settings-delete-account-submit'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-delete-account-error')).toHaveTextContent(
+          'Something went wrong deleting your account. Please try again.',
+        );
+      });
+      expect(screen.getByTestId('settings-delete-account-error')).not.toHaveTextContent("doesn't match");
     });
   });
 });

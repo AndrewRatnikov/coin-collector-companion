@@ -5,9 +5,11 @@
  *                   runs/run_20260802_183303/plan.md § Interface Contract → Module: auth-api (MODIFY)
  *                   runs/run_20260802_221803/plan.md § Interface Contract → Module: apps/web/src/lib/auth-api.ts (MODIFY)
  *                   runs/run_20261001_214421/plan.md § Interface Contract → Web API: deleteAccount (MODIFY)
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → API client: auth-api.ts (MODIFY)
  * Covers criteria: #2 (from run_20260721_094026's prd.md), #4 (from run_20260802_172836's prd.md),
  *                  #5 (from run_20260802_183303's prd.md), #11 (from run_20260802_221803's prd.md),
- *                  #13 (from run_20261001_214421's prd.md)
+ *                  #13 (from run_20261001_214421's prd.md),
+ *                  #16, #21 (from run_20261202_211025's prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -21,6 +23,9 @@
  * below). Every existing describe block above is carried over byte-identical.
  *
  * run_20261001_214421: adds deleteAccount() coverage (new describe block at the end).
+ *
+ * run_20261202_211025: the getCurrentUser fixtures gain hasPassword/providers (CurrentUser now
+ * requires them); new describe blocks cover setPassword() and deleteAccountWithEmail().
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,9 +35,11 @@ import {
   register,
   getCurrentUser,
   changePassword,
+  setPassword,
   refreshAccessToken,
   logout,
   deleteAccount,
+  deleteAccountWithEmail,
 } from '@/lib/auth-api';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
 
@@ -107,6 +114,8 @@ describe('auth-api', () => {
         id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
         email: 'collector@example.com',
         createdAt: '2026-01-01T00:00:00.000Z',
+        hasPassword: true,
+        providers: [],
       };
       stubFetchResolving(200, currentUser);
 
@@ -115,11 +124,29 @@ describe('auth-api', () => {
       expect(result).toEqual(currentUser);
     });
 
+    it('passes through hasPassword and providers for a Google-only account (run_20261202_211025)', async () => {
+      const googleUser = {
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+        email: 'collector@example.com',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        hasPassword: false,
+        providers: ['google'],
+      };
+      stubFetchResolving(200, googleUser);
+
+      const result = await getCurrentUser();
+
+      expect(result.hasPassword).toBe(false);
+      expect(result.providers).toEqual(['google']);
+    });
+
     it('makes a GET request to /auth/me with no body', async () => {
       const fetchMock = stubFetchResolving(200, {
         id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
         email: 'collector@example.com',
         createdAt: '2026-01-01T00:00:00.000Z',
+        hasPassword: true,
+        providers: [],
       });
 
       await getCurrentUser();
@@ -169,6 +196,40 @@ describe('auth-api', () => {
 
       await expect(changePassword('wrongpassword', 'newpassword123')).rejects.toThrow();
 
+      expect(getStoredToken()).toBe('tok-abc');
+    });
+  });
+
+  describe('criterion 21 (run_20261202_211025): setPassword sends PATCH /auth/password with only newPassword', () => {
+    it('sends a PATCH with { newPassword } and no currentPassword key', async () => {
+      const fetchMock = stubFetchResolving(204, undefined);
+
+      await setPassword('first-password-123');
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toContain('/auth/password');
+      expect(init.method).toBe('PATCH');
+      const body = JSON.parse(init.body as string);
+      expect(body).toEqual({ newPassword: 'first-password-123' });
+      expect(body).not.toHaveProperty('currentPassword');
+    });
+
+    it('sends whatever password it is given (a second distinct input)', async () => {
+      const fetchMock = stubFetchResolving(204, undefined);
+
+      await setPassword('another-password-456');
+
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string)).toEqual({ newPassword: 'another-password-456' });
+    });
+
+    it('resolves to undefined on 204 and keeps the stored token on a 401 (skipAuthRedirectOn401)', async () => {
+      setStoredToken('tok-abc');
+      stubFetchResolving(204, undefined);
+      await expect(setPassword('first-password-123')).resolves.toBeUndefined();
+
+      stubFetchResolving(401, { message: 'Unauthorized' });
+      await expect(setPassword('first-password-123')).rejects.toMatchObject({ status: 401 });
       expect(getStoredToken()).toBe('tok-abc');
     });
   });
@@ -276,6 +337,39 @@ describe('auth-api', () => {
       stubFetchResolving(401, { message: 'Password is incorrect' });
 
       await expect(deleteAccount('wrong-password')).rejects.toMatchObject({ status: 401 });
+
+      expect(getStoredToken()).toBe('tok-abc');
+    });
+  });
+
+  describe('criterion 21 (run_20261202_211025): deleteAccountWithEmail sends DELETE /auth/account with confirmEmail', () => {
+    it('sends a DELETE with { confirmEmail } and no password key', async () => {
+      const fetchMock = stubFetchResolving(204, undefined);
+
+      await deleteAccountWithEmail('collector@example.com');
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toContain('/auth/account');
+      expect(init.method).toBe('DELETE');
+      const body = JSON.parse(init.body as string);
+      expect(body).toEqual({ confirmEmail: 'collector@example.com' });
+      expect(body).not.toHaveProperty('password');
+    });
+
+    it('sends whatever email it is given (a second distinct input)', async () => {
+      const fetchMock = stubFetchResolving(204, undefined);
+
+      await deleteAccountWithEmail('other@example.org');
+
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string)).toEqual({ confirmEmail: 'other@example.org' });
+    });
+
+    it('rejects on a 401 and keeps the stored token (skipAuthRedirectOn401)', async () => {
+      setStoredToken('tok-abc');
+      stubFetchResolving(401, { message: 'Email does not match' });
+
+      await expect(deleteAccountWithEmail('wrong@example.com')).rejects.toMatchObject({ status: 401 });
 
       expect(getStoredToken()).toBe('tok-abc');
     });

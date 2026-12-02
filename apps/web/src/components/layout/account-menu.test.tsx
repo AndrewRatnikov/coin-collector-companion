@@ -4,6 +4,9 @@
  * Covers criteria: #2, #3, #4, #5, #12 (from prd.md)
  *
  * CONTRACT_GAP: none.
+ *
+ * run_20261202_211025: CurrentUser now requires hasPassword and providers, so the makeUser fixture
+ * gains `hasPassword: true, providers: []` (type-only change; no test logic changed).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +29,8 @@ function makeUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
     email: 'collector@example.com',
     createdAt: '2026-01-01T00:00:00.000Z',
     role: 'user',
+    hasPassword: true,
+    providers: [],
     ...overrides,
   };
 }

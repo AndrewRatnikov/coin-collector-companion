@@ -1,4 +1,5 @@
 import { AuthController } from './auth/auth.controller';
+import { GoogleAuthController } from './auth/google-auth.controller';
 import { CatalogController } from './catalog/catalog.controller';
 import { FeedbackController } from './feedback/feedback.controller';
 
@@ -14,6 +15,8 @@ describe('route throttle metadata', () => {
     ['AuthController.forgotPassword', AuthController.prototype.forgotPassword, 3, 3_600_000],
     ['AuthController.resetPassword', AuthController.prototype.resetPassword, 5, 60_000],
     ['AuthController.deleteAccount', AuthController.prototype.deleteAccount, 5, 60_000],
+    ['GoogleAuthController.start', GoogleAuthController.prototype.start, 5, 60_000],
+    ['GoogleAuthController.callback', GoogleAuthController.prototype.callback, 5, 60_000],
   ])('%s has limit %d / ttl %d', (_name, handler, limit, ttl) => {
     expect(limitOf(handler)).toBe(limit);
     expect(ttlOf(handler)).toBe(ttl);

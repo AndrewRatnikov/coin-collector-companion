@@ -21,6 +21,9 @@
  *
  * run_20261128_165203: the brand text reads "Coin Companion" (was "Coin Collector Companion").
  *
+ * run_20261202_211025: the `currentUser` fixture gains `hasPassword: true, providers: []`
+ * (CurrentUser now requires them); type-only change, no test logic changed.
+ *
  * Note: jsdom applies no Tailwind classes, so desktop and mobile elements are both in the
  * DOM; everything is scoped by testid.
  *
@@ -51,7 +54,14 @@ vi.mock('@/lib/auth-api', async (importOriginal) => ({
 const getCurrentUserMock = vi.mocked(getCurrentUser);
 
 function currentUser(role: 'user' | 'admin') {
-  return { id: 'user-1', email: 'collector@example.com', createdAt: '2026-01-01T00:00:00.000Z', role };
+  return {
+    id: 'user-1',
+    email: 'collector@example.com',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    role,
+    hasPassword: true,
+    providers: [] as 'google'[],
+  };
 }
 
 function mainHrefs() {
