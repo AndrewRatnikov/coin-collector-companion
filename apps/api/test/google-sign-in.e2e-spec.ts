@@ -157,7 +157,7 @@ describe('Continue with Google (e2e)', () => {
     refreshCookieA = cookiePair(findSetCookie(res, 'refreshToken'));
     expect(refreshCookieA).toMatch(/^refreshToken=.+/);
     const cleared = findSetCookie(res, 'googleOAuthState');
-    expect(cleared).toMatch(/^googleOAuthState=;/);
+    expect(cleared).toMatch(/Expires=Thu, 01 Jan 1970 00:00:00 GMT/);
     expect(cleared).toMatch(/Path=\/api\/v1\/auth/);
 
     const user = await prisma.user.findFirst({ where: { email: EMAIL_A }, include: { identities: true } });
