@@ -380,7 +380,8 @@ describe('SettingsPage', () => {
 
     it('does not break when an older response has no providers field', async () => {
       setStoredToken('tok-abc');
-      const { providers: _providers, ...withoutProviders } = CURRENT_USER;
+      const withoutProviders: Partial<typeof CURRENT_USER> = { ...CURRENT_USER };
+      delete withoutProviders.providers;
       useCurrentUserMock.mockReturnValue(queryResult({ data: withoutProviders }));
       render(<SettingsPage />);
 
@@ -469,7 +470,8 @@ describe('SettingsPage', () => {
 
     it('stays in change-password mode for a user with a password and for an older response without hasPassword', async () => {
       setStoredToken('tok-abc');
-      const { hasPassword: _hasPassword, ...withoutFlag } = CURRENT_USER;
+      const withoutFlag: Partial<typeof CURRENT_USER> = { ...CURRENT_USER };
+      delete withoutFlag.hasPassword;
 
       useCurrentUserMock.mockReturnValue(queryResult({ data: withoutFlag }));
       const { unmount } = render(<SettingsPage />);
