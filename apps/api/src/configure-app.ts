@@ -50,7 +50,7 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
 
 /**
  * Shared app setup used by main.ts and the e2e tests: trust proxy, security headers (helmet),
- * cookie parsing, credentialed CORS, the api/v1 prefix and the validation pipe.
+ * cookie parsing (signed cookies verified with JWT_SECRET), credentialed CORS, the api/v1 prefix and the validation pipe.
  */
 export function configureApp(app: NestExpressApplication): void {
   const raw = process.env.TRUST_PROXY_HOPS;
@@ -65,7 +65,9 @@ export function configureApp(app: NestExpressApplication): void {
   // CORP/COOP same-origin don't affect the web app's CORS-mode fetch calls.
   app.use(helmet());
 
-  app.use(cookieParser());
+  // The secret lets cookie-parser verify signed cookies (the short-lived Google sign-in state
+  // cookie, read from req.signedCookies). The refresh cookie stays unsigned (req.cookies).
+  app.use(cookieParser(process.env.JWT_SECRET));
 
   app.enableCors({
     origin: [...parseCorsOrigins(process.env.CORS_ORIGIN), 'http://localhost:3000'],
