@@ -186,8 +186,8 @@ describe('GoogleSignInService', () => {
     service = module.get(GoogleSignInService);
   });
 
-  async function begin(returnTo: unknown = '/sets') {
-    const started = await service.start(returnTo);
+  async function begin(...args: [unknown?]) {
+    const started = await service.start(args[0]);
     const cookie = JSON.parse(started.cookieValue) as { state: string; codeVerifier: string; nonce: string; returnTo: string };
     return { started, cookie };
   }
