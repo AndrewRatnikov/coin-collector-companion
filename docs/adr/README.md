@@ -98,6 +98,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-30](2026-11-30-list-toolbar-controls-shared-with-md-and-lg-sizes.md) | List toolbar controls are shared components with an md size for My sets and an lg size for the browse lists | Accepted |
 | [2026-11-30](2026-11-30-public-sets-list-filtered-sorted-and-counted-on-the-server.md) | GET /sets/public filters, sorts and counts on the server, and returns the origin counts with every page | Accepted |
 | [2026-11-30](2026-11-30-public-sets-name-order-computed-in-api-memory.md) | Public sets "Name A-Z" is ordered in the API's memory, then the page is fetched by id | Accepted |
+| [2026-12-02](2026-12-02-google-sign-in-proves-identity-only-auto-link-verified-email.md) | Google sign-in only proves identity: verified emails auto-link, state and PKCE live in a signed cookie, and no token travels in a URL | Accepted |
 
 ## Where else decisions live
 
