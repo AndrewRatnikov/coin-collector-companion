@@ -7,7 +7,10 @@ const privacy: Record<keyof typeof enPrivacy, string> = {
   'privacy.intro': 'Qué guarda Coin Companion sobre ti y qué envía a otros servicios.',
   'privacy.storedHeading': 'Qué guarda la app',
   'privacy.storedBody':
-    'El email de tu cuenta y un hash de tu contraseña, las colecciones que creas y las monedas que marcas como tuyas con su grado. Nada más.',
+    'El email de tu cuenta, un hash de tu contraseña si creaste una, el id de tu cuenta de Google si inicias sesión con Google, las colecciones que creas y las monedas que marcas como tuyas con su grado. Nada más.',
+  'privacy.googleHeading': 'Iniciar sesión con Google',
+  'privacy.googleBody':
+    'Si inicias sesión con Google, Google nos comparte tu nombre, tu correo y el id de tu cuenta de Google. Solo guardamos el correo y el id de la cuenta.',
   'privacy.errorsHeading': 'Informes de errores',
   'privacy.errorsBody':
     'Cuando algo falla, se envía un informe de error a Sentry. No incluye tu email, tu dirección IP, cookies, el contenido de formularios ni la parte de consulta de las direcciones. Algunas visitas también envían una grabación del diseño de la página con todo el texto, los campos y las imágenes ocultos.',

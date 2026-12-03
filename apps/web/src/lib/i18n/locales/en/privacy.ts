@@ -5,7 +5,10 @@ const privacy = {
   'privacy.intro': 'What Coin Companion keeps about you, and what it sends to other services.',
   'privacy.storedHeading': 'What the app stores',
   'privacy.storedBody':
-    'Your account email and a hash of your password, the sets you build, and the coins you mark as owned with their grades. Nothing else.',
+    'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades. Nothing else.',
+  'privacy.googleHeading': 'Signing in with Google',
+  'privacy.googleBody':
+    'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',
   'privacy.errorsHeading': 'Error reports',
   'privacy.errorsBody':
     'When something breaks, an error report goes to Sentry. It carries no email, IP address, cookies, form contents or page addresses with their query part. Some visits also send a replay of the page layout with all text, inputs and images hidden.',
