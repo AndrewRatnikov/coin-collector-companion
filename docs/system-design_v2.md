@@ -131,6 +131,11 @@ Single Neon Postgres project. No secondary datastore — at this scale (personal
 | `GET /sets/:id/gaps` | required | Coins + owned/not-owned status + completion %, computed against the caller's own `ownership` rows — works for the caller's own sets and any public set, not owner-restricted (§4.6). Each slot carries the caller's `grade` (nullable); the response carries the set's `minGrade` (nullable). Only when the set has a `minGrade`, each slot also carries `needsUpgrade` (owned and graded below the minimum, or ungraded) and the summary carries `upgradeCount`; both keys are absent otherwise. Grades never change completion % — an upgrade is never a gap |
 | `GET /collection` | required | User's full collection, filterable by country/year. Each item carries its `grade` (nullable) |
 | `PATCH /collection/:coinId` | required | Set owned status: `{ owned: boolean, grade? }` body — idempotent, not a toggle. `true` upserts an `ownership` row, `false` deletes it (§4.1). `grade` (a `CoinGrade` or `null`): absent keeps the current grade, `null` clears it, and it is ignored on `owned: false` (the row is deleted, so re-owning starts ungraded). Bulk `PATCH /collection` takes no grade and never changes one |
+| `GET /auth/google` | none | Start "Continue with Google" (added 2026-12-02, §4.2). Optional `returnTo` query, kept only if it's a relative path starting with one `/` (not `//`), else `/dashboard`. Stores state, a PKCE verifier, a nonce and `returnTo` in a signed, httpOnly, SameSite=Lax, 10-minute cookie on `/api/v1/auth`, then 302s to Google with scopes `openid email profile`. Throttled like login. 404 when `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` or `GOOGLE_REDIRECT_URI` is unset |
+| `GET /auth/google/callback` | none | Google's redirect target. Checks `state` against the cookie and clears it, exchanges the code with the PKCE verifier, verifies the ID token (signature, audience, issuer, expiry, nonce), resolves the user (§4.2), sets the refresh cookie and 302s to `${FRONTEND_URL}/auth/callback?returnTo=...` (plus `&new=1` for a newly created user). Any failure 302s to `${FRONTEND_URL}/login?error=<code>` with `code` one of `cancelled`, `state`, `unverified`, `failed`; never a token or an email in the URL. Throttled; same 404 off switch |
+| `GET /auth/me` | required | The caller's `id`, `email`, `role`, `createdAt`, plus `hasPassword: boolean` and `providers: ('google')[]` (added 2026-12-02). Never selects `passwordHash`; `hasPassword` comes from a separate count query |
+| `PATCH /auth/password` | required | Change password `{ currentPassword?, newPassword }`. `currentPassword` may be omitted only when the account has no password (a Google-created account setting its first one); otherwise it's required and checked |
+| `DELETE /auth/account` | required | Delete the caller's account. `{ password }` for an account with a password; `{ confirmEmail }` (case-insensitive match against the account email) for an account without one |
 
 All shapes (request DTOs, `GapViewResponse`, enums) live in `packages/shared` and are imported by both apps — this is the main payoff of the shared package: the web app's TypeScript and the API's DTOs can't drift.
 
@@ -152,7 +157,8 @@ For MVP, `name` is a simple case-insensitive substring match against `coins.name
 | `/sets/public` | none | Browse public sets created by other users (§4.6) |
 | `/sets/public/[id]` | none | Public set detail (with "clone" CTA if logged in; shows the caller's own owned/missing status against the set's coins if logged in, §4.6) |
 | `/glossary` | none | Static coin-collecting term glossary — app-specific and general numismatic vocabulary |
-| `/login`, `/signup` | none | Neon Auth flows |
+| `/login`, `/signup` | none | Email/password forms, plus "Continue with Google" (a plain link to `GET /auth/google`) when `NEXT_PUBLIC_GOOGLE_LOGIN` is `1`. `/login?error=<code>` shows a friendly message per Google error code |
+| `/auth/callback` | none | Landing page after Google sign-in: calls `POST /auth/refresh` (the refresh cookie was just set) to get an access token, then routes to the validated `returnTo`; on failure, `/login?error=failed`. Fires `user_signed_up` with `method: 'google'` only on `new=1` |
 | `/dashboard` | required | User's sets overview |
 | `/collection` | required | Full collection, filterable by country/year |
 | `/sets/[id]` | required | Set editor + gap view (owner only for editing) |
@@ -172,11 +178,17 @@ Route protection sits in Next.js middleware: it checks the Neon Auth session and
 
 ```
 users
-  id (pk), email (unique), password_hash, created_at
+  id (pk), email (unique), password_hash (nullable since 2026-12-02: null for an account
+  created through Google until the user sets a password), created_at
   -- restored ahead of the rest of this schema (§4.2) because auth is hand-rolled JWT, not
   -- Neon Auth — Neon Auth would have owned this table itself, hand-rolled JWT needs it here.
   -- No relations declared yet below; user_sets.user_id/ownership.user_id get wired as real
   -- FKs to this table once those tables are actually built (Day 2, not done as of this note).
+
+user_identities  (added 2026-12-02, migration 20261202120000_add_user_identity)
+  id (pk), user_id (FK → users.id, onDelete: Cascade), provider (IdentityProvider enum: 'google'),
+  provider_user_id (Google's `sub`), email (at link time), created_at
+  @@unique([provider, providerUserId])
 
 coins
   id (pk), country, denomination, year, mint_mark (NOT NULL, default ''), variety (NOT NULL, default ''),
@@ -242,6 +254,15 @@ Decided over Neon Auth because Neon Auth is still in Beta — restored directly 
 5. Anonymous/`@Public()` routes skip the guard entirely — no token means no `user_id`, and the controller simply doesn't scope the query.
 
 This keeps the API stateless (no server-side sessions) and, unlike the Neon Auth flow it replaces, has no runtime external dependency at all — arguably a cleaner fit for the "no runtime external calls" principle applied everywhere else in this doc (§2.3, §4.3) than JWKS verification against an external endpoint would have been.
+
+**Continue with Google (added 2026-12-02).** Google only proves who the user is; it is not a second session system. No hosted auth service, no Passport Google strategy, no `express-session`. `GoogleAuthController` (`apps/api/src/auth/google-auth.controller.ts`) and `GoogleSignInService` talk to Google through a small `GoogleAuthClient` interface, implemented with `google-auth-library` (pinned exactly) and replaced by a fake in tests.
+
+1. `GET /auth/google` generates state, a PKCE verifier and a nonce, and writes them with the validated `returnTo` into one signed (cookie-parser, the existing secret), httpOnly, SameSite=Lax, 10-minute cookie scoped to `/api/v1/auth`. Nothing is stored server-side. It then redirects to Google with the S256 code challenge, the nonce and scopes `openid email profile`.
+2. `GET /auth/google/callback` rejects a missing or mismatched state (`state`) and clears the cookie either way, so a replayed callback fails. A Google `error` (the user cancelled) is `cancelled`. It exchanges the code with the verifier and verifies the ID token: signature, audience = `GOOGLE_CLIENT_ID`, issuer, expiry and the nonce from the cookie.
+3. Resolution, in order: (a) a `user_identities` row matches `(google, sub)`: sign that user in; (b) otherwise a user has the same email (case-insensitive) and Google says `email_verified`: create the identity (auto-link) and sign in; (c) otherwise, with `email_verified`, create a user with a null `password_hash` plus the identity; (d) `email_verified` false: refuse (`unverified`). Anything else, including a Google error, is `failed`.
+4. Success issues the same refresh cookie as `POST /auth/login` (`TokenService.issue`, `refreshTokenCookieOptions`) and redirects to the web `/auth/callback`, which gets its access token from `POST /auth/refresh`. No token, email or Google detail ever goes in a URL; failures redirect to `/login?error=<code>`. `FRONTEND_URL` falls back to the first `CORS_ORIGIN` entry, as for password-reset links.
+
+Accounts without a password are handled explicitly at every `bcrypt.compare` call site, never compared against null: login returns the same generic invalid-credentials 401 (no account enumeration), `PATCH /auth/password` lets them set a first password without `currentPassword`, `DELETE /auth/account` takes `{ confirmEmail }`, and forgot/reset password sets a first password unchanged. The feature is off (both routes 404) until the three `GOOGLE_*` variables are set; the web button is hidden separately until `NEXT_PUBLIC_GOOGLE_LOGIN=1`.
 
 ### 4.3 Catalog import (offline, scoped, from open sources)
 
