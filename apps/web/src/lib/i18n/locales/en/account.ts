@@ -6,6 +6,16 @@ const account = {
   'login.submit': 'Log in',
   'login.forgotPasswordLink': 'Forgot password?',
   'login.passwordResetNotice': 'Your password was reset. Log in with your new password.',
+  'login.googleErrorCancelled': 'Google sign-in was cancelled. You can try again or log in with your email.',
+  'login.googleErrorState': 'Your Google sign-in expired or was started in another window. Please try again.',
+  'login.googleErrorUnverified': "Your Google account's email isn't verified, so we can't use it to sign you in.",
+  'login.googleErrorFailed': "We couldn't sign you in with Google. Please try again.",
+  'login.googleErrorUnknown': 'Something went wrong signing you in. Please try again.',
+
+  // Continue with Google (login and signup) and the /auth/callback page
+  'googleSignIn.continue': 'Continue with Google',
+  'googleSignIn.divider': 'or',
+  'authCallback.signingIn': 'Signing you in…',
 
   // forgot / reset password
   'forgotPassword.title': 'Reset your password',
@@ -60,6 +70,12 @@ const account = {
   'settings.deleteAccountCancel': 'Cancel',
   'settings.deleteAccountWrongPassword': 'Password is incorrect.',
   'settings.deleteAccountError': 'Something went wrong deleting your account. Please try again.',
+  'settings.signedInWithGoogle': 'Signed in with Google',
+  'settings.setPasswordTitle': 'Set a password',
+  'settings.setPasswordSubmit': 'Set password',
+  'settings.setPasswordSuccess': 'Password set. You can now also log in with your email and this password.',
+  'settings.deleteAccountEmailLabel': 'Your account email',
+  'settings.deleteAccountWrongEmail': "That email doesn't match your account.",
 } satisfies Record<string, string>;
 
 export default account;

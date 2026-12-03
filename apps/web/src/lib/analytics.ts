@@ -7,7 +7,7 @@ export type AnalyticsRegion = 'eu' | 'us';
 
 /** The closed list of custom events and their only allowed properties. */
 export interface AnalyticsEvents {
-  user_signed_up: { channel: string };
+  user_signed_up: { channel: string; method: 'password' | 'google' };
   set_created: { method: 'blank' | 'filter' | 'manual'; coin_count: number };
   set_cloned: { source: 'canonical' | 'public'; coin_count: number };
   coins_marked_owned: { via: 'toggle' | 'bulk' | 'import'; count: number };
