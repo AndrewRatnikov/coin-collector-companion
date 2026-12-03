@@ -40,10 +40,15 @@ enum CoinGrade {
   UNC
 }
 
+// Sign-in providers other than email/password. Only Google for now (PRD non-goal: others).
+enum IdentityProvider {
+  google
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
-  passwordHash String
+  passwordHash String?  // null for an account created through Google sign-in
   role         Role     @default(user)
   createdAt    DateTime @default(now())
 
@@ -53,6 +58,23 @@ model User {
   refreshTokens  RefreshToken[]
   passwordResetTokens PasswordResetToken[]
   feedbacks      Feedback[]
+  identities     UserIdentity[]
+}
+
+// A Google account linked to a User. `email` is the address Google reported at link time and
+// is never updated (email changes are out of scope).
+model UserIdentity {
+  id             String           @id @default(uuid())
+  userId         String
+  provider       IdentityProvider
+  providerUserId String           // Google's `sub`
+  email          String
+  createdAt      DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
 }
 
 model RefreshToken {
