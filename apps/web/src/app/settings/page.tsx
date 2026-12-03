@@ -55,7 +55,17 @@ function ChangePasswordForm({ hasPassword, onPasswordSet }: { hasPassword: boole
         onPasswordSet();
       }
     } catch (error) {
-      if (error instanceof ApiError) {
+      if (!hasPassword) {
+        // Set-password mode shows every server message at form level: the form has a single
+        // server-validated field, and the API may answer about a field it doesn't render
+        // (currentPassword, once a password was set elsewhere meanwhile), which field routing
+        // would silently drop.
+        setFormError(
+          error instanceof ApiError && error.details.length > 0
+            ? error.details.join(', ')
+            : t('settings.changePasswordError'),
+        );
+      } else if (error instanceof ApiError) {
         // Only a 400 (Nest's ValidationPipe) carries an array of class-validator's
         // per-field-prefixed messages — every other status (401 wrong current password, ...)
         // is a single human-readable message and must never be run through fieldErrorsFrom,
