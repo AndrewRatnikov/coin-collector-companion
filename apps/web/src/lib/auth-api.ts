@@ -1,4 +1,4 @@
-import type { Role } from '@coin-collector/shared';
+import type { AccountSignInMethods, Role } from '@coin-collector/shared';
 import { apiFetch } from './api-client';
 import { clearStoredToken, setStoredToken } from './auth-token';
 
@@ -16,7 +16,9 @@ export interface AuthResponse {
   accessToken: string;
 }
 
-export interface CurrentUser {
+// hasPassword and providers (from AccountSignInMethods) say how the account can sign in:
+// Settings shows "Set a password" and the email-confirmed delete when hasPassword is false.
+export interface CurrentUser extends AccountSignInMethods {
   id: string;
   email: string;
   createdAt: string;
@@ -60,6 +62,16 @@ export async function changePassword(currentPassword: string, newPassword: strin
   );
 }
 
+// PATCH /auth/password without a current password: an account created through Google (no
+// password yet) sets its first one. Same 401 handling as changePassword.
+export async function setPassword(newPassword: string): Promise<void> {
+  return apiFetch<void>(
+    '/auth/password',
+    { method: 'PATCH', body: JSON.stringify({ newPassword }) },
+    { skipAuthRedirectOn401: true },
+  );
+}
+
 // DELETE /auth/account. Opts out of apiFetch's 401-clears-session behavior: a wrong password
 // is a normal, still-authenticated rejection. It does not clear the stored token on success;
 // the caller does that along with the rest of the local cleanup.
@@ -67,6 +79,16 @@ export async function deleteAccount(password: string): Promise<void> {
   return apiFetch<void>(
     '/auth/account',
     { method: 'DELETE', body: JSON.stringify({ password }) },
+    { skipAuthRedirectOn401: true },
+  );
+}
+
+// DELETE /auth/account for an account without a password: confirmed by typing the account's
+// email instead. Same 401 handling and no local cleanup, as deleteAccount.
+export async function deleteAccountWithEmail(confirmEmail: string): Promise<void> {
+  return apiFetch<void>(
+    '/auth/account',
+    { method: 'DELETE', body: JSON.stringify({ confirmEmail }) },
     { skipAuthRedirectOn401: true },
   );
 }
