@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2_CoinPageMobile: coin page with both sides (phone)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/8d8fb9b2460fbd731b5e1bc3809a6c1e">
+<link rel="stylesheet" href="/_blob/cd9d4e5ebc262c54e21a59a29fb70f6f">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f2f2}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+</style>
+</helmet>
+<div class="bd" style="width: 900px; height: 1000px; box-sizing: border-box; padding: 28px 30px; display: flex; gap: 60px; align-items: flex-start">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="spec-cap" style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #605d5d">Coin page · 390</p>
+<div class="m" style="position: relative; border-radius: 18px; border: 1px solid #d7d3d3">
+<div class="m-top">
+<button type="button" class="icon-btn" aria-label="{{L.back}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"></path></svg></button>
+<span class="t">1909-S VDB</span>
+</div>
+<div class="m-body" style="gap: 14px">
+
+<figure class="side" style="gap: 6px" aria-label="{{L.sidesLabel}}">
+<div class="plate owned" style="aspect-ratio: 5 / 4">
+<span class="badge b-key" style="position: absolute; left: 10px; top: 10px; z-index: 4">★ {{L.keyDate}}</span>
+<span class="duo" style="pointer-events: none">
+<span class="pos {{o.pos}}" role="img" aria-label="{{o.alt}}"><sc-if value="{{o.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{o.phLabel}}</span></span></sc-if><sc-if value="{{o.ph}}" hint-placeholder-val="{{ false }}"><span class="coin obv copper fluid"><svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><path id="rimmo" d="M 15,50 A 35,35 0 0 1 85,50" fill="none"></path><text text-anchor="middle"><textPath href="#rimmo" startOffset="50%">United States</textPath></text></svg><span class="y">1909</span><span class="mm">S</span></span></sc-if></span>
+<span class="pos {{v.pos}}" role="img" aria-label="{{v.alt}}"><sc-if value="{{v.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{v.phLabel}}</span></span></sc-if><sc-if value="{{v.ph}}" hint-placeholder-val="{{ false }}"><span class="coin copper fluid"><span class="n">1</span><span class="u">Cent</span></span></sc-if></span>
+<button type="button" class="peek" style="pointer-events: auto" aria-label="{{swapLabel}}" onClick="{{swap}}"></button>
+</span>
+<button type="button" class="zoom" style="pointer-events: auto; z-index: 4; padding: 0" aria-label="{{frontBtn}}" onClick="{{openLb}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"></path></svg></button>
+</div>
+<figcaption class="attrib">{{caption}}</figcaption>
+</figure>
+
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p class="muted" style="font-size: 12px; font-weight: 500">{{L.eyebrow}}</p>
+<h1 class="serif" style="font-size: 34px; line-height: 1.05">1909-S VDB</h1>
+<p style="font-size: 14px; color: #444141">Lincoln Wheat Cent · <span class="mono">1909</span> · San Francisco <span class="mono">S</span></p>
+</div>
+<button type="button" class="tog" aria-pressed="true" style="align-self: flex-start; height: 44px"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i>{{L.owned}}</button>
+</div>
+<nav class="m-tabs" aria-label="Main">
+<a href="#" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>{{L.catalog}}</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>{{L.mySets}}</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>{{L.collection}}</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="9" r="4"></circle><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"></path></svg>{{L.account}}</a>
+</nav>
+</div>
+<p class="spec-note" style="width: 390px; font-size: 12px; color: #444141">One full-width plate: the side in front whole, the other peeking about 20% on the right, no titles. Tap either coin to swap them; tap the 44px magnifier to open the lightbox on the side in front. The attribution line follows the side in front. Case 4 (one 2:1 photo) is cropped into its halves here; the lightbox shows the whole photo. Reduced motion: the swap happens at once.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #605d5d">Lightbox · 390</p>
+<div class="m" role="dialog" aria-modal="true" aria-label="{{lbTitle}}" style="border-radius: 18px; background: #201f1d; color: #fff">
+<div style="flex: none; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 8px 0 16px; border-bottom: 1px solid rgba(255,255,255,.15)">
+<p style="flex: 1; min-width: 0; font-size: 15px">1909-S VDB</p>
+<sc-if value="{{notCombined}}" hint-placeholder-val="{{ true }}"><span class="mono" style="font-size: 13px; color: #d7d3d3" aria-live="polite">{{lbCounter}}</span></sc-if>
+<button type="button" class="lb-btn" aria-label="{{L.close}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px">
+<sc-if value="{{notCombined}}" hint-placeholder-val="{{ true }}">
+<div style="width: 350px; height: 350px; font-size: 350px; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{cur.photo}}" hint-placeholder-val="{{ true }}"><span class="ph" role="img" aria-label="{{cur.alt}}" style="width: 100%; height: 100%"><span>photo</span></span></sc-if>
+<sc-if value="{{cur.obvPh}}" hint-placeholder-val="{{ false }}"><span class="coin obv copper fluid" role="img" aria-label="{{cur.alt}}"><svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><path id="rimml" d="M 15,50 A 35,35 0 0 1 85,50" fill="none"></path><text text-anchor="middle"><textPath href="#rimml" startOffset="50%">United States</textPath></text></svg><span class="y">1909</span><span class="mm">S</span></span></sc-if>
+<sc-if value="{{cur.revPh}}" hint-placeholder-val="{{ false }}"><span class="coin copper fluid" role="img" aria-label="{{cur.alt}}"><span class="n">1</span><span class="u">Cent</span></span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{combined}}" hint-placeholder-val="{{ false }}">
+<div class="combo" role="img" aria-label="{{L.altBoth}}" style="background: #444141"><span class="ph"><span>photo</span></span><span class="ph"><span>photo</span></span></div>
+</sc-if>
+</div>
+<p class="lb-cap" style="padding: 0 20px 12px">{{lbCaption}}</p>
+<sc-if value="{{notCombined}}" hint-placeholder-val="{{ true }}">
+<div style="flex: none; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 24px">
+<button type="button" class="lb-btn" style="width: auto; padding: 0 16px; gap: 6px" onClick="{{toggle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"></path></svg>{{L.previous}}</button>
+<button type="button" class="lb-btn" style="width: auto; padding: 0 16px; gap: 6px" onClick="{{toggle}}">{{L.next}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+</div>
+</sc-if>
+</div>
+<p class="spec-note" style="width: 390px; font-size: 12px; color: #444141">Full-screen dialog. Swipe left or right also changes side; Close returns focus to the plate. Combined 2:1 photo: one item, shown full width, pinch to zoom with the browser's own zoom; no counter, no paging.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"photoCase":{"editor":"enum","options":["1 Both sides, separate photos","2 One side photographed","3 No photos","4 One combined 2:1 photo"],"default":"2 One side photographed","section":"Data"},"side":{"editor":"enum","options":["obverse","reverse"],"default":"obverse","section":"State"},"lang":{"editor":"enum","options":["en","es"],"default":"en","section":"State"},"$preview":{"width":900,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const pc = Number(String(this.props.photoCase ?? '2').charAt(0)) || 2;
+    const lang = this.props.lang ?? 'en';
+    const side = this.state.side ?? this.props.side ?? 'obverse';
+    const name = '1909-S VDB Lincoln Wheat Cent';
+    const EN = {
+      back: 'Back', image: 'Image:', showSide: (s) => 'Show ' + s.toLowerCase(), sidesLabel: 'Both sides of the coin', obverse: 'Obverse', reverse: 'Reverse', keyDate: 'Key date', bothSides: 'Both sides',
+      viewBothLarger: 'View both sides larger', eyebrow: 'United States · Cent · 1909', owned: 'In collection', catalog: 'Catalog', mySets: 'My sets',
+      collection: 'Collection', account: 'Account', close: 'Close', previous: 'Previous', next: 'Next', of: 'of', noPhoto: 'No photo of this side yet.',
+      altBoth: 'Obverse and reverse of ' + name, onePhoto: 'One photo shows both sides.',
+      alt: (s) => s + ' of ' + name, altPh: (s) => s + ' of ' + name + ', no photo yet', view: (s) => 'View ' + s.toLowerCase() + ' larger'
+    };
+    const ES = {
+      back: 'Volver', image: 'Imagen:', showSide: (s) => 'Mostrar ' + s.toLowerCase(), sidesLabel: 'Ambas caras de la moneda', obverse: 'Anverso', reverse: 'Reverso', keyDate: 'Fecha clave', bothSides: 'Ambas caras',
+      viewBothLarger: 'Ver ambas caras más grandes', eyebrow: 'Estados Unidos · Centavo · 1909', owned: 'En tu colección', catalog: 'Catálogo', mySets: 'Mis colecciones',
+      collection: 'Colección', account: 'Cuenta', close: 'Cerrar', previous: 'Anterior', next: 'Siguiente', of: 'de', noPhoto: 'Todavía no hay foto de esta cara.',
+      altBoth: 'Anverso y reverso de ' + name, onePhoto: 'Una foto muestra ambas caras.',
+      alt: (s) => s + ' de ' + name, altPh: (s) => s + ' de ' + name + ', sin foto todavía', view: (s) => 'Ver ' + s.toLowerCase() + ' más grande'
+    };
+    const L = lang === 'es' ? ES : EN;
+    const hasPhoto = { obverse: pc === 1 || pc === 2, reverse: pc === 1 };
+    const src = { obverse: 'Wikimedia Commons, National Numismatic Collection (Smithsonian), CC0', reverse: 'Wikimedia Commons, Jdoe, CC BY-SA 4.0' };
+    const label = side === 'obverse' ? L.obverse : L.reverse;
+    const photo = hasPhoto[side];
+    const cur = {
+      photo,
+      obvPh: !photo && side === 'obverse',
+      revPh: !photo && side === 'reverse',
+      alt: photo ? L.alt(label) : L.altPh(label),
+      btnLabel: L.view(label),
+      caption: photo ? L.image + ' ' + src[side] : L.noPhoto
+    };
+    const combined = pc === 4;
+    if (combined) { hasPhoto.obverse = true; hasPhoto.reverse = true; }
+    const back = side === 'obverse' ? 'reverse' : 'obverse';
+    const lblOf = (k) => (k === 'obverse' ? L.obverse : L.reverse);
+    const f = (k) => ({ pos: k === side ? 'f' : 'b', photo: hasPhoto[k], ph: !hasPhoto[k], phLabel: combined ? 'photo ½' : 'photo', alt: hasPhoto[k] ? L.alt(lblOf(k)) : L.altPh(lblOf(k)) });
+    return {
+      L, cur, combined, o: f('obverse'), v: f('reverse'),
+      swapLabel: L.showSide(lblOf(back)), swap: () => this.setState({ side: back }),
+      frontBtn: combined ? L.viewBothLarger : cur.btnLabel,
+      caption: combined ? L.image + ' Wikimedia Commons, Jdoe, CC BY-SA 4.0' : cur.caption, notCombined: !combined,
+      obvOn: side === 'obverse', revOn: side === 'reverse',
+      showObv: () => this.setState({ side: 'obverse' }),
+      showRev: () => this.setState({ side: 'reverse' }),
+      toggle: () => this.setState({ side: side === 'obverse' ? 'reverse' : 'obverse' }),
+      openLb: () => {},
+      dot1: side === 'obverse' ? 'on' : '', dot2: side === 'reverse' ? 'on' : '',
+      lbLabel: combined ? L.obverse + ' · ' + L.reverse : label,
+      lbTitle: (combined ? L.altBoth : label + ', ' + name),
+      lbCounter: (side === 'obverse' ? '1' : '2') + ' ' + L.of + ' 2',
+      lbCaption: combined ? L.image + ' Wikimedia Commons, Jdoe, CC BY-SA 4.0' : cur.caption
+    };
+  }
+}
+</script>
+</body>
+</html>
