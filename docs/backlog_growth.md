@@ -61,6 +61,7 @@ Order of work: make production safe (Step 0), fix what a first visitor sees (Ste
   - [x] 1.5.4 Do not warm Neon. Free-plan auto-suspend (5 minutes) can't be turned off, and a resume takes a few hundred milliseconds, which 1.3 already covers. Done 2026-11-29: Neon is not warmed; the worker pings only the query-free health route, recorded in the ADR and the PRD.
   - [ ] 1.5.5 After a week, check Render's free-hours usage and Neon's CU-hours in their dashboards and record the numbers in `docs/history.md`. Pending manual pass.
 - [x] 1.6 Manual browser pass at phone and desktop width, logged out, with a cold API. Pending manual pass (see the checklist in `docs/design/2026-11-16_landing.md`).
+- [ ] 1.7 Continue with Google sign-in. Built 2026-12-02 (`GET /auth/google` and `/auth/google/callback` with PKCE, nonce and a signed 10-minute state cookie; auto-link by verified email; Google-only accounts without a password can set one and delete by email; web button behind `NEXT_PUBLIC_GOOGLE_LOGIN`, `/auth/callback` page; see docs/history.md); pending manual pass: create the Google OAuth client (consent screen, redirect URI https://api.coincompanion.app/api/v1/auth/google/callback), set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI in Render and NEXT_PUBLIC_GOOGLE_LOGIN=1 in Vercel, then a live pass with throwaway accounts.
 
 **Checkpoint:** a logged-out visitor understands the product and sees a working gap view within a few seconds.
 
