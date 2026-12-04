@@ -40,6 +40,18 @@ enum CoinGrade {
   UNC
 }
 
+// The two faces of a coin.
+enum CoinSide {
+  obverse
+  reverse
+}
+
+// Which half of a combined two-sided photo holds the obverse.
+enum CoinImageHalf {
+  left
+  right
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -94,9 +106,28 @@ model Coin {
   // Optional admin note on a rejection. Only ever returned to the submitter
   // (GET /catalog?submittedByMe=true) and to admins, never on public catalog reads.
   rejectionReason   String?
+  /// Deprecated: replaced by the per-side and combined photo columns below. Never read or
+  /// written (PrismaService omits them globally); a follow-up contract migration drops them
+  /// (expand/contract, CLAUDE.md "Database safety").
   imageUrl          String?
+  /// Deprecated: see imageUrl.
   imageSource       String?
+  /// Deprecated: see imageUrl.
   imageLicense      String?
+  // Photos per side, each licence-gated by the catalog import. A combined photo (both sides
+  // in one image) counts only when the coin has no per-side photo.
+  obverseImageUrl      String?
+  obverseImageSource   String?
+  obverseImageLicense  String?
+  reverseImageUrl      String?
+  reverseImageSource   String?
+  reverseImageLicense  String?
+  combinedImageUrl     String?
+  combinedImageSource  String?
+  combinedImageLicense String?
+  combinedObverseHalf  CoinImageHalf @default(left)
+  // The side a coin shows first (design series show their reverse).
+  defaultSide          CoinSide      @default(obverse)
   // Physical specs + mintage. Float (Postgres double precision), not Decimal/BigInt:
   // sets/collection return coins via `include: { coin: true }`, where Decimal would
   // serialize as a string and BigInt would throw in JSON.stringify. Doubles hold
