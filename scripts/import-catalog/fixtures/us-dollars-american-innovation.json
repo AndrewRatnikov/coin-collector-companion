@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Dollar",
   "name": "American Innovation Dollars",
+  "defaultSide": "reverse",
   "yearRange": [
     2018,
     2026

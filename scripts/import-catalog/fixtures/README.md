@@ -5,6 +5,35 @@ task 4.1). These are intentionally in a raw, pre-sanitization shape — `mintMar
 `null` where the source has no value, not the `''` the DB requires (`system-design_v2.md` §4.1) —
 so the import script has real messy input to normalize against, per task 1.1's intent.
 
+## Photos and default side (all files)
+
+Each coin can carry photos of both sides, every one gated by the Commons licence check
+([docs/catalog-data-licensing.md](../../../docs/catalog-data-licensing.md) §2) at import:
+
+- `obverseImage` and/or `reverseImage`: one photo per side, each
+  `{ "url", "source", "license", "copyrighted", "attributionRequired" }`;
+- or `combinedImage`: one photo showing both sides, the same keys plus
+  `"obverseHalf": "left" | "right"` (default `"left"`). It can't be combined with `obverseImage`
+  or `reverseImage` on the same coin; the import stops on such a coin.
+- A legacy single `image` block (what `pnpm run find-images` writes) is still accepted. The import
+  puts it on the obverse when its Commons file name names the obverse (`obverse`, `obv`, `avers`,
+  `аверс`) and on the reverse otherwise. It can't be used together with the three keys above.
+
+`defaultSide` (`"obverse"` or `"reverse"`) is the side the app shows first. It can be set at file
+level, after `"name"`, or on a coin (the coin's value wins); without it the coin uses
+`"obverse"`. The design series, whose coins differ by their reverse, set it to `"reverse"` at file
+level: `us-quarters-50-state.json`, `us-quarters-dc-and-territories.json`,
+`us-quarters-america-the-beautiful.json`, `us-quarters-american-women.json`,
+`us-quarters-semiquincentennial.json`, `us-quarters-crossing-the-delaware.json`,
+`us-dollars-presidential.json`, `us-dollars-american-innovation.json`,
+`us-dollars-sacagawea-and-native-american.json`, `us-cents-lincoln-bicentennial.json`,
+`ukraine-commemorative-1-hryvnia.json` and `ukraine-commemorative-10-hryvnias.json`. The
+date-and-mint files rely on the `"obverse"` default.
+
+**Regenerating a file.** `pnpm run generate` doesn't write `defaultSide`. After regenerating a
+design-series file, add `"defaultSide": "reverse"` back by hand, or the series falls back to the
+obverse (`apps/api/scripts/coin-default-side-fixtures.spec.ts` catches it for the 12 files above).
+
 ## `us-cents-lincoln-wheat.json`
 
 142 coins, Lincoln Wheat Cent, 1909–1958 (`country: "USA"`, `denomination: "Cent"`). Provenance
@@ -20,7 +49,7 @@ the 1943 steel cents and the 1944–1946 brass cents. Mintages are per year/mint
 they were struck inside their parent issue's mintage and have no separate figure. Thickness is
 only set where a source gives it (1943 steel). Provenance is in the file's `sources` field.
 
-**Not yet included: images.** No `imageUrl`/`imageSource`/`imageLicense` data — Wikimedia Commons
+**Not yet included: images.** No `obverseImage`/`reverseImage`/`combinedImage` data — Wikimedia Commons
 images need per-image license vetting via the `extmetadata` gate described in
 [docs/catalog-data-licensing.md](../../../docs/catalog-data-licensing.md) §2, which is separate
 work from the identity data pulled here.

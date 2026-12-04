@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Quarter",
   "name": "50 State Quarters",
+  "defaultSide": "reverse",
   "yearRange": [
     1999,
     2008

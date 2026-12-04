@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Quarter",
   "name": "America the Beautiful Quarters",
+  "defaultSide": "reverse",
   "yearRange": [
     2010,
     2021

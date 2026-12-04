@@ -34,6 +34,7 @@
   "country": "Ukraine",
   "denomination": "1 Hryvnia",
   "name": "Ukraine Commemorative 1 Hryvnia",
+  "defaultSide": "reverse",
   "specs": {
     "diameterMm": 26,
     "weightG": 6.8,

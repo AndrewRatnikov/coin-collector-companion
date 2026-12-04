@@ -6,7 +6,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 // versions as apps/api, so the generated code and the adapter agree.
 import { PrismaClient } from '../../apps/api/src/generated/prisma/client';
 import { sanitizeIdentityField } from '@coin-collector/shared';
-import { toImageFields } from './lib/image';
+import { toCoinImageFields, toDefaultSide } from './lib/image';
 import { toSpecFields } from './lib/specs';
 import { chunk, planCoinImport } from './lib/plan';
 import type { CoinImportConflict, DesiredCoinRow } from './lib/plan';
@@ -14,7 +14,7 @@ import type { RawFixtureFile } from './lib/types';
 
 const FIXTURES_DIR = join(__dirname, 'fixtures');
 
-// 15 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
+// 23 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
 const CREATE_CHUNK_SIZE = 1000;
 // Room for thousands of per-row updates at Neon round-trip latency (e.g. after a spec
 // field is added to every row of a file).
@@ -23,7 +23,7 @@ const TRANSACTION_TIMEOUT_MS = 600_000;
 const TRANSACTION_MAX_WAIT_MS = 30_000;
 
 // Exactly the natural key, the id, the status (a non-approved coin is a conflict, never
-// written) and the ten columns the import writes and compares. No submitter data.
+// written) and the columns the import writes and compares. No submitter data.
 export const EXISTING_COIN_SELECT = {
   id: true,
   status: true,
@@ -33,9 +33,17 @@ export const EXISTING_COIN_SELECT = {
   mintMark: true,
   variety: true,
   name: true,
-  imageUrl: true,
-  imageSource: true,
-  imageLicense: true,
+  obverseImageUrl: true,
+  obverseImageSource: true,
+  obverseImageLicense: true,
+  reverseImageUrl: true,
+  reverseImageSource: true,
+  reverseImageLicense: true,
+  combinedImageUrl: true,
+  combinedImageSource: true,
+  combinedImageLicense: true,
+  combinedObverseHalf: true,
+  defaultSide: true,
   diameterMm: true,
   weightG: true,
   thicknessMm: true,
@@ -120,7 +128,10 @@ export async function importFixtureFile(
     mintMark: sanitizeIdentityField(entry.mintMark),
     variety: sanitizeIdentityField(entry.variety),
     name: raw.name,
-    ...toImageFields(entry.image),
+    // Throws FixtureImageError on photo keys that can't be imported, which stops the run
+    // like any other bad file.
+    ...toCoinImageFields(entry),
+    defaultSide: toDefaultSide(raw, entry),
     ...toSpecFields(raw, entry),
   }));
 
