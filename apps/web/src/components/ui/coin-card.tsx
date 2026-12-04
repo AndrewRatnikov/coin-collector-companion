@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
+import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Badge } from '@/components/ui/badge';
 import { GradeChip } from '@/components/ui/grade-chip';
-import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
+import { CoinPair } from '@/components/ui/coin-pair';
+import { getFrontSide } from '@/lib/coin-sides';
 import { StatusToggle, TickIcon, useDelayedPending } from '@/components/ui/status-toggle';
 import { UpgradeBadge } from '@/components/ui/upgrade-badge';
 
@@ -39,6 +41,10 @@ export interface CoinCardProps {
   linkToCoin?: boolean;
   /** true: an aria-hidden check disc replaces the StatusToggle, so the card has no control. Default false. */
   readOnly?: boolean;
+  /** The page's swap state for this coin: its other side in front. Used only with onSwap. */
+  swapped?: boolean;
+  /** The page keeps the swap. Absent: the card keeps its own swap state (standalone use). */
+  onSwap?: () => void;
 }
 
 export type CoinCardDensity = 'default' | 'compact';
@@ -87,8 +93,18 @@ export function CoinCard({
   ownedStatusLabel,
   linkToCoin = true,
   readOnly = false,
+  swapped,
+  onSwap,
 }: CoinCardProps) {
   const { t } = useTranslation();
+  // Uncontrolled fallback for standalone cards; a page passes swapped and onSwap instead.
+  const [ownSwapped, setOwnSwapped] = useState(false);
+  const isSwapped = onSwap ? swapped === true : ownSwapped;
+  const front = getFrontSide(coin, isSwapped);
+  const handleSwap = onSwap ?? (() => setOwnSwapped((current) => !current));
+  const swapLabel = t(front === 'obverse' ? 'ui.coin.showReverseOf' : 'ui.coin.showObverseOf')
+    .split('{coin}')
+    .join(formatCoinLabel(coin));
   const name = getCoinName(coin);
   const titleText = titleOverride ?? name.title;
   const compact = density === 'compact';
@@ -186,13 +202,14 @@ export function CoinCard({
             <Badge variant="key-date" />
           </span>
         )}
-        <PlaceholderCoin
-          size="fluid"
-          denomination={coin.denomination}
-          material={coin.material}
-          imageUrl={coin.imageUrl}
+        <CoinPair
+          coin={coin}
+          size="card"
+          front={front}
+          owned={ownedLook}
           missing={!owned && !visitor}
-          className={compact ? 'size-[52cqw]! text-[52cqw]!' : ''}
+          onSwap={selectMode ? undefined : handleSwap}
+          swapLabel={swapLabel}
         />
       </div>
 

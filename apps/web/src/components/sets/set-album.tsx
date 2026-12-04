@@ -13,13 +13,27 @@ export interface SetAlbumProps {
   /** The card's check and its Retry. */
   onToggle: (slot: GapSlot) => void;
   onSelect: (coinId: string) => void;
+  /** The page's swap state: whether this coin's pair shows its other side in front. */
+  isSwapped: (coinId: string) => boolean;
+  /** Swaps this coin's pair (the page keeps the state, so it survives view and mode switches). */
+  onSwap: (coinId: string) => void;
 }
 
 /**
  * The album grid for one year group: a CoinCard per slot, auto-filling ~172px columns on
  * desktop and two columns under 900px.
  */
-export function SetAlbum({ slots, visitor, selectMode, selectedCoinIds, statusFor, onToggle, onSelect }: SetAlbumProps) {
+export function SetAlbum({
+  slots,
+  visitor,
+  selectMode,
+  selectedCoinIds,
+  statusFor,
+  onToggle,
+  onSelect,
+  isSwapped,
+  onSwap,
+}: SetAlbumProps) {
   return (
     <ul
       data-testid="set-album-grid"
@@ -38,6 +52,8 @@ export function SetAlbum({ slots, visitor, selectMode, selectedCoinIds, statusFo
             selected={selectMode && selectedCoinIds.has(slot.coin.id)}
             onToggle={() => onToggle(slot)}
             onSelect={() => onSelect(slot.coin.id)}
+            swapped={isSwapped(slot.coin.id)}
+            onSwap={() => onSwap(slot.coin.id)}
           />
         </li>
       ))}
