@@ -589,7 +589,7 @@ describe('locale dictionaries', () => {
 
     it('covers 21 canonicalSets keys and 23 publicSets keys', () => {
       expect(Object.keys(COPY).filter((key) => key.startsWith('canonicalSets.'))).toHaveLength(21);
-      expect(Object.keys(COPY).filter((key) => key.startsWith('publicSets.'))).toHaveLength(22);
+      expect(Object.keys(COPY).filter((key) => key.startsWith('publicSets.'))).toHaveLength(23);
     });
 
     it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
@@ -680,7 +680,7 @@ describe('locale dictionaries', () => {
     };
 
     it('covers 22 coinDetail keys and 2 ui.coin keys', () => {
-      expect(Object.keys(CATALOG_COPY)).toHaveLength(23);
+      expect(Object.keys(CATALOG_COPY)).toHaveLength(22);
       expect(Object.keys(COMMON_COPY)).toHaveLength(2);
     });
 
