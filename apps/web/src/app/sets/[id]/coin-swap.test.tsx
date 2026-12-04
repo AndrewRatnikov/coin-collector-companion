@@ -232,12 +232,13 @@ describe('SetEditorPage: swap state', () => {
     const user = userEvent.setup();
     renderPage();
     await ready();
+    const keysBefore = Object.keys(localStorage).sort();
 
     await user.click(within(card('coin-a')).getByTestId('coin-pair-swap'));
 
     expect(window.location.search).toBe('');
     expect(pushMock).not.toHaveBeenCalled();
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage).sort()).toEqual(keysBefore);
   });
 
   it('keeps the swap across an album, list, album round trip', async () => {
