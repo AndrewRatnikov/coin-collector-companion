@@ -15,6 +15,7 @@
  * `data` without the coin from useCollection and re-rendering; the hook-level onSettled is captured and
  * called by the test.
  * Fixture-only change (run_20261102_194108): the OwnershipItem factory `own()` gains `grade: null`.
+ * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
@@ -22,7 +23,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { CatalogCoin, OwnershipItem } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
 import CollectionPage from '@/app/collection/page';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -72,9 +73,7 @@ const BASE: CatalogCoin = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

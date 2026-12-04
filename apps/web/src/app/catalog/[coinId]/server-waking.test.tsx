@@ -7,6 +7,7 @@
  * The mock block mirrors catalog/[coinId]/page.test.tsx. useSlowLoading is deliberately not mocked.
  * run_20261127_133045: the page is a server component now, so the tests render the client view
  * CoinDetailView with the coin id as a prop (no Suspense, no params Promise, nothing to flush).
+ * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPs: none
  */
@@ -14,6 +15,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import { CoinDetailView } from '@/components/catalog/coin-detail-view';
 import { useCoin } from '@/lib/hooks/use-catalog';
@@ -62,9 +64,7 @@ const COIN: CatalogCoin = {
   mintMark: 'D',
   variety: 'Type 2',
   name: 'Lincoln Memorial Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

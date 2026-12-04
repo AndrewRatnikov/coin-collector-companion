@@ -5,6 +5,8 @@
  *                   and runs/run_20261104_064643/plan.md § Interface Contract (Web: lib/import-selection.ts)
  * Covers criteria: #3, #21, #25, #26, #9 (error keys) (from runs/run_20261005_212015/prd.md);
  *                  #8, #9, #11 (selectedGrades) (from runs/run_20261104_064643/prd.md)
+ * Fixture-only change (run_20261203_215929): the CatalogCoin in the toImportCoinSummary test carries
+ * a per-side photo instead of the old image fields.
  *
  * CONTRACT_GAP: none.
  *
@@ -12,6 +14,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, CoinGrade, ImportCoinSummary, ImportPreviewRow } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -308,9 +311,10 @@ describe('toImportCoinSummary', () => {
       mintMark: 'S',
       variety: 'VDB',
       name: 'Lincoln Wheat Cent',
-      imageUrl: 'https://example.com/x.jpg',
-      imageSource: 'src',
-      imageLicense: 'lic',
+      ...NO_COIN_PHOTOS,
+      obverseImageUrl: 'https://example.com/x.jpg',
+      obverseImageSource: 'src',
+      obverseImageLicense: 'lic',
       diameterMm: 19.05,
       weightG: 3.11,
       thicknessMm: null,

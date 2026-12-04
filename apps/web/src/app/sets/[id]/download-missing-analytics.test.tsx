@@ -2,6 +2,7 @@
  * Tests for: SetEditorPage analytics (want_list_exported from the actions menu CSV item)
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Call sites
  * Covers criteria: #12 (from prd.md)
+ * Fixture-only change (run_20261203_215929): COIN_1 spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  *
@@ -12,6 +13,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { downloadMissingCsv } from '@/lib/missing-list';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -98,9 +100,7 @@ const COIN_1 = {
   mintMark: 'S',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

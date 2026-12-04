@@ -1,10 +1,14 @@
 /**
  * Tests for: GapDemo (variants A and B, filter, auto-switch, reduced motion) and the variant-B flow through LandingHero
  * Contract source: runs/run_20261117_063301/plan.md § Interface Contract → Component: GapDemo, Component: LandingHero
- * Covers criteria: #8, #11, #12 (from prd.md)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract (Swap plumbing: GapDemo holds useCoinSwap)
+ * Covers criteria: #8, #11, #12 (from prd.md); swap on the landing demo (run_20261203_215929)
  *
  * matchMedia is absent in jsdom (useMediaQuery then reads false). The reduced-motion tests install a mock
  * that answers by query, so only `prefers-reduced-motion` is true there.
+ *
+ * run_20261203_215929: the cards now carry a coin pair with a swap button, so the "no buttons inside a card"
+ * check ignores coin-pair-swap, and a new block covers the swap state held by GapDemo.
  *
  * CONTRACT_GAPs: none
  */
@@ -88,14 +92,18 @@ describe('GapDemo: variant A (read-only, default)', () => {
     expect(screen.getAllByTestId('coin-card')).toHaveLength(12);
   });
 
-  it('renders 24 read-only cards with a check, no buttons and no links inside any card', () => {
+  it('renders 24 read-only cards with a check, a coin pair, no other buttons and no links inside any card', () => {
     renderDemo();
 
     const cards = screen.getAllByTestId('coin-card');
     expect(cards).toHaveLength(24);
     for (const card of cards) {
       expect(within(card).getByTestId('coin-card-check')).toHaveAttribute('aria-hidden', 'true');
-      expect(within(card).queryAllByRole('button')).toHaveLength(0);
+      expect(within(card).getByTestId('coin-pair')).toBeInTheDocument();
+      const otherButtons = within(card)
+        .queryAllByRole('button')
+        .filter((b) => b.getAttribute('data-testid') !== 'coin-pair-swap');
+      expect(otherButtons).toHaveLength(0);
       expect(within(card).queryAllByRole('link')).toHaveLength(0);
     }
     expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
@@ -206,6 +214,70 @@ describe('GapDemo: variant A (read-only, default)', () => {
     expect(note).toHaveAttribute('role', 'status');
     expect(note).toHaveAttribute('aria-live', 'polite');
     expect(note.textContent?.trim()).toBe('');
+  });
+});
+
+describe('GapDemo: swapping a coin pair (run_20261203_215929)', () => {
+  it('starts every card with the obverse in front, since the sample coins have no photos and default to the obverse', () => {
+    renderDemo();
+
+    for (const card of screen.getAllByTestId('coin-card')) {
+      expect(within(card).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    }
+  });
+
+  it('swaps only the clicked card and leaves the others in front as before', () => {
+    renderDemo();
+
+    fireEvent.click(within(cardFor('sample-1909')).getByTestId('coin-pair-swap'));
+
+    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(within(cardFor('sample-1910')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('swaps back on a second click', () => {
+    renderDemo();
+    const swap = () => within(cardFor('sample-1911')).getByTestId('coin-pair-swap');
+
+    fireEvent.click(swap());
+    expect(within(cardFor('sample-1911')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    fireEvent.click(swap());
+
+    expect(within(cardFor('sample-1911')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('keeps a swap when the filter goes to Missing and back, because the coin stayed on screen', () => {
+    renderDemo();
+    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair-swap'));
+
+    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
+    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
+
+    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('forgets the swap of a coin that left the shown list and came back (it starts unswapped)', () => {
+    renderDemo();
+    fireEvent.click(within(cardFor('sample-1909')).getByTestId('coin-pair-swap'));
+    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+
+    // 1909 is owned, so the Missing filter drops it from the shown slots.
+    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
+    expect(screen.queryAllByTestId('coin-card').find((el) => el.getAttribute('data-coin-id') === 'sample-1909')).toBeUndefined();
+    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
+
+    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('does not count a swap as a way to change ownership: the numbers stay', () => {
+    renderDemo();
+
+    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('coin-pair-swap'));
+
+    expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('16 of 24 owned');
+    expect(screen.queryByTestId('gap-demo-save-note')).not.toBeInTheDocument();
   });
 });
 

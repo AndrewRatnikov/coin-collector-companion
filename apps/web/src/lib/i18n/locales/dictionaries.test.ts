@@ -9,10 +9,12 @@
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Dictionaries: privacy.analyticsBody
  *                   runs/run_20261129_232630/plan.md § Interface Contract → Copy keys (browse-sets area, en and es)
  *                   runs/run_20261130_224602/plan.md § Interface Contract → Copy keys
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → Copy (exact strings from the brief)
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
- *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602
+ *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602,
+ *                  and #18 of run_20261203_215929
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -48,6 +50,10 @@
  *
  * run_20261130_224602: a new block at the end pins the 21 canonicalSets.* and 23 publicSets.* keys of the
  * sets lists brief (exact English and Spanish text). Existing assertions are untouched.
+ *
+ * run_20261203_215929: a new block at the end pins the 23 coinDetail.* keys and the two ui.coin.* keys of
+ * the two-sided coins brief (exact English and Spanish text) and asserts coinDetail.placeholderCaption is gone.
+ * Existing assertions are untouched.
  *
  * CONTRACT_GAPS: none
  */
@@ -633,6 +639,97 @@ describe('locale dictionaries', () => {
       expect(en['publicSets.filterCollector']).toContain('collector’s');
       expect(en['publicSets.showing']).toContain('{from}–{to}');
       expect(en['canonicalSets.filterMedium']).toBe('26–100');
+    });
+  });
+
+  describe('run_20261203_215929 criterion 18: two-sided coins copy', () => {
+    const CATALOG_COPY: Record<string, { en: string; es: string }> = {
+      'coinDetail.obverseAlt': { en: 'Obverse of {coin}', es: 'Anverso de {coin}' },
+      'coinDetail.reverseAlt': { en: 'Reverse of {coin}', es: 'Reverso de {coin}' },
+      'coinDetail.obversePlaceholderAlt': {
+        en: 'Obverse of {coin}, no photo yet',
+        es: 'Anverso de {coin}, sin foto todavía',
+      },
+      'coinDetail.reversePlaceholderAlt': {
+        en: 'Reverse of {coin}, no photo yet',
+        es: 'Reverso de {coin}, sin foto todavía',
+      },
+      'coinDetail.bothSidesAlt': { en: 'Obverse and reverse of {coin}', es: 'Anverso y reverso de {coin}' },
+      'coinDetail.showObverse': { en: 'Show obverse', es: 'Mostrar anverso' },
+      'coinDetail.showReverse': { en: 'Show reverse', es: 'Mostrar reverso' },
+      'coinDetail.viewLarger': { en: 'View larger', es: 'Ver más grande' },
+      'coinDetail.viewObverseLarger': { en: 'View obverse larger', es: 'Ver anverso más grande' },
+      'coinDetail.viewReverseLarger': { en: 'View reverse larger', es: 'Ver reverso más grande' },
+      'coinDetail.viewBothLarger': { en: 'View both sides larger', es: 'Ver ambas caras más grandes' },
+      'coinDetail.imagesAttributionPrefix': { en: 'Images:', es: 'Imágenes:' },
+      'coinDetail.noSidePhoto': { en: 'No photo of this side yet.', es: 'Todavía no hay foto de esta cara.' },
+      'coinDetail.lightboxLabelObverse': { en: 'Obverse, {coin}', es: 'Anverso, {coin}' },
+      'coinDetail.lightboxLabelReverse': { en: 'Reverse, {coin}', es: 'Reverso, {coin}' },
+      'coinDetail.lightboxLabelBoth': { en: 'Obverse and reverse, {coin}', es: 'Anverso y reverso, {coin}' },
+      'coinDetail.lightboxClose': { en: 'Close', es: 'Cerrar' },
+      'coinDetail.lightboxPrevious': { en: 'Previous side', es: 'Cara anterior' },
+      'coinDetail.lightboxNext': { en: 'Next side', es: 'Cara siguiente' },
+      'coinDetail.lightboxPreviousShort': { en: 'Previous', es: 'Anterior' },
+      'coinDetail.lightboxNextShort': { en: 'Next', es: 'Siguiente' },
+      'coinDetail.lightboxCounter': { en: '{n} of {total}', es: '{n} de {total}' },
+    };
+
+    const COMMON_COPY: Record<string, { en: string; es: string }> = {
+      'ui.coin.showObverseOf': { en: 'Show obverse of {coin}', es: 'Mostrar anverso de {coin}' },
+      'ui.coin.showReverseOf': { en: 'Show reverse of {coin}', es: 'Mostrar reverso de {coin}' },
+    };
+
+    it('covers 23 coinDetail keys and 2 ui.coin keys', () => {
+      expect(Object.keys(CATALOG_COPY)).toHaveLength(23);
+      expect(Object.keys(COMMON_COPY)).toHaveLength(2);
+    });
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of [...Object.entries(CATALOG_COPY), ...Object.entries(COMMON_COPY)]) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps the coinDetail keys in the catalog files and the ui.coin keys in the common files', () => {
+      for (const [key, text] of Object.entries(CATALOG_COPY)) {
+        expect((enCatalog as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCatalog as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+      for (const [key, text] of Object.entries(COMMON_COPY)) {
+        expect((enCommon as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCommon as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of [...Object.keys(CATALOG_COPY), ...Object.keys(COMMON_COPY)]) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['coinDetail.obverseAlt'])).toEqual(['{coin}']);
+      expect(placeholders(en['coinDetail.lightboxCounter'])).toEqual(['{n}', '{total}']);
+      expect(placeholders(en['coinDetail.showObverse'])).toEqual([]);
+      expect(placeholders(en['ui.coin.showReverseOf'])).toEqual(['{coin}']);
+    });
+
+    it('translates every new key into Spanish text that differs from the English', () => {
+      for (const key of [...Object.keys(CATALOG_COPY), ...Object.keys(COMMON_COPY)]) {
+        if (key === 'coinDetail.lightboxCounter') continue;
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('removes coinDetail.placeholderCaption from both locales and both catalog files', () => {
+      expect(en['coinDetail.placeholderCaption']).toBeUndefined();
+      expect(es['coinDetail.placeholderCaption']).toBeUndefined();
+      expect(Object.keys(enCatalog)).not.toContain('coinDetail.placeholderCaption');
+      expect(Object.keys(esCatalog)).not.toContain('coinDetail.placeholderCaption');
+    });
+
+    it('keeps the reused attribution keys', () => {
+      expect(en['coinDetail.imageAttributionPrefix']).toBe('Image:');
+      expect(en['coinDetail.unknownSource']).toBe('Unknown source');
+      expect(es['coinDetail.imageAttributionPrefix']).toBeDefined();
     });
   });
 });

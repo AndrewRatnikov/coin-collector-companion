@@ -2,6 +2,7 @@
  * Tests for: CollectionPage Export CSV button
  * Contract source: runs/run_20261111_204530/plan.md § Interface Contract → Page: CollectionPage (modified)
  * Covers criteria: #2, #3, #7, #8 (from prd.md); #4-#6 are covered by collection-export.test.ts
+ * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  *
  * The real download helper runs; URL.createObjectURL is stubbed and the Blob is read back.
  *
@@ -11,7 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { CatalogCoin, OwnershipItem } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
 import CollectionPage from '@/app/collection/page';
 import { getCollection } from '@/lib/collection-api';
 import { useCollection, useSetOwnership } from '@/lib/hooks/use-collection';
@@ -56,9 +57,7 @@ const BASE: CatalogCoin = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

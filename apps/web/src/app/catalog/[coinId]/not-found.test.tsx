@@ -7,6 +7,7 @@
  * The signed-in submitter flow: the server always 404s a non-approved coin, so the segment's
  * not-found view, after mount with a stored token, renders the existing client coin view for the
  * path's id. The data hooks are mocked at the module level, as in page.test.tsx next to this file.
+ * Fixture-only change (run_20261203_215929): PENDING_COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPs: none
  */
@@ -15,6 +16,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import CoinNotFound from '@/app/catalog/[coinId]/not-found';
 import { ApiError } from '@/lib/api-client';
@@ -67,9 +69,7 @@ const PENDING_COIN: CatalogCoin = {
   mintMark: 'D',
   variety: 'Type 2',
   name: 'Lincoln Memorial Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

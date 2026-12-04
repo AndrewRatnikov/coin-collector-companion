@@ -11,9 +11,17 @@ function desiredRow(overrides: Partial<DesiredCoinRow> = {}): DesiredCoinRow {
     mintMark: '',
     variety: '',
     name: 'Lincoln Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    obverseImageUrl: null,
+    obverseImageSource: null,
+    obverseImageLicense: null,
+    reverseImageUrl: null,
+    reverseImageSource: null,
+    reverseImageLicense: null,
+    combinedImageUrl: null,
+    combinedImageSource: null,
+    combinedImageLicense: null,
+    combinedObverseHalf: 'left',
+    defaultSide: 'obverse',
     diameterMm: 19,
     weightG: 3.11,
     thicknessMm: 1.55,
@@ -55,11 +63,57 @@ describe('planCoinImport', () => {
 
   it('updates an image field when it changed', () => {
     const plan = planCoinImport(
-      [desiredRow({ imageUrl: 'https://example.org/a.jpg', imageSource: 'Commons', imageLicense: 'PD' })],
-      [existingRow({ imageUrl: null, imageSource: null, imageLicense: 'PD' })],
+      [
+        desiredRow({
+          reverseImageUrl: 'https://example.org/a.jpg',
+          reverseImageSource: 'Commons',
+          reverseImageLicense: 'PD',
+        }),
+      ],
+      [existingRow({ reverseImageUrl: null, reverseImageSource: null, reverseImageLicense: 'PD' })],
     );
     expect(plan.toUpdate).toHaveLength(1);
-    expect(plan.toUpdate[0].data).toEqual({ imageUrl: 'https://example.org/a.jpg', imageSource: 'Commons' });
+    expect(plan.toUpdate[0].data).toEqual({
+      reverseImageUrl: 'https://example.org/a.jpg',
+      reverseImageSource: 'Commons',
+    });
+  });
+
+  it('updates defaultSide when it changed, and nothing else', () => {
+    const plan = planCoinImport(
+      [desiredRow({ defaultSide: 'reverse' })],
+      [existingRow({ defaultSide: 'obverse' })],
+    );
+    expect(plan.toUpdate).toHaveLength(1);
+    expect(plan.toUpdate[0].data).toEqual({ defaultSide: 'reverse' });
+
+    const same = planCoinImport(
+      [desiredRow({ defaultSide: 'reverse' })],
+      [existingRow({ defaultSide: 'reverse' })],
+    );
+    expect(same.toUpdate).toEqual([]);
+    expect(same.unchanged).toHaveLength(1);
+  });
+
+  it('updates the combined photo fields and the half when they changed', () => {
+    const plan = planCoinImport(
+      [
+        desiredRow({
+          combinedImageUrl: 'https://example.org/both.jpg',
+          combinedImageSource: 'Commons',
+          combinedImageLicense: 'PD',
+          combinedObverseHalf: 'right',
+        }),
+      ],
+      [existingRow()],
+    );
+    expect(plan.toUpdate).toHaveLength(1);
+    expect(plan.toUpdate[0].data).toEqual({
+      combinedImageUrl: 'https://example.org/both.jpg',
+      combinedImageSource: 'Commons',
+      combinedImageLicense: 'PD',
+      combinedObverseHalf: 'right',
+    });
   });
 
   it('updates a spec field changed from value to a different value', () => {
@@ -107,9 +161,9 @@ describe('planCoinImport', () => {
 
   it('treats an undefined existing field as equal to a desired null', () => {
     const e = existingRow();
-    delete e.imageUrl;
+    delete e.reverseImageUrl;
     delete e.thicknessMm;
-    const plan = planCoinImport([desiredRow({ imageUrl: null, thicknessMm: null })], [e]);
+    const plan = planCoinImport([desiredRow({ reverseImageUrl: null, thicknessMm: null })], [e]);
     expect(plan.toUpdate).toEqual([]);
     expect(plan.unchanged).toHaveLength(1);
   });
@@ -192,7 +246,7 @@ describe('planCoinImport', () => {
     expect(plan.conflicts).toEqual([]);
   });
 
-  it('does not mutate its inputs and returns only the 15 write columns for creates', () => {
+  it('does not mutate its inputs and returns only the 23 write columns for creates', () => {
     const desired = [desiredRow({ name: 'A' }), desiredRow({ name: 'B' })];
     const existing = [existingRow({ name: 'Old' })];
     const desiredCopy = structuredClone(desired);
@@ -211,9 +265,17 @@ describe('planCoinImport', () => {
         'mintMark',
         'variety',
         'name',
-        'imageUrl',
-        'imageSource',
-        'imageLicense',
+        'obverseImageUrl',
+        'obverseImageSource',
+        'obverseImageLicense',
+        'reverseImageUrl',
+        'reverseImageSource',
+        'reverseImageLicense',
+        'combinedImageUrl',
+        'combinedImageSource',
+        'combinedImageLicense',
+        'combinedObverseHalf',
+        'defaultSide',
         'diameterMm',
         'weightG',
         'thicknessMm',
@@ -222,6 +284,7 @@ describe('planCoinImport', () => {
         'isKeyDate',
       ].sort(),
     );
+    expect(Object.keys(created)).not.toContain('imageUrl');
     expect(plan.toUpdate[0].data).toEqual({ name: 'B' });
   });
 });

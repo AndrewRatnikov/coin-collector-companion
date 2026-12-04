@@ -8,12 +8,14 @@
  *                   runs/run_20261019_205931/plan.md § Interface Contract → Page: CoinDetailPage
  *                   runs/run_20261102_220909/plan.md § Interface Contract → Page: CoinDetailPage, Component: CoinGradePicker
  *                   runs/run_20261127_133045/plan.md § Interface Contract → Component: CoinDetailView (CREATE)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → Coin detail view (changed), Component: CoinPlate
  * Covers criteria: #5 (from run_20260721_131640's prd.md), #1 (from run_20260722_121303's prd.md),
  *                  #7 (from run_20260725_140648's prd.md), #5 (from run_20260728_071525's prd.md),
  *                  #6, #13 (from run_20261017_142658's prd.md),
  *                  #1-#14 (from run_20261019_205931's prd.md),
  *                  #1, #2, #3, #5, #6 (from run_20261102_220909's prd.md),
- *                  #2, #3 (from run_20261127_133045's prd.md)
+ *                  #2, #3 (from run_20261127_133045's prd.md),
+ *                  the plate with the pair (from run_20261203_215929's prd.md)
  *
  * run_20261127_133045: the page moved into the client view CoinDetailView, which takes the coin id as a
  * prop (no params Promise, no Suspense needed). Every test below renders the view with RTL as before; the
@@ -47,6 +49,11 @@
  * grade picker wiring. Both layouts are in the DOM under jsdom, so every picker query is scoped
  * with within(...) to the panel or the bar (or uses the layout-specific testids).
  *
+ * run_20261203_215929: COIN_WITH_IMAGE carries a licensed obverse photo in the per-side fields (the old
+ * single-photo fields are gone). The plate is CoinPlate: a coin pair whose discs carry the alt text,
+ * a caption (coin-detail-attribution or coin-detail-no-photo) and a magnifier. coin-detail-image and
+ * coin-detail-plate-caption no longer exist. Alt texts come from the dictionary.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -60,7 +67,10 @@ import { useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-col
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { getStoredToken } from '@/lib/auth-token';
+import { fill } from '@/lib/fill-template';
+import en from '@/lib/i18n/locales/en';
 import type { CoinChecklistLink } from '@/lib/coin-page';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, CoinGrade } from '@coin-collector/shared';
 
 vi.mock('@/lib/hooks/use-catalog', () => ({
@@ -180,9 +190,10 @@ const COIN_WITH_IMAGE: CatalogCoin = {
   mintMark: 'D',
   variety: 'Type 2',
   name: 'Lincoln Memorial Cent',
-  imageUrl: 'https://upload.wikimedia.org/coin.jpg',
-  imageSource: 'Wikimedia Commons',
-  imageLicense: 'CC BY-SA 4.0',
+  ...NO_COIN_PHOTOS,
+  obverseImageUrl: 'https://upload.wikimedia.org/coin.jpg',
+  obverseImageSource: 'Wikimedia Commons',
+  obverseImageLicense: 'CC BY-SA 4.0',
   diameterMm: null,
   weightG: null,
   thicknessMm: null,
@@ -195,7 +206,12 @@ const COIN_WITH_IMAGE: CatalogCoin = {
   updatedAt: new Date(),
 };
 
-const COIN_NO_IMAGE = { ...COIN_WITH_IMAGE, imageUrl: null, imageSource: null, imageLicense: null };
+const COIN_NO_IMAGE: CatalogCoin = {
+  ...COIN_WITH_IMAGE,
+  obverseImageUrl: null,
+  obverseImageSource: null,
+  obverseImageLicense: null,
+};
 
 const USER_SETS = [
   {
@@ -400,13 +416,23 @@ describe('CoinDetailView', () => {
       expect(screen.getAllByText('Type 2')).toHaveLength(1);
     });
 
-    it('names the image with the flat formatCoinLabel text via aria-label on coin-detail-image', async () => {
+    it('names each disc of the plate with the flat formatCoinLabel text through its alt (role img + aria-label)', async () => {
       useCoinMock.mockReturnValue(queryResult({ data: COIN_WITH_IMAGE as never }));
       renderPage();
 
-      const image = await screen.findByTestId('coin-detail-image');
-      expect(image).toHaveAttribute('role', 'img');
-      expect(image).toHaveAttribute('aria-label', 'USA 1 Cent (1984 D)');
+      const front = await screen.findByTestId('coin-pair-front');
+      const back = screen.getByTestId('coin-pair-back');
+      expect(front).toHaveAttribute('role', 'img');
+      expect(back).toHaveAttribute('role', 'img');
+      expect(front).toHaveAttribute(
+        'aria-label',
+        fill(en['coinDetail.obverseAlt'], { coin: 'USA 1 Cent (1984 D)' }),
+      );
+      expect(back).toHaveAttribute(
+        'aria-label',
+        fill(en['coinDetail.reversePlaceholderAlt'], { coin: 'USA 1 Cent (1984 D)' }),
+      );
+      expect(screen.queryByTestId('coin-detail-image')).not.toBeInTheDocument();
     });
   });
 
@@ -482,19 +508,19 @@ describe('CoinDetailView', () => {
   });
 
   describe('criterion 5: per-image attribution', () => {
-    it('renders the image and its imageSource/imageLicense credit when imageUrl is set', async () => {
+    it('renders the plate and the photo credit (source and licence) when the front side has a photo', async () => {
       useCoinMock.mockReturnValue(queryResult({ data: COIN_WITH_IMAGE as never }));
       renderPage();
 
       await waitFor(() => {
-        expect(screen.getByTestId('coin-detail-image')).toBeInTheDocument();
+        expect(screen.getByTestId('coin-detail-plate')).toBeInTheDocument();
       });
       const attribution = screen.getByTestId('coin-detail-attribution');
       expect(attribution).toHaveTextContent('Wikimedia Commons');
       expect(attribution).toHaveTextContent('CC BY-SA 4.0');
     });
 
-    it('omits the image and attribution when imageUrl is null', async () => {
+    it('omits the attribution when the front side has no photo', async () => {
       useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
       renderPage();
 
@@ -743,23 +769,28 @@ describe('CoinDetailView', () => {
     });
   });
 
-  describe('run_20261019_205931 criterion 3: plate', () => {
-    it('shows the placeholder caption and no attribution when there is no imageUrl', async () => {
+  describe('run_20261019_205931 criterion 3: plate (now the coin pair, run_20261203_215929)', () => {
+    it('shows "No photo of this side yet." and no attribution when the front side has no photo', async () => {
       useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
       renderPage();
 
-      const caption = await screen.findByTestId('coin-detail-plate-caption');
-      expect(caption).toHaveTextContent('Placeholder. A photo from Wikimedia Commons will appear here.');
-      expect(within(screen.getByTestId('coin-detail-plate')).getByTestId('placeholder-coin')).toBeInTheDocument();
+      const noPhoto = await screen.findByTestId('coin-detail-no-photo');
+      expect(noPhoto).toHaveTextContent(en['coinDetail.noSidePhoto']);
+      expect(screen.getByTestId('coin-detail-caption')).toContainElement(noPhoto);
+      expect(screen.queryByTestId('coin-detail-attribution')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-detail-plate-caption')).not.toBeInTheDocument();
+      expect(within(screen.getByTestId('coin-detail-plate')).getAllByTestId('placeholder-coin')).toHaveLength(2);
     });
 
-    it('shows the attribution and no placeholder caption when imageUrl exists', async () => {
+    it('shows the attribution and no "no photo" line when the front side has a photo', async () => {
       useCoinMock.mockReturnValue(queryResult({ data: COIN_WITH_IMAGE as never }));
       renderPage();
 
       await screen.findByTestId('coin-detail-attribution');
+      expect(screen.queryByTestId('coin-detail-no-photo')).not.toBeInTheDocument();
       expect(screen.queryByTestId('coin-detail-plate-caption')).not.toBeInTheDocument();
-      expect(within(screen.getByTestId('coin-detail-plate')).getByTestId('coin-detail-image')).toBeInTheDocument();
+      expect(within(screen.getByTestId('coin-detail-plate')).getByTestId('coin-pair')).toBeInTheDocument();
+      expect(within(screen.getByTestId('coin-detail-plate')).getByTestId('coin-detail-magnifier')).toBeInTheDocument();
     });
 
     it('data-owned is false for a signed-out visitor', async () => {

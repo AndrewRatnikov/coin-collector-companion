@@ -7,13 +7,15 @@
  *                   runs/run_20261011_105146/plan.md § Interface Contract → Service: CatalogService (MODIFY)
  *                   runs/run_20261019_221037/plan.md § Interface Contract → Service: CatalogService.findAll (API, MODIFY)
  *                   runs/run_20261121_170400/plan.md § Interface Contract → Consumers (findFacets)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → API (CATALOG_COIN_SELECT photo fields)
  * Covers criteria: #2, #3, #4, #5, #6, #7, #8, #9, #11 (from run_20260719_190933's prd.md),
  *                  #1, #2, #3, #4 (from run_20260725_140648's prd.md),
  *                  #1, #2, #3, #4, #5 (from run_20260731_132040's prd.md),
  *                  #13, #14 (from run_20261001_224939's prd.md),
  *                  #1, #2, #3, #4, #5 (from run_20261011_105146's prd.md),
  *                  #1, #2, #3, #4, #5 (from run_20261019_221037's prd.md),
- *                  #9 (from run_20261121_170400's prd.md: facets follow face-value order)
+ *                  #9 (from run_20261121_170400's prd.md: facets follow face-value order),
+ *                  API criterion (from run_20261203_215929's prd.md: the 11 photo keys, none of the old three)
  *
  * CONTRACT_GAP: none.
  *
@@ -51,6 +53,9 @@
  *
  * run_20261121_170400: the findFacets denomination order is now face value in the main unit, then
  * name. The old "by numeral" expectation is updated and a US-words case is added.
+ *
+ * run_20261203_215929: new describe block "CATALOG_COIN_SELECT — photo fields". Every other block
+ * is carried over unchanged.
  */
 
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -119,6 +124,57 @@ describe('CatalogService', () => {
     }).compile();
 
     service = module.get(CatalogService);
+  });
+
+  describe('CATALOG_COIN_SELECT — photo fields (run_20261203_215929)', () => {
+    const NEW_PHOTO_KEYS = [
+      'obverseImageUrl',
+      'obverseImageSource',
+      'obverseImageLicense',
+      'reverseImageUrl',
+      'reverseImageSource',
+      'reverseImageLicense',
+      'combinedImageUrl',
+      'combinedImageSource',
+      'combinedImageLicense',
+      'combinedObverseHalf',
+      'defaultSide',
+    ];
+
+    it('selects all 11 new photo keys', () => {
+      for (const key of NEW_PHOTO_KEYS) {
+        expect(CATALOG_COIN_SELECT).toHaveProperty(key, true);
+      }
+    });
+
+    it('selects none of the deprecated imageUrl, imageSource or imageLicense', () => {
+      for (const key of ['imageUrl', 'imageSource', 'imageLicense']) {
+        expect(CATALOG_COIN_SELECT).not.toHaveProperty(key);
+      }
+    });
+
+    it('carries the same photo keys into SUBMITTED_COIN_SELECT', () => {
+      for (const key of NEW_PHOTO_KEYS) {
+        expect(SUBMITTED_COIN_SELECT).toHaveProperty(key, true);
+      }
+      expect(SUBMITTED_COIN_SELECT).not.toHaveProperty('imageUrl');
+    });
+
+    it('findAll and findOne send the photo keys to Prisma', async () => {
+      mockPrismaService.coin.findUnique.mockResolvedValue({ id: 'x' });
+
+      await service.findAll(makeQuery());
+      await service.findOne('x');
+
+      const listSelect = mockPrismaService.coin.findMany.mock.calls[0][0].select;
+      const oneSelect = mockPrismaService.coin.findUnique.mock.calls[0][0].select;
+      for (const key of NEW_PHOTO_KEYS) {
+        expect(listSelect[key]).toBe(true);
+        expect(oneSelect[key]).toBe(true);
+      }
+      expect(listSelect.imageUrl).toBeUndefined();
+      expect(oneSelect.imageUrl).toBeUndefined();
+    });
   });
 
   describe('findAll — filter construction', () => {

@@ -3,8 +3,10 @@
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Module: catalog-seo (CREATE),
  *                  Module: set-page-seo (MODIFY)
  *                  runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
+ *                  runs/run_20261203_215929/plan.md § Interface Contract → SEO (catalog-seo.ts)
  * Covers criteria: #6, #7, #8, #9, #10, #13, #14 (from run_20261127_133045 prd.md);
- *                  #9, #10, #12, #13, #14, #15 (from run_20261128_165203 prd.md)
+ *                  #9, #10, #12, #13, #14, #15 (from run_20261128_165203 prd.md);
+ *                  #17 (from run_20261203_215929 prd.md, R8: the shown side's licensed photo)
  *
  * The expected titles follow the template in plan.md § Approach §2. Fixtures were checked against the
  * real getCoinName: a key date with variety VDB is titled "1909-S VDB", a 1984-D coin with variety
@@ -15,12 +17,16 @@
  * The breadcrumb's last crumb and the Thing name are coinPageName. A filtered catalog view has a self
  * canonical (its own normalised query) with noindex,follow.
  *
+ * run_20261203_215929: the single imageUrl is gone. hasLicensedImage takes a photo (or null) and a new
+ * getSeoImage picks the shown side's licensed photo, then the other side's, then a licensed combined photo.
+ * The old image tests are rewritten with the obverse photo as "the coin image"; the rest is unchanged.
+ *
  * CONTRACT_GAPs: none
  */
 
 import { describe, expect, it } from 'vitest';
 import type { CatalogCoin } from '@coin-collector/shared';
-import { getCoinName } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, getCoinName } from '@coin-collector/shared';
 import {
   CATALOG_CRUMB_NAME,
   CATALOG_DESCRIPTION,
@@ -37,6 +43,7 @@ import {
   coinPageMetadata,
   coinPageName,
   coinPageTitle,
+  getSeoImage,
   hasLicensedImage,
 } from '@/lib/catalog-seo';
 import { EMPTY_CATALOG_VIEW_STATE, parseCatalogSearchParams } from '@/lib/catalog-view';
@@ -50,6 +57,8 @@ import {
 const ORIGIN = 'https://site.example';
 const ID = '7e57c011-0000-4000-8000-000000000001';
 const IMAGE = 'https://upload.wikimedia.org/vdb.jpg';
+const REVERSE_IMAGE = 'https://upload.wikimedia.org/vdb-reverse.jpg';
+const COMBINED_IMAGE = 'https://upload.wikimedia.org/vdb-both.jpg';
 
 function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
   return {
@@ -60,9 +69,7 @@ function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: 'S',
     variety: 'VDB',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,
@@ -78,9 +85,9 @@ function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
 }
 
 const FULL = makeCoin({
-  imageUrl: IMAGE,
-  imageSource: 'Wikimedia Commons',
-  imageLicense: 'CC BY-SA 4.0',
+  obverseImageUrl: IMAGE,
+  obverseImageSource: 'Wikimedia Commons',
+  obverseImageLicense: 'CC BY-SA 4.0',
   diameterMm: 19.05,
   weightG: 3.11,
   thicknessMm: 1.55,
@@ -398,13 +405,96 @@ describe('coinPageDescription', () => {
 });
 
 describe('hasLicensedImage', () => {
-  it('needs both a non-empty image URL and a non-empty license', () => {
-    expect(hasLicensedImage(FULL)).toBe(true);
-    expect(hasLicensedImage(makeCoin({ imageUrl: IMAGE, imageLicense: null }))).toBe(false);
-    expect(hasLicensedImage(makeCoin({ imageUrl: null, imageLicense: 'CC BY-SA 4.0' }))).toBe(false);
-    expect(hasLicensedImage(makeCoin({ imageUrl: IMAGE, imageLicense: '   ' }))).toBe(false);
-    expect(hasLicensedImage(makeCoin({ imageUrl: '  ', imageLicense: 'CC BY-SA 4.0' }))).toBe(false);
-    expect(hasLicensedImage(PLAIN)).toBe(false);
+  it('needs both a non-empty URL and a non-empty license on the photo', () => {
+    expect(hasLicensedImage({ url: IMAGE, source: 'Commons', license: 'CC BY-SA 4.0' })).toBe(true);
+    expect(hasLicensedImage({ url: IMAGE, source: 'Commons', license: null })).toBe(false);
+    expect(hasLicensedImage({ url: IMAGE, source: 'Commons', license: '   ' })).toBe(false);
+    expect(hasLicensedImage({ url: '  ', source: 'Commons', license: 'CC BY-SA 4.0' })).toBe(false);
+    expect(hasLicensedImage({ url: '', source: null, license: 'CC BY-SA 4.0' })).toBe(false);
+  });
+
+  it('is false for no photo', () => {
+    expect(hasLicensedImage(null)).toBe(false);
+  });
+
+  it('does not need a source', () => {
+    expect(hasLicensedImage({ url: IMAGE, source: null, license: 'CC0' })).toBe(true);
+  });
+});
+
+describe('getSeoImage (R8)', () => {
+  const licensed = (url: string) => ({ source: 'Commons', license: 'CC BY-SA 4.0', url });
+
+  it('is null for a coin with no photo', () => {
+    expect(getSeoImage(makeCoin())).toBeNull();
+  });
+
+  it('uses the shown side own licensed photo with a summary card', () => {
+    const coin = makeCoin({
+      obverseImageUrl: IMAGE,
+      obverseImageSource: licensed(IMAGE).source,
+      obverseImageLicense: licensed(IMAGE).license,
+    });
+    expect(getSeoImage(coin)).toEqual({ url: IMAGE, card: 'summary' });
+  });
+
+  it('follows the shown side: a reverse default uses the reverse photo even when the obverse has one', () => {
+    const both = {
+      obverseImageUrl: IMAGE,
+      obverseImageSource: 'Commons',
+      obverseImageLicense: 'CC BY-SA 4.0',
+      reverseImageUrl: REVERSE_IMAGE,
+      reverseImageSource: 'Commons',
+      reverseImageLicense: 'CC BY-SA 4.0',
+    };
+    expect(getSeoImage(makeCoin({ ...both, defaultSide: 'reverse' }))).toEqual({ url: REVERSE_IMAGE, card: 'summary' });
+    expect(getSeoImage(makeCoin({ ...both, defaultSide: 'obverse' }))).toEqual({ url: IMAGE, card: 'summary' });
+  });
+
+  it('falls back to the other side licensed photo when the shown side photo is not licensed', () => {
+    const coin = makeCoin({
+      defaultSide: 'obverse',
+      obverseImageUrl: IMAGE,
+      obverseImageSource: 'Somewhere',
+      obverseImageLicense: null,
+      reverseImageUrl: REVERSE_IMAGE,
+      reverseImageSource: 'Commons',
+      reverseImageLicense: 'CC BY-SA 4.0',
+    });
+    expect(getSeoImage(coin)).toEqual({ url: REVERSE_IMAGE, card: 'summary' });
+  });
+
+  it('is null when no per-side photo is licensed', () => {
+    const coin = makeCoin({
+      obverseImageUrl: IMAGE,
+      obverseImageLicense: null,
+      reverseImageUrl: REVERSE_IMAGE,
+      reverseImageLicense: '  ',
+    });
+    expect(getSeoImage(coin)).toBeNull();
+  });
+
+  it('uses a licensed combined photo whole, with the large card', () => {
+    const coin = makeCoin({
+      combinedImageUrl: COMBINED_IMAGE,
+      combinedImageSource: 'Mint',
+      combinedImageLicense: 'PD',
+    });
+    expect(getSeoImage(coin)).toEqual({ url: COMBINED_IMAGE, card: 'summary_large_image' });
+  });
+
+  it('is null for a combined photo without a license', () => {
+    expect(getSeoImage(makeCoin({ combinedImageUrl: COMBINED_IMAGE, combinedImageLicense: null }))).toBeNull();
+  });
+
+  it('trims the URL', () => {
+    const coin = makeCoin({ obverseImageUrl: `  ${IMAGE} `, obverseImageLicense: 'CC0' });
+    expect(getSeoImage(coin)?.url).toBe(IMAGE);
+  });
+
+  it('does not depend on a load failure: it only reads the data', () => {
+    const coin = makeCoin({ reverseImageUrl: REVERSE_IMAGE, reverseImageLicense: 'CC0', defaultSide: 'obverse' });
+    expect(getSeoImage(coin)).toEqual({ url: REVERSE_IMAGE, card: 'summary' });
   });
 });
 
@@ -463,14 +553,47 @@ describe('coinPageMetadata with a coin', () => {
   });
 
   it('trims the image URL', () => {
-    const meta = coinPageMetadata(ID, { ...FULL, imageUrl: `  ${IMAGE} ` }, ORIGIN);
+    const meta = coinPageMetadata(ID, { ...FULL, obverseImageUrl: `  ${IMAGE} ` }, ORIGIN);
 
     expect(meta.openGraph).toMatchObject({ images: [{ url: IMAGE }] });
   });
 
+  it('uses the shown side photo: the reverse for a reverse-default coin', () => {
+    const coin = makeCoin({
+      defaultSide: 'reverse',
+      obverseImageUrl: IMAGE,
+      obverseImageLicense: 'CC BY-SA 4.0',
+      reverseImageUrl: REVERSE_IMAGE,
+      reverseImageLicense: 'CC BY-SA 4.0',
+    });
+    const meta = coinPageMetadata(ID, coin, ORIGIN);
+
+    expect(meta.openGraph).toMatchObject({ images: [{ url: REVERSE_IMAGE }] });
+    expect(meta.twitter).toMatchObject({ card: 'summary', images: [{ url: REVERSE_IMAGE }] });
+    expect(JSON.stringify(meta)).not.toContain(IMAGE);
+  });
+
+  it('uses the whole combined photo with the large card when it is the only licensed photo', () => {
+    const coin = makeCoin({
+      combinedImageUrl: COMBINED_IMAGE,
+      combinedImageSource: 'Mint',
+      combinedImageLicense: 'PD',
+    });
+    const meta = coinPageMetadata(ID, coin, ORIGIN);
+
+    expect(meta.openGraph).toMatchObject({ images: [{ url: COMBINED_IMAGE, alt: '1909-S VDB' }] });
+    expect(meta.twitter).toMatchObject({
+      card: 'summary_large_image',
+      images: [{ url: COMBINED_IMAGE, alt: '1909-S VDB' }],
+    });
+  });
+
   it.each([
     ['no image', makeCoin()],
-    ['an image without a license', makeCoin({ imageUrl: IMAGE, imageSource: 'Somewhere', imageLicense: null })],
+    [
+      'an image without a license',
+      makeCoin({ obverseImageUrl: IMAGE, obverseImageSource: 'Somewhere', obverseImageLicense: null }),
+    ],
   ])('uses the site default images and a large card with %s', (_label, coin) => {
     const meta = coinPageMetadata(ID, coin, ORIGIN);
 
@@ -713,7 +836,30 @@ describe('buildCoinThingJsonLd', () => {
   });
 
   it('has no image key when the image is not licensed', () => {
-    expect(buildCoinThingJsonLd(makeCoin({ imageUrl: IMAGE }), ORIGIN)).not.toHaveProperty('image');
+    expect(buildCoinThingJsonLd(makeCoin({ obverseImageUrl: IMAGE }), ORIGIN)).not.toHaveProperty('image');
+  });
+
+  it('uses the same image URL as the social image: the shown side, the other side, or the combined photo', () => {
+    const reverseDefault = makeCoin({
+      defaultSide: 'reverse',
+      obverseImageUrl: IMAGE,
+      obverseImageLicense: 'CC0',
+      reverseImageUrl: REVERSE_IMAGE,
+      reverseImageLicense: 'CC0',
+    });
+    expect(buildCoinThingJsonLd(reverseDefault, ORIGIN)).toMatchObject({ image: REVERSE_IMAGE });
+
+    const otherSide = makeCoin({
+      defaultSide: 'obverse',
+      obverseImageUrl: IMAGE,
+      obverseImageLicense: null,
+      reverseImageUrl: REVERSE_IMAGE,
+      reverseImageLicense: 'CC0',
+    });
+    expect(buildCoinThingJsonLd(otherSide, ORIGIN)).toMatchObject({ image: REVERSE_IMAGE });
+
+    const combined = makeCoin({ combinedImageUrl: COMBINED_IMAGE, combinedImageLicense: 'PD' });
+    expect(buildCoinThingJsonLd(combined, ORIGIN)).toMatchObject({ image: COMBINED_IMAGE });
   });
 
   it('leaves out blank text values and the thickness', () => {

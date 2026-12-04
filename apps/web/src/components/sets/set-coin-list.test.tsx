@@ -3,8 +3,9 @@
  * Contract source: runs/run_20261017_210503/plan.md § Interface Contract → Component: SetCoinList
  *                  runs/run_20261102_220909/plan.md § Interface Contract → Component: SetCoinList
  *                  runs/run_20261103_192441/plan.md § Interface Contract → Component: SetCoinList (MODIFY)
+ *                  runs/run_20261203_215929/plan.md § Interface Contract → List rows
  * Covers criteria: #11, #12, #14 (earlier run); #6, #7 (run_20261102_220909);
- *                  #5, #6, #10, #11 (run_20261103_192441)
+ *                  #5, #6, #10, #11 (run_20261103_192441); one disc on the shown side (run_20261203_215929)
  *
  * Expected text is computed with getCoinName and formatCollectorNotation, so the formatter is not
  * hard-coded here.
@@ -13,6 +14,8 @@
  * (`set-coin-row-grade`): present for owned + graded, absent for ungraded, unowned and visitor.
  * run_20261103_192441: the factory gains an optional `needsUpgrade` (key absent when not given); a
  * new block covers the Upgrade badge on rows (`set-coin-row-upgrade`).
+ * run_20261203_215929: the coin spreads NO_COIN_PHOTOS (and takes optional photo overrides); a new block
+ * covers the shown-side disc.
  *
  * CONTRACT_GAPS: none
  */
@@ -20,7 +23,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getCoinName, type CoinGrade, type GapSlot } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, getCoinName, type CatalogCoin, type CoinGrade, type GapSlot } from '@coin-collector/shared';
 import { formatCollectorNotation } from '@/lib/album-layout';
 import { SetCoinList } from '@/components/sets/set-coin-list';
 
@@ -35,6 +38,7 @@ function slot(
     name?: string;
     grade?: CoinGrade | null;
     needsUpgrade?: boolean;
+    photos?: Partial<CatalogCoin>;
   },
 ): GapSlot {
   return {
@@ -51,9 +55,7 @@ function slot(
       mintMark: over.mintMark ?? '',
       variety: over.variety ?? '',
       name: over.name ?? 'Ukraine Commemorative 10 Hryvnias',
-      imageUrl: null,
-      imageSource: null,
-      imageLicense: null,
+      ...NO_COIN_PHOTOS,
       diameterMm: null,
       weightG: null,
       thicknessMm: null,
@@ -64,6 +66,7 @@ function slot(
       submittedAt: null,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+      ...over.photos,
     },
   };
 }
@@ -140,6 +143,54 @@ describe('SetCoinList: structure (criterion 11)', () => {
   it('renders no rows for no slots', () => {
     renderList({ slots: [] });
     expect(screen.queryAllByTestId('set-coin-row')).toHaveLength(0);
+  });
+});
+
+describe('SetCoinList: the disc on the shown side (run_20261203_215929)', () => {
+  const REVERSE_DEFAULT = slot(5, 'rev', { photos: { defaultSide: 'reverse' } });
+  const ONLY_REVERSE_PHOTO = slot(6, 'onlyrev', {
+    photos: {
+      reverseImageUrl: 'https://example.org/r.jpg',
+      reverseImageSource: 'Commons',
+      reverseImageLicense: 'PD',
+    },
+  });
+
+  it('puts exactly one placeholder disc in every row and no coin pair', () => {
+    renderList();
+
+    for (const id of ['coin-donetsk', 'coin-luhansk', 'coin-plain']) {
+      expect(within(rowFor(id)).getAllByTestId('placeholder-coin')).toHaveLength(1);
+      expect(within(rowFor(id)).queryByTestId('coin-pair')).not.toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+  });
+
+  it('shows the obverse for a coin whose default side is the obverse', () => {
+    renderList();
+
+    expect(within(rowFor('coin-donetsk')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'obverse');
+  });
+
+  it('shows the reverse for a coin whose default side is the reverse', () => {
+    renderList({ slots: [DONETSK, REVERSE_DEFAULT] });
+
+    expect(within(rowFor('coin-rev')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
+    expect(within(rowFor('coin-donetsk')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'obverse');
+  });
+
+  it('shows the side that has a photo when the default side has none', () => {
+    renderList({ slots: [ONLY_REVERSE_PHOTO] });
+
+    expect(within(rowFor('coin-onlyrev')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
+  });
+
+  it('hides the disc from assistive tech (no alt, no role)', () => {
+    renderList();
+
+    const disc = within(rowFor('coin-donetsk')).getByTestId('placeholder-coin');
+    expect(disc).not.toHaveAttribute('role', 'img');
+    expect(disc).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
