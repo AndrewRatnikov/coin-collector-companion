@@ -57,6 +57,7 @@
  * NOTHING), add an entry to FIXTURES, and describe it in verify.json's render.fixtures.
  */
 
+import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import net from 'node:net'
