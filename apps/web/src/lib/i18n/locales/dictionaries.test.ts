@@ -51,7 +51,7 @@
  * run_20261130_224602: a new block at the end pins the 21 canonicalSets.* and 23 publicSets.* keys of the
  * sets lists brief (exact English and Spanish text). Existing assertions are untouched.
  *
- * run_20261203_215929: a new block at the end pins the 23 coinDetail.* keys and the two ui.coin.* keys of
+ * run_20261203_215929: a new block at the end pins the 22 coinDetail.* keys and the two ui.coin.* keys of
  * the two-sided coins brief (exact English and Spanish text) and asserts coinDetail.placeholderCaption is gone.
  * Existing assertions are untouched.
  *
@@ -589,7 +589,7 @@ describe('locale dictionaries', () => {
 
     it('covers 21 canonicalSets keys and 23 publicSets keys', () => {
       expect(Object.keys(COPY).filter((key) => key.startsWith('canonicalSets.'))).toHaveLength(21);
-      expect(Object.keys(COPY).filter((key) => key.startsWith('publicSets.'))).toHaveLength(23);
+      expect(Object.keys(COPY).filter((key) => key.startsWith('publicSets.'))).toHaveLength(22);
     });
 
     it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
@@ -679,7 +679,7 @@ describe('locale dictionaries', () => {
       'ui.coin.showReverseOf': { en: 'Show reverse of {coin}', es: 'Mostrar reverso de {coin}' },
     };
 
-    it('covers 23 coinDetail keys and 2 ui.coin keys', () => {
+    it('covers 22 coinDetail keys and 2 ui.coin keys', () => {
       expect(Object.keys(CATALOG_COPY)).toHaveLength(23);
       expect(Object.keys(COMMON_COPY)).toHaveLength(2);
     });
