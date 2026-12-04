@@ -201,21 +201,13 @@ describe('CoinDisc: photo load failure (criterion 15)', () => {
 
   it('one failing disc does not affect another', () => {
     const coin = makeCoin({ obverseImageUrl: OBV_URL, reverseImageUrl: REV_URL });
-    render(
-      <div>
-        <div data-testid="a">
-          <CoinDisc coin={coin} side="obverse" />
-        </div>
-        <div data-testid="b">
-          <CoinDisc coin={coin} side="reverse" />
-        </div>
-      </div>,
-    );
+    const first = render(<CoinDisc coin={coin} side="obverse" />);
+    const second = render(<CoinDisc coin={coin} side="reverse" />);
 
-    fireEvent.error(within(screen.getByTestId('a')).getByTestId('placeholder-coin-image'));
+    fireEvent.error(within(first.container).getByTestId('placeholder-coin-image'));
 
-    expect(within(screen.getByTestId('a')).queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
-    expect(within(screen.getByTestId('b')).getByTestId('placeholder-coin-image')).toHaveAttribute('src', REV_URL);
+    expect(within(first.container).queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+    expect(within(second.container).getByTestId('placeholder-coin-image')).toHaveAttribute('src', REV_URL);
   });
 
   it('tries a new photo URL again after an earlier one failed', () => {
