@@ -98,6 +98,11 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-30](2026-11-30-list-toolbar-controls-shared-with-md-and-lg-sizes.md) | List toolbar controls are shared components with an md size for My sets and an lg size for the browse lists | Accepted |
 | [2026-11-30](2026-11-30-public-sets-list-filtered-sorted-and-counted-on-the-server.md) | GET /sets/public filters, sorts and counts on the server, and returns the origin counts with every page | Accepted |
 | [2026-11-30](2026-11-30-public-sets-name-order-computed-in-api-memory.md) | Public sets "Name A-Z" is ordered in the API's memory, then the page is fetched by id | Accepted |
+| [2026-12-03](2026-12-03-coin-photo-columns-expand-now-contract-later.md) | The two-sided coins migration only adds columns; the old single-photo columns stay, hidden, until a follow-up run drops them | Accepted |
+| [2026-12-03](2026-12-03-coin-photos-stored-as-flat-columns-per-side.md) | Coin photos are flat nullable columns per side, with a combined photo that counts only when no per-side photo exists | Accepted |
+| [2026-12-03](2026-12-03-coin-swap-state-lives-in-a-page-level-hook.md) | Which coins are turned over is page-level state from `useCoinSwap`, passed to cards as props and never stored | Accepted |
+| [2026-12-03](2026-12-03-default-side-set-by-migration-for-design-series.md) | `defaultSide` reaches production through the migration for the 12 design-series coin groups; other coins use the obverse default | Accepted |
+| [2026-12-03](2026-12-03-existing-photos-classified-by-sql-function-mirroring-detectside.md) | Existing coin photos are classified into obverse or reverse by a persistent SQL function that mirrors `detectSide` | Accepted |
 
 ## Where else decisions live
 
