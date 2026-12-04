@@ -51,7 +51,11 @@ export type CoinCardDensity = 'default' | 'compact';
 
 function noop() {}
 
-/** The non-interactive check disc of a read-only card: solid tick when owned, dashed when missing. */
+/**
+ * The non-interactive check disc of a read-only card: solid tick when owned, dashed when missing.
+ * Compact cards are too small for a corner check clear of the pair, so there it sits at the end of
+ * the status line (its 24px disc takes the line's 20px, so the card keeps its size).
+ */
 function ReadOnlyCheck({ owned, compact }: { owned: boolean; compact: boolean }) {
   const face = owned
     ? 'bg-accent border-2 border-white text-white shadow-sm'
@@ -60,7 +64,11 @@ function ReadOnlyCheck({ owned, compact }: { owned: boolean; compact: boolean })
     <span
       data-testid="coin-card-check"
       aria-hidden="true"
-      className={`absolute right-1 top-1 z-[3] inline-flex items-center justify-center ${compact ? 'size-9' : 'size-11'}`}
+      className={
+        compact
+          ? 'relative z-[3] -my-0.5 inline-flex flex-none items-center justify-center'
+          : 'absolute right-1 top-1 z-[3] inline-flex size-11 items-center justify-center'
+      }
     >
       <span className={`flex items-center justify-center rounded-full ${compact ? 'size-6' : 'size-8'} ${face}`}>
         <TickIcon className={compact ? 'size-3' : 'size-4'} />
@@ -114,6 +122,8 @@ export function CoinCard({
   const failed = status === 'failed';
   const upgrade = needsUpgrade && owned && !visitor;
   const dataState = visitor ? 'visitor' : owned ? 'owned' : 'missing';
+  // A compact read-only card shows its check in the status line, clear of the pair.
+  const inlineCheck = compact && readOnly && !visitor && !selectMode;
 
   const rootClasses = [
     'group relative flex flex-col rounded-lg border overflow-hidden',
@@ -248,6 +258,7 @@ export function CoinCard({
             ) : (
               statusLine
             )}
+            {inlineCheck && <ReadOnlyCheck owned={owned} compact />}
             {failed && (
               <button
                 type="button"
@@ -267,7 +278,7 @@ export function CoinCard({
         )}
       </div>
 
-      {!visitor && !selectMode && readOnly && <ReadOnlyCheck owned={owned} compact={compact} />}
+      {!visitor && !selectMode && readOnly && !compact && <ReadOnlyCheck owned={owned} compact={false} />}
 
       {!visitor && !selectMode && !readOnly && (
         <StatusToggle
