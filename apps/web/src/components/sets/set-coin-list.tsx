@@ -5,7 +5,8 @@ import { getCoinName, type GapSlot } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { formatCollectorNotation } from '@/lib/album-layout';
 import type { CoinCardStatus } from '@/components/ui/coin-card';
-import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
+import { CoinDisc } from '@/components/ui/coin-disc';
+import { getShownSide } from '@/lib/coin-sides';
 import { StatusToggle } from '@/components/ui/status-toggle';
 import { CoinRowMenu } from '@/components/sets/coin-row-menu';
 import { GradeChip } from '@/components/ui/grade-chip';
@@ -62,11 +63,10 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
               data-upgrade={upgrade ? 'true' : 'false'}
               className={`${ROW_GRID} group relative min-h-[60px] border-b border-neutral-200 py-2 last:border-b-0 hover:bg-neutral-100 ${failed ? 'bg-danger-bg' : ''}`.trimEnd()}
             >
-              <PlaceholderCoin
+              <CoinDisc
+                coin={slot.coin}
+                side={getShownSide(slot.coin)}
                 size={40}
-                denomination={slot.coin.denomination}
-                material={slot.coin.material}
-                imageUrl={slot.coin.imageUrl}
                 missing={!visitor && !slot.owned}
               />
               <div className="flex min-w-0 flex-col gap-px">
