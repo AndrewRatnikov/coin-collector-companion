@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NO_COIN_PHOTOS, formatCoinLabel, getCoinName, type CatalogCoin, type CoinSide } from '@coin-collector/shared';
 import { CoinLightbox } from '@/components/catalog/coin-lightbox';
@@ -59,6 +59,30 @@ function renderBox(coin: CatalogCoin, initialSide: CoinSide = 'obverse') {
   const onClose = vi.fn();
   const utils = render(<CoinLightbox coin={coin} initialSide={initialSide} onClose={onClose} />);
   return { onClose, ...utils };
+}
+
+/**
+ * Renders the lightbox between two focusable page buttons, so the browser's own Tab order
+ * has somewhere to go outside the dialog. Only a real focus trap keeps focus inside.
+ * The outside buttons carry no testid (they are test scaffolding, not contract elements):
+ * they are found by text, which still works if the dialog hides its siblings from the
+ * accessibility tree. A native `focus` listener records any moment focus escapes.
+ */
+function renderBoxBetweenPageButtons(coin: CatalogCoin, initialSide: CoinSide = 'obverse') {
+  const onClose = vi.fn();
+  const utils = render(
+    <>
+      <button type="button">Page button before</button>
+      <CoinLightbox coin={coin} initialSide={initialSide} onClose={onClose} />
+      <button type="button">Page button after</button>
+    </>,
+  );
+  const outsideBefore = screen.getByText('Page button before', { selector: 'button' });
+  const outsideAfter = screen.getByText('Page button after', { selector: 'button' });
+  const outsideFocus = vi.fn();
+  outsideBefore.addEventListener('focus', outsideFocus);
+  outsideAfter.addEventListener('focus', outsideFocus);
+  return { onClose, outsideBefore, outsideAfter, outsideFocus, ...utils };
 }
 
 describe('CoinLightbox: dialog', () => {
@@ -131,29 +155,75 @@ describe('CoinLightbox: dialog', () => {
 });
 
 describe('CoinLightbox: focus trap', () => {
-  it('cycles Close, Previous, Next and back to Close with Tab', async () => {
-    const user = userEvent.setup();
-    renderBox(makeCoin());
-    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+  it('moves focus to Close on open even with focusable page content around it', () => {
+    const { outsideBefore, outsideAfter } = renderBoxBetweenPageButtons(makeCoin());
 
-    await user.tab();
-    expect(screen.getByTestId('coin-lightbox-previous')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
-    await user.tab();
     expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    expect(outsideBefore).not.toHaveFocus();
+    expect(outsideAfter).not.toHaveFocus();
   });
 
-  it('cycles backwards with Shift+Tab', async () => {
+  it('cycles Close, Previous, Next and back to Close with Tab, never reaching the page behind', async () => {
     const user = userEvent.setup();
-    renderBox(makeCoin());
+    const { outsideBefore, outsideAfter, outsideFocus } = renderBoxBetweenPageButtons(makeCoin());
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
 
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-previous')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
+
+    // Without a trap the browser's next stop after Next is the page button after the dialog.
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    expect(outsideAfter).not.toHaveFocus();
+
+    // The cycle keeps going round.
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-previous')).toHaveFocus();
+
+    expect(outsideBefore).not.toHaveFocus();
+    expect(outsideAfter).not.toHaveFocus();
+    expect(outsideFocus).not.toHaveBeenCalled();
+  });
+
+  it('cycles backwards with Shift+Tab, never reaching the page behind', async () => {
+    const user = userEvent.setup();
+    const { outsideBefore, outsideAfter, outsideFocus } = renderBoxBetweenPageButtons(makeCoin());
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+
+    // Without a trap the browser's previous stop before Close is the page button before the dialog.
     await user.tab({ shift: true });
     expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
+    expect(outsideBefore).not.toHaveFocus();
+
     await user.tab({ shift: true });
     expect(screen.getByTestId('coin-lightbox-previous')).toHaveFocus();
     await user.tab({ shift: true });
     expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
+
+    expect(outsideBefore).not.toHaveFocus();
+    expect(outsideAfter).not.toHaveFocus();
+    expect(outsideFocus).not.toHaveBeenCalled();
+  });
+
+  it('keeps the trap after paging with Next', async () => {
+    const user = userEvent.setup();
+    const { outsideFocus } = renderBoxBetweenPageButtons(makeCoin(), 'obverse');
+
+    await user.click(screen.getByTestId('coin-lightbox-next'));
+    expect(screen.getByTestId('coin-lightbox-item')).toHaveAttribute('data-side', 'reverse');
+    act(() => {
+      screen.getByTestId('coin-lightbox-next').focus();
+    });
+
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
+    expect(outsideFocus).not.toHaveBeenCalled();
   });
 });
 
@@ -329,13 +399,25 @@ describe('CoinLightbox: combined photo', () => {
     expect(screen.queryByTestId('coin-lightbox-next')).not.toBeInTheDocument();
   });
 
-  it('keeps Tab on Close', async () => {
+  it('keeps Tab and Shift+Tab on Close, never reaching the page behind', async () => {
     const user = userEvent.setup();
-    renderBox(makeCoin(COMB));
+    const { outsideBefore, outsideAfter, outsideFocus } = renderBoxBetweenPageButtons(makeCoin(COMB));
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+
+    // Without a trap Tab would land on the page button after the dialog.
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    expect(outsideAfter).not.toHaveFocus();
 
     await user.tab();
-
     expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+
+    // Without a trap Shift+Tab would land on the page button before the dialog.
+    await user.tab({ shift: true });
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    expect(outsideBefore).not.toHaveFocus();
+
+    expect(outsideFocus).not.toHaveBeenCalled();
   });
 
   it('does not page with the arrow keys', async () => {
@@ -373,5 +455,24 @@ describe('CoinLightbox: combined photo', () => {
       'data-side',
       'reverse',
     );
+  });
+
+  it('cycles Close, Previous, Next inside the dialog once the combined photo failed', async () => {
+    const user = userEvent.setup();
+    const { outsideFocus } = renderBoxBetweenPageButtons(makeCoin(COMB), 'obverse');
+    fireEvent.error(screen.getByTestId('coin-lightbox-image'));
+    act(() => {
+      screen.getByTestId('coin-lightbox-close').focus();
+    });
+
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-previous')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId('coin-lightbox-close')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByTestId('coin-lightbox-next')).toHaveFocus();
+    expect(outsideFocus).not.toHaveBeenCalled();
   });
 });
