@@ -263,14 +263,14 @@ describe('coin photos (e2e)', () => {
     it('gives the same answer as detectSide on every sample file name', async () => {
       for (const url of SAMPLE_URLS) {
         const expected = detectSide(commonsFileName(url));
-        expect(await sideOf(url), url).toBe(expected);
+        expect({ url, side: await sideOf(url) }).toEqual({ url, side: expected });
       }
     });
 
     it('gives the same answer as detectSide on every legacy image URL in every fixture', async () => {
       const urls = fixtureImageUrls();
       for (const url of urls) {
-        expect(await sideOf(url), url).toBe(detectSide(commonsFileName(url)));
+        expect({ url, side: await sideOf(url) }).toEqual({ url, side: detectSide(commonsFileName(url)) });
       }
     });
 

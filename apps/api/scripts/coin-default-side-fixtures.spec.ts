@@ -71,7 +71,7 @@ describe('fixture defaultSide', () => {
 
   it('has a file-level defaultSide of reverse on the twelve design-series files', () => {
     for (const name of REVERSE_FILES) {
-      expect(load(name).defaultSide, name).toBe('reverse');
+      expect({ name, side: load(name).defaultSide }).toEqual({ name, side: 'reverse' });
     }
   });
 
@@ -79,14 +79,21 @@ describe('fixture defaultSide', () => {
     expect(OBVERSE_FILES.length).toBeGreaterThan(0);
     for (const name of OBVERSE_FILES) {
       const value = load(name).defaultSide;
-      expect(value === undefined || value === 'obverse', `${name}: ${String(value)}`).toBe(true);
+      expect({ name, ok: value === undefined || value === 'obverse', value: String(value) }).toEqual({
+        name,
+        ok: true,
+        value: String(value),
+      });
     }
   });
 
   it('matches the triples used in the migration table (country, denomination, name)', () => {
     for (const name of REVERSE_FILES) {
       const fixture = load(name);
-      expect([fixture.country, fixture.denomination, fixture.name], name).toEqual(REVERSE_TRIPLES[name]);
+      expect({ name, triple: [fixture.country, fixture.denomination, fixture.name] }).toEqual({
+        name,
+        triple: REVERSE_TRIPLES[name],
+      });
     }
   });
 });
@@ -96,14 +103,15 @@ describe('migration defaultSide update (D4)', () => {
 
   it('contains the literal triple of every design-series fixture', () => {
     for (const name of REVERSE_FILES) {
-      expect(sql, name).toContain(literal(REVERSE_TRIPLES[name]));
+      expect({ name, has: sql.includes(literal(REVERSE_TRIPLES[name])) }).toEqual({ name, has: true });
     }
   });
 
   it('contains no triple of a date-and-mint fixture', () => {
     for (const name of OBVERSE_FILES) {
       const fixture = load(name);
-      expect(sql, name).not.toContain(literal([fixture.country, fixture.denomination, fixture.name]));
+      const has = sql.includes(literal([fixture.country, fixture.denomination, fixture.name]));
+      expect({ name, has }).toEqual({ name, has: false });
     }
   });
 
@@ -126,12 +134,12 @@ describe('every fixture coin is accepted by the new import rules', () => {
     for (const name of REVERSE_FILES) {
       const fixture = load(name);
       const coin = fixture.coins.find((c) => c.defaultSide === undefined);
-      if (coin) expect(toDefaultSide(fixture, coin), name).toBe('reverse');
+      if (coin) expect({ name, side: toDefaultSide(fixture, coin) }).toEqual({ name, side: 'reverse' });
     }
     for (const name of OBVERSE_FILES) {
       const fixture = load(name);
       const coin = fixture.coins.find((c) => c.defaultSide === undefined);
-      if (coin) expect(toDefaultSide(fixture, coin), name).toBe('obverse');
+      if (coin) expect({ name, side: toDefaultSide(fixture, coin) }).toEqual({ name, side: 'obverse' });
     }
   });
 });
