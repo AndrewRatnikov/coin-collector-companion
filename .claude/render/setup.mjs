@@ -21,7 +21,16 @@
  *
  * Data (inserted once per side with psql inside the container, after migrations):
  *   - 30 approved USA "Lincoln Wheat Cent" coins: 1941-1945 and 1946-1950, mint marks
- *     none/D/S, no images (so nothing loads from Wikimedia).
+ *     none/D/S, and one approved 1999 Delaware "50 State Quarters" coin in no set.
+ *   - Coin photos, only when the database has the per-side photo columns (the original branch
+ *     may not): inline data: SVG discs marked O or R, so nothing loads from Wikimedia.
+ *       1941   both sides, same source and licence ("Images:" caption)
+ *       1941-D obverse only
+ *       1941-S reverse only (the shown side flips to the reverse)
+ *       1945   one combined two-sided photo, obverse on the left
+ *       1945-D both sides, different licences
+ *       1999 Delaware quarter: defaultSide reverse, reverse photo only
+ *     Every other coin has no photo.
  *   - 2 canonical sets: "Lincoln Wheat Cents 1941-1945" and "... 1946-1950" (15 coins each).
  *   - Owner (render-owner@example.com):
  *       OWNER_SET     "Wheat Cents 1941-1945", 15 coins, 8 owned (1945 none owned), no min grade
@@ -48,6 +57,7 @@
  * NOTHING), add an entry to FIXTURES, and describe it in verify.json's render.fixtures.
  */
 
+import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import net from 'node:net'
@@ -174,6 +184,58 @@ function coinsFor(fromYear, toYear, startN) {
 const EARLY = coinsFor(1941, 1945, 1) // 15 coins, OWNER_SET
 const LATE = coinsFor(1946, 1950, 101) // 15 coins, MIN_GRADE_SET
 const pick = (list, year, mint) => list.find((c) => c.year === year && c.mint === mint).id
+const DELAWARE = uuid('c011', 900) // 1999 Delaware quarter, in no set
+
+// Inline SVG photos (no network): a disc marked with a letter, or two discs side by side (2:1).
+const svgUrl = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+const disc = (cx, label, fill) =>
+  `<circle cx="${cx}" cy="100" r="92" fill="${fill}" stroke="#5b4a2f" stroke-width="6"/>` +
+  `<text x="${cx}" y="128" font-family="Georgia,serif" font-size="88" text-anchor="middle" fill="#3b2f1c">${label}</text>`
+const sidePhoto = (label, fill) =>
+  svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">${disc(100, label, fill)}</svg>`)
+const PHOTO = {
+  obverse: sidePhoto('O', '#d9a066'),
+  reverse: sidePhoto('R', '#c8b07a'),
+  combined: svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200">${disc(100, 'O', '#d9a066')}${disc(300, 'R', '#c8b07a')}</svg>`,
+  ),
+}
+
+// Per-side photo columns, guarded: the same hook seeds the original branch, which lacks them.
+function photoSql() {
+  const set = (id, cols) =>
+    `    UPDATE "Coin" SET ${Object.entries(cols)
+      .map(([k, v]) => `"${k}" = ${q(v)}`)
+      .join(', ')} WHERE id = ${q(id)};`
+  const side = (name, url, source, license) => ({
+    [`${name}ImageUrl`]: url,
+    [`${name}ImageSource`]: source,
+    [`${name}ImageLicense`]: license,
+  })
+  const updates = [
+    set(pick(EARLY, 1941, ''), {
+      ...side('obverse', PHOTO.obverse, 'Wikimedia Commons', 'CC BY-SA 4.0'),
+      ...side('reverse', PHOTO.reverse, 'Wikimedia Commons', 'CC BY-SA 4.0'),
+    }),
+    set(pick(EARLY, 1941, 'D'), side('obverse', PHOTO.obverse, 'Wikimedia Commons', 'CC BY-SA 4.0')),
+    set(pick(EARLY, 1941, 'S'), side('reverse', PHOTO.reverse, 'Wikimedia Commons', 'CC BY-SA 4.0')),
+    set(pick(EARLY, 1945, ''), {
+      ...side('combined', PHOTO.combined, 'United States Mint', 'Public domain'),
+      combinedObverseHalf: 'left',
+    }),
+    set(pick(EARLY, 1945, 'D'), {
+      ...side('obverse', PHOTO.obverse, 'Wikimedia Commons', 'CC BY-SA 4.0'),
+      ...side('reverse', PHOTO.reverse, 'Wikimedia Commons', 'CC0'),
+    }),
+    set(DELAWARE, { defaultSide: 'reverse', ...side('reverse', PHOTO.reverse, 'United States Mint', 'Public domain') }),
+  ]
+  return [
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns`,
+    `  WHERE table_name = 'Coin' AND column_name = 'obverseImageUrl') THEN`,
+    ...updates,
+    `END IF; END $$;`,
+  ]
+}
 
 function buildSql() {
   const owner = `(SELECT id FROM "User" WHERE email = ${q(USERS.owner)})`
@@ -187,6 +249,12 @@ function buildSql() {
         `(${q(c.id)}, 'USA', 'Cent', ${c.year}, ${q(c.mint)}, '', 'Lincoln Wheat Cent', 19.05, ${steel ? 2.7 : 3.11}, ${q(steel ? 'Zinc-coated steel' : 'Bronze')}, false, 'approved', ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`,
     )
   }
+
+  lines.push(
+    `INSERT INTO "Coin" (id, country, denomination, year, "mintMark", variety, name, "diameterMm", "weightG", material, "isKeyDate", status, "createdAt", "updatedAt") VALUES ` +
+      `(${q(DELAWARE)}, 'USA', 'Quarter', 1999, '', 'Delaware', '50 State Quarters', 24.26, 5.67, 'Copper-nickel clad copper', false, 'approved', ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`,
+  )
+  lines.push(...photoSql())
 
   const canon = [
     [CANON_EARLY, 'Lincoln Wheat Cents 1941-1945', 'Every Lincoln Wheat Cent year and mint mark from 1941 to 1945.', EARLY, 1],

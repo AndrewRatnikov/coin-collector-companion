@@ -2,7 +2,9 @@
 
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { getCoinName, getDenominationNumeral } from '@coin-collector/shared';
+import { getCoinName } from '@coin-collector/shared';
+import { CoinDisc } from '@/components/ui/coin-disc';
+import { getShownSide } from '@/lib/coin-sides';
 import { ListSkeleton } from '@/components/ui/list-skeleton';
 import { fill } from '@/lib/fill-template';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -147,20 +149,12 @@ export function SetNewStep2({
                               data-testid="set-new-preview-item"
                               className="flex min-w-0 items-center gap-3"
                             >
-                              <span
-                                aria-hidden="true"
-                                className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-neutral-400 bg-neutral-300 font-mono text-xs text-neutral-800"
-                              >
-                                {coin.imageUrl ? (
-                                  <img
-                                    src={coin.imageUrl}
-                                    alt=""
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  getDenominationNumeral(coin.denomination)
-                                )}
-                              </span>
+                              <CoinDisc
+                                coin={coin}
+                                side={getShownSide(coin)}
+                                size={40}
+                                className="size-8! text-[32px]!"
+                              />
                               <span className="flex min-w-0 flex-col">
                                 <span data-testid="set-new-preview-title" className="truncate text-sm font-medium">
                                   {coinName.title}

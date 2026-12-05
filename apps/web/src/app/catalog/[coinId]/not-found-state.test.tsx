@@ -7,6 +7,7 @@
  * Mock setup mirrors page.test.tsx (QueryClientProvider, mocked hooks). run_20261127_133045: the page is
  * a server component now, so the tests render the client view CoinDetailView with the coin id as a prop
  * (no Suspense, no params Promise).
+ * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
@@ -21,6 +22,7 @@ import { useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-col
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { getStoredToken } from '@/lib/auth-token';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 
 vi.mock('@/lib/hooks/use-catalog', () => ({
@@ -77,9 +79,7 @@ const COIN: CatalogCoin = {
   mintMark: 'D',
   variety: 'Type 2',
   name: 'Lincoln Memorial Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

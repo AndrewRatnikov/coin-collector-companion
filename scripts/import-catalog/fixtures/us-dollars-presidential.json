@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Dollar",
   "name": "Presidential Dollars",
+  "defaultSide": "reverse",
   "yearRange": [
     2007,
     2020

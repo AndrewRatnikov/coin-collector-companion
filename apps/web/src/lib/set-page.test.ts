@@ -6,11 +6,13 @@
  * Fixture-only change (run_20261102_194108): GapSlot fixtures gain `grade: null` and the
  * GapViewResponse factory gains `minGrade: null`.
  * run_20261103_192441: makeSlot gains an optional `needsUpgrade` (key absent when not given).
+ * Fixture-only change (run_20261203_215929): the slot coin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, GapSlot, GapViewResponse } from '@coin-collector/shared';
 import { buildYearGroups, getSetKind, getSetSharedParts, removeCoinsFromGaps } from '@/lib/set-page';
 
@@ -34,9 +36,7 @@ function makeSlot(
       mintMark: '',
       variety: '',
       name: 'Ukraine Commemorative 10 Hryvnias',
-      imageUrl: null,
-      imageSource: null,
-      imageLicense: null,
+      ...NO_COIN_PHOTOS,
       diameterMm: null,
       weightG: null,
       thicknessMm: null,

@@ -2,17 +2,21 @@
  * Tests for: CoinPageJsonLd (apps/web/src/components/seo/coin-page-json-ld.tsx)
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Component: CoinPageJsonLd (CREATE)
  *                   runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
- * Covers criteria: #10 (from run_20261127_133045 prd.md); #14 (from run_20261128_165203 prd.md)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → SEO (getSeoImage, R8)
+ * Covers criteria: #10 (from run_20261127_133045 prd.md); #14 (from run_20261128_165203 prd.md);
+ *                  the Thing image follows the shown side's licensed photo (run_20261203_215929)
  *
  * run_20261128_165203: the last breadcrumb and the Thing name are coinPageName(coin), which adds the
  * denomination after the heading when the heading lacks it ("1909-S VDB 1 Cent"). The country crumb keeps
  * the stored value ("USA").
+ * run_20261203_215929: makeCoin carries a licensed obverse photo in the per-side fields.
  *
  * CONTRACT_GAPs: none
  */
 
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import { CoinPageJsonLd } from '@/components/seo/coin-page-json-ld';
 import { buildCoinThingJsonLd, coinBreadcrumb, coinPageName } from '@/lib/catalog-seo';
@@ -33,9 +37,10 @@ function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: 'S',
     variety: 'VDB',
     name: 'Lincoln Wheat Cent',
-    imageUrl: 'https://upload.wikimedia.org/vdb.jpg',
-    imageSource: 'Wikimedia Commons',
-    imageLicense: 'CC BY-SA 4.0',
+    ...NO_COIN_PHOTOS,
+    obverseImageUrl: 'https://upload.wikimedia.org/vdb.jpg',
+    obverseImageSource: 'Wikimedia Commons',
+    obverseImageLicense: 'CC BY-SA 4.0',
     diameterMm: 19.05,
     weightG: 3.11,
     thicknessMm: null,
@@ -114,6 +119,26 @@ describe('CoinPageJsonLd', () => {
     expect(data.image).toBe('https://upload.wikimedia.org/vdb.jpg');
   });
 
+  it('uses the licensed photo of the shown side as the Thing image, and a different shown side gives a different image', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://site.example');
+    const both = {
+      obverseImageUrl: 'https://upload.wikimedia.org/obv.jpg',
+      obverseImageLicense: 'CC BY 4.0',
+      reverseImageUrl: 'https://upload.wikimedia.org/rev.jpg',
+      reverseImageLicense: 'CC BY 4.0',
+    };
+    const { unmount } = render(<CoinPageJsonLd coin={makeCoin({ ...both, defaultSide: 'obverse' })} />);
+    expect(JSON.parse(screen.getByTestId('coin-thing-json-ld').innerHTML).image).toBe(
+      'https://upload.wikimedia.org/obv.jpg',
+    );
+    unmount();
+
+    render(<CoinPageJsonLd coin={makeCoin({ ...both, defaultSide: 'reverse' })} />);
+    expect(JSON.parse(screen.getByTestId('coin-thing-json-ld').innerHTML).image).toBe(
+      'https://upload.wikimedia.org/rev.jpg',
+    );
+  });
+
   it('names the Thing with coinPageName, which differs per coin', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://site.example');
     const ukraine = makeCoin({
@@ -135,7 +160,7 @@ describe('CoinPageJsonLd', () => {
 
   it('follows the coin and the configured origin', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://other.example');
-    render(<CoinPageJsonLd coin={makeCoin({ id: 'other-id', country: '', imageLicense: null })} />);
+    render(<CoinPageJsonLd coin={makeCoin({ id: 'other-id', country: '', obverseImageLicense: null })} />);
 
     const breadcrumb = JSON.parse(screen.getByTestId('coin-breadcrumb-json-ld').innerHTML);
     expect(breadcrumb.itemListElement).toHaveLength(2);

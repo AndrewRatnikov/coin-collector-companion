@@ -9,12 +9,14 @@
  * run_20261117_063301: the groupWantList block is unchanged.
  * run_20261119_210926: the header constant and full-row expectations carry the new Want, Grade and
  * Target grade columns; the buildWantGroups, getUpgradeSlots and CSV order/upgrade blocks are added.
+ * Fixture-only change (run_20261203_215929): BASE_COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPs: none
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import {
   MISSING_CSV_HEADER,
   buildMissingCsv,
@@ -43,9 +45,7 @@ const BASE_COIN = {
   mintMark: 'S',
   variety: 'VDB',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

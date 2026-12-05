@@ -11,10 +11,12 @@
  * test there would silently never run either way. apps/web already depends on
  * @coin-collector/shared and has a working vitest setup, so this exercises the same
  * public export from the actual consumer side instead.
+ *
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  */
 
 import { describe, expect, it } from 'vitest';
-import { formatCoinLabel } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, formatCoinLabel } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 
 function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
@@ -26,9 +28,7 @@ function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: 'D',
     variety: '',
     name: 'Lincoln Memorial Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

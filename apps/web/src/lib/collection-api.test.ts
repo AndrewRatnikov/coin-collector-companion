@@ -4,9 +4,11 @@
  * Extended by: runs/run_20261017_210503/plan.md § Interface Contract → Web API client
  * Extended by: runs/run_20261102_220909/plan.md § Interface Contract → Function: setOwnership (MODIFY)
  * Covers criteria: #6 (run_20260721_171115); #10 (run_20261017_210503); #3 (run_20261102_220909)
+ * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 // fetch is mocked via vi.stubGlobal, not vi.mock(), see vitest.setup.ts
 import { getCollection, setOwnership, setOwnershipBulk } from '@/lib/collection-api';
 
@@ -28,9 +30,7 @@ const COIN = {
   mintMark: 'S',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

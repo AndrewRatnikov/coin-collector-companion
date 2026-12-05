@@ -31,6 +31,7 @@
   "country": "Ukraine",
   "denomination": "10 Hryvnias",
   "name": "Ukraine Commemorative 10 Hryvnias",
+  "defaultSide": "reverse",
   "specs": {
     "diameterMm": 23.5,
     "weightG": 6.4,

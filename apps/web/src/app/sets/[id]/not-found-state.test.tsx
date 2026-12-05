@@ -2,6 +2,7 @@
  * Tests for: SetEditorPage not-found state
  * Contract source: runs/run_20261112_212821/plan.md § Interface Contract → Detail pages (modified)
  * Covers criteria: #8, #11, #12
+ * Fixture-only change (run_20261203_215929): COIN_1 spreads NO_COIN_PHOTOS.
  *
  * Mock setup mirrors coin-variety-link.test.tsx. The route sits inside RequireAuth, so a token is stored.
  *
@@ -10,6 +11,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { ApiError } from '@/lib/api-client';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -92,9 +94,7 @@ const COIN_1 = {
   mintMark: 'S',
   variety: 'DDO',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

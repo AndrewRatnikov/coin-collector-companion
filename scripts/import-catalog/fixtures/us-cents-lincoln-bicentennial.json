@@ -22,6 +22,7 @@
   "country": "USA",
   "denomination": "Cent",
   "name": "Lincoln Bicentennial Cent",
+  "defaultSide": "reverse",
   "yearRange": [
     2009,
     2009

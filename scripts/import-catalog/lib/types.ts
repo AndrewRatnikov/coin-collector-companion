@@ -13,6 +13,10 @@ export interface RawCoinImage {
   attributionRequired?: boolean;
 }
 
+// One photo showing both sides of the coin. `obverseHalf` says which half holds the obverse
+// (default 'left').
+export type RawCombinedImage = RawCoinImage & { obverseHalf?: 'left' | 'right' };
+
 // Physical specs. Set once at file level (the common case: a coin type shares one
 // spec for most years) and overridden per coin where it differs (e.g. the 1943
 // steel cent). A missing field means "unknown" and imports as null.
@@ -32,7 +36,16 @@ export interface RawCoinEntry {
   // separately recorded (e.g. error varieties counted inside their parent mintage).
   mintage?: number | null;
   specs?: RawCoinSpecs;
+  // Legacy single photo (written by find-images): the import puts it on the side its file
+  // name names, or on the reverse when the name doesn't say obverse. Can't be combined with
+  // the per-side or combined keys below.
   image?: RawCoinImage | null;
+  obverseImage?: RawCoinImage | null;
+  reverseImage?: RawCoinImage | null;
+  // A combined photo can't be set together with obverseImage or reverseImage.
+  combinedImage?: RawCombinedImage | null;
+  // Overrides the file-level defaultSide for this coin.
+  defaultSide?: 'obverse' | 'reverse';
 }
 
 // One entry of a fixture file's `sources` block: where the data came from and under
@@ -54,6 +67,8 @@ export interface RawFixtureFile {
   country: string;
   denomination: string;
   name: string;
+  // The side the coins show first; 'obverse' when absent. Design series set 'reverse'.
+  defaultSide?: 'obverse' | 'reverse';
   sources?: FixtureSource[];
   specs?: RawCoinSpecs;
   coins: RawCoinEntry[];

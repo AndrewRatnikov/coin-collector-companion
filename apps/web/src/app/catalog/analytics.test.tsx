@@ -3,6 +3,7 @@
  * Contract source: runs/run_20261123_220432/plan.md § Interface Contract → Page: CatalogPage
  *                   runs/run_20261127_133045/plan.md § Interface Contract → Component: CatalogPageView (CREATE)
  * Covers criteria: #2, #3, #4, #5, #6 (from prd.md)
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  *
@@ -14,6 +15,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CatalogPageView } from '@/components/catalog/catalog-page-view';
 import { useCatalog, useCatalogFacets } from '@/lib/hooks/use-catalog';
 import { track } from '@/lib/analytics';
@@ -70,9 +72,7 @@ function makeCoin(id: string) {
     mintMark: '',
     variety: '',
     name: 'Lincoln Memorial Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

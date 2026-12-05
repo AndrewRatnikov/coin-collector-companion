@@ -2,12 +2,14 @@
  * Tests for: @/lib/missing-list (combined want list additions)
  * Contract source: runs/run_20261120_215525/plan.md § Interface Contract → Module: missing-list.ts (MODIFY)
  * Covers criteria: #12 (from prd.md), and the wantCoinLabel label of the disclosure (#7)
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPs: none
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, WantListResponse } from '@coin-collector/shared';
 import {
   MISSING_CSV_HEADER,
@@ -29,9 +31,7 @@ function makeCoin(over: Partial<CatalogCoin> & Pick<CatalogCoin, 'id'>): Catalog
     mintMark: '',
     variety: '',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

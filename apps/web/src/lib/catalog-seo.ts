@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getCoinName, type CatalogCoin } from '@coin-collector/shared';
 import { catalogViewStateToSearchParams, type CatalogViewState } from '@/lib/catalog-view';
+import { getCombinedPhoto, getOtherSide, getShownSide, getSidePhoto, type CoinPhoto } from '@/lib/coin-sides';
 import { catalogCountryHref, catalogDenominationHref } from '@/lib/coin-page';
 import {
   SITE_BRAND,
@@ -100,9 +101,24 @@ export function coinPageDescription(coin: CatalogCoin): string {
   return sentences.join(' ');
 }
 
-/** The coin has an image URL and a recorded license for it. */
-export function hasLicensedImage(coin: Pick<CatalogCoin, 'imageUrl' | 'imageLicense'>): boolean {
-  return Boolean(coin.imageUrl?.trim() && coin.imageLicense?.trim());
+/** The photo has a URL and a recorded license for it. */
+export function hasLicensedImage(photo: CoinPhoto | null): boolean {
+  return Boolean(photo?.url.trim() && photo.license?.trim());
+}
+
+/**
+ * The coin's social and JSON-LD image (R8): the shown side's licensed photo, else the other side's,
+ * else a licensed combined photo (shown whole, so with the large card). Null when none is licensed.
+ */
+export function getSeoImage(coin: CatalogCoin): { url: string; card: 'summary' | 'summary_large_image' } | null {
+  const shown = getShownSide(coin);
+  for (const side of [shown, getOtherSide(shown)]) {
+    const photo = getSidePhoto(coin, side);
+    if (photo && hasLicensedImage(photo)) return { url: photo.url, card: 'summary' };
+  }
+  const combined = getCombinedPhoto(coin);
+  if (combined && hasLicensedImage(combined)) return { url: combined.url, card: 'summary_large_image' };
+  return null;
 }
 
 export function coinPageMetadata(
@@ -115,8 +131,8 @@ export function coinPageMetadata(
   const title = coin ? coinPageTitle(coin) : COIN_FALLBACK_TITLE;
   const description = coin ? coinPageDescription(coin) : COIN_FALLBACK_DESCRIPTION;
 
-  const coinImage =
-    coin && hasLicensedImage(coin) ? { url: (coin.imageUrl ?? '').trim(), alt: coinPageHeading(coin) } : null;
+  const seoImage = coin ? getSeoImage(coin) : null;
+  const coinImage = coin && seoImage ? { url: seoImage.url, alt: coinPageHeading(coin) } : null;
 
   const metadata: Metadata = {
     title,
@@ -130,7 +146,7 @@ export function coinPageMetadata(
       images: [coinImage ?? defaultOpenGraphImage(origin)],
     },
     twitter: {
-      card: coinImage ? 'summary' : 'summary_large_image',
+      card: seoImage ? seoImage.card : 'summary_large_image',
       title,
       description,
       images: [coinImage ?? defaultTwitterImage(origin)],
@@ -222,7 +238,8 @@ export function buildCoinThingJsonLd(coin: CatalogCoin, origin: string): object 
     name: coinPageName(coin),
     url: `${origin}${coinPath(coin.id)}`,
   };
-  if (hasLicensedImage(coin)) json.image = (coin.imageUrl ?? '').trim();
+  const seoImage = getSeoImage(coin);
+  if (seoImage) json.image = seoImage.url;
   json.additionalProperty = properties;
   return json;
 }

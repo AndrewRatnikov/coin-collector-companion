@@ -11,6 +11,8 @@
  *
  * CONTRACT_GAP: none.
  *
+ * run_20261203_215929: fixture-only change, makeCoin spreads NO_COIN_PHOTOS.
+ *
  * run_20261127_133045: the page is a server component now, so every test renders the client view
  * CatalogPageView (without initial data) instead of the page. Behaviour and assertions are unchanged.
  *
@@ -31,6 +33,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CatalogPageView } from '@/components/catalog/catalog-page-view';
 import { useCatalog, useCatalogFacets } from '@/lib/hooks/use-catalog';
 import { setStoredToken } from '@/lib/auth-token';
@@ -99,9 +102,7 @@ function makeCoin(id: string, overrides: Record<string, unknown> = {}) {
     mintMark: '',
     variety: '',
     name: 'Lincoln Memorial Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

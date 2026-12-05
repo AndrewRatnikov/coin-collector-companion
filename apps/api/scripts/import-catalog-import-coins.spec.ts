@@ -43,6 +43,7 @@ interface Fixture {
   country: string;
   denomination: string;
   name: string;
+  defaultSide?: string;
   specs: { diameterMm: number; weightG: number; thicknessMm: number; material: string };
   coins: { year: number; mintMark: string; variety: string }[];
 }
@@ -70,9 +71,17 @@ function storedRow(
     mintMark: '',
     variety: '',
     name: 'Lincoln Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    obverseImageUrl: null,
+    obverseImageSource: null,
+    obverseImageLicense: null,
+    reverseImageUrl: null,
+    reverseImageSource: null,
+    reverseImageLicense: null,
+    combinedImageUrl: null,
+    combinedImageSource: null,
+    combinedImageLicense: null,
+    combinedObverseHalf: 'left',
+    defaultSide: 'obverse',
     diameterMm: 19,
     weightG: 3.11,
     thicknessMm: 1.55,
@@ -127,6 +136,28 @@ describe('import-coins', () => {
       expect(EXISTING_COIN_SELECT.status).toBe(true);
       expect(EXISTING_COIN_SELECT.id).toBe(true);
       expect(Object.keys(EXISTING_COIN_SELECT)).not.toContain('submittedByUserId');
+    });
+
+    it('selects the 11 new photo columns and none of the deprecated ones', () => {
+      const keys = Object.keys(EXISTING_COIN_SELECT);
+      for (const column of [
+        'obverseImageUrl',
+        'obverseImageSource',
+        'obverseImageLicense',
+        'reverseImageUrl',
+        'reverseImageSource',
+        'reverseImageLicense',
+        'combinedImageUrl',
+        'combinedImageSource',
+        'combinedImageLicense',
+        'combinedObverseHalf',
+        'defaultSide',
+      ]) {
+        expect(EXISTING_COIN_SELECT).toHaveProperty(column, true);
+      }
+      for (const column of ['imageUrl', 'imageSource', 'imageLicense']) {
+        expect(keys).not.toContain(column);
+      }
     });
   });
 
@@ -265,6 +296,45 @@ describe('import-coins', () => {
         'Lincoln Cent (/fx/cent.json): 1 created, 1 updated, 1 unchanged, 1 conflicts, 4 total',
       );
       expect(logSpy.mock.calls.flat().join('\n')).toContain('1 conflicts');
+    });
+
+    it('creates rows with the new photo fields and a defaultSide from the file, never the old image fields', async () => {
+      serveFixtures({ [path]: { ...fixture([1909]), defaultSide: 'reverse' } });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const created = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(created).toHaveLength(1);
+      expect(created[0].defaultSide).toBe('reverse');
+      expect(created[0].obverseImageUrl).toBeNull();
+      expect(created[0].reverseImageUrl).toBeNull();
+      expect(created[0].combinedImageUrl).toBeNull();
+      expect(created[0].combinedObverseHalf).toBe('left');
+      expect(Object.keys(created[0])).not.toContain('imageUrl');
+    });
+
+    it('defaults defaultSide to obverse when the file does not set it', async () => {
+      serveFixtures({ [path]: fixture([1909]) });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const created = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(created[0].defaultSide).toBe('obverse');
+    });
+
+    it('updates only defaultSide on an existing row when the file now sets reverse', async () => {
+      serveFixtures({ [path]: { ...fixture([1910]), defaultSide: 'reverse' } });
+      const { prisma, findMany, update } = makeMock();
+      findMany.mockResolvedValue([storedRow(1910)]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(update).toHaveBeenCalledWith({ where: { id: 'coin-1910' }, data: { defaultSide: 'reverse' } });
     });
 
     it('treats a rejected row as a conflict too, and writes nothing when only conflicts and unchanged remain', async () => {
@@ -414,6 +484,13 @@ describe('import-coins', () => {
         'N conflicts',
         '2026-10-02-submission-review-rules.md',
       ]) {
+        expect(readme).toContain(needle);
+      }
+    });
+
+    it('README documents the per-side photo keys and defaultSide', () => {
+      const readme = read('scripts/import-catalog/README.md');
+      for (const needle of ['obverseImage', 'reverseImage', 'combinedImage', 'obverseHalf', 'defaultSide']) {
         expect(readme).toContain(needle);
       }
     });

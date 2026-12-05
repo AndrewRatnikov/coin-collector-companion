@@ -10,12 +10,13 @@
  * packages/shared replaces it and is tested in get-coin-name.test.ts) and re-states the
  * getSharedEyebrow expectations under the new naming rule. Every other test is unchanged.
  * Fixture-only change (run_20261102_194108): the GapSlot factory gains `grade: null`.
+ * Fixture-only change (run_20261203_215929): the coin in the GapSlot factory spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
-import type { GapSlot } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type GapSlot } from '@coin-collector/shared';
 import {
   buildAlbumLayout,
   formatAlbumCardLabel,
@@ -63,9 +64,7 @@ function slot(
       mintMark: over.mintMark ?? '',
       variety: over.variety ?? '',
       name: over.name ?? 'Lincoln Wheat Cent',
-      imageUrl: null,
-      imageSource: null,
-      imageLicense: null,
+      ...NO_COIN_PHOTOS,
       diameterMm: null,
       weightG: null,
       thicknessMm: null,

@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Quarter",
   "name": "American Women Quarters",
+  "defaultSide": "reverse",
   "yearRange": [
     2022,
     2025

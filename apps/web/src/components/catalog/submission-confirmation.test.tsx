@@ -2,6 +2,7 @@
  * Tests for: SubmissionConfirmation
  * Contract source: runs/run_20260725_140648/plan.md § Interface Contract → Frontend — SubmissionConfirmation (CREATE)
  * Covers criteria: #6 (from prd.md)
+ * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  *
@@ -15,6 +16,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SubmissionConfirmation from '@/components/catalog/submission-confirmation';
 import { useCreateSet, usePatchSetCoins, useUserSets } from '@/lib/hooks/use-user-sets';
 import { patchSetCoins } from '@/lib/user-sets-api';
@@ -56,9 +58,7 @@ const COIN = {
   mintMark: '',
   variety: '',
   name: 'Indian Head Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

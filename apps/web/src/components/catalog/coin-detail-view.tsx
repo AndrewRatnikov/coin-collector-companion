@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
-import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
+import { getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
 import { useCoin } from '@/lib/hooks/use-catalog';
 import {
   useCollection,
@@ -27,11 +27,10 @@ import {
 } from '@/lib/coin-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NotFoundContent } from '@/components/ui/not-found-content';
-import { Badge } from '@/components/ui/badge';
-import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
 import type { StatusToggleState } from '@/components/ui/status-toggle';
 import { CoinOwnershipPanel } from '@/components/catalog/coin-ownership-panel';
 import { AddToSetMenu, type AddToSetMenuSet } from '@/components/catalog/add-to-set-menu';
+import { CoinPlate } from '@/components/catalog/coin-plate';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
 import type { MessageKey } from '@/lib/i18n/locales/en';
@@ -254,9 +253,9 @@ export function CoinDetailView({
       {isLoading && (
         <div
           data-testid="coin-detail-loading"
-          className="grid grid-cols-1 items-start gap-10 min-[900px]:grid-cols-[minmax(280px,420px)_minmax(0,1fr)]"
+          className="grid grid-cols-1 items-start gap-10 min-[900px]:grid-cols-[minmax(280px,600px)_minmax(0,1fr)]"
         >
-          <Skeleton className="aspect-square w-full" />
+          <Skeleton className="aspect-[5/4] w-full" />
           <div className="flex flex-col gap-3">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-12 w-3/4" />
@@ -275,51 +274,8 @@ export function CoinDetailView({
       )}
 
       {coin && (
-        <div className="grid grid-cols-1 items-start gap-10 min-[900px]:grid-cols-[minmax(280px,420px)_minmax(0,1fr)]">
-          <figure
-            data-testid="coin-detail-plate"
-            data-owned={plateOwned ? 'true' : 'false'}
-            className="flex flex-col gap-2"
-          >
-            <div
-              className={`relative @container flex aspect-square w-full items-center justify-center rounded-[var(--radius-lg)] border motion-safe:transition-colors ${
-                plateOwned ? 'border-accent-400 bg-accent-200' : 'border-neutral-300 bg-neutral-200'
-              }`}
-            >
-              {coin.isKeyDate && (
-                <span data-testid="coin-detail-key-date-badge" className="absolute left-4 top-4">
-                  <Badge variant="key-date">★ {t('coinDetail.keyDateBadge')}</Badge>
-                </span>
-              )}
-              {coin.imageUrl ? (
-                <span
-                  role="img"
-                  aria-label={formatCoinLabel(coin)}
-                  data-testid="coin-detail-image"
-                  className="inline-flex items-center justify-center"
-                >
-                  <PlaceholderCoin
-                    denomination={coin.denomination}
-                    material={coin.material}
-                    size="fluid"
-                    imageUrl={coin.imageUrl}
-                  />
-                </span>
-              ) : (
-                <PlaceholderCoin denomination={coin.denomination} material={coin.material} size="fluid" />
-              )}
-            </div>
-            <figcaption className="text-xs text-neutral-700">
-              {coin.imageUrl ? (
-                <p data-testid="coin-detail-attribution">
-                  {t('coinDetail.imageAttributionPrefix')} {coin.imageSource ?? t('coinDetail.unknownSource')}
-                  {coin.imageLicense ? `, ${coin.imageLicense}` : ''}
-                </p>
-              ) : (
-                <p data-testid="coin-detail-plate-caption">{t('coinDetail.placeholderCaption')}</p>
-              )}
-            </figcaption>
-          </figure>
+        <div className="grid grid-cols-1 items-start gap-10 min-[900px]:grid-cols-[minmax(280px,600px)_minmax(0,1fr)]">
+          <CoinPlate coin={coin} owned={plateOwned} />
 
           <div className="flex min-w-0 flex-col gap-6">
             <div className="flex flex-col gap-2">

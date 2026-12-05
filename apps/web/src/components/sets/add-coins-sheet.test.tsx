@@ -2,7 +2,8 @@
  * Tests for: AddCoinsSheet (Phase 5 redesign): the Add coins side sheet / mobile full-screen dialog
  * Contract source: runs/run_20261018_161537/plan.md § Interface Contract → Component: AddCoinsSheet
  *                  (and Component: AddCoinsFilterChip, which is exercised through the sheet's chips)
- * Covers criteria: #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #15 (focus)
+ *                  runs/run_20261203_215929/plan.md § Interface Contract → List rows
+ * Covers criteria: #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #15 (focus); shown-side disc in rows (run_20261203_215929)
  *
  * One DOM serves desktop and mobile (CSS-only variants), so both Done buttons exist in jsdom.
  * Tests therefore always use testids, never getByRole('button', { name: 'Done' }).
@@ -10,6 +11,7 @@
  * Mutations: the sheet must call usePatchSetCoins(setId).mutateAsync (never mutate). The mock returns
  * controllable promises so "Adding…" and the independent resolution of several rows can be observed.
  * Fixture-only change (run_20261102_194108): GapSlot fixtures and the collection rows gain `grade: null`.
+ * Fixture-only change (run_20261203_215929): coin() spreads NO_COIN_PHOTOS; a new test covers the disc.
  *
  * CONTRACT_GAPS: none
  */
@@ -18,6 +20,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, GapSlot } from '@coin-collector/shared';
 import { AddCoinsSheet } from '@/components/sets/add-coins-sheet';
 import { useCatalog, useCatalogFacets } from '@/lib/hooks/use-catalog';
@@ -51,9 +54,7 @@ function coin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: '',
     variety: 'We Are Strong. We Are Together: Donetsk Oblast',
     name: 'Ukraine Commemorative 10 Hryvnias',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,
@@ -684,6 +685,17 @@ describe('AddCoinsSheet', () => {
       expect(within(plain).getByTestId('add-coins-row-subtitle')).toHaveTextContent(
         /^United States · 1 Cent · 1910$/,
       );
+    });
+
+    it('shows exactly one disc in each row, on the shown side, and no coin pair', () => {
+      setCatalog([DONETSK, coin({ id: 'coin-rev', defaultSide: 'reverse' })]);
+      renderSheet();
+
+      expect(within(rowFor('coin-donetsk')).getAllByTestId('placeholder-coin')).toHaveLength(1);
+      expect(within(rowFor('coin-donetsk')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'obverse');
+      expect(within(rowFor('coin-rev')).getAllByTestId('placeholder-coin')).toHaveLength(1);
+      expect(within(rowFor('coin-rev')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
+      expect(screen.queryByTestId('coin-pair')).not.toBeInTheDocument();
     });
 
     it('links each title to /catalog/{id}', () => {
