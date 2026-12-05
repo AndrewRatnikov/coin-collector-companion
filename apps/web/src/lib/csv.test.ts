@@ -6,6 +6,7 @@
  *
  * run_20261119_210926: the golden bytes and the header constant carry the new Want, Grade and
  * Target grade columns (an intended format change).
+ * run_20261203_215929: fixture-only change, baseCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPs: none
  *
@@ -13,7 +14,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { CSV_BOM, csvCell, csvDocument, csvRow, formatLocalDate } from '@coin-collector/shared';
+import { CSV_BOM, NO_COIN_PHOTOS, csvCell, csvDocument, csvRow, formatLocalDate } from '@coin-collector/shared';
 import { MISSING_CSV_HEADER, buildMissingCsv, formatLocalDate as missingListFormatLocalDate } from '@/lib/missing-list';
 
 const BOM = '﻿';
@@ -113,9 +114,7 @@ describe('formatLocalDate', () => {
 
 describe('buildMissingCsv golden bytes (hard-coded expected output, with the Want, Grade and Target grade columns)', () => {
   const baseCoin = {
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

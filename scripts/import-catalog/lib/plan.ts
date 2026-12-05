@@ -20,8 +20,11 @@ export interface CoinNaturalKey {
   variety: string;
 }
 
-// The columns the import writes and compares. Exactly these ten, nothing else.
-export type CoinContentFields = { name: string } & CoinImageFields & CoinSpecFields;
+// The columns the import writes and compares. Exactly these seventeen (name, the ten photo
+// columns, defaultSide and the specs), nothing else.
+export type CoinContentFields = { name: string } & CoinImageFields & {
+  defaultSide: 'obverse' | 'reverse';
+} & CoinSpecFields;
 
 // One coin as the fixture file wants it (the shape passed to createMany as-is).
 export type DesiredCoinRow = CoinNaturalKey & CoinContentFields;
@@ -54,9 +57,17 @@ export interface CoinImportPlan {
 
 const CONTENT_FIELDS = [
   'name',
-  'imageUrl',
-  'imageSource',
-  'imageLicense',
+  'obverseImageUrl',
+  'obverseImageSource',
+  'obverseImageLicense',
+  'reverseImageUrl',
+  'reverseImageSource',
+  'reverseImageLicense',
+  'combinedImageUrl',
+  'combinedImageSource',
+  'combinedImageLicense',
+  'combinedObverseHalf',
+  'defaultSide',
   'diameterMm',
   'weightG',
   'thicknessMm',
@@ -78,9 +89,17 @@ function toCreateRow(row: DesiredCoinRow): DesiredCoinRow {
     mintMark: row.mintMark,
     variety: row.variety,
     name: row.name,
-    imageUrl: row.imageUrl,
-    imageSource: row.imageSource,
-    imageLicense: row.imageLicense,
+    obverseImageUrl: row.obverseImageUrl,
+    obverseImageSource: row.obverseImageSource,
+    obverseImageLicense: row.obverseImageLicense,
+    reverseImageUrl: row.reverseImageUrl,
+    reverseImageSource: row.reverseImageSource,
+    reverseImageLicense: row.reverseImageLicense,
+    combinedImageUrl: row.combinedImageUrl,
+    combinedImageSource: row.combinedImageSource,
+    combinedImageLicense: row.combinedImageLicense,
+    combinedObverseHalf: row.combinedObverseHalf,
+    defaultSide: row.defaultSide,
     diameterMm: row.diameterMm,
     weightG: row.weightG,
     thicknessMm: row.thicknessMm,

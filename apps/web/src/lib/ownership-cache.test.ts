@@ -7,11 +7,13 @@
  * Covers criteria: #14 (from run_20261017_142658's prd.md), #11 (from run_20261019_221037's prd.md),
  *                  #5, #6 (from run_20261102_194108's prd.md: a new optimistic row is ungraded)
  *                  #4, #6, #11 (from run_20261102_220909's prd.md: grade patchers, un-own clears grade, counts untouched)
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type {
   CatalogCoin,
   CatalogListItem,
@@ -37,9 +39,7 @@ function makeCoin(id: string, over: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: '',
     variety: '',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Dollar",
   "name": "Sacagawea and Native American Dollars",
+  "defaultSide": "reverse",
   "yearRange": [
     2000,
     2026

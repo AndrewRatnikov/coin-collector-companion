@@ -34,10 +34,22 @@ For each fixture file (shape: `../fixtures/README.md`):
 - sanitizes `mintMark`/`variety` — any of `null`/`undefined`/`"None"`/`"N/A"`/whitespace collapses
   to the literal `''` (the only representation of "no value" the DB's natural-key uniqueness
   constraint can dedupe against, §4.1/§4.3)
-- gates any inline image metadata through the Commons license check
+- gates every inline photo through the Commons license check
   (`docs/catalog-data-licensing.md` §2): only `Copyrighted: false` or `AttributionRequired: false`
-  images get an `imageUrl`/`imageSource`/`imageLicense`; anything else (e.g. CC BY/BY-SA) is
-  skipped, since there's no per-image attribution UI to satisfy it
+  photos are imported; anything else (e.g. CC BY/BY-SA) is skipped. A coin has either its own
+  `obverseImage` and/or `reverseImage`, or one `combinedImage` (a two-sided photo, with
+  `obverseHalf: "left" | "right"`, default `"left"`), each `{ url, source, license, copyrighted,
+  attributionRequired }`. They fill the `obverseImage*`, `reverseImage*` and `combinedImage*`
+  columns (plus `combinedObverseHalf`). A coin that sets `combinedImage` together with a side
+  photo, or a legacy `image` together with any of the three, stops the run with a
+  `FixtureImageError` naming the coin
+- reads a legacy single `image` block (what `find-images` writes) as one side: the obverse when
+  its Commons file name has an obverse word (`obverse`, `obv`, `avers`, `аверс`) and no reverse
+  word, the reverse otherwise (`legacyImageSide` in `lib/image.ts`)
+- sets `defaultSide`, the side the app shows first: the coin's own `defaultSide`, else the
+  file-level `defaultSide`, else `"obverse"`. Any other value stops the run. The design-series
+  files (50 State, America the Beautiful, Presidential, …) set `"defaultSide": "reverse"` at file
+  level
 - merges physical specs (`diameterMm`, `weightG`, `thicknessMm`, `material`): a fixture's
   file-level `specs` object is the default, and a coin's own `specs` overrides it field by field
   (e.g. the 1943 steel cent). Per-coin `mintage` and `isKeyDate` are written as-is. Anything
@@ -46,7 +58,7 @@ For each fixture file (shape: `../fixtures/README.md`):
   in batches, per file:
   1. one `findMany` reads every existing coin for the file's (`country`, `denomination`);
   2. a pure planner (`lib/plan.ts`, `planCoinImport`) sorts the file's coins into rows to
-     create, rows whose name, image fields or spec fields changed, and unchanged rows
+     create, rows whose name, photo fields, `defaultSide` or spec fields changed, and unchanged rows
      (`null` and a missing value count as equal). If a key appears twice in one file, the
      last entry wins. A fourth outcome is a **conflict**: a coin already stored on a fixture
      key whose `status` is not exactly `approved` (a pending or rejected user submission, or a
@@ -167,10 +179,13 @@ Notes column); every other column, including one headed "Proof", is ignored. In 
 It then prints a summary: rows per table and year range, rows with a null mintage, varieties
 taken from row comments, skipped rows by reason, duplicate keys and ignored tables.
 
-**What you fill in afterwards.** The generator leaves `specs`, `isKeyDate` and images empty.
-Before importing, add the file-level (and any per-coin) `specs`, mark key dates, add images
-only after the Commons licence check (`docs/catalog-data-licensing.md` §2), set a variety by
-hand for every duplicate key the summary lists, and check the note varieties it flags.
+**What you fill in afterwards.** The generator leaves `specs`, `isKeyDate`, `defaultSide` and
+images empty. Before importing, add the file-level (and any per-coin) `specs`, mark key dates,
+add `"defaultSide": "reverse"` by hand for a design series (the reverse is what tells its coins
+apart; without it the file falls back to the obverse), add photos (`obverseImage`,
+`reverseImage` or `combinedImage`) only after the Commons licence check
+(`docs/catalog-data-licensing.md` §2), set a variety by hand for every duplicate key the summary
+lists, and check the note varieties it flags.
 
 The parser's tests (`apps/api/scripts/import-catalog-wikitext.spec.ts`,
 `import-catalog-mintage-tables.spec.ts`, `import-catalog-generate.spec.ts`) run offline with
@@ -240,7 +255,10 @@ is safe).
 else in the file. `url` is Commons' 500 px thumbnail on `upload.wikimedia.org` (the original file
 when there is no thumbnail): the web app hotlinks it and nothing is re-hosted. `source` is the
 file's Artist (or its Credit when there is no Artist), HTML stripped; `license` is its
-LicenseShortName; empty fields are left out.
+LicenseShortName; empty fields are left out. `find-images` still writes this legacy single
+`image` block; the import puts it on the obverse or the reverse by its file name (see "What it
+does"). To give a coin both sides, or a combined photo, edit the fixture by hand into
+`obverseImage`/`reverseImage` or `combinedImage`.
 
 **Output.** Per file and in total, `matched`, `ambiguous`, `none` and `skipped` (already had an
 image) counts, how many of the none were rejected by the licence gate, then three lists to work

@@ -6,6 +6,7 @@
  *                   (Page: app/collection/import/page.tsx, ImportWarnings, ImportPreviewTable, ImportMappingForm)
  * Covers criteria: #1, #3, #9 (web side), #13, #21, #24, #25, #26 (from runs/run_20261005_212015/prd.md);
  *                  #3, #6, #7, #8, #9, #10, #11 (grades, from runs/run_20261104_064643/prd.md)
+ * Fixture-only change (run_20261203_215929): catalogCoin() spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  *
@@ -22,6 +23,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   IMPORT_MAX_FILE_BYTES,
+  NO_COIN_PHOTOS,
   type CatalogCoin,
   type ImportCoinSummary,
   type ImportPreviewResponse,
@@ -169,9 +171,7 @@ function catalogCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: 'D',
     variety: '',
     name: 'Lincoln Memorial Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

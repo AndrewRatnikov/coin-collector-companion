@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { getCoinName, type OwnershipItem } from '@coin-collector/shared';
 import { CoinCard, type CoinCardStatus } from '@/components/ui/coin-card';
 import { GradeChip } from '@/components/ui/grade-chip';
-import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
+import { CoinDisc } from '@/components/ui/coin-disc';
 import { StatusToggle } from '@/components/ui/status-toggle';
+import { getShownSide } from '@/lib/coin-sides';
 import type { CollectionLayout, CollectionSubgroup } from '@/lib/collection-view';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
@@ -19,6 +20,9 @@ export interface CollectionSubgroupSectionProps {
   statusFor: (coinId: string) => CoinCardStatus;
   labelsFor: (item: OwnershipItem) => { toggle: string };
   onToggleOwned: (item: OwnershipItem) => void;
+  /** The page's swap state for the cards (CollectionPage's useCoinSwap). */
+  isSwapped: (coinId: string) => boolean;
+  onSwap: (coinId: string) => void;
 }
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
@@ -52,6 +56,8 @@ export function CollectionSubgroupSection({
   statusFor,
   labelsFor,
   onToggleOwned,
+  isSwapped,
+  onSwap,
 }: CollectionSubgroupSectionProps) {
   const { t } = useTranslation();
   const contentId = useId();
@@ -104,6 +110,8 @@ export function CollectionSubgroupSection({
                     onToggle={() => onToggleOwned(item)}
                     toggleLabel={labelsFor(item).toggle}
                     missingStatusLabel={t('collection.statusRemoved')}
+                    swapped={isSwapped(item.coinId)}
+                    onSwap={() => onSwap(item.coinId)}
                   />
                 </li>
               ))}
@@ -126,13 +134,7 @@ export function CollectionSubgroupSection({
                     data-status={status}
                     className={`${ROW_GRID} group relative min-h-[60px] border-b border-neutral-200 py-2 last:border-b-0 hover:bg-neutral-100 ${status === 'failed' ? 'bg-danger-bg' : ''}`.trimEnd()}
                   >
-                    <PlaceholderCoin
-                      size={40}
-                      denomination={item.coin.denomination}
-                      material={item.coin.material}
-                      imageUrl={item.coin.imageUrl}
-                      missing={!owned}
-                    />
+                    <CoinDisc coin={item.coin} side={getShownSide(item.coin)} size={40} missing={!owned} />
                     <div className="flex min-w-0 flex-col gap-px">
                       {name.eyebrow !== '' && (
                         <span

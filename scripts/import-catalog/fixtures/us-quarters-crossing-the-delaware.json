@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Quarter",
   "name": "Washington Crossing the Delaware Quarter",
+  "defaultSide": "reverse",
   "yearRange": [
     2021,
     2021

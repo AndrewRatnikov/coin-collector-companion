@@ -3,6 +3,7 @@
  * Contract source: runs/run_20261120_215525/plan.md § Interface Contract → Page: WantListPage,
  *                   Component: WantListSetsDisclosure
  * Covers criteria: #4, #5, #6, #7, #8, #9, #10, #11, #12 (button), #16 (from prd.md)
+ * Fixture-only change (run_20261203_215929): BASE_COIN spreads NO_COIN_PHOTOS.
  *
  * The disclosure is prop-only and rendered through the page here (its testids live inside the sections).
  * useSlowLoading is deliberately not mocked.
@@ -12,6 +13,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import WantListPage from '@/app/want-list/page';
 import { useWantList } from '@/lib/hooks/use-user-sets';
 import { setStoredToken } from '@/lib/auth-token';
@@ -50,9 +52,7 @@ const BASE_COIN = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

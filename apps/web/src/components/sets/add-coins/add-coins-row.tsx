@@ -8,7 +8,8 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import { fill } from '@/lib/fill-template';
 import { Badge } from '@/components/ui/badge';
 import { CheckIcon, PlusIcon } from '@/components/ui/icons';
-import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
+import { CoinDisc } from '@/components/ui/coin-disc';
+import { getShownSide } from '@/lib/coin-sides';
 import { FOCUS_RING } from '@/components/sets/add-coins/add-coins-shared';
 
 export interface AddCoinsRowProps {
@@ -110,7 +111,7 @@ export function AddCoinsRow({
       data-action={action}
       className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-[rgba(32,31,29,0.1)] px-3 py-2.5 last:border-b-0"
     >
-      <PlaceholderCoin size={40} denomination={coin.denomination} material={coin.material} imageUrl={coin.imageUrl} />
+      <CoinDisc coin={coin} side={getShownSide(coin)} size={40} />
       <div className="flex min-w-0 flex-col gap-px leading-[1.3]">
         {name.eyebrow !== '' && (
           <span data-testid="add-coins-row-eyebrow" className="truncate text-[11px] font-medium text-neutral-700">

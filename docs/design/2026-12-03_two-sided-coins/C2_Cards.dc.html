@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2_Cards: album cards with one side in front and the other peeking, list rows with one side</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/8d8fb9b2460fbd731b5e1bc3809a6c1e">
+<link rel="stylesheet" href="/_blob/cd9d4e5ebc262c54e21a59a29fb70f6f">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f2f2}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+</style>
+</helmet>
+<div class="cc bd spec" style="width: 1440px; box-sizing: border-box; padding: 56px 64px 72px; gap: 48px">
+
+<header style="display: flex; flex-direction: column; gap: 12px; max-width: 940px">
+<p class="eyebrow">C2 · Two-sided coins · Cards and rows</p>
+<h1 class="h1">One side in front, the other peeking behind it</h1>
+<p style="font-size: 15px; color: #444141">Every card shows one side whole and the other side <b>behind it, offset to the right, with about 20% of it showing</b>. No "Obverse" / "Reverse" titles. <b>Click or tap either coin and the two swap</b>: the back one slides to the front. Each card starts with its default side in front (rule below). List rows stay compact and show <b>one side</b>. Try it: click any coin.</p>
+</header>
+
+<section class="spec-sec">
+<h2>Album cards, every state (set page, 1440)</h2>
+<p class="spec-note" style="max-width: 940px">The well stays 4:3. Each disc is 50% of the card width (about 95px at 6 columns); with the peek the pair is 60% wide, centred, clear of the key-date badge and the 44px check. <b>Hit areas:</b> the whole pair (both coins) is one swap button (z-index 3, like the check) named "Show reverse of {coin}" / "Show obverse of {coin}"; the rest of the card (the well around the coins, the title and the body) is still the stretched link to the coin page. In select mode the swap button is hidden and the whole card is the select target. Both discs are solid: the front one fully covers the back one, with a 3px ring in the well colour so the edge reads. Missing cards grey and fade the pair as one layer, so the back coin never shows through the front. Swap: the discs slide 200ms; with reduced motion they change places at once.</p>
+<ul class="cgrid" style="grid-template-columns: repeat(6, minmax(0, 1fr))">
+<sc-for list="{{album}}" as="c" hint-placeholder-count="6">
+<li style="display: flex; flex-direction: column; gap: 6px">
+<div class="ccard {{c.cls}}">
+<div class="ccard-well">
+<sc-if value="{{c.keyBadge}}" hint-placeholder-val="{{ false }}"><span class="badge b-key" style="z-index: 1">★ {{L.keyDate}}</span></sc-if>
+<span class="duo">
+<span class="pos {{c.o.pos}}" aria-hidden="true"><sc-if value="{{c.o.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.o.phLabel}}</span></span></sc-if><sc-if value="{{c.o.ph}}" hint-placeholder-val="{{ false }}"><span class="coin obv fluid {{c.tone}}"><span class="y">{{c.year}}</span><sc-if value="{{c.hasMm}}" hint-placeholder-val="{{ true }}"><span class="mm">{{c.mm}}</span></sc-if></span></sc-if></span>
+<span class="pos {{c.v.pos}}" aria-hidden="true"><sc-if value="{{c.v.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.v.phLabel}}</span></span></sc-if><sc-if value="{{c.v.ph}}" hint-placeholder-val="{{ false }}"><span class="coin fluid {{c.tone}}"><span class="n">{{c.numeral}}</span><span class="u">{{c.unit}}</span></span></sc-if></span>
+<button type="button" class="peek" aria-label="{{c.swapLabel}}" title="{{c.swapLabel}}" onClick="{{c.swap}}"></button>
+</span>
+</div>
+<div class="ccard-body">
+<span class="ccard-eyebrow">{{c.eyebrow}}</span>
+<a href="#" class="ccard-title">{{c.title}}</a>
+<span class="ccard-sub">{{c.sub}}</span>
+<div class="ccard-foot"><span class="{{c.stCls}}">{{c.status}}</span><sc-if value="{{c.retry}}" hint-placeholder-val="{{ false }}"><button type="button" class="retry">{{L.retry}}</button></sc-if></div>
+</div>
+<sc-if value="{{c.showCheck}}" hint-placeholder-val="{{ true }}"><button type="button" class="check {{c.checkCls}}" aria-pressed="{{c.owned}}" aria-label="{{c.checkLabel}}"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i></button></sc-if>
+</div>
+<span class="mono muted" style="font-size: 11px">{{c.stateName}}</span>
+</li>
+</sc-for>
+</ul>
+</section>
+
+<section class="spec-sec">
+<h2>Select mode</h2>
+<p class="spec-note" style="max-width: 940px">Unchanged: the whole card is one select button (<span class="mono">aria-pressed</span>) above everything else, and the ownership check is hidden.</p>
+<ul class="cgrid selecting" style="grid-template-columns: repeat(6, minmax(0, 1fr))">
+<sc-for list="{{selectCards}}" as="c" hint-placeholder-count="3">
+<li>
+<div class="ccard {{c.cls}}">
+<div class="ccard-well">
+<span class="duo">
+<span class="pos {{c.o.pos}}" aria-hidden="true"><sc-if value="{{c.o.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.o.phLabel}}</span></span></sc-if><sc-if value="{{c.o.ph}}" hint-placeholder-val="{{ false }}"><span class="coin obv fluid {{c.tone}}"><span class="y">{{c.year}}</span><sc-if value="{{c.hasMm}}" hint-placeholder-val="{{ true }}"><span class="mm">{{c.mm}}</span></sc-if></span></sc-if></span>
+<span class="pos {{c.v.pos}}" aria-hidden="true"><sc-if value="{{c.v.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.v.phLabel}}</span></span></sc-if><sc-if value="{{c.v.ph}}" hint-placeholder-val="{{ false }}"><span class="coin fluid {{c.tone}}"><span class="n">{{c.numeral}}</span><span class="u">{{c.unit}}</span></span></sc-if></span>
+</span>
+</div>
+<div class="ccard-body"><span class="ccard-eyebrow">{{c.eyebrow}}</span><span class="ccard-title">{{c.title}}</span><span class="ccard-sub">{{c.sub}}</span><div class="ccard-foot"><span class="{{c.stCls}}">{{c.status}}</span></div></div>
+<button type="button" class="sel" aria-pressed="{{c.selected}}" aria-label="{{c.selLabel}}"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i></button>
+</div>
+</li>
+</sc-for>
+</ul>
+</section>
+
+<section class="spec-sec">
+<h2>Phone album (390) and landing demo (compact)</h2>
+<div style="display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap">
+<div class="m" style="height: 640px; border-radius: 18px; border: 1px solid #d7d3d3">
+<div class="m-top"><span class="t">Lincoln Wheat Cents</span></div>
+<div class="m-body" style="gap: 12px">
+<div class="gh"><span class="gh-y">1909</span><span class="gh-rule"></span><span class="gh-c">2 / 4</span></div>
+<ul class="cgrid">
+<sc-for list="{{phoneCards}}" as="c" hint-placeholder-count="4">
+<li>
+<div class="ccard {{c.cls}}">
+<div class="ccard-well">
+<sc-if value="{{c.keyBadge}}" hint-placeholder-val="{{ false }}"><span class="badge b-key" style="z-index: 1">★</span></sc-if>
+<span class="duo">
+<span class="pos {{c.o.pos}}" aria-hidden="true"><sc-if value="{{c.o.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.o.phLabel}}</span></span></sc-if><sc-if value="{{c.o.ph}}" hint-placeholder-val="{{ false }}"><span class="coin obv fluid {{c.tone}}"><span class="y">{{c.year}}</span><sc-if value="{{c.hasMm}}" hint-placeholder-val="{{ true }}"><span class="mm">{{c.mm}}</span></sc-if></span></sc-if></span>
+<span class="pos {{c.v.pos}}" aria-hidden="true"><sc-if value="{{c.v.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.v.phLabel}}</span></span></sc-if><sc-if value="{{c.v.ph}}" hint-placeholder-val="{{ false }}"><span class="coin fluid {{c.tone}}"><span class="n">{{c.numeral}}</span><span class="u">{{c.unit}}</span></span></sc-if></span>
+<button type="button" class="peek" aria-label="{{c.swapLabel}}" title="{{c.swapLabel}}" onClick="{{c.swap}}"></button>
+</span>
+</div>
+<div class="ccard-body"><a href="#" class="ccard-title">{{c.title}}</a><span class="ccard-sub">{{c.sub}}</span><div class="ccard-foot"><span class="{{c.stCls}}">{{c.status}}</span></div></div>
+<button type="button" class="check {{c.checkCls}}" aria-pressed="{{c.owned}}" aria-label="{{c.checkLabel}}"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i></button>
+</div>
+</li>
+</sc-for>
+</ul>
+</div>
+</div>
+<div style="flex: 1 1 600px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<p class="eyebrow">Landing gap demo · compact cards (read-only checks)</p>
+<ul class="cgrid compact" style="grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 640px">
+<sc-for list="{{compactCards}}" as="c" hint-placeholder-count="4">
+<li>
+<div class="ccard {{c.cls}}">
+<div class="ccard-well">
+<span class="duo">
+<span class="pos {{c.o.pos}}" aria-hidden="true"><sc-if value="{{c.o.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.o.phLabel}}</span></span></sc-if><sc-if value="{{c.o.ph}}" hint-placeholder-val="{{ false }}"><span class="coin obv fluid {{c.tone}}"><span class="y">{{c.year}}</span><sc-if value="{{c.hasMm}}" hint-placeholder-val="{{ true }}"><span class="mm">{{c.mm}}</span></sc-if></span></sc-if></span>
+<span class="pos {{c.v.pos}}" aria-hidden="true"><sc-if value="{{c.v.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{c.v.phLabel}}</span></span></sc-if><sc-if value="{{c.v.ph}}" hint-placeholder-val="{{ false }}"><span class="coin fluid {{c.tone}}"><span class="n">{{c.numeral}}</span><span class="u">{{c.unit}}</span></span></sc-if></span>
+<button type="button" class="peek" aria-label="{{c.swapLabel}}" title="{{c.swapLabel}}" onClick="{{c.swap}}"></button>
+</span>
+</div>
+<div class="ccard-body" style="padding: 7px 8px 8px"><span class="mono" style="font-size: 13px; font-weight: 500">{{c.title}}</span><div class="ccard-foot" style="font-size: 11px"><span class="{{c.stCls}}">{{c.status}}</span></div><sc-if value="{{c.keyBadge}}" hint-placeholder-val="{{ false }}"><span class="badge b-key" style="height: 18px; font-size: 10px; align-self: flex-start; margin-top: 4px">★ {{L.keyDate}}</span></sc-if></div>
+<span style="position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center" aria-hidden="true"><span style="width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; {{c.roStyle}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></span></span>
+</div>
+</li>
+</sc-for>
+</ul>
+<p class="spec-note" style="max-width: 640px">Compact cards use the same pair: discs of about 77px at four columns in 640px; a click on either coin swaps them. The read-only check and the mono title keep their places; the card size does not change.</p>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; background: #fff; border: 1px solid #d7d3d3; border-radius: 7px; max-width: 640px">
+<p class="eyebrow">Combined 2:1 photo on a card</p>
+<p class="spec-note">The two halves of the one photo are cropped into the two discs, so the card works like any other (the 10 Hryvnias card above). Which half is the obverse is stored with the photo; left unless the import says otherwise.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="spec-sec">
+<h2>List rows: 40px thumbnail, one side</h2>
+<p class="spec-note" style="max-width: 940px">Rows show a single 40px disc (36px on the phone), so the name, year, status and menu columns line up exactly as today. The side is the coin's default side (rule below). The catalog result row today draws its own numeral disc (<span class="mono">catalog-results-list.tsx</span>); it switches to the shared PlaceholderCoin at 40 in its 44px column.</p>
+
+<p class="eyebrow">Set list view · 1440</p>
+<div class="ltable">
+<div class="lhead"><span></span><span>{{L.coin}}</span><span>{{L.year}}</span><span>{{L.status}}</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div class="lrow">
+<span style="display: flex">
+<sc-if value="{{r.a.photo}}" hint-placeholder-val="{{ true }}"><span class="ph sm {{r.missCls}}" aria-hidden="true"><span>photo</span></span></sc-if>
+<sc-if value="{{r.a.obv}}" hint-placeholder-val="{{ false }}"><span class="coin obv sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="y">{{r.year}}</span></span></sc-if>
+<sc-if value="{{r.a.rev}}" hint-placeholder-val="{{ false }}"><span class="coin sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="n">{{r.numeral}}</span></span></sc-if>
+</span>
+<div class="lname"><span class="ccard-eyebrow">{{r.eyebrow}}</span><a href="#">{{r.title}}</a><small>{{r.sub}}</small></div>
+<span class="mono">{{r.year}}</span>
+<button type="button" class="tog" aria-pressed="{{r.owned}}"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i><span class="tl">{{r.status}}</span></button>
+<button type="button" class="icon-btn" aria-label="{{L.more}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 8px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="eyebrow">Catalog result row · desktop</p>
+<div class="ltable">
+<sc-for list="{{catRows}}" as="r" hint-placeholder-count="2">
+<div class="lrow" style="grid-template-columns: 44px minmax(0, 1fr) 64px 130px 20px">
+<span style="display: flex">
+<sc-if value="{{r.a.photo}}" hint-placeholder-val="{{ true }}"><span class="ph sm {{r.missCls}}" aria-hidden="true"><span>photo</span></span></sc-if>
+<sc-if value="{{r.a.obv}}" hint-placeholder-val="{{ false }}"><span class="coin obv sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="y">{{r.year}}</span></span></sc-if>
+<sc-if value="{{r.a.rev}}" hint-placeholder-val="{{ false }}"><span class="coin sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="n">{{r.numeral}}</span></span></sc-if>
+</span>
+<div class="lname"><a href="#">{{r.title}}</a><small>{{r.sub}}</small></div>
+<span class="mono">{{r.year}}</span>
+<span class="muted" style="font-size: 13px">{{r.denom}}</span>
+<span aria-hidden="true" class="muted">›</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="eyebrow">Add-coins sheet row · collection row</p>
+<div class="ltable" style="background: #f3f2f2">
+<sc-for list="{{addRows}}" as="r" hint-placeholder-count="2">
+<div class="rrow">
+<span style="display: flex">
+<sc-if value="{{r.a.photo}}" hint-placeholder-val="{{ true }}"><span class="ph sm {{r.missCls}}" aria-hidden="true"><span>photo</span></span></sc-if>
+<sc-if value="{{r.a.obv}}" hint-placeholder-val="{{ false }}"><span class="coin obv sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="y">{{r.year}}</span></span></sc-if>
+<sc-if value="{{r.a.rev}}" hint-placeholder-val="{{ false }}"><span class="coin sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="n">{{r.numeral}}</span></span></sc-if>
+</span>
+<div style="min-width: 0; display: flex; flex-direction: column"><b style="font-size: 14px; font-weight: 500">{{r.title}}</b><span class="muted" style="font-size: 12px">{{r.sub}}</span></div>
+<span class="{{r.actCls}}">{{r.action}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<p class="eyebrow" style="margin-top: 8px">Set list view · 390 (columns: thumb 36 · name · toggle · menu)</p>
+<div class="m" style="height: auto; border-radius: 12px; border: 1px solid #d7d3d3">
+<div class="ltable" style="margin: 12px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div class="lrow">
+<span style="display: flex">
+<sc-if value="{{r.a.photo}}" hint-placeholder-val="{{ true }}"><span class="ph sm {{r.missCls}}" aria-hidden="true" style="width: 36px; height: 36px"><span>photo</span></span></sc-if>
+<sc-if value="{{r.a.obv}}" hint-placeholder-val="{{ false }}"><span class="coin obv sm {{r.tone}} {{r.missCls}}" aria-hidden="true" style="width: 36px; height: 36px; font-size: 36px"><span class="y">{{r.year}}</span></span></sc-if>
+<sc-if value="{{r.a.rev}}" hint-placeholder-val="{{ false }}"><span class="coin sm {{r.tone}} {{r.missCls}}" aria-hidden="true" style="width: 36px; height: 36px; font-size: 36px"><span class="n">{{r.numeral}}</span></span></sc-if>
+</span>
+<div class="lname"><a href="#">{{r.title}}</a><small>{{r.sub}}</small></div>
+<button type="button" class="tog" aria-pressed="{{r.owned}}" aria-label="{{r.status}}"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i><span class="tl">{{r.status}}</span></button>
+<button type="button" class="icon-btn" aria-label="{{L.more}}" style="width: 36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section class="spec-sec">
+<h2>Which side is in front (cards) or shown (rows) <span class="tag-new">rule</span></h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #fff; border: 1px solid #d7d3d3; border-radius: 7px">
+<p class="eyebrow">Date-and-mint series → obverse</p>
+<p class="spec-note">Lincoln cents, Jefferson nickels, Roosevelt dimes, Washington quarters 1932–1998, Morgan and Peace dollars, Ukrainian circulation coins: told apart by date and mint mark.</p>
+<div class="ltable">
+<sc-for list="{{ruleDate}}" as="r" hint-placeholder-count="3">
+<div class="rrow">
+<span style="display: flex">
+<sc-if value="{{r.a.photo}}" hint-placeholder-val="{{ true }}"><span class="ph sm {{r.missCls}}" aria-hidden="true"><span>photo</span></span></sc-if>
+<sc-if value="{{r.a.obv}}" hint-placeholder-val="{{ false }}"><span class="coin obv sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="y">{{r.year}}</span></span></sc-if>
+<sc-if value="{{r.a.rev}}" hint-placeholder-val="{{ false }}"><span class="coin sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="n">{{r.numeral}}</span></span></sc-if>
+</span>
+<div style="min-width: 0; display: flex; flex-direction: column"><b style="font-size: 14px; font-weight: 500">{{r.title}}</b><span class="muted" style="font-size: 12px">{{r.eyebrow}}</span></div>
+<span class="mono muted" style="font-size: 11px">{{r.why}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #fff; border: 1px solid #d7d3d3; border-radius: 7px">
+<p class="eyebrow">Design series and commemoratives → reverse</p>
+<p class="spec-note">State, America the Beautiful, American Women quarters, Presidential and Native American dollars, Ukrainian commemoratives, We Are Strong. We Are Together: every coin shares an obverse.</p>
+<div class="ltable">
+<sc-for list="{{ruleDesign}}" as="r" hint-placeholder-count="3">
+<div class="rrow">
+<span style="display: flex">
+<sc-if value="{{r.a.photo}}" hint-placeholder-val="{{ true }}"><span class="ph sm {{r.missCls}}" aria-hidden="true"><span>photo</span></span></sc-if>
+<sc-if value="{{r.a.obv}}" hint-placeholder-val="{{ false }}"><span class="coin obv sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="y">{{r.year}}</span></span></sc-if>
+<sc-if value="{{r.a.rev}}" hint-placeholder-val="{{ false }}"><span class="coin sm {{r.tone}} {{r.missCls}}" aria-hidden="true"><span class="n">{{r.numeral}}</span></span></sc-if>
+</span>
+<div style="min-width: 0; display: flex; flex-direction: column"><b style="font-size: 14px; font-weight: 500">{{r.title}}</b><span class="muted" style="font-size: 12px">{{r.eyebrow}}</span></div>
+<span class="mono muted" style="font-size: 11px">{{r.why}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<ol class="spec-note" style="max-width: 1000px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+<li><b>One rule for the front.</b> The card's front side, the coin page's first front side and the list-row side are the same: the coin's default side. A swap on a card lasts until the page reloads; it is not saved.</li>
+<li><b>Stored per coin.</b> A coin sits in several sets and in lists with no set, so the row side is a field on the coin (<span class="mono">defaultSide: obverse | reverse</span>), written by the catalog import from each series' fixture. Unknown or user-submitted coins: obverse.</li>
+<li><b>A photo beats a placeholder.</b> If the default side has no photo and the other side has one, the photo side goes in front (cards) or is shown (rows).</li>
+<li><b>Combined 2:1 photo.</b> The row thumbnail is a square crop of the default side's half.</li>
+</ol>
+</section>
+
+<section class="spec-sec">
+<h2>Copy on cards and rows</h2>
+<table class="copy" style="background: #fff; border: 1px solid #d7d3d3; border-radius: 7px; max-width: 1100px">
+<thead><tr><th>English</th><th>Español</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td colspan="2">No new visible strings</td><td>Cards and rows add no labels; the discs are decorative and the title names the coin</td></tr>
+<tr><td>Show obverse of {coin} · Show reverse of {coin}</td><td>Mostrar anverso de {coin} · Mostrar reverso de {coin}</td><td>Swap button accessible name and tooltip; names the side it brings to the front</td></tr>
+<tr><td>In collection · Missing · Saving… · Couldn’t save · Retry</td><td>En tu colección · Falta · Guardando… · No se pudo guardar · Reintentar</td><td>Existing ui.coin.* keys, unchanged</td></tr>
+</tbody>
+</table>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","es"],"default":"en","section":"State"},"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sw: {} }; }
+  renderVals() {
+    const es = (this.props.lang ?? 'en') === 'es';
+    const L = es
+      ? { keyDate: 'Fecha clave', retry: 'Reintentar', owned: 'En tu colección', missing: 'Falta', pending: 'Guardando…', failed: 'No se pudo guardar', coin: 'Moneda', year: 'Año', status: 'Estado', more: 'Más acciones', select: 'Seleccionar', add: 'Añadir', added: 'En la colección', mark: 'Marcar {coin} como en tu colección', showObv: 'Mostrar anverso de ', showRev: 'Mostrar reverso de ' }
+      : { keyDate: 'Key date', retry: 'Retry', owned: 'In collection', missing: 'Missing', pending: 'Saving…', failed: 'Couldn’t save', coin: 'Coin', year: 'Year', status: 'Status', more: 'More actions', select: 'Select', add: 'Add', added: 'In set', mark: 'Mark {coin} as in collection', showObv: 'Show obverse of ', showRev: 'Show reverse of ' };
+    const C = {
+      vdb: { tone: 'copper', year: '1909', mm: 'S', numeral: '1', unit: 'Cent', photos: { obverse: true, reverse: true }, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1909-S VDB', sub: 'San Francisco · VDB', key: true },
+      d14: { tone: 'copper', year: '1914', mm: 'D', numeral: '1', unit: 'Cent', photos: {}, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1914-D', sub: 'Denver', key: true },
+      nod: { tone: 'copper', year: '1922', mm: '', numeral: '1', unit: 'Cent', photos: { obverse: true }, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1922 No D', sub: 'Denver · No D', key: true },
+      s31: { tone: 'copper', year: '1931', mm: 'S', numeral: '1', unit: 'Cent', photos: {}, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1931-S', sub: 'San Francisco', key: false },
+      d24: { tone: 'copper', year: '1924', mm: 'D', numeral: '1', unit: 'Cent', photos: {}, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1924-D', sub: 'Denver', key: false },
+      s26: { tone: 'copper', year: '1926', mm: 'S', numeral: '1', unit: 'Cent', photos: { reverse: true }, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1926-S', sub: 'San Francisco', key: false },
+      p09: { tone: 'copper', year: '1909', mm: '', numeral: '1', unit: 'Cent', photos: {}, def: 'obverse', eyebrow: 'Lincoln Wheat Cent', title: '1909', sub: 'Philadelphia', key: false },
+      mor: { tone: 'silver', year: '1881', mm: 'S', numeral: '1', unit: 'Dollar', photos: { obverse: true, reverse: true }, def: 'obverse', eyebrow: 'Morgan Dollar', title: '1881-S', sub: 'San Francisco', key: false },
+      ua1: { tone: 'gold', year: '2018', mm: '', numeral: '1', unit: 'Hryvnia', photos: {}, def: 'obverse', eyebrow: 'Ukraine · circulation', title: '2018 1 Hryvnia', sub: 'No mint mark', key: false },
+      del: { tone: 'silver', year: '1999', mm: 'P', numeral: '25', unit: 'Quarter', photos: { reverse: true }, def: 'reverse', eyebrow: '50 State Quarters', title: '1999-P Delaware', sub: 'Philadelphia', key: false },
+      awq: { tone: 'silver', year: '2022', mm: 'D', numeral: '25', unit: 'Quarter', photos: {}, def: 'reverse', eyebrow: 'American Women Quarters', title: '2022-D Maya Angelou', sub: 'Denver', key: false },
+      zsu: { tone: 'gold', year: '2022', mm: '', numeral: '10', unit: 'Hryvnias', photos: { obverse: true, reverse: true, combined: true }, def: 'reverse', eyebrow: 'We Are Strong. We Are Together', title: '2022 Territorial Defence Forces', sub: '10 Hryvnias · one 2:1 photo', key: false }
+    };
+    const sideOf = (c) => {
+      let s = c.def; const other = s === 'obverse' ? 'reverse' : 'obverse';
+      if (!c.photos[s] && c.photos[other]) s = other;
+      return s;
+    };
+    const half = (c, side, front) => ({ photo: !!c.photos[side], ph: !c.photos[side], phLabel: c.photos.combined ? 'photo ½' : 'photo', pos: side === front ? 'f' : 'b' });
+    const sw = this.state.sw;
+    const card = (c, st, name, k) => {
+      const id = c.title + (k || st);
+      const def = sideOf(c);
+      const front = sw[id] ? (def === 'obverse' ? 'reverse' : 'obverse') : def;
+      const back = front === 'obverse' ? 'reverse' : 'obverse';
+      const owned = st === 'owned' || st === 'key' || st === 'selected';
+      const missing = !owned && st !== 'visitor';
+      const failed = st === 'failed';
+      const pending = st === 'pending';
+      let status = owned ? L.owned : L.missing, stCls = owned ? 'st-owned' : 'st-missing';
+      if (pending) { status = L.pending; stCls = 'st-pending'; }
+      if (failed) { status = L.failed; stCls = 'st-failed'; }
+      if (st === 'visitor') status = '';
+      return {
+        ...c, o: half(c, 'obverse', front), v: half(c, 'reverse', front), hasMm: c.mm !== '',
+        swapLabel: (back === 'obverse' ? L.showObv : L.showRev) + c.title,
+        swap: () => this.setState({ sw: { ...sw, [id]: !sw[id] } }),
+        cls: [owned ? 'owned' : '', missing ? 'missing' : '', failed ? 'failed' : '', st === 'selected' ? 'selected' : ''].join(' '),
+        keyBadge: c.key, status, stCls, retry: failed, owned,
+        showCheck: st !== 'visitor',
+        checkCls: failed ? 'failed' : pending ? 'pending' : owned ? 'on' : '',
+        checkLabel: L.mark.split('{coin}').join(c.title),
+        stateName: name || st, selected: st === 'selected', selLabel: L.select + ' ' + c.title,
+        roStyle: owned ? 'background: #b68235; border: 2px solid #fff; color: #fff' : 'background: rgba(255,255,255,.9); border: 1.5px dashed #9b9797; color: #9b9797'
+      };
+    };
+    const album = [
+      card(C.vdb, 'key', 'owned · key date · 2 photos'),
+      card(C.d14, 'missing', 'missing · key date · no photos'),
+      card(C.nod, 'pending', 'pending · obverse photo only'),
+      card(C.s31, 'failed', 'failed · no photos'),
+      card(C.s26, 'visitor', 'visitor · reverse photo only'),
+      card(C.zsu, 'owned', 'owned · one combined 2:1 photo')
+    ];
+    const selectCards = [card(C.vdb, 'selected', '', 's'), card(C.d24, 'missing', '', 's'), card(C.p09, 'owned', '', 's')];
+    const phoneCards = [card(C.vdb, 'key', '', 'p'), card(C.p09, 'missing', '', 'p'), card(C.nod, 'missing', '', 'p'), card(C.d14, 'missing', '', 'p')];
+    const compactCards = [card(C.p09, 'owned', '', 'c'), card(C.vdb, 'missing', '', 'c'), card(C.d14, 'missing', '', 'c'), card(C.s31, 'owned', '', 'c')];
+    const row = (c, st) => {
+      const s = sideOf(c), photo = !!c.photos[s], owned = st === 'owned';
+      return {
+        ...c, a: { photo, obv: !photo && s === 'obverse', rev: !photo && s === 'reverse' },
+        owned, status: owned ? L.owned : L.missing, missCls: owned ? '' : 'missing',
+        denom: c.unit === 'Cent' || c.unit === 'Quarter' ? c.unit : c.numeral + ' ' + c.unit
+      };
+    };
+    const why = (c) => {
+      const s = sideOf(c), base = s === 'obverse' ? 'obverse' : 'reverse';
+      if (s !== c.def) return base + ' · default has no photo';
+      if (c.photos.combined) return base + ' · half of 2:1 photo';
+      return base + (c.photos[s] ? ' photo' : ' placeholder');
+    };
+    return {
+      L, album, selectCards, phoneCards, compactCards,
+      rows: [row(C.vdb, 'owned'), row(C.d14, 'missing'), row(C.nod, 'owned')],
+      catRows: [row(C.mor, 'owned'), row(C.del, 'owned')],
+      addRows: [{ ...row(C.awq, 'missing'), action: '+ ' + L.add, actCls: 'link' }, { ...row(C.zsu, 'owned'), action: L.added, actCls: 'muted' }],
+      ruleDate: [C.vdb, C.mor, C.ua1].map((c) => ({ ...row(c, 'owned'), why: why(c) })),
+      ruleDesign: [C.del, C.awq, C.zsu].map((c) => ({ ...row(c, 'owned'), why: why(c) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

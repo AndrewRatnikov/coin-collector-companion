@@ -3,6 +3,7 @@
  * Contract source: runs/run_20261013_062900/plan.md § Interface Contract → Page: NewSetPage
  *                   runs/run_20261017_142658/plan.md § Approach §3 (preview title and subtitle via getCoinName)
  *                   runs/run_20261128_165203/plan.md § Approach §2 (brand name "Coin Companion")
+ *                   runs/run_20261203_215929/plan.md § Approach §6 (step 2 thumbnail: CoinDisc with the shown side)
  * Covers criteria: #1-#16, #22 (from runs/run_20261013_062900/prd.md);
  *                  #6 (from runs/run_20261128_165203/prd.md)
  *
@@ -18,6 +19,9 @@
  * run_20261128_165203: only the canonical option description changes, from "maintained by Coin Collector
  * Companion" to "maintained by Coin Companion".
  *
+ * run_20261203_215929: baseCoin spreads NO_COIN_PHOTOS. The "image disc" test now gives the coin a per-side photo
+ * instead of the removed imageUrl: the row shows the shown side's photo (the reverse photo when the obverse has none).
+ *
  * CONTRACT_GAP: none.
  *
  * English copy comes from the plan's i18n table (the default context renders English with no provider).
@@ -28,7 +32,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getCoinName } from '@coin-collector/shared';
+import { getCoinName, NO_COIN_PHOTOS } from '@coin-collector/shared';
 import NewSetPage from '@/app/sets/new/page';
 import { useCreateSet, usePatchSetCoins } from '@/lib/hooks/use-user-sets';
 import { useCanonicalSet, useCanonicalSets } from '@/lib/hooks/use-canonical-sets';
@@ -71,9 +75,7 @@ const baseCoin = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null as string | null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,
@@ -912,14 +914,15 @@ describe('NewSetPage', () => {
       );
     });
 
-    it('shows an image disc when a coin has an imageUrl and none when it does not', async () => {
+    it('shows an image disc when a coin has a photo on its shown side and none when it has no photo', async () => {
       searchParamsValue = new URLSearchParams('cloneFrom=canonical&cloneFromId=c2');
       mockCanonicalDetails({
         c2: loaded({
           ...CANONICAL_DETAIL_C2,
           coins: [
-            { id: 'r1', position: 0, coin: { ...COIN_A, imageUrl: 'https://img.example/a.png' } },
-            { id: 'r2', position: 1, coin: { ...COIN_B, imageUrl: null } },
+            // defaultSide is obverse but only the reverse has a photo, so the shown side flips to the reverse
+            { id: 'r1', position: 0, coin: { ...COIN_A, reverseImageUrl: 'https://img.example/a.png' } },
+            { id: 'r2', position: 1, coin: { ...COIN_B, ...NO_COIN_PHOTOS } },
           ],
         }),
       });
@@ -930,6 +933,30 @@ describe('NewSetPage', () => {
       expect(withImage).not.toBeNull();
       expect(withImage?.getAttribute('src')).toBe('https://img.example/a.png');
       expect(items[1].querySelector('img')).toBeNull();
+    });
+
+    it('shows the obverse photo when the obverse has one and the reverse has a different one', async () => {
+      searchParamsValue = new URLSearchParams('cloneFrom=canonical&cloneFromId=c2');
+      mockCanonicalDetails({
+        c2: loaded({
+          ...CANONICAL_DETAIL_C2,
+          coins: [
+            {
+              id: 'r1',
+              position: 0,
+              coin: {
+                ...COIN_A,
+                obverseImageUrl: 'https://img.example/obv.png',
+                reverseImageUrl: 'https://img.example/rev.png',
+              },
+            },
+          ],
+        }),
+      });
+      await renderPage();
+
+      const [item] = screen.getAllByTestId('set-new-preview-item');
+      expect(item.querySelector('img')?.getAttribute('src')).toBe('https://img.example/obv.png');
     });
 
     it('caps the preview at 60 coins and shows "+ 127 more" for a 187-coin checklist', async () => {

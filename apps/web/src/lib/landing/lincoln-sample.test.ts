@@ -1,12 +1,14 @@
 /**
  * Tests for: @/lib/landing/lincoln-sample
  * Contract source: runs/run_20261117_063301/plan.md § Interface Contract → Module: lincoln-sample
- * Covers criteria: #9 (from prd.md)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract (NO_COIN_PHOTOS)
+ * Covers criteria: #9 (from prd.md); sample coins carry no photos (run_20261203_215929)
  *
  * CONTRACT_GAPs: none
  */
 
 import { describe, expect, it } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import {
   LINCOLN_SAMPLE_CSV_NAME,
   LINCOLN_SAMPLE_KEY_DATE_IDS,
@@ -88,9 +90,6 @@ describe('LINCOLN_SAMPLE_SLOTS', () => {
       expect(coin.material).toBe('Bronze');
       expect(coin.name).toBe('Lincoln Wheat Cent');
       expect(coin.status).toBe('approved');
-      expect(coin.imageUrl).toBeNull();
-      expect(coin.imageSource).toBeNull();
-      expect(coin.imageLicense).toBeNull();
       expect(coin.diameterMm).toBeNull();
       expect(coin.weightG).toBeNull();
       expect(coin.thicknessMm).toBeNull();
@@ -100,6 +99,18 @@ describe('LINCOLN_SAMPLE_SLOTS', () => {
       expect(coin.updatedAt).toEqual(new Date('2026-11-16T00:00:00Z'));
       expect(typeof coin.mintMark).toBe('string');
       expect(typeof coin.variety).toBe('string');
+    }
+  });
+
+  it('gives every sample coin the NO_COIN_PHOTOS fields: no photos, left half, obverse default', () => {
+    for (const { coin } of LINCOLN_SAMPLE_SLOTS) {
+      expect(coin).toMatchObject(NO_COIN_PHOTOS);
+      expect(coin.obverseImageUrl).toBeNull();
+      expect(coin.reverseImageUrl).toBeNull();
+      expect(coin.combinedImageUrl).toBeNull();
+      expect(coin.combinedObverseHalf).toBe('left');
+      expect(coin.defaultSide).toBe('obverse');
+      expect(coin).not.toHaveProperty('imageUrl');
     }
   });
 

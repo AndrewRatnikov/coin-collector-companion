@@ -31,6 +31,12 @@ export function sanitizeIdentityField(value: string | null | undefined): string 
   return NONE_PLACEHOLDERS.has(trimmed.toLowerCase()) ? '' : trimmed;
 }
 
+// The two faces of a coin. `defaultSide` says which one a coin shows first.
+export const COIN_SIDES = ['obverse', 'reverse'] as const;
+export type CoinSide = (typeof COIN_SIDES)[number];
+// Which half of a combined two-sided photo holds the obverse.
+export type CoinImageHalf = 'left' | 'right';
+
 export interface CatalogCoin {
   id: string;
   country: string;
@@ -39,9 +45,18 @@ export interface CatalogCoin {
   mintMark: string;
   variety: string;
   name: string;
-  imageUrl: string | null;
-  imageSource: string | null;
-  imageLicense: string | null;
+  obverseImageUrl: string | null;
+  obverseImageSource: string | null;
+  obverseImageLicense: string | null;
+  reverseImageUrl: string | null;
+  reverseImageSource: string | null;
+  reverseImageLicense: string | null;
+  // One photo showing both sides; counts only when the coin has no per-side photo.
+  combinedImageUrl: string | null;
+  combinedImageSource: string | null;
+  combinedImageLicense: string | null;
+  combinedObverseHalf: CoinImageHalf;
+  defaultSide: CoinSide;
   diameterMm: number | null;
   weightG: number | null;
   thicknessMm: number | null;
@@ -53,6 +68,37 @@ export interface CatalogCoin {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** The photo fields of a coin: per-side and combined photos, the combined half, and the default side. */
+export type CoinPhotoFields = Pick<
+  CatalogCoin,
+  | 'obverseImageUrl'
+  | 'obverseImageSource'
+  | 'obverseImageLicense'
+  | 'reverseImageUrl'
+  | 'reverseImageSource'
+  | 'reverseImageLicense'
+  | 'combinedImageUrl'
+  | 'combinedImageSource'
+  | 'combinedImageLicense'
+  | 'combinedObverseHalf'
+  | 'defaultSide'
+>;
+
+/** A coin with no photo at all, shown obverse first (the database defaults). */
+export const NO_COIN_PHOTOS: CoinPhotoFields = {
+  obverseImageUrl: null,
+  obverseImageSource: null,
+  obverseImageLicense: null,
+  reverseImageUrl: null,
+  reverseImageSource: null,
+  reverseImageLicense: null,
+  combinedImageUrl: null,
+  combinedImageSource: null,
+  combinedImageLicense: null,
+  combinedObverseHalf: 'left',
+  defaultSide: 'obverse',
+};
 
 export type Role = 'user' | 'admin';
 

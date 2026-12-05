@@ -17,6 +17,7 @@ import {
   useUserSets,
 } from '@/lib/hooks/use-user-sets';
 import { useBulkSetOwnership, useSetOwnership } from '@/lib/hooks/use-collection';
+import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { downloadMissingCsv } from '@/lib/missing-list';
 import { track } from '@/lib/analytics';
 import type { CoinCardStatus } from '@/components/ui/coin-card';
@@ -320,6 +321,23 @@ function SetEditor({ id }: { id: string }) {
     void gapsQuery.refetch();
   }
 
+  // Upgrade states come only from the API (upgradeCount is present only when the set has a
+  // minimum grade), and only the owner sees them.
+  const showUpgrades = isOwner && gaps?.upgradeCount !== undefined;
+  const activeFilter: SetFilter = filter === 'upgrade' && !showUpgrades ? 'all' : filter;
+  const busyCoinIds = new Set<string>([...pendingCoinIds, ...failedCoinIds]);
+  const groups = gaps
+    ? buildYearGroups(gaps.slots, {
+        missingOnly: activeFilter === 'missing',
+        needsUpgradeOnly: activeFilter === 'upgrade',
+        busyCoinIds,
+      })
+    : [];
+  // The page's swap state (R9), before any early return: the coins on screen after the active
+  // filter, so a coin that is filtered out starts unswapped when it comes back. View switches,
+  // select mode and refetches keep it.
+  const coinSwap = useCoinSwap(groups.flatMap((group) => group.slots.map((slot) => slot.coin.id)));
+
   // The set itself doesn't exist (404, or 400 for a malformed id): checked before the gaps
   // query's loading/error state, which must not hide it.
   if (setIsError && isNotFoundError(setQuery.error)) {
@@ -342,12 +360,8 @@ function SetEditor({ id }: { id: string }) {
     return <main data-testid="set-editor-page" className={PAGE_WRAPPER_CLASSNAME} />;
   }
 
-  // Upgrade states come only from the API (upgradeCount is present only when the set has a
-  // minimum grade), and only the owner sees them.
-  const showUpgrades = isOwner && gaps.upgradeCount !== undefined;
   // Adjust state during render: the upgrade filter can't outlive the minimum it filters by.
   if (filter === 'upgrade' && !showUpgrades) setFilter('all');
-  const activeFilter: SetFilter = filter === 'upgrade' && !showUpgrades ? 'all' : filter;
   const upgradeCount = gaps.upgradeCount ?? 0;
 
   const shownMinGrade: CoinGrade | null =
@@ -370,16 +384,10 @@ function SetEditor({ id }: { id: string }) {
     );
   }
 
-  const busyCoinIds = new Set<string>([...pendingCoinIds, ...failedCoinIds]);
   const isAlbum = view === 'album';
   const selecting = isAlbum && selectMode;
   const missingCount = gaps.slots.filter((slot) => !slot.owned).length;
   const nothingMissing = missingCount === 0;
-  const groups = buildYearGroups(gaps.slots, {
-    missingOnly: activeFilter === 'missing',
-    needsUpgradeOnly: activeFilter === 'upgrade',
-    busyCoinIds,
-  });
   const wholeSetMarkable = [...gaps.slots]
     .filter((slot) => !slot.owned && !busyCoinIds.has(slot.coin.id))
     .sort((a, b) => a.position - b.position)
@@ -411,6 +419,8 @@ function SetEditor({ id }: { id: string }) {
         onRemove={handleRemove}
         onAddToSet={handleAddToSet}
         onMarkYear={handleMarkYear}
+        isSwapped={coinSwap.isSwapped}
+        onSwap={coinSwap.toggle}
       />
     );
   }

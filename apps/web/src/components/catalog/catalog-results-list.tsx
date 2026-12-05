@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import type { CatalogCoin, CatalogListItem } from '@coin-collector/shared';
+import type { CatalogListItem } from '@coin-collector/shared';
 import { Badge } from '@/components/ui/badge';
+import { CoinDisc } from '@/components/ui/coin-disc';
 import { ListSkeleton } from '@/components/ui/list-skeleton';
-import { getDenominationNumeral } from '@/lib/album-layout';
 import { getCatalogRowText, getPaginationItems } from '@/lib/catalog-view';
+import { getShownSide } from '@/lib/coin-sides';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 export interface CatalogResultsListProps {
@@ -25,29 +26,6 @@ export interface CatalogPaginationProps {
 const GRID_CLASS =
   'grid grid-cols-[44px_minmax(0,1fr)_64px_130px_20px] items-center gap-x-4 px-3 max-[720px]:grid-cols-[40px_minmax(0,1fr)_56px_16px]';
 
-function CoinThumbnail({ coin }: { coin: CatalogCoin }) {
-  if (coin.imageUrl) {
-    return (
-      <img
-        data-testid="catalog-item-image"
-        src={coin.imageUrl}
-        alt=""
-        loading="lazy"
-        className="h-10 w-10 rounded-full object-cover"
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      data-testid="catalog-item-numeral"
-      className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-neutral-400 bg-neutral-300 font-[family-name:var(--font-heading)] text-[15px] font-semibold text-neutral-800"
-    >
-      {getDenominationNumeral(coin.denomination)}
-    </span>
-  );
-}
-
 function CatalogRow({ coin, showOwnership }: { coin: CatalogListItem; showOwnership: boolean }) {
   const { t } = useTranslation();
   const { title, subtitle, yearLabel } = getCatalogRowText(coin);
@@ -60,7 +38,7 @@ function CatalogRow({ coin, showOwnership }: { coin: CatalogListItem; showOwners
       data-testid="catalog-item"
       className={`group relative ${GRID_CLASS} border-b border-[color-mix(in_srgb,var(--color-divider)_75%,transparent)] py-2 last:border-b-0 hover:bg-surface`}
     >
-      <CoinThumbnail coin={coin} />
+      <CoinDisc coin={coin} side={getShownSide(coin)} size={40} />
       <div className="flex min-w-0 flex-col gap-0.5">
         <Link
           data-testid="catalog-item-link"

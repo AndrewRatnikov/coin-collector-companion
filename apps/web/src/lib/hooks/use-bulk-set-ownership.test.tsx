@@ -8,6 +8,7 @@
  * caches while the request is in flight.
  * Fixture-only change (run_20261102_194108): OwnershipItem literals and gap slots gain `grade: null`,
  * gap views gain `minGrade: null`.
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
@@ -15,6 +16,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, GapViewResponse, OwnershipItem, PaginatedResponse } from '@coin-collector/shared';
 import { useBulkSetOwnership } from '@/lib/hooks/use-collection';
 import { getCollection, setOwnership, setOwnershipBulk } from '@/lib/collection-api';
@@ -39,9 +41,7 @@ function makeCoin(id: string, over: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: '',
     variety: '',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

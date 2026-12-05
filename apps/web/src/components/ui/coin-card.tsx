@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
+import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Badge } from '@/components/ui/badge';
 import { GradeChip } from '@/components/ui/grade-chip';
-import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
+import { CoinPair } from '@/components/ui/coin-pair';
+import { getFrontSide } from '@/lib/coin-sides';
 import { StatusToggle, TickIcon, useDelayedPending } from '@/components/ui/status-toggle';
 import { UpgradeBadge } from '@/components/ui/upgrade-badge';
 
@@ -39,13 +41,21 @@ export interface CoinCardProps {
   linkToCoin?: boolean;
   /** true: an aria-hidden check disc replaces the StatusToggle, so the card has no control. Default false. */
   readOnly?: boolean;
+  /** The page's swap state for this coin: its other side in front. Used only with onSwap. */
+  swapped?: boolean;
+  /** The page keeps the swap. Absent: the card keeps its own swap state (standalone use). */
+  onSwap?: () => void;
 }
 
 export type CoinCardDensity = 'default' | 'compact';
 
 function noop() {}
 
-/** The non-interactive check disc of a read-only card: solid tick when owned, dashed when missing. */
+/**
+ * The non-interactive check disc of a read-only card: solid tick when owned, dashed when missing.
+ * Compact cards are too small for a corner check clear of the pair, so there it sits at the end of
+ * the status line (its 24px disc takes the line's 20px, so the card keeps its size).
+ */
 function ReadOnlyCheck({ owned, compact }: { owned: boolean; compact: boolean }) {
   const face = owned
     ? 'bg-accent border-2 border-white text-white shadow-sm'
@@ -54,7 +64,11 @@ function ReadOnlyCheck({ owned, compact }: { owned: boolean; compact: boolean })
     <span
       data-testid="coin-card-check"
       aria-hidden="true"
-      className={`absolute right-1 top-1 z-[3] inline-flex items-center justify-center ${compact ? 'size-9' : 'size-11'}`}
+      className={
+        compact
+          ? 'relative z-[3] -my-0.5 inline-flex flex-none items-center justify-center'
+          : 'absolute right-1 top-1 z-[3] inline-flex size-11 items-center justify-center'
+      }
     >
       <span className={`flex items-center justify-center rounded-full ${compact ? 'size-6' : 'size-8'} ${face}`}>
         <TickIcon className={compact ? 'size-3' : 'size-4'} />
@@ -87,8 +101,18 @@ export function CoinCard({
   ownedStatusLabel,
   linkToCoin = true,
   readOnly = false,
+  swapped,
+  onSwap,
 }: CoinCardProps) {
   const { t } = useTranslation();
+  // Uncontrolled fallback for standalone cards; a page passes swapped and onSwap instead.
+  const [ownSwapped, setOwnSwapped] = useState(false);
+  const isSwapped = onSwap ? swapped === true : ownSwapped;
+  const front = getFrontSide(coin, isSwapped);
+  const handleSwap = onSwap ?? (() => setOwnSwapped((current) => !current));
+  const swapLabel = t(front === 'obverse' ? 'ui.coin.showReverseOf' : 'ui.coin.showObverseOf')
+    .split('{coin}')
+    .join(formatCoinLabel(coin));
   const name = getCoinName(coin);
   const titleText = titleOverride ?? name.title;
   const compact = density === 'compact';
@@ -98,6 +122,8 @@ export function CoinCard({
   const failed = status === 'failed';
   const upgrade = needsUpgrade && owned && !visitor;
   const dataState = visitor ? 'visitor' : owned ? 'owned' : 'missing';
+  // A compact read-only card shows its check in the status line, clear of the pair.
+  const inlineCheck = compact && readOnly && !visitor && !selectMode;
 
   const rootClasses = [
     'group relative flex flex-col rounded-lg border overflow-hidden',
@@ -186,13 +212,14 @@ export function CoinCard({
             <Badge variant="key-date" />
           </span>
         )}
-        <PlaceholderCoin
-          size="fluid"
-          denomination={coin.denomination}
-          material={coin.material}
-          imageUrl={coin.imageUrl}
+        <CoinPair
+          coin={coin}
+          size="card"
+          front={front}
+          owned={ownedLook}
           missing={!owned && !visitor}
-          className={compact ? 'size-[52cqw]! text-[52cqw]!' : ''}
+          onSwap={selectMode ? undefined : handleSwap}
+          swapLabel={swapLabel}
         />
       </div>
 
@@ -231,6 +258,7 @@ export function CoinCard({
             ) : (
               statusLine
             )}
+            {inlineCheck && <ReadOnlyCheck owned={owned} compact />}
             {failed && (
               <button
                 type="button"
@@ -250,7 +278,7 @@ export function CoinCard({
         )}
       </div>
 
-      {!visitor && !selectMode && readOnly && <ReadOnlyCheck owned={owned} compact={compact} />}
+      {!visitor && !selectMode && readOnly && !compact && <ReadOnlyCheck owned={owned} compact={false} />}
 
       {!visitor && !selectMode && !readOnly && (
         <StatusToggle

@@ -2,6 +2,7 @@
  * Tests for: SetMissingPage analytics (want_list_exported, scope set)
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Call sites
  * Covers criteria: #12 (from prd.md)
+ * Fixture-only change (run_20261203_215929): BASE_COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  *
@@ -11,6 +12,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetMissingPage from '@/app/sets/[id]/missing/page';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import { useSetGaps } from '@/lib/hooks/use-user-sets';
@@ -59,9 +61,7 @@ const BASE_COIN = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

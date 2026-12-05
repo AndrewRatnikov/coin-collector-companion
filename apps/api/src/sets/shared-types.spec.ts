@@ -4,7 +4,8 @@
  * UserSetCoinSummary, PatchSetCoinsRequest, OwnershipItem, SetOwnershipRequest,
  * SetOwnershipResponse, GapSlot, GapViewResponse, PublicSetSummary, UserSetListItem,
  * SuggestedCanonicalSet, UserSetsSummaryResponse, UpdateSetRequest, CoinGrade,
- * PublicSetOrigin, PublicSetSort, PublicSetsQuery, PublicSetOriginCounts, PublicSetsResponse)
+ * PublicSetOrigin, PublicSetSort, PublicSetsQuery, PublicSetOriginCounts, PublicSetsResponse,
+ * CatalogCoin photo fields, CoinSide, CoinImageHalf, NO_COIN_PHOTOS)
  * Contract source: runs/run_20260719_200109/plan.md § Interface Contract (Shared types)
  *                   runs/run_20260720_070901/plan.md § Interface Contract (Shared types)
  *                   runs/run_20260720_142942/plan.md § Interface Contract (Shared types)
@@ -12,6 +13,7 @@
  *                   runs/run_20261018_105617/plan.md § Interface Contract (Shared types)
  *                   runs/run_20261102_194108/plan.md § Interface Contract (Shared: widened types)
  *                   runs/run_20261130_224602/plan.md § Interface Contract (Shared types)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract (Shared types)
  * Covers criteria: #11 (from runs/run_20260719_200109/prd.md)
  *                   #17 (from runs/run_20260720_070901/prd.md)
  *                   #12 (from runs/run_20260720_142942/prd.md)
@@ -19,6 +21,7 @@
  *                   #2, #3, #7 (from runs/run_20261018_105617/prd.md)
  *                   #3, #5, #10, #11, #12, #13 (from runs/run_20261102_194108/prd.md)
  *                   #6, #7 (from runs/run_20261130_224602/prd.md)
+ *                   data model (from runs/run_20261203_215929/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -41,6 +44,9 @@
  * run_20261130_224602: the new public-sets constants are runtime values, so they are imported normally;
  * the new interfaces are pinned with the same @ts-expect-error technique. Everything above the last
  * describe block is carried over unchanged.
+ *
+ * run_20261203_215929: sampleCatalogCoin spreads NO_COIN_PHOTOS instead of listing the old image
+ * fields, and a new last describe block pins the new CatalogCoin photo shape.
  */
 
 import type {
@@ -60,6 +66,8 @@ import type {
   PatchSetCoinsRequest,
   CatalogCoin,
   CoinGrade,
+  CoinImageHalf,
+  CoinSide,
   OwnershipItem,
   SetOwnershipRequest,
   SetOwnershipResponse,
@@ -72,7 +80,13 @@ import type {
   PublicSetOriginCounts,
   PublicSetsResponse,
 } from '@coin-collector/shared';
-import { DEFAULT_PUBLIC_SET_SORT, PUBLIC_SET_ORIGINS, PUBLIC_SET_SORTS } from '@coin-collector/shared';
+import {
+  COIN_SIDES,
+  DEFAULT_PUBLIC_SET_SORT,
+  NO_COIN_PHOTOS,
+  PUBLIC_SET_ORIGINS,
+  PUBLIC_SET_SORTS,
+} from '@coin-collector/shared';
 
 const sampleCatalogCoin: CatalogCoin = {
   id: '99999999-9999-9999-9999-999999999999',
@@ -82,9 +96,7 @@ const sampleCatalogCoin: CatalogCoin = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,
@@ -685,5 +697,58 @@ describe('shared package: public sets list query, sorts and counts (criteria #6,
     expect(response.counts.all).toBe(9);
     expect(response.total).not.toBe(response.counts.all);
     expect(withoutCounts.total).toBe(0);
+  });
+});
+
+describe('shared package: coin sides and photo fields (run_20261203_215929/prd.md data model)', () => {
+  it('COIN_SIDES lists obverse then reverse', () => {
+    expect([...COIN_SIDES]).toEqual(['obverse', 'reverse']);
+  });
+
+  it('CoinSide and CoinImageHalf accept their values and reject others', () => {
+    const side: CoinSide = 'reverse';
+    const half: CoinImageHalf = 'right';
+    // @ts-expect-error "both" is not a coin side
+    const badSide: CoinSide = 'both';
+    // @ts-expect-error "top" is not an image half
+    const badHalf: CoinImageHalf = 'top';
+
+    expect(side).not.toBe(badSide);
+    expect(half).not.toBe(badHalf);
+  });
+
+  it('NO_COIN_PHOTOS has every URL, source and licence null, the left half and the obverse as default', () => {
+    expect(NO_COIN_PHOTOS).toEqual({
+      obverseImageUrl: null,
+      obverseImageSource: null,
+      obverseImageLicense: null,
+      reverseImageUrl: null,
+      reverseImageSource: null,
+      reverseImageLicense: null,
+      combinedImageUrl: null,
+      combinedImageSource: null,
+      combinedImageLicense: null,
+      combinedObverseHalf: 'left',
+      defaultSide: 'obverse',
+    });
+  });
+
+  it('a CatalogCoin carries the photo fields and no longer accepts imageUrl', () => {
+    const withReverse: CatalogCoin = {
+      ...sampleCatalogCoin,
+      reverseImageUrl: 'https://example.org/r.jpg',
+      reverseImageSource: 'Commons',
+      reverseImageLicense: 'CC BY 4.0',
+      defaultSide: 'reverse',
+    };
+    const old: CatalogCoin = {
+      ...sampleCatalogCoin,
+      // @ts-expect-error the single-photo field was replaced by per-side fields
+      imageUrl: null,
+    };
+
+    expect(withReverse.reverseImageUrl).toBe('https://example.org/r.jpg');
+    expect(withReverse.defaultSide).not.toBe(sampleCatalogCoin.defaultSide);
+    expect(old.id).toBe(sampleCatalogCoin.id);
   });
 });

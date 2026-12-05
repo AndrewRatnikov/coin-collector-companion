@@ -2,16 +2,21 @@
  * Tests for: CatalogResultsList, CatalogPagination
  * Contract source: runs/run_20261011_105146/plan.md § Interface Contract → Component: CatalogResultsList and CatalogPagination
  *                   runs/run_20261019_221037/plan.md § Interface Contract → Component: CatalogResultsList (web, MODIFY)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → Catalog results row (changed), List rows
  * Covers criteria: #13, #14, #15 (from run_20261011_105146's prd.md),
- *                  #7, #8, #9, #10 (from run_20261019_221037's prd.md)
+ *                  #7, #8, #9, #10 (from run_20261019_221037's prd.md),
+ *                  #16 (from run_20261203_215929's prd.md)
+ *
+ * run_20261203_215929: the row's own numeral disc and raw <img> (catalog-item-numeral, catalog-item-image) are gone.
+ * The row now holds one shared PlaceholderCoin at 40 showing the coin's shown side. Their two tests are replaced.
  *
  * CONTRACT_GAP: none.
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { CatalogListItem } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogListItem } from '@coin-collector/shared';
 import CatalogResultsList, { CatalogPagination } from '@/components/catalog/catalog-results-list';
 
 function makeCoin(overrides: Partial<CatalogListItem> = {}): CatalogListItem {
@@ -23,9 +28,7 @@ function makeCoin(overrides: Partial<CatalogListItem> = {}): CatalogListItem {
     mintMark: '',
     variety: '',
     name: 'Circulation coin',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,
@@ -140,32 +143,94 @@ describe('CatalogResultsList', () => {
       expect(within(rows[0]).getByTestId('catalog-item-key-date')).toBeInTheDocument();
       expect(within(rows[1]).queryByTestId('catalog-item-key-date')).not.toBeInTheDocument();
     });
+  });
 
-    it('renders a lazy round image when the coin has an imageUrl, and no numeral disc', () => {
+  describe('row disc (run_20261203_215929 criterion #16)', () => {
+    it('shows exactly one shared placeholder coin per row, at 40, aria-hidden, with no pair or swap', () => {
       render(
-        <CatalogResultsList
-          coins={[makeCoin({ imageUrl: 'https://upload.wikimedia.org/coin.jpg' })]}
-          isLoading={false}
-        />,
+        <CatalogResultsList coins={[makeCoin({ id: 'a' }), makeCoin({ id: 'b' })]} isLoading={false} />,
       );
 
-      const image = screen.getByTestId('catalog-item-image');
-      expect(image).toHaveAttribute('loading', 'lazy');
-      expect(image.getAttribute('src') ?? '').toContain('coin.jpg');
-      expect(screen.queryByTestId('catalog-item-numeral')).not.toBeInTheDocument();
+      for (const row of screen.getAllByTestId('catalog-item')) {
+        const discs = within(row).getAllByTestId('placeholder-coin');
+        expect(discs).toHaveLength(1);
+        expect(discs[0]).toHaveAttribute('data-size', '40');
+        expect(discs[0]).toHaveAttribute('aria-hidden', 'true');
+        expect(within(row).queryByTestId('coin-pair')).not.toBeInTheDocument();
+        expect(within(row).queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+      }
     });
 
-    it('renders a numeral disc from the denomination when there is no imageUrl', () => {
+    it('shows the obverse (year) face for a coin that defaults to the obverse', () => {
+      render(<CatalogResultsList coins={[makeCoin({ year: 1992, defaultSide: 'obverse' })]} isLoading={false} />);
+
+      const disc = screen.getByTestId('placeholder-coin');
+      expect(disc).toHaveAttribute('data-side', 'obverse');
+      expect(within(disc).getByTestId('placeholder-coin-year')).toHaveTextContent('1992');
+    });
+
+    it('shows the reverse (numeral) face for a coin that defaults to the reverse, per coin', () => {
       render(
         <CatalogResultsList
-          coins={[makeCoin({ id: 'a', denomination: '10 Hryvnias' }), makeCoin({ id: 'b', denomination: 'Cent' })]}
+          coins={[
+            makeCoin({ id: 'a', denomination: '10 Hryvnias', defaultSide: 'reverse' }),
+            makeCoin({ id: 'b', denomination: 'Cent', defaultSide: 'reverse' }),
+          ]}
           isLoading={false}
         />,
       );
 
-      const numerals = screen.getAllByTestId('catalog-item-numeral');
+      const numerals = screen.getAllByTestId('placeholder-coin-numeral');
       expect(numerals.map((numeral) => numeral.textContent)).toEqual(['10', '1']);
+      for (const disc of screen.getAllByTestId('placeholder-coin')) {
+        expect(disc).toHaveAttribute('data-side', 'reverse');
+      }
+    });
+
+    it('shows the side that has a photo when the default side has none (R2)', () => {
+      render(
+        <CatalogResultsList
+          coins={[makeCoin({ defaultSide: 'obverse', reverseImageUrl: 'https://upload.wikimedia.org/coin.jpg' })]}
+          isLoading={false}
+        />,
+      );
+
+      expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
+    });
+
+    it('renders a lazy round photo of the shown side', () => {
+      render(
+        <CatalogResultsList
+          coins={[makeCoin({ obverseImageUrl: 'https://upload.wikimedia.org/coin.jpg' })]}
+          isLoading={false}
+        />,
+      );
+
+      const image = screen.getByTestId('placeholder-coin-image');
+      expect(image).toHaveAttribute('loading', 'lazy');
+      expect(image.getAttribute('src') ?? '').toContain('coin.jpg');
+      expect(image.className).toContain('rounded-full');
+    });
+
+    it('falls back to the placeholder when the photo fails to load', () => {
+      render(
+        <CatalogResultsList
+          coins={[makeCoin({ year: 2001, obverseImageUrl: 'https://upload.wikimedia.org/coin.jpg' })]}
+          isLoading={false}
+        />,
+      );
+
+      fireEvent.error(screen.getByTestId('placeholder-coin-image'));
+
+      expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+      expect(screen.getByTestId('placeholder-coin-year')).toHaveTextContent('2001');
+    });
+
+    it('has no row-specific image or numeral markup any more', () => {
+      render(<CatalogResultsList coins={[makeCoin()]} isLoading={false} />);
+
       expect(screen.queryByTestId('catalog-item-image')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('catalog-item-numeral')).not.toBeInTheDocument();
     });
   });
 
