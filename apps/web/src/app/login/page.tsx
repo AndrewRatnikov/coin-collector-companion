@@ -5,10 +5,13 @@ import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormField } from '@/components/auth/form-field';
+import { GoogleSignInLink } from '@/components/auth/google-sign-in-link';
 import { login } from '@/lib/auth-api';
 import { ApiError } from '@/lib/api-client';
 import { fieldErrorsFrom } from '@/lib/form-errors';
+import { googleErrorMessageKey } from '@/lib/google-sign-in';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import type { MessageKey } from '@/lib/i18n/locales/en';
 
 const FIELDS = ['email', 'password'];
 
@@ -20,13 +23,17 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [showResetNotice, setShowResetNotice] = useState(false);
+  const [googleErrorKey, setGoogleErrorKey] = useState<MessageKey | null>(null);
 
-  // /reset-password sends users here with ?reset=success. Read in an effect (not
-  // useSearchParams) so the page needs no Suspense boundary and server/client markup match.
+  // /reset-password sends users here with ?reset=success, and GET /auth/google/callback with
+  // ?error=<code>. Read in an effect (not useSearchParams) so the page needs no Suspense
+  // boundary and server/client markup match. The code is mapped to a fixed message, never echoed.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('reset') === 'success') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reset') === 'success') {
       setShowResetNotice(true);
     }
+    setGoogleErrorKey(googleErrorMessageKey(params.get('error')));
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -77,6 +84,11 @@ export default function LoginPage() {
             {t('login.passwordResetNotice')}
           </p>
         )}
+        {googleErrorKey && (
+          <p data-testid="login-google-error" role="alert" className="text-sm text-red-700">
+            {t(googleErrorKey)}
+          </p>
+        )}
         <FormField
           id="email"
           label={t('common.email')}
@@ -115,6 +127,8 @@ export default function LoginPage() {
           {t('login.submit')}
         </button>
       </form>
+
+      <GoogleSignInLink returnTo="/dashboard" />
     </main>
   );
 }

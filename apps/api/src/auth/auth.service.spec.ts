@@ -5,16 +5,18 @@
  *                   runs/run_20260802_221803/plan.md § Interface Contract → Module: apps/api/src/auth/auth.service.ts (MODIFY)
  *                   runs/run_20261001_214421/plan.md § Interface Contract → Service: AuthService.deleteAccount (MODIFY)
  *                   runs/run_20261001_224939/plan.md § Interface Contract → Service: AuthService.me (MODIFY)
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → Service changes: AuthService (MODIFY)
  * Covers criteria: #2, #3 (from run_20260802_172836's prd.md), #2, #3, #4 (from run_20260802_183303's prd.md),
  *                  #4, #5, #6, #7, #8 (from run_20260802_221803's prd.md),
  *                  #2, #3, #16 (from run_20261001_214421's prd.md),
- *                  #5 (from run_20261001_224939's prd.md)
+ *                  #5 (from run_20261001_224939's prd.md),
+ *                  #6, #16, #17 (from run_20261202_211025's prd.md)
  *
  * CONTRACT_GAP: none.
  *
- * PrismaService is mocked entirely (user.findUniqueOrThrow, user.update, user.findUnique) — no
- * real DB or network call, following catalog.service.spec.ts's established `useValue` mock
- * convention.
+ * PrismaService is mocked entirely (user.findUniqueOrThrow, user.update, user.findUnique,
+ * user.count) — no real DB or network call, following catalog.service.spec.ts's established
+ * `useValue` mock convention.
  *
  * run_20260802_183303: adds a file-level `jest.mock('bcrypt')` (not needed by the existing
  * `me` tests, which never call bcrypt, so this addition is safe/inert for them) to control
@@ -36,11 +38,17 @@
  * run_20261001_224939: `me` now also selects `role` (criterion #5). The two `me` tests below are
  * updated for the new select/shape (an expected change, not a regression) and a role-specific
  * test is added. Every other block is untouched.
+ *
+ * run_20261202_211025: `me` now also selects `identities` and counts rows with a non-null
+ * passwordHash (a separate `user.count`, so the hash is never selected), returning `hasPassword`
+ * and `providers`. The `me` tests are updated for that (an expected change). New describe blocks
+ * cover the null-passwordHash branches of login, changePassword and deleteAccount; every other
+ * existing test is carried over unchanged. `user.count` is added to the Prisma mock.
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -59,6 +67,7 @@ describe('AuthService', () => {
       findUniqueOrThrow: jest.Mock;
       update: jest.Mock;
       findUnique: jest.Mock;
+      count: jest.Mock;
     };
     $transaction: jest.Mock;
   };
@@ -90,6 +99,7 @@ describe('AuthService', () => {
         findUniqueOrThrow: jest.fn(),
         update: jest.fn(),
         findUnique: jest.fn(),
+        count: jest.fn().mockResolvedValue(1),
       },
       $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
     };
@@ -117,45 +127,110 @@ describe('AuthService', () => {
     service = module.get(AuthService);
   });
 
-  describe('me (criteria #2, #3 from run_20260802_172836; #5 from run_20261001_224939)', () => {
-    it('looks up the user by id and selects only id/email/createdAt/role (never passwordHash)', async () => {
+  describe('me (criteria #2, #3 from run_20260802_172836; #5 from run_20261001_224939; #6, #16 from run_20261202_211025)', () => {
+    it('looks up the user by id and selects id/email/createdAt/role/identities (never passwordHash)', async () => {
       const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
       mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
         id: userId,
         email: 'collector@example.com',
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         role: 'user',
+        identities: [],
       });
 
       await service.me(userId);
 
       expect(mockPrismaService.user.findUniqueOrThrow).toHaveBeenCalledWith({
         where: { id: userId },
-        select: { id: true, email: true, createdAt: true, role: true },
+        select: { id: true, email: true, createdAt: true, role: true, identities: { select: { provider: true } } },
       });
       const callArgs = mockPrismaService.user.findUniqueOrThrow.mock.calls[0][0];
       expect(callArgs.select).not.toHaveProperty('passwordHash');
     });
 
-    it('returns the resolved user with no passwordHash key', async () => {
+    it('computes hasPassword with a count query that never selects the hash', async () => {
       const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
-      const expected = {
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
         id: userId,
         email: 'collector@example.com',
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         role: 'user',
-      };
-      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue(expected);
+        identities: [],
+      });
+
+      await service.me(userId);
+
+      expect(mockPrismaService.user.count).toHaveBeenCalledWith({ where: { id: userId, passwordHash: { not: null } } });
+    });
+
+    it('returns the resolved user with hasPassword, providers, and no passwordHash or identities key', async () => {
+      const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const createdAt = new Date('2026-01-01T00:00:00.000Z');
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
+        id: userId,
+        email: 'collector@example.com',
+        createdAt,
+        role: 'user',
+        identities: [],
+      });
+      mockPrismaService.user.count.mockResolvedValue(1);
 
       const result = await service.me(userId);
 
-      expect(result).toEqual(expected);
+      expect(result).toEqual({
+        id: userId,
+        email: 'collector@example.com',
+        createdAt,
+        role: 'user',
+        hasPassword: true,
+        providers: [],
+      });
       expect(result).not.toHaveProperty('passwordHash');
+      expect(result).not.toHaveProperty('identities');
+    });
+
+    it('returns hasPassword false and providers ["google"] for a Google-only account', async () => {
+      const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
+        id: userId,
+        email: 'collector@example.com',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        role: 'user',
+        identities: [{ provider: 'google' }],
+      });
+      mockPrismaService.user.count.mockResolvedValue(0);
+
+      const result = await service.me(userId);
+
+      expect(result.hasPassword).toBe(false);
+      expect(result.providers).toEqual(['google']);
+    });
+
+    it('returns hasPassword true with providers ["google"] once a Google user has set a password, and de-duplicates providers', async () => {
+      const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
+        id: userId,
+        email: 'collector@example.com',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        role: 'user',
+        identities: [{ provider: 'google' }, { provider: 'google' }],
+      });
+      mockPrismaService.user.count.mockResolvedValue(1);
+
+      const result = await service.me(userId);
+
+      expect(result.hasPassword).toBe(true);
+      expect(result.providers).toEqual(['google']);
     });
 
     it('returns the role as stored: "admin" for an admin and "user" for a plain user', async () => {
       const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
-      const base = { id: userId, email: 'collector@example.com', createdAt: new Date('2026-01-01T00:00:00.000Z') };
+      const base = {
+        id: userId,
+        email: 'collector@example.com',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        identities: [],
+      };
 
       mockPrismaService.user.findUniqueOrThrow.mockResolvedValueOnce({ ...base, role: 'admin' });
       const admin = await service.me(userId);
@@ -251,6 +326,62 @@ describe('AuthService', () => {
     });
   });
 
+  describe('changePassword — accounts with and without a password (criterion #17 from run_20261202_211025)', () => {
+    const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+
+    it('lets a null-passwordHash user set a first password without currentPassword and never calls bcrypt.compare', async () => {
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
+        id: userId,
+        email: 'collector@example.com',
+        passwordHash: null,
+      });
+      mockedBcrypt.hash.mockResolvedValue('first-hash' as never);
+
+      await service.changePassword(userId, { newPassword: 'newpassword123' } as ChangePasswordDto);
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockedBcrypt.hash).toHaveBeenCalledWith('newpassword123', 10);
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+        where: { id: userId },
+        data: { passwordHash: 'first-hash' },
+      });
+      expect(mockTokenService.revokeAllForUser).toHaveBeenCalledWith(userId);
+    });
+
+    it('ignores a currentPassword supplied by a null-passwordHash user (no compare against null)', async () => {
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
+        id: userId,
+        email: 'collector@example.com',
+        passwordHash: null,
+      });
+      mockedBcrypt.hash.mockResolvedValue('first-hash' as never);
+
+      await service.changePassword(userId, {
+        currentPassword: 'anything',
+        newPassword: 'newpassword123',
+      } as ChangePasswordDto);
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockPrismaService.user.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('still requires currentPassword when a password hash exists: 400, no compare, no write', async () => {
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({
+        id: userId,
+        email: 'collector@example.com',
+        passwordHash: 'stored-hash',
+      });
+
+      await expect(service.changePassword(userId, { newPassword: 'newpassword123' } as ChangePasswordDto)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockPrismaService.user.update).not.toHaveBeenCalled();
+      expect(mockTokenService.revokeAllForUser).not.toHaveBeenCalled();
+    });
+  });
+
   describe('login (criteria #4, #8 from run_20260802_221803)', () => {
     const dto: LoginDto = { email: 'collector@example.com', password: 'correct-horse' } as LoginDto;
 
@@ -310,6 +441,39 @@ describe('AuthService', () => {
 
       await expect(service.login(dto)).rejects.toThrow(UnauthorizedException);
 
+      expect(mockTokenService.issue).not.toHaveBeenCalled();
+    });
+
+    it('rejects a Google-only user (null passwordHash) with the same generic error as a wrong password, never calling bcrypt.compare', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValueOnce({
+        id: 'user-2',
+        email: 'collector@example.com',
+        passwordHash: null,
+      });
+      const googleOnly = await service.login(dto).then(
+        () => null,
+        (e: unknown) => e,
+      );
+
+      mockPrismaService.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'collector@example.com',
+        passwordHash: 'stored-hash',
+      });
+      mockedBcrypt.compare.mockResolvedValueOnce(false as never);
+      const wrongPassword = await service.login(dto).then(
+        () => null,
+        (e: unknown) => e,
+      );
+
+      expect(googleOnly).toBeInstanceOf(UnauthorizedException);
+      expect(wrongPassword).toBeInstanceOf(UnauthorizedException);
+      expect((googleOnly as UnauthorizedException).message).toBe('Invalid credentials');
+      expect((googleOnly as UnauthorizedException).getResponse()).toEqual(
+        (wrongPassword as UnauthorizedException).getResponse(),
+      );
+      // Only the wrong-password call reached bcrypt: the null-hash call must not have.
+      expect(mockedBcrypt.compare).toHaveBeenCalledTimes(1);
       expect(mockTokenService.issue).not.toHaveBeenCalled();
     });
   });
@@ -460,6 +624,79 @@ describe('AuthService', () => {
       await expect(service.deleteAccount(userId, dto)).rejects.toThrow('db failure');
 
       expect(mockTx.user.delete).not.toHaveBeenCalled();
+    });
+
+    it('rejects a password account that sends no password with 401 "Password is incorrect" and never compares', async () => {
+      stubUser();
+
+      await expect(service.deleteAccount(userId, { confirmEmail: 'collector@example.com' } as DeleteAccountDto)).rejects.toThrow(
+        'Password is incorrect',
+      );
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteAccount — Google-only account, null passwordHash (criterion #17 from run_20261202_211025)', () => {
+    const userId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+    const otherUserId = '9b2f1c3e-6a47-4d8e-8f10-2c5d7e9a1b34';
+
+    function stubGoogleUser(id: string = userId, email = 'collector@example.com') {
+      mockPrismaService.user.findUniqueOrThrow.mockResolvedValue({ id, email, passwordHash: null });
+    }
+
+    it('deletes when confirmEmail matches the account email, without ever calling bcrypt.compare', async () => {
+      stubGoogleUser();
+
+      await service.deleteAccount(userId, { confirmEmail: 'collector@example.com' } as DeleteAccountDto);
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockTx.user.delete).toHaveBeenCalledWith({ where: { id: userId } });
+    });
+
+    it('matches case-insensitively and ignores surrounding whitespace', async () => {
+      stubGoogleUser();
+
+      await service.deleteAccount(userId, { confirmEmail: '  Collector@EXAMPLE.com ' } as DeleteAccountDto);
+
+      expect(mockTx.user.delete).toHaveBeenCalledWith({ where: { id: userId } });
+    });
+
+    it('rejects a different email with 401 "Email does not match" and deletes nothing', async () => {
+      stubGoogleUser();
+
+      await expect(
+        service.deleteAccount(userId, { confirmEmail: 'someone-else@example.com' } as DeleteAccountDto),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockTx.user.delete).not.toHaveBeenCalled();
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing confirmEmail, and a password sent instead, with "Email does not match"', async () => {
+      stubGoogleUser();
+
+      await expect(service.deleteAccount(userId, {} as DeleteAccountDto)).rejects.toThrow('Email does not match');
+      await expect(service.deleteAccount(userId, { password: 'anything-at-all' } as DeleteAccountDto)).rejects.toThrow(
+        'Email does not match',
+      );
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('compares against the account email of the user in question (a different user needs a different email)', async () => {
+      stubGoogleUser(otherUserId, 'other@example.com');
+
+      await expect(
+        service.deleteAccount(otherUserId, { confirmEmail: 'collector@example.com' } as DeleteAccountDto),
+      ).rejects.toThrow(UnauthorizedException);
+
+      await service.deleteAccount(otherUserId, { confirmEmail: 'other@example.com' } as DeleteAccountDto);
+      expect(mockTx.user.delete).toHaveBeenCalledWith({ where: { id: otherUserId } });
     });
   });
 });

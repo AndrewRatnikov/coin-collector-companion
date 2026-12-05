@@ -2,10 +2,10 @@ import { randomBytes } from 'crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
-import { parseCorsOrigins } from '../configure-app';
 import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BCRYPT_COST } from './auth.service';
+import { resolveFrontendUrl } from './frontend-url';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { TokenService, hashToken } from './token.service';
@@ -51,7 +51,7 @@ export class PasswordResetService {
         },
       });
 
-      const resetUrl = `${this.frontendUrl()}/reset-password?token=${rawToken}`;
+      const resetUrl = `${resolveFrontendUrl(this.config)}/reset-password?token=${rawToken}`;
       this.emailService.sendPasswordResetEmail(user.email, resetUrl).catch((err: unknown) => {
         this.logger.error(`Failed to send password reset email: ${err instanceof Error ? err.message : String(err)}`);
       });
@@ -84,15 +84,5 @@ export class PasswordResetService {
     // Log out every existing session (decision 6), and invalidate any other outstanding links.
     await this.tokenService.revokeAllForUser(token.userId);
     await this.prisma.passwordResetToken.deleteMany({ where: { userId: token.userId, usedAt: null } });
-  }
-
-  // FRONTEND_URL is where reset links point. Falls back to the first CORS_ORIGIN entry (never
-  // the raw comma-separated list) and then to the local web dev server.
-  private frontendUrl(): string {
-    const url =
-      this.config.get<string>('FRONTEND_URL') ||
-      parseCorsOrigins(this.config.get<string>('CORS_ORIGIN'))[0] ||
-      'http://localhost:3000';
-    return url.replace(/\/+$/, '');
   }
 }

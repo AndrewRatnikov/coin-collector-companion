@@ -24,6 +24,11 @@ export default function PrivacyPage() {
         <p className={BODY_CLASSES}>{t('privacy.storedBody')}</p>
       </section>
 
+      <section data-testid="privacy-google" className="flex flex-col gap-3">
+        <h2 className={HEADING_CLASSES}>{t('privacy.googleHeading')}</h2>
+        <p className={BODY_CLASSES}>{t('privacy.googleBody')}</p>
+      </section>
+
       <section data-testid="privacy-errors" className="flex flex-col gap-3">
         <h2 className={HEADING_CLASSES}>{t('privacy.errorsHeading')}</h2>
         <p className={BODY_CLASSES}>{t('privacy.errorsBody')}</p>

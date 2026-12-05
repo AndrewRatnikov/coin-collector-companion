@@ -2,13 +2,19 @@
  * Tests for: lib/analytics (privacy-friendly PostHog analytics, growth backlog 0.6)
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Module: analytics
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Type: AnalyticsEvents['catalog_no_results']
- * Covers criteria: #4, #5, #6, #7, #9 (first touch), #13 (from prd.md), and #1 of run_20261123_220432
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → Analytics: analytics.ts
+ * Covers criteria: #4, #5, #6, #7, #9 (first touch), #13 (from prd.md), and #1 of run_20261123_220432,
+ *                  #22 of run_20261202_211025 (user_signed_up carries method)
  *
  * CONTRACT_GAP: none.
  *
  * The module keeps state (client, initStarted, firstTouch), so every test loads a fresh copy with
  * vi.resetModules() and imports posthog-js after the reset, which gives the same mocked instance the
  * module's dynamic import resolves to.
+ *
+ * run_20261202_211025: user_signed_up now requires method: 'password' | 'google', so every
+ * track('user_signed_up', ...) call below adds method (an expected change); a typing test and a
+ * capture test for the new property are added. Everything else is unchanged.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -136,6 +142,14 @@ describe('stripUrlQuery', () => {
     expect(mod.stripUrlQuery('$direct')).toBe('$direct');
     expect(mod.stripUrlQuery('bulk')).toBe('bulk');
   });
+
+  it('drops the returnTo and new keys of the Google /auth/callback URL', async () => {
+    const { mod } = await load();
+
+    expect(mod.stripUrlQuery('https://example.com/auth/callback?returnTo=%2Fsets&new=1')).toBe(
+      'https://example.com/auth/callback',
+    );
+  });
 });
 
 describe('beforeSend', () => {
@@ -220,7 +234,7 @@ describe('initAnalytics: off without a token', () => {
     const { mod, posthog } = await load();
 
     await mod.initAnalytics();
-    mod.track('user_signed_up', { channel: 'direct' });
+    mod.track('user_signed_up', { channel: 'direct', method: 'password' });
 
     expect(posthog.init).not.toHaveBeenCalled();
     expect(posthog.capture).not.toHaveBeenCalled();
@@ -293,6 +307,17 @@ describe('initAnalytics: on with a token', () => {
     expect(posthog.capture).toHaveBeenNthCalledWith(2, 'coins_marked_owned', { via: 'bulk', count: 7 });
   });
 
+  it('track captures user_signed_up with the exact channel and method', async () => {
+    const { mod, posthog } = await load();
+    await mod.initAnalytics();
+
+    mod.track('user_signed_up', { channel: 'reddit', method: 'google' });
+    mod.track('user_signed_up', { channel: 'direct', method: 'password' });
+
+    expect(posthog.capture).toHaveBeenNthCalledWith(1, 'user_signed_up', { channel: 'reddit', method: 'google' });
+    expect(posthog.capture).toHaveBeenNthCalledWith(2, 'user_signed_up', { channel: 'direct', method: 'password' });
+  });
+
   it('swallows an init failure: no throw, and track stays a no-op', async () => {
     const { mod, posthog } = await load();
     vi.mocked(posthog.init).mockImplementationOnce(() => {
@@ -300,7 +325,7 @@ describe('initAnalytics: on with a token', () => {
     });
 
     await expect(mod.initAnalytics()).resolves.toBeUndefined();
-    expect(() => mod.track('user_signed_up', { channel: 'direct' })).not.toThrow();
+    expect(() => mod.track('user_signed_up', { channel: 'direct', method: 'password' })).not.toThrow();
     expect(posthog.capture).not.toHaveBeenCalled();
   });
 
@@ -311,7 +336,7 @@ describe('initAnalytics: on with a token', () => {
       throw new Error('capture blew up');
     });
 
-    expect(() => mod.track('user_signed_up', { channel: 'direct' })).not.toThrow();
+    expect(() => mod.track('user_signed_up', { channel: 'direct', method: 'password' })).not.toThrow();
   });
 
   it('writes nothing to cookies, localStorage or sessionStorage', async () => {
@@ -319,7 +344,7 @@ describe('initAnalytics: on with a token', () => {
     const { mod } = await load();
 
     await mod.initAnalytics();
-    mod.track('user_signed_up', { channel: mod.getFirstTouchChannel() });
+    mod.track('user_signed_up', { channel: mod.getFirstTouchChannel(), method: 'google' });
 
     expect(document.cookie).toBe('');
     expect(localStorage.length).toBe(0);
@@ -335,6 +360,21 @@ describe('event typing', () => {
     mod.track('unknown_event', {});
     // @ts-expect-error name is not a property of set_created
     mod.track('set_created', { method: 'blank', coin_count: 1, name: 'x' });
+
+    expect(true).toBe(true);
+  });
+
+  it('user_signed_up method is a closed union of password and google (run_20261202_211025)', async () => {
+    const { mod } = await load();
+
+    mod.track('user_signed_up', { channel: 'direct', method: 'password' });
+    mod.track('user_signed_up', { channel: 'direct', method: 'google' });
+    // @ts-expect-error github is not in the method union
+    mod.track('user_signed_up', { channel: 'direct', method: 'github' });
+    // @ts-expect-error method is required
+    mod.track('user_signed_up', { channel: 'direct' });
+    // @ts-expect-error email is not a property of user_signed_up
+    mod.track('user_signed_up', { channel: 'direct', method: 'google', email: 'a@example.com' });
 
     expect(true).toBe(true);
   });

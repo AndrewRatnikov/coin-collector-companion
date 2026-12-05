@@ -4,8 +4,10 @@
  *                   runs/run_20260802_183303/plan.md § Interface Contract → Component: ChangePasswordForm (CREATE, inline)
  *                   runs/run_20260804_165504/plan.md § Interface Contract → Page: SettingsPage (Account tab) — apps/web/src/app/settings/page.tsx (MODIFY)
  *                   runs/run_20261001_214421/plan.md § Interface Contract → Page: SettingsPage (MODIFY)
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → Settings
  * Covers criteria: #5, #6, #9 (from run_20260802_172836's prd.md), #6, #7, #9 (from run_20260802_183303's prd.md), #1 (from run_20260804_165504's prd.md),
- *                  #10 (from run_20261001_214421's prd.md)
+ *                  #10 (from run_20261001_214421's prd.md),
+ *                  #21 (from run_20261202_211025's prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -19,33 +21,31 @@
  * authorized/redirecting behavior, exercising criterion #6 (run_20260802_172836) end-to-end
  * through the real guard.
  *
- * run_20260802_183303: adds changePassword coverage (new describe blocks below). `changePassword`
- * from '@/lib/auth-api' is mocked (same technique as login/page.test.tsx mocking `login`) — no
- * real network call. Every existing describe block above is carried over byte-identical.
+ * run_20260802_183303: adds changePassword coverage. `changePassword` from '@/lib/auth-api' is
+ * mocked — no real network call.
  *
- * run_20260804_165504: SettingsPage now renders <SettingsTabs /> (apps/web/src/components/layout/settings-tabs.tsx),
- * which calls next/navigation's usePathname(). The previous `vi.mock('next/navigation', ...)`
- * in this file replaced the whole module with only `useRouter` exported, which would make
- * every existing test below throw once SettingsTabs mounts — the mock is extended here to
- * also export `usePathname`, same convention as apps/web/src/components/layout/site-nav.test.tsx.
- * Every existing describe block below is otherwise carried over byte-identical; only a new
- * "criterion #1" describe block is added at the end.
+ * run_20260804_165504: SettingsPage renders <SettingsTabs />, which calls usePathname(), so the
+ * next/navigation mock exports it too.
  *
- * run_20261001_214421: SettingsPage now renders <DeleteAccountSection />, which needs a
- * QueryClientProvider this file never renders. It is stubbed via vi.mock (per plan.md) so the
- * existing tests are unaffected; a new describe block at the end asserts placement only.
+ * run_20261001_214421: SettingsPage renders <DeleteAccountSection />, stubbed via vi.mock.
+ *
+ * run_20261202_211025: the auth-api mock also exports setPassword; the useCurrentUser mock returns a
+ * `refetch`; the DeleteAccountSection stub echoes its hasPassword prop in a data attribute (the
+ * testid is unchanged, so every older test is unaffected). New describe blocks at the end cover
+ * the Google-linked line and the set-a-password mode.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SettingsPage from '@/app/settings/page';
 import { useCurrentUser } from '@/lib/hooks/use-current-user';
-import { changePassword } from '@/lib/auth-api';
+import { changePassword, setPassword } from '@/lib/auth-api';
 import { ApiError } from '@/lib/api-client';
 import { setStoredToken } from '@/lib/auth-token';
 
 const replaceMock = vi.fn();
+const refetchMock = vi.fn();
 const usePathnameMock = vi.fn(() => '/settings');
 
 vi.mock('next/navigation', () => ({
@@ -59,24 +59,33 @@ vi.mock('@/lib/hooks/use-current-user', () => ({
 
 vi.mock('@/lib/auth-api', () => ({
   changePassword: vi.fn(),
+  setPassword: vi.fn(),
 }));
 
 vi.mock('@/components/settings/delete-account-section', () => ({
-  DeleteAccountSection: () => <section data-testid="settings-delete-account" />,
+  DeleteAccountSection: ({ hasPassword }: { hasPassword?: boolean }) => (
+    <section data-testid="settings-delete-account" data-has-password={String(hasPassword)} />
+  ),
 }));
 
 const useCurrentUserMock = vi.mocked(useCurrentUser);
 const changePasswordMock = vi.mocked(changePassword);
+const setPasswordMock = vi.mocked(setPassword);
 
 function queryResult(overrides: Record<string, unknown> = {}) {
-  return { data: undefined, isLoading: false, isError: false, ...overrides } as never;
+  return { data: undefined, isLoading: false, isError: false, refetch: refetchMock, ...overrides } as never;
 }
 
 const CURRENT_USER = {
   id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
   email: 'collector@example.com',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hasPassword: true,
+  providers: [],
 };
+
+const GOOGLE_ONLY_USER = { ...CURRENT_USER, hasPassword: false, providers: ['google'] };
+const LINKED_USER = { ...CURRENT_USER, hasPassword: true, providers: ['google'] };
 
 async function fillAndSubmitChangePassword(
   currentPassword: string,
@@ -93,15 +102,24 @@ async function fillAndSubmitChangePassword(
   await user.click(screen.getByTestId('settings-change-password-submit'));
 }
 
+async function fillAndSubmitSetPassword(newPassword: string, confirmNewPassword: string = newPassword) {
+  const user = userEvent.setup();
+  await user.type(document.getElementById('newPassword') as HTMLInputElement, newPassword);
+  await user.type(document.getElementById('confirmNewPassword') as HTMLInputElement, confirmNewPassword);
+  await user.click(screen.getByTestId('settings-change-password-submit'));
+}
+
 describe('SettingsPage', () => {
   beforeEach(() => {
     localStorage.clear();
     replaceMock.mockClear();
+    refetchMock.mockClear();
     usePathnameMock.mockClear();
     usePathnameMock.mockReturnValue('/settings');
     useCurrentUserMock.mockReset();
     useCurrentUserMock.mockReturnValue(queryResult());
     changePasswordMock.mockReset();
+    setPasswordMock.mockReset();
   });
 
   describe('criterion 6: auth gating', () => {
@@ -332,6 +350,156 @@ describe('SettingsPage', () => {
         changePasswordForm.compareDocumentPosition(deleteSection) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(page.lastElementChild).toBe(deleteSection);
+    });
+  });
+
+  describe('run_20261202_211025: "Signed in with Google" line', () => {
+    it('shows settings-google-linked inside the account info after member-since when google is linked', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: LINKED_USER }));
+      render(<SettingsPage />);
+
+      const linked = await screen.findByTestId('settings-google-linked');
+      expect(linked).toHaveTextContent('Signed in with Google');
+      const info = screen.getByTestId('settings-account-info');
+      expect(info).toContainElement(linked);
+      expect(
+        screen.getByTestId('settings-member-since').compareDocumentPosition(linked) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('does not show it for a password-only account', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: CURRENT_USER }));
+      render(<SettingsPage />);
+
+      await screen.findByTestId('settings-account-info');
+      expect(screen.queryByTestId('settings-google-linked')).not.toBeInTheDocument();
+      expect(screen.queryByText('Signed in with Google')).not.toBeInTheDocument();
+    });
+
+    it('does not break when an older response has no providers field', async () => {
+      setStoredToken('tok-abc');
+      const withoutProviders: Partial<typeof CURRENT_USER> = { ...CURRENT_USER };
+      delete withoutProviders.providers;
+      useCurrentUserMock.mockReturnValue(queryResult({ data: withoutProviders }));
+      render(<SettingsPage />);
+
+      await screen.findByTestId('settings-account-info');
+      expect(screen.queryByTestId('settings-google-linked')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20261202_211025: Set a password mode (hasPassword false)', () => {
+    it('shows "Set a password" with no current-password field, and keeps the form testids', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: GOOGLE_ONLY_USER }));
+      render(<SettingsPage />);
+
+      const form = await screen.findByTestId('settings-change-password-form');
+      expect(within(form).getByText('Set a password')).toBeInTheDocument();
+      expect(screen.queryByText('Change password')).not.toBeInTheDocument();
+      expect(document.getElementById('currentPassword')).toBeNull();
+      expect(document.getElementById('newPassword')).toBeInTheDocument();
+      expect(document.getElementById('confirmNewPassword')).toBeInTheDocument();
+      expect(screen.getByTestId('settings-change-password-submit')).toHaveTextContent('Set password');
+    });
+
+    it('calls setPassword (not changePassword) with the new password, shows the success text and refetches the user', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: GOOGLE_ONLY_USER }));
+      setPasswordMock.mockResolvedValue(undefined);
+      render(<SettingsPage />);
+      await screen.findByTestId('settings-change-password-form');
+
+      await fillAndSubmitSetPassword('first-password-123');
+
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-change-password-success')).toHaveTextContent(
+          'Password set. You can now also log in with your email and this password.',
+        );
+      });
+      expect(setPasswordMock).toHaveBeenCalledTimes(1);
+      expect(setPasswordMock).toHaveBeenCalledWith('first-password-123');
+      expect(changePasswordMock).not.toHaveBeenCalled();
+      expect(refetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends whatever password was typed (a second distinct input)', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: GOOGLE_ONLY_USER }));
+      setPasswordMock.mockResolvedValue(undefined);
+      render(<SettingsPage />);
+      await screen.findByTestId('settings-change-password-form');
+
+      await fillAndSubmitSetPassword('another-secret-456');
+
+      await waitFor(() => expect(setPasswordMock).toHaveBeenCalledWith('another-secret-456'));
+    });
+
+    it('does not call setPassword or refetch when the confirmation does not match', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: GOOGLE_ONLY_USER }));
+      render(<SettingsPage />);
+      await screen.findByTestId('settings-change-password-form');
+
+      await fillAndSubmitSetPassword('first-password-123', 'different-password-1');
+
+      await waitFor(() => {
+        expect(document.getElementById('confirmNewPassword-error')?.textContent).toBe('Passwords do not match');
+      });
+      expect(setPasswordMock).not.toHaveBeenCalled();
+      expect(refetchMock).not.toHaveBeenCalled();
+    });
+
+    it('shows the form error and does not refetch when setPassword fails', async () => {
+      setStoredToken('tok-abc');
+      useCurrentUserMock.mockReturnValue(queryResult({ data: GOOGLE_ONLY_USER }));
+      setPasswordMock.mockRejectedValue(new ApiError(400, 'Bad request', ['newPassword is too short']));
+      render(<SettingsPage />);
+      await screen.findByTestId('settings-change-password-form');
+
+      await fillAndSubmitSetPassword('first-password-123');
+
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-change-password-error')).toBeInTheDocument();
+      });
+      expect(screen.queryByTestId('settings-change-password-success')).not.toBeInTheDocument();
+      expect(refetchMock).not.toHaveBeenCalled();
+    });
+
+    it('stays in change-password mode for a user with a password and for an older response without hasPassword', async () => {
+      setStoredToken('tok-abc');
+      const withoutFlag: Partial<typeof CURRENT_USER> = { ...CURRENT_USER };
+      delete withoutFlag.hasPassword;
+
+      useCurrentUserMock.mockReturnValue(queryResult({ data: withoutFlag }));
+      const { unmount } = render(<SettingsPage />);
+      await screen.findByTestId('settings-change-password-form');
+      expect(document.getElementById('currentPassword')).toBeInTheDocument();
+      expect(screen.queryByText('Set a password')).not.toBeInTheDocument();
+      unmount();
+
+      useCurrentUserMock.mockReturnValue(queryResult({ data: LINKED_USER }));
+      render(<SettingsPage />);
+      await screen.findByTestId('settings-change-password-form');
+      expect(document.getElementById('currentPassword')).toBeInTheDocument();
+      expect(screen.queryByText('Set a password')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20261202_211025: the delete-account section is told whether the account has a password', () => {
+    it('passes hasPassword false for a Google-only account and true for a password account', async () => {
+      setStoredToken('tok-abc');
+
+      useCurrentUserMock.mockReturnValue(queryResult({ data: GOOGLE_ONLY_USER }));
+      const { unmount } = render(<SettingsPage />);
+      expect((await screen.findByTestId('settings-delete-account')).getAttribute('data-has-password')).toBe('false');
+      unmount();
+
+      useCurrentUserMock.mockReturnValue(queryResult({ data: CURRENT_USER }));
+      render(<SettingsPage />);
+      expect((await screen.findByTestId('settings-delete-account')).getAttribute('data-has-password')).toBe('true');
     });
   });
 });

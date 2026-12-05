@@ -2,8 +2,11 @@
 /**
  * Tests for: render.yaml lists every env var the API needs
  * Contract source: runs/run_20261121_160034/plan.md § Interface Contract → render.yaml env vars
+ *                   runs/run_20261202_211025/plan.md § Approach 3e (render.yaml)
  *
  * CONTRACT_GAPs: none
+ *
+ * run_20261202_211025: the three GOOGLE_* vars are listed once each as sync: false.
  */
 
 import { readFileSync } from 'node:fs';
@@ -23,14 +26,19 @@ function keyLineIndexes(name: string): number[] {
 }
 
 describe('render.yaml env vars', () => {
-  it.each(['FRONTEND_URL', 'EMAIL_FROM', 'RESEND_API_KEY', 'CORS_ORIGIN'])(
-    'lists %s once as sync: false',
-    (name) => {
-      const idx = keyLineIndexes(name);
-      expect(idx).toHaveLength(1);
-      expect(renderLines()[idx[0] + 1]).toMatch(/^\s*sync:\s*false\s*$/);
-    },
-  );
+  it.each([
+    'FRONTEND_URL',
+    'EMAIL_FROM',
+    'RESEND_API_KEY',
+    'CORS_ORIGIN',
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+    'GOOGLE_REDIRECT_URI',
+  ])('lists %s once as sync: false', (name) => {
+    const idx = keyLineIndexes(name);
+    expect(idx).toHaveLength(1);
+    expect(renderLines()[idx[0] + 1]).toMatch(/^\s*sync:\s*false\s*$/);
+  });
 
   it('still generates JWT_SECRET', () => {
     const idx = keyLineIndexes('JWT_SECRET');
