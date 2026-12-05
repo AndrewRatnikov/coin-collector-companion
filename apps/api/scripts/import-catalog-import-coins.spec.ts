@@ -2,6 +2,8 @@
  * Tests for: scripts/import-catalog/import-coins.ts
  * Contract source: runs/run_20261126_213654/plan.md § Interface Contract
  *                  (Module: import-coins, Docs needles)
+ *                  runs/run_20261201_200915/plan.md § Interface Contract
+ *                  (Module: import-coins.ts, imageHosting option)
  *
  * CONTRACT_GAPs: none
  *
@@ -24,6 +26,8 @@ import type {
   FileImportResult,
   ImportPrismaClient,
 } from '../../../scripts/import-catalog/import-coins';
+import type { ImageHosting } from '../../../scripts/import-catalog/lib/image';
+import type { ImageManifestEntry } from '../../../scripts/import-catalog/lib/image-manifest';
 
 jest.mock('node:fs', () => ({
   ...jest.requireActual<typeof import('node:fs')>('node:fs'),
@@ -45,7 +49,15 @@ interface Fixture {
   name: string;
   defaultSide?: string;
   specs: { diameterMm: number; weightG: number; thicknessMm: number; material: string };
-  coins: { year: number; mintMark: string; variety: string }[];
+  coins: {
+    year: number;
+    mintMark: string;
+    variety: string;
+    image?: Record<string, unknown>;
+    obverseImage?: Record<string, unknown>;
+    reverseImage?: Record<string, unknown>;
+    combinedImage?: Record<string, unknown>;
+  }[];
 }
 
 function fixture(years: number[], denomination = 'Cent', name = 'Lincoln Cent'): Fixture {
@@ -404,6 +416,143 @@ describe('import-coins', () => {
         .join('\n');
       expect(output).not.toContain('user-secret-1');
       expect(output).not.toContain('submittedByUserId');
+    });
+  });
+
+  describe('importFixtureFile with R2 image hosting', () => {
+    const path = '/fx/images.json';
+    const pdUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/Pd.jpg/500px-Pd.jpg';
+    const otherUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/Other.jpg/500px-Other.jpg';
+    const ccUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/Cc.jpg/500px-Cc.jpg';
+
+    const entryFor = (name: string): ImageManifestEntry => ({
+      key: `coins/${name}.jpg`,
+      sha256: name,
+      bytes: 3,
+      contentType: 'image/jpeg',
+      uploadedAt: '2026-12-01T10:00:00.000Z',
+    });
+
+    function imageFixture(): Fixture {
+      const base = fixture([1909, 1910, 1911]);
+      base.coins[0].image = {
+        url: pdUrl,
+        source: 'Commons Pd.jpg',
+        license: 'Public domain',
+        copyrighted: false,
+      };
+      base.coins[1].image = {
+        url: otherUrl,
+        source: 'Commons Other.jpg',
+        license: 'CC0',
+        attributionRequired: false,
+      };
+      base.coins[2].image = {
+        url: ccUrl,
+        source: 'Commons Cc.jpg',
+        license: 'CC BY 4.0',
+        copyrighted: true,
+        attributionRequired: true,
+      };
+      return base;
+    }
+
+    async function createdRows(
+      hosting: ImageHosting | undefined,
+    ): Promise<Record<number, { reverseImageUrl: unknown; reverseImageSource: unknown; reverseImageLicense: unknown }>> {
+      serveFixtures({ [path]: imageFixture() });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false, imageHosting: hosting });
+
+      const data = (
+        createMany.mock.calls[0][0] as {
+          data: { year: number; reverseImageUrl: unknown; reverseImageSource: unknown; reverseImageLicense: unknown }[];
+        }
+      ).data;
+      return Object.fromEntries(data.map((row) => [row.year, row]));
+    }
+
+    it('writes the R2 URL for uploaded images, keeping source and license', async () => {
+      const rows = await createdRows({
+        baseUrl: 'https://img.example.com',
+        manifest: new Map([
+          [pdUrl, entryFor('aa')],
+          [otherUrl, entryFor('bb')],
+        ]),
+      });
+
+      expect(rows[1909].reverseImageUrl).toBe('https://img.example.com/coins/aa.jpg');
+      expect(rows[1909].reverseImageSource).toBe('Commons Pd.jpg');
+      expect(rows[1909].reverseImageLicense).toBe('Public domain');
+      expect(rows[1910].reverseImageUrl).toBe('https://img.example.com/coins/bb.jpg');
+      expect(rows[1910].reverseImageLicense).toBe('CC0');
+    });
+
+    it('only rewrites images that are in the manifest', async () => {
+      const rows = await createdRows({
+        baseUrl: 'https://img.example.com/',
+        manifest: new Map([[pdUrl, entryFor('aa')]]),
+      });
+
+      expect(rows[1909].reverseImageUrl).toBe('https://img.example.com/coins/aa.jpg');
+      expect(rows[1910].reverseImageUrl).toBe(otherUrl);
+    });
+
+    it('keeps the fixture URL when there is no hosting', async () => {
+      const rows = await createdRows(undefined);
+
+      expect(rows[1909].reverseImageUrl).toBe(pdUrl);
+      expect(rows[1909].reverseImageSource).toBe('Commons Pd.jpg');
+      expect(rows[1910].reverseImageUrl).toBe(otherUrl);
+    });
+
+    it('keeps the fixture URL when the manifest is empty', async () => {
+      const rows = await createdRows({ baseUrl: 'https://img.example.com', manifest: new Map() });
+
+      expect(rows[1909].reverseImageUrl).toBe(pdUrl);
+    });
+
+    it('rewrites the obverse, reverse and combined photo URLs of one coin', async () => {
+      const obv = 'https://upload.wikimedia.org/wikipedia/commons/thumb/o/O.jpg/500px-O.jpg';
+      const rev = 'https://upload.wikimedia.org/wikipedia/commons/thumb/r/R.jpg/500px-R.jpg';
+      const both = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/B.jpg/500px-B.jpg';
+      const cleared = (url: string) => ({ url, source: 'Commons', license: 'PD', copyrighted: false });
+      const base = fixture([1909, 1910]);
+      base.coins[0].obverseImage = cleared(obv);
+      base.coins[0].reverseImage = cleared(rev);
+      base.coins[1].combinedImage = cleared(both);
+      serveFixtures({ [path]: base });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, {
+        check: false,
+        imageHosting: {
+          baseUrl: 'https://img.example.com',
+          manifest: new Map([
+            [obv, entryFor('oo')],
+            [both, entryFor('bb')],
+          ]),
+        },
+      });
+
+      const rows = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(rows[0].obverseImageUrl).toBe('https://img.example.com/coins/oo.jpg');
+      expect(rows[0].reverseImageUrl).toBe(rev);
+      expect(rows[1].combinedImageUrl).toBe('https://img.example.com/coins/bb.jpg');
+    });
+
+    it('never imports a CC BY image, even when its URL is in the manifest', async () => {
+      const rows = await createdRows({
+        baseUrl: 'https://img.example.com',
+        manifest: new Map([[ccUrl, entryFor('cc')]]),
+      });
+
+      expect(rows[1911].reverseImageUrl).toBeNull();
+      expect(rows[1911].reverseImageSource).toBeNull();
+      expect(rows[1911].reverseImageLicense).toBeNull();
     });
   });
 

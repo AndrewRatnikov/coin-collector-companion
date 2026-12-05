@@ -1,4 +1,5 @@
 import { detectSide } from './image-match';
+import type { ImageManifest } from './image-manifest';
 import type { RawCoinEntry, RawCoinImage, RawFixtureFile } from './types';
 
 // One gated photo: what the licence gate below lets through (or nulls). Local to the import;
@@ -42,6 +43,31 @@ export function toImageFields(image: RawCoinImage | null | undefined): GatedImag
   };
 }
 
+// Where uploaded catalog images are served from (R2_PUBLIC_BASE_URL) and which fixture
+// image URLs were uploaded (image-manifest.json, see lib/image-manifest.ts).
+export interface ImageHosting {
+  baseUrl: string;
+  manifest: ImageManifest;
+}
+
+export function r2ImageUrl(baseUrl: string, key: string): string {
+  return `${baseUrl.replace(/\/+$/, '')}/${key}`;
+}
+
+// The same gate as toImageFields, then the R2 URL for an image the upload command has
+// copied. imageSource and imageLicense always stay the fixture's: Commons remains the
+// image's source wherever the bytes are served from.
+export function toHostedImageFields(
+  image: RawCoinImage | null | undefined,
+  hosting?: ImageHosting,
+): GatedImageFields {
+  const fields = toImageFields(image);
+  if (fields.imageUrl === null || !hosting) return fields;
+  const entry = hosting.manifest.get(fields.imageUrl);
+  if (!entry) return fields;
+  return { ...fields, imageUrl: r2ImageUrl(hosting.baseUrl, entry.key) };
+}
+
 // A fixture coin whose photo keys can't be imported as written (or a bad defaultSide).
 // Stops the import like any other bad fixture file.
 export class FixtureImageError extends Error {
@@ -81,7 +107,11 @@ function isSet<T>(value: T | null | undefined): value is T {
   return value !== null && value !== undefined;
 }
 
-export function toCoinImageFields(entry: RawCoinEntry): CoinImageFields {
+// hosting, when given, points each cleared photo that the upload command copied at R2
+// (toHostedImageFields); without it every URL stays the fixture's.
+export function toCoinImageFields(entry: RawCoinEntry, hosting?: ImageHosting): CoinImageFields {
+  const gate = (image: RawCoinImage | null | undefined): GatedImageFields =>
+    toHostedImageFields(image, hosting);
   const hasObverse = isSet(entry.obverseImage);
   const hasReverse = isSet(entry.reverseImage);
   const hasCombined = isSet(entry.combinedImage);
@@ -99,14 +129,14 @@ export function toCoinImageFields(entry: RawCoinEntry): CoinImageFields {
     );
   }
 
-  let obverse = toImageFields(entry.obverseImage);
-  let reverse = toImageFields(entry.reverseImage);
+  let obverse = gate(entry.obverseImage);
+  let reverse = gate(entry.reverseImage);
   if (hasLegacy) {
-    const legacy = toImageFields(entry.image);
+    const legacy = gate(entry.image);
     if (legacyImageSide(entry.image!.url) === 'obverse') obverse = legacy;
     else reverse = legacy;
   }
-  const combined = toImageFields(entry.combinedImage);
+  const combined = gate(entry.combinedImage);
 
   return {
     obverseImageUrl: obverse.imageUrl,

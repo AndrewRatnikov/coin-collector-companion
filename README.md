@@ -141,7 +141,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck (including the keep-warm wo
 
 ## Catalog data
 
-Catalog data comes from open sources (Wikipedia mintage lists and US Mint publications) through an offline import; the app makes no external calls at request time. Images are hotlinked from Wikimedia Commons and pass a per-image license check. The rules are in [docs/catalog-data-licensing.md](docs/catalog-data-licensing.md).
+Catalog data comes from open sources (Wikipedia mintage lists and US Mint publications) through an offline import; the app makes no external calls at request time. Images pass a per-image license check and are served from the project's Cloudflare R2 bucket once the offline upload (`pnpm run upload-images` in `scripts/import-catalog`) has copied them; until then they are hotlinked from Wikimedia Commons. The rules are in [docs/catalog-data-licensing.md](docs/catalog-data-licensing.md).
 
 ## License
 
