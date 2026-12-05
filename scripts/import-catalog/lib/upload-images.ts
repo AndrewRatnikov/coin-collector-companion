@@ -119,8 +119,11 @@ export function selectImageUrls(fixtures: readonly RawFixtureFile[]): string[] {
   const urls = new Set<string>();
   for (const fixture of fixtures) {
     for (const coin of fixture.coins) {
-      const { imageUrl } = toImageFields(coin.image);
-      if (imageUrl !== null) urls.add(imageUrl);
+      // Every photo the import would store: the legacy single photo and the per-side ones.
+      for (const image of [coin.image, coin.obverseImage, coin.reverseImage, coin.combinedImage]) {
+        const { imageUrl } = toImageFields(image);
+        if (imageUrl !== null) urls.add(imageUrl);
+      }
     }
   }
   return [...urls];

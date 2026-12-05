@@ -3,9 +3,11 @@
  * Contract source: runs/run_20261017_142658/plan.md § Interface Contract → Component: CoinCard
  * Extended by: runs/run_20261019_073415/plan.md § Interface Contract → Component: CoinCard (MODIFY, additive)
  *              runs/run_20261103_192441/plan.md § Interface Contract → Component: CoinCard (MODIFY)
+ *              runs/run_20261203_215929/plan.md § Interface Contract → Component: CoinCard (changed)
  * Covers criteria: #8, #16 (from prd.md): owned, missing, pending, failed, key date, selected, visitor
  *                  run_20261019_073415: #8, #10 (toggleLabel, missingStatusLabel)
  *                  run_20261103_192441: #5, #6, #10 (needsUpgrade state)
+ *                  run_20261203_215929: #8, #9, #15 (pair in the well, swap, select mode)
  *
  * The pending status text waits 150ms (useDelayedPending), so that block uses fake timers.
  *
@@ -14,7 +16,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import type { CatalogCoin } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin } from '@coin-collector/shared';
 import { CoinCard, type CoinCardProps } from '@/components/ui/coin-card';
 
 const BASE: CatalogCoin = {
@@ -25,9 +27,7 @@ const BASE: CatalogCoin = {
   mintMark: '',
   variety: 'We Are Strong. We Are Together: Donetsk Oblast',
   name: 'Ukraine Commemorative 10 Hryvnias',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,
@@ -126,38 +126,87 @@ describe('CoinCard: content', () => {
 });
 
 describe('CoinCard: coin well', () => {
-  it('renders a fluid placeholder coin sized from the container, toned by the material', () => {
+  it('renders the pair in the well, toned by the material, with the well as the container', () => {
     renderCard();
     const well = screen.getByTestId('coin-card-well');
-    const coin = within(well).getByTestId('placeholder-coin');
 
-    expect(coin).toHaveAttribute('data-size', 'fluid');
-    expect(coin).toHaveAttribute('data-tone', 'gold');
+    expect(within(well).getByTestId('coin-pair')).toHaveAttribute('data-size', 'card');
     expect(well.className).toContain('@container');
-    expect(within(well).getByTestId('placeholder-coin-numeral')).toHaveTextContent('10');
+    for (const coin of within(well).getAllByTestId('placeholder-coin')) {
+      expect(coin).toHaveAttribute('data-tone', 'gold');
+    }
   });
 
-  it('shows the photo instead of the numeral when the coin has an image', () => {
-    renderCard({ coin: { ...BASE, imageUrl: 'https://example.com/donetsk.jpg' } });
+  it('starts with the shown side in front: the obverse year face, then the reverse numeral behind', () => {
+    renderCard();
     const well = screen.getByTestId('coin-card-well');
 
-    expect(within(well).getByTestId('placeholder-coin-image')).toHaveAttribute('src', 'https://example.com/donetsk.jpg');
-    expect(within(well).queryByTestId('placeholder-coin-numeral')).not.toBeInTheDocument();
+    expect(within(well).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(within(within(well).getByTestId('coin-pair-front')).getByTestId('placeholder-coin-year')).toHaveTextContent('2025');
+    expect(within(within(well).getByTestId('coin-pair-back')).getByTestId('placeholder-coin-numeral')).toHaveTextContent('10');
   });
 
-  it('fades the coin when it is missing and the viewer is the owner', () => {
+  it('starts with the reverse in front for a reverse-default coin', () => {
+    renderCard({ coin: { ...BASE, defaultSide: 'reverse' } });
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('shows the photos of both sides when the coin has them', () => {
+    renderCard({
+      coin: {
+        ...BASE,
+        obverseImageUrl: 'https://example.com/donetsk-o.jpg',
+        reverseImageUrl: 'https://example.com/donetsk-r.jpg',
+      },
+    });
+    const well = screen.getByTestId('coin-card-well');
+
+    expect(within(within(well).getByTestId('coin-pair-front')).getByTestId('placeholder-coin-image')).toHaveAttribute(
+      'src',
+      'https://example.com/donetsk-o.jpg',
+    );
+    expect(within(within(well).getByTestId('coin-pair-back')).getByTestId('placeholder-coin-image')).toHaveAttribute(
+      'src',
+      'https://example.com/donetsk-r.jpg',
+    );
+  });
+
+  it('puts the photo side in front when only the other default side lacks one', () => {
+    renderCard({ coin: { ...BASE, defaultSide: 'obverse', reverseImageUrl: 'https://example.com/donetsk-r.jpg' } });
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('fades the pair as one layer when it is missing and the viewer is the owner', () => {
     renderCard({ owned: false });
-    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-missing', 'true');
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-missing', 'true');
   });
 
   it('does not fade an owned coin', () => {
     renderCard({ owned: true });
-    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-missing', 'false');
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-missing', 'false');
   });
 
   it('does not fade the coin for a visitor, even though it is not owned', () => {
     renderCard({ owned: false, visitor: true });
-    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-missing', 'false');
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-missing', 'false');
+  });
+
+  it('gives the front disc the owned ring colour only for an owned coin', () => {
+    const { unmount } = renderCard({ owned: true });
+    expect(screen.getByTestId('coin-pair-front').outerHTML).toContain('ring-accent-200');
+    unmount();
+
+    renderCard({ owned: false });
+    expect(screen.getByTestId('coin-pair-front').outerHTML).toContain('ring-neutral-200');
+  });
+
+  it('keeps the discs decorative (aria-hidden) on a card', () => {
+    renderCard();
+
+    expect(screen.getByTestId('coin-pair-front')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('coin-pair-back')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('puts a key-date badge in the well of a key-date coin only', () => {
@@ -171,6 +220,133 @@ describe('CoinCard: coin well', () => {
     renderCard({ coin: BASE });
     expect(screen.queryByTestId('badge')).not.toBeInTheDocument();
     expect(screen.getByTestId('coin-card')).not.toHaveAttribute('data-key-date', 'true');
+  });
+});
+
+describe('CoinCard: swap', () => {
+  it('has one swap button named for the side it brings forward, with the coin label', () => {
+    renderCard();
+    const button = screen.getByTestId('coin-pair-swap');
+
+    expect(button).toHaveAttribute('aria-label', 'Show reverse of Ukraine 10 Hryvnias (2025)');
+    expect(button).toHaveAttribute('title', 'Show reverse of Ukraine 10 Hryvnias (2025)');
+  });
+
+  it('names the obverse when the reverse is in front', () => {
+    renderCard({ coin: { ...BASE, defaultSide: 'reverse' } });
+
+    expect(screen.getByTestId('coin-pair-swap').getAttribute('aria-label')).toMatch(/^Show obverse of /);
+  });
+
+  it('is named for the coin it belongs to', () => {
+    renderCard({ coin: KEY_COIN });
+
+    const label = screen.getByTestId('coin-pair-swap').getAttribute('aria-label') ?? '';
+    expect(label).toBe('Show reverse of United States 1 Cent (1909 S)');
+    expect(label).not.toContain('Ukraine');
+  });
+
+  it('swaps the pair on click when uncontrolled and swaps back on a second click', () => {
+    renderCard();
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(screen.getByTestId('coin-pair-swap').getAttribute('aria-label')).toMatch(/^Show obverse of /);
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('does not toggle ownership or open the coin when swapping', () => {
+    const { onToggle, onSelect } = renderCard();
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('is controlled by swapped and onSwap when onSwap is given', () => {
+    const onSwap = vi.fn();
+    const { rerender, onToggle } = renderCard({ swapped: false, onSwap });
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+    expect(onSwap).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+
+    rerender(<CoinCard coin={BASE} owned={false} onToggle={onToggle} swapped onSwap={onSwap} />);
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('shows the other side first when swapped is set from the start', () => {
+    renderCard({ swapped: true, onSwap: vi.fn() });
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('keeps the swap when ownership changes', () => {
+    const onSwap = vi.fn();
+    const { rerender, onToggle } = renderCard({ swapped: true, onSwap, owned: false });
+
+    rerender(<CoinCard coin={BASE} owned onToggle={onToggle} swapped onSwap={onSwap} />);
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('keeps an uncontrolled swap when ownership changes', () => {
+    const { rerender, onToggle } = renderCard({ owned: false });
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+
+    rerender(<CoinCard coin={BASE} owned onToggle={onToggle} />);
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('swaps one card without changing another', () => {
+    render(
+      <div>
+        <CoinCard coin={BASE} owned={false} onToggle={vi.fn()} />
+        <CoinCard coin={KEY_COIN} owned={false} onToggle={vi.fn()} />
+      </div>,
+    );
+    const [first, second] = screen.getAllByTestId('coin-card');
+
+    fireEvent.click(within(first).getByTestId('coin-pair-swap'));
+
+    expect(within(first).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(within(second).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('has no swap button in select mode, and the select button still covers the card', () => {
+    const { onSelect } = renderCard({ selectMode: true });
+
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+    expect(screen.getByTestId('coin-pair')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('coin-card-select'));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the side in front in select mode when it was swapped', () => {
+    renderCard({ selectMode: true, swapped: true, onSwap: vi.fn() });
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+  });
+
+  it('keeps the swap button for a visitor', () => {
+    renderCard({ visitor: true });
+
+    expect(screen.getByTestId('coin-pair-swap')).toBeInTheDocument();
+  });
+
+  it('keeps the swap on a card whose photo failed to load', () => {
+    renderCard({ coin: { ...BASE, obverseImageUrl: 'https://example.com/o.jpg' } });
+
+    fireEvent.error(screen.getByTestId('placeholder-coin-image'));
+
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
   });
 });
 

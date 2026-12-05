@@ -1,13 +1,18 @@
 /**
  * Tests for: CollectionSubgroupSection (grade chips on cards and rows)
  * Contract source: runs/run_20261102_220909/plan.md § Interface Contract → Component: CollectionSubgroupSection
- * Covers criteria: #6, #8
+ *                   runs/run_20261203_215929/plan.md § Interface Contract (Swap plumbing, List rows)
+ * Covers criteria: #6, #8; swap props for cards and the shown side in rows (run_20261203_215929)
+ *
+ * run_20261203_215929: the factory spreads NO_COIN_PHOTOS, the section gets the isSwapped and onSwap props,
+ * and new tests cover the pair on cards and the single disc in rows.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, CoinGrade, OwnershipItem } from '@coin-collector/shared';
 import { CollectionSubgroupSection } from '@/components/collection/collection-subgroup';
 import type { CollectionSubgroup } from '@/lib/collection-view';
@@ -21,9 +26,7 @@ function makeCoin(id: string, over: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: '',
     variety: '',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,
@@ -38,17 +41,21 @@ function makeCoin(id: string, over: Partial<CatalogCoin> = {}): CatalogCoin {
   };
 }
 
-function item(id: string, grade: CoinGrade | null): OwnershipItem {
-  return { coinId: id, coin: makeCoin(id), ownedAt: new Date('2026-01-02T00:00:00.000Z'), grade };
+function item(id: string, grade: CoinGrade | null, over: Partial<CatalogCoin> = {}): OwnershipItem {
+  return { coinId: id, coin: makeCoin(id, over), ownedAt: new Date('2026-01-02T00:00:00.000Z'), grade };
 }
 
 const ITEMS = [item('coin-a', 'VF'), item('coin-b', null), item('coin-c', 'AU')];
 const SUBGROUP: CollectionSubgroup = { key: 'k', name: 'Lincoln', kind: 'series', items: ITEMS };
 
-function renderSection(layout: 'cards' | 'rows', isOwned: (id: string) => boolean = () => true) {
+function renderSection(
+  layout: 'cards' | 'rows',
+  isOwned: (id: string) => boolean = () => true,
+  extra: { subgroup?: CollectionSubgroup; isSwapped?: (id: string) => boolean; onSwap?: (id: string) => void } = {},
+) {
   return render(
     <CollectionSubgroupSection
-      subgroup={SUBGROUP}
+      subgroup={extra.subgroup ?? SUBGROUP}
       open
       onToggleOpen={vi.fn()}
       layout={layout}
@@ -56,6 +63,8 @@ function renderSection(layout: 'cards' | 'rows', isOwned: (id: string) => boolea
       statusFor={() => 'idle'}
       labelsFor={() => ({ toggle: 'x' })}
       onToggleOwned={vi.fn()}
+      isSwapped={extra.isSwapped ?? (() => false)}
+      onSwap={extra.onSwap ?? vi.fn()}
     />,
   );
 }
@@ -64,6 +73,12 @@ function rowFor(coinId: string) {
   const row = screen.getAllByTestId('collection-row').find((el) => el.getAttribute('data-coin-id') === coinId);
   if (!row) throw new Error(`no row for ${coinId}`);
   return row;
+}
+
+function cardFor(coinId: string) {
+  const card = screen.getAllByTestId('coin-card').find((el) => el.getAttribute('data-coin-id') === coinId);
+  if (!card) throw new Error(`no card for ${coinId}`);
+  return card;
 }
 
 describe('CollectionSubgroupSection: cards', () => {
@@ -94,9 +109,52 @@ describe('CollectionSubgroupSection: cards', () => {
         statusFor={() => 'idle'}
         labelsFor={() => ({ toggle: 'x' })}
         onToggleOwned={vi.fn()}
+        isSwapped={() => false}
+        onSwap={vi.fn()}
       />,
     );
     expect(screen.queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+  });
+});
+
+describe('CollectionSubgroupSection: swap on cards (run_20261203_215929)', () => {
+  it('draws a coin pair with a swap button on every card', () => {
+    renderSection('cards');
+
+    expect(screen.getAllByTestId('coin-pair')).toHaveLength(3);
+    expect(screen.getAllByTestId('coin-pair-swap')).toHaveLength(3);
+  });
+
+  it('calls onSwap with the id of the card whose swap button was clicked', () => {
+    const onSwap = vi.fn();
+    renderSection('cards', () => true, { onSwap });
+
+    fireEvent.click(within(cardFor('coin-b')).getByTestId('coin-pair-swap'));
+
+    expect(onSwap).toHaveBeenCalledTimes(1);
+    expect(onSwap).toHaveBeenCalledWith('coin-b');
+
+    fireEvent.click(within(cardFor('coin-c')).getByTestId('coin-pair-swap'));
+    expect(onSwap).toHaveBeenLastCalledWith('coin-c');
+  });
+
+  it('puts the swapped side in front for the coins isSwapped names, and only those', () => {
+    renderSection('cards', () => true, { isSwapped: (id) => id === 'coin-a' });
+
+    expect(within(cardFor('coin-a')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(within(cardFor('coin-b')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(within(cardFor('coin-c')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('follows the coin default side: a reverse-default coin starts with the reverse in front', () => {
+    const subgroup: CollectionSubgroup = {
+      ...SUBGROUP,
+      items: [item('coin-r', null, { defaultSide: 'reverse' }), item('coin-o', null)],
+    };
+    renderSection('cards', () => true, { subgroup });
+
+    expect(within(cardFor('coin-r')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(within(cardFor('coin-o')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
   });
 });
 
@@ -123,5 +181,36 @@ describe('CollectionSubgroupSection: rows', () => {
     renderSection('rows');
     const link = within(rowFor('coin-a')).getByTestId('collection-row-link');
     expect(link).not.toHaveTextContent('VF');
+  });
+
+  it('shows exactly one disc in a row, on the shown side, and no coin pair', () => {
+    const subgroup: CollectionSubgroup = {
+      ...SUBGROUP,
+      items: [item('coin-r', null, { defaultSide: 'reverse' }), item('coin-o', null)],
+    };
+    renderSection('rows', () => true, { subgroup });
+
+    expect(within(rowFor('coin-r')).getAllByTestId('placeholder-coin')).toHaveLength(1);
+    expect(within(rowFor('coin-r')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
+    expect(within(rowFor('coin-o')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'obverse');
+    expect(within(rowFor('coin-r')).queryByTestId('coin-pair')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+  });
+
+  it('shows the side that has a photo when the default side has none', () => {
+    const subgroup: CollectionSubgroup = {
+      ...SUBGROUP,
+      items: [
+        item('coin-p', null, {
+          defaultSide: 'obverse',
+          reverseImageUrl: 'https://example.org/r.jpg',
+          reverseImageSource: 'Commons',
+          reverseImageLicense: 'PD',
+        }),
+      ],
+    };
+    renderSection('rows', () => true, { subgroup });
+
+    expect(within(rowFor('coin-p')).getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
   });
 });

@@ -6,26 +6,31 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { markAccountDeleted } from '@/lib/account-deleted-notice';
 import { ApiError } from '@/lib/api-client';
-import { deleteAccount } from '@/lib/auth-api';
+import { deleteAccount, deleteAccountWithEmail } from '@/lib/auth-api';
 import { clearStoredToken } from '@/lib/auth-token';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
-export function DeleteAccountSection() {
+// hasPassword false (a Google-only account): the confirm step asks for the account email
+// instead of the password, and DELETE /auth/account gets { confirmEmail }.
+export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const [isConfirming, setIsConfirming] = useState(false);
   const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canSubmit = acknowledged && password.length > 0 && !isSubmitting;
+  const confirmation = hasPassword ? password : email;
+  const canSubmit = acknowledged && confirmation.length > 0 && !isSubmitting;
 
   function resetStep() {
     setIsConfirming(false);
     setPassword('');
+    setEmail('');
     setAcknowledged(false);
     setFormError('');
   }
@@ -40,10 +45,16 @@ export function DeleteAccountSection() {
     setIsSubmitting(true);
 
     try {
-      await deleteAccount(password);
+      if (hasPassword) {
+        await deleteAccount(password);
+      } else {
+        await deleteAccountWithEmail(email);
+      }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setFormError(t('settings.deleteAccountWrongPassword'));
+        setFormError(
+          hasPassword ? t('settings.deleteAccountWrongPassword') : t('settings.deleteAccountWrongEmail'),
+        );
       } else {
         setFormError(t('settings.deleteAccountError'));
       }
@@ -90,20 +101,37 @@ export function DeleteAccountSection() {
             <p>{t('settings.deleteAccountWhatStays')}</p>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="deleteAccountPassword" className="text-sm font-medium text-[var(--color-text)]">
-              {t('settings.deleteAccountPasswordLabel')}
-            </label>
-            <input
-              id="deleteAccountPassword"
-              type="password"
-              autoComplete="current-password"
-              data-testid="settings-delete-account-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="rounded-[var(--radius-sm)] border border-[var(--color-divider)] bg-transparent px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-200)]"
-            />
-          </div>
+          {hasPassword ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="deleteAccountPassword" className="text-sm font-medium text-[var(--color-text)]">
+                {t('settings.deleteAccountPasswordLabel')}
+              </label>
+              <input
+                id="deleteAccountPassword"
+                type="password"
+                autoComplete="current-password"
+                data-testid="settings-delete-account-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="rounded-[var(--radius-sm)] border border-[var(--color-divider)] bg-transparent px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-200)]"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="deleteAccountEmail" className="text-sm font-medium text-[var(--color-text)]">
+                {t('settings.deleteAccountEmailLabel')}
+              </label>
+              <input
+                id="deleteAccountEmail"
+                type="email"
+                autoComplete="email"
+                data-testid="settings-delete-account-email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="rounded-[var(--radius-sm)] border border-[var(--color-divider)] bg-transparent px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-200)]"
+              />
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <input

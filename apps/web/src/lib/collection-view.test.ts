@@ -4,12 +4,13 @@
  * Covers criteria: #2, #3, #4, #5, #6, #8 (from prd.md)
  * Fixture-only change (run_20261102_194108): the OwnershipItem factory gains `grade: null`.
  * run_20261121_170400: groupCollection orders denomination subgroups by face value (criterion #9).
+ * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
-import type { CatalogCoin, OwnershipItem } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
 import {
   DEFAULT_OPEN_SUBGROUPS,
   EMPTY_COLLECTION_FILTERS,
@@ -34,9 +35,7 @@ const BASE: CatalogCoin = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

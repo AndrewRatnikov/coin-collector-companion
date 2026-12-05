@@ -16,11 +16,13 @@
  * run_20261103_192441 adds useUpdateSetMinGrade (non-optimistic, pending until the gap view refetched).
  * run_20261109_220451 adds useCanonicalSetGaps (and getCanonicalSetGaps to the api mock factory).
  * run_20261120_215525 adds useWantList (and getWantList to the api mock factory).
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, GapViewResponse, WantListResponse } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -102,9 +104,7 @@ function makeCoin(id: string, year: number): CatalogCoin {
     mintMark: '',
     variety: '',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

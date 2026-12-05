@@ -10,12 +10,14 @@
  * (set-missing-table, set-missing-row, set-missing-cell-*, set-missing-key-date) are replaced by tests
  * on the WantListTable rows; the auth, states, date and print-button tests are kept.
  * run_20261120_215525: a "want list link" block is added; every other test is unchanged.
+ * run_20261203_215929: fixture-only change, BASE_COIN spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPs: none
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetMissingPage from '@/app/sets/[id]/missing/page';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import { useSetGaps } from '@/lib/hooks/use-user-sets';
@@ -64,9 +66,7 @@ const BASE_COIN = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

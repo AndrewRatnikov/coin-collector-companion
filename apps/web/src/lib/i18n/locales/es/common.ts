@@ -73,6 +73,8 @@ const common: Record<keyof typeof enCommon, string> = {
   'ui.coin.statusFailed': 'No se pudo guardar',
   'ui.coin.retry': 'Reintentar',
   'ui.coin.select': 'Seleccionar {coin}',
+  'ui.coin.showObverseOf': 'Mostrar anverso de {coin}',
+  'ui.coin.showReverseOf': 'Mostrar reverso de {coin}',
   'ui.toggle.markOwned': 'Marcar {coin} como en posesión',
   'ui.toggle.markMissing': 'Marcar {coin} como faltante',
   'ui.toggle.saving': 'Guardando {coin}',

@@ -4,12 +4,16 @@
  * Covers criteria: #7 (from prd.md)
  * Extended by: runs/run_20261122_084533/plan.md § Interface Contract → Component: PlaceholderCoin (modified)
  *   (lazy, async-decoded photo; criterion 13)
+ * Extended by: runs/run_20261203_215929/plan.md § Interface Contract → Component: PlaceholderCoin
+ *   (side prop, obverse face, new sizes, image via DiscImage instead of imageUrl; criteria 14, 15)
+ *
+ * The old `imageUrl` prop is gone: the photo tests now pass `image={{ url, half }}`.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import {
   PlaceholderCoin,
   getCoinTone,
@@ -219,9 +223,11 @@ describe('PlaceholderCoin', () => {
     expect(root.outerHTML).not.toContain('grayscale');
     expect(root.outerHTML).not.toContain('opacity-50');
   });
+});
 
-  it('renders a photo instead of the numeral and unit when imageUrl is set', () => {
-    renderCoin({ imageUrl: 'https://example.com/coin.jpg' });
+describe('PlaceholderCoin: photo (image prop)', () => {
+  it('renders a photo instead of the numeral and unit when image is set', () => {
+    renderCoin({ image: { url: 'https://example.com/coin.jpg', half: null } });
 
     const image = screen.getByTestId('placeholder-coin-image');
     expect(image.tagName).toBe('IMG');
@@ -235,7 +241,7 @@ describe('PlaceholderCoin', () => {
   it('lazy-loads and async-decodes a Commons photo without changing its source or alt text', () => {
     const url =
       'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Coin.jpg/500px-Coin.jpg';
-    renderCoin({ imageUrl: url });
+    renderCoin({ image: { url, half: null } });
 
     const image = screen.getByTestId('placeholder-coin-image');
     expect(image).toHaveAttribute('loading', 'lazy');
@@ -245,9 +251,9 @@ describe('PlaceholderCoin', () => {
   });
 
   it('lazy-loads the photo at every size, so a page of many coins does not fetch them all at once', () => {
-    const sizes: PlaceholderCoinSize[] = [28, 40, 72, 96, 180, 260, 'fluid'];
+    const sizes: PlaceholderCoinSize[] = [28, 40, 72, 96, 180, 260, 'fluid', 'card', 'plate', 'lightbox'];
     for (const size of sizes) {
-      const { unmount } = renderCoin({ imageUrl: 'https://example.com/coin.jpg', size });
+      const { unmount } = renderCoin({ image: { url: 'https://example.com/coin.jpg', half: null }, size });
       const image = screen.getByTestId('placeholder-coin-image');
       expect(image).toHaveAttribute('loading', 'lazy');
       expect(image).toHaveAttribute('decoding', 'async');
@@ -256,7 +262,7 @@ describe('PlaceholderCoin', () => {
   });
 
   it('still crops the photo to the round disc', () => {
-    renderCoin({ imageUrl: 'https://example.com/coin.jpg' });
+    renderCoin({ image: { url: 'https://example.com/coin.jpg', half: null } });
 
     const image = screen.getByTestId('placeholder-coin-image');
     expect(image.className).toContain('size-full');
@@ -264,13 +270,177 @@ describe('PlaceholderCoin', () => {
     expect(image.className).toContain('object-cover');
   });
 
-  it('renders no photo when imageUrl is null or missing', () => {
-    const { unmount } = renderCoin({ imageUrl: null });
+  it('crops to a half of a combined photo and marks it', () => {
+    const { unmount } = renderCoin({ image: { url: 'https://example.com/both.jpg', half: 'left' } });
+    expect(screen.getByTestId('placeholder-coin-image')).toHaveAttribute('data-half', 'left');
+    expect(screen.getByTestId('placeholder-coin-image').className).toContain('object-left');
+    unmount();
+
+    renderCoin({ image: { url: 'https://example.com/both.jpg', half: 'right' } });
+    expect(screen.getByTestId('placeholder-coin-image')).toHaveAttribute('data-half', 'right');
+    expect(screen.getByTestId('placeholder-coin-image').className).toContain('object-right');
+  });
+
+  it('has no data-half on a whole photo', () => {
+    renderCoin({ image: { url: 'https://example.com/coin.jpg', half: null } });
+    expect(screen.getByTestId('placeholder-coin-image')).not.toHaveAttribute('data-half');
+  });
+
+  it('renders no photo when image is null or missing', () => {
+    const { unmount } = renderCoin({ image: null });
     expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
     expect(screen.getByTestId('placeholder-coin-numeral')).toBeInTheDocument();
     unmount();
 
     renderCoin();
     expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the reverse face when the photo fails to load', () => {
+    renderCoin({ side: 'reverse', image: { url: 'https://example.com/coin.jpg', half: null } });
+
+    fireEvent.error(screen.getByTestId('placeholder-coin-image'));
+
+    expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+    expect(screen.getByTestId('placeholder-coin-numeral')).toHaveTextContent('10');
+  });
+
+  it('falls back to the obverse face when the photo fails to load', () => {
+    renderCoin({ side: 'obverse', year: 2022, mintMark: 'K', image: { url: 'https://example.com/coin.jpg', half: null } });
+
+    fireEvent.error(screen.getByTestId('placeholder-coin-image'));
+
+    expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+    expect(screen.getByTestId('placeholder-coin-year')).toHaveTextContent('2022');
+    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'obverse');
+  });
+});
+
+describe('PlaceholderCoin: side', () => {
+  it('defaults to the reverse face', () => {
+    renderCoin();
+
+    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'reverse');
+    expect(screen.getByTestId('placeholder-coin-numeral')).toBeInTheDocument();
+    expect(screen.queryByTestId('placeholder-coin-year')).not.toBeInTheDocument();
+  });
+
+  it('draws the obverse face with the year instead of the numeral and unit', () => {
+    renderCoin({ side: 'obverse', year: 1909, mintMark: 'S', size: 96 });
+
+    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-side', 'obverse');
+    expect(screen.getByTestId('placeholder-coin-year')).toHaveTextContent(/^1909$/);
+    expect(screen.queryByTestId('placeholder-coin-numeral')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('placeholder-coin-unit')).not.toBeInTheDocument();
+  });
+
+  it('shows the year it is given (not a constant)', () => {
+    const { unmount } = renderCoin({ side: 'obverse', year: 1943 });
+    expect(screen.getByTestId('placeholder-coin-year')).toHaveTextContent('1943');
+    unmount();
+
+    renderCoin({ side: 'obverse', year: 2025 });
+    expect(screen.getByTestId('placeholder-coin-year')).toHaveTextContent('2025');
+  });
+
+  it('sets the year in tabular mono figures', () => {
+    renderCoin({ side: 'obverse', year: 1909 });
+    const year = screen.getByTestId('placeholder-coin-year');
+
+    expect(year.className).toContain('font-mono');
+    expect(year.className).toContain('tabular-nums');
+  });
+
+  it('keeps the tone for both faces', () => {
+    const { unmount } = renderCoin({ side: 'obverse', year: 1909, material: 'Copper' });
+    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-tone', 'copper');
+    unmount();
+
+    renderCoin({ side: 'reverse', material: 'Copper' });
+    expect(screen.getByTestId('placeholder-coin')).toHaveAttribute('data-tone', 'copper');
+  });
+
+  it('shows the mint mark in its own element, and omits it when empty or absent', () => {
+    const { unmount } = renderCoin({ side: 'obverse', year: 1909, mintMark: 'S' });
+    expect(screen.getByTestId('placeholder-coin-mint-mark')).toHaveTextContent(/^S$/);
+    unmount();
+
+    const second = renderCoin({ side: 'obverse', year: 1909, mintMark: '' });
+    expect(screen.queryByTestId('placeholder-coin-mint-mark')).not.toBeInTheDocument();
+    expect(screen.getByTestId('placeholder-coin-year')).toBeInTheDocument();
+    second.unmount();
+
+    renderCoin({ side: 'obverse', year: 1909 });
+    expect(screen.queryByTestId('placeholder-coin-mint-mark')).not.toBeInTheDocument();
+  });
+
+  it('drops the mint mark at 28 and 40 and keeps it from 72 up', () => {
+    for (const size of [28, 40] as PlaceholderCoinSize[]) {
+      const { unmount } = renderCoin({ side: 'obverse', year: 1909, mintMark: 'S', size });
+      expect(screen.getByTestId('placeholder-coin-year')).toBeInTheDocument();
+      expect(screen.queryByTestId('placeholder-coin-mint-mark')).not.toBeInTheDocument();
+      unmount();
+    }
+    for (const size of [72, 96, 180, 260, 'fluid', 'card', 'plate', 'lightbox'] as PlaceholderCoinSize[]) {
+      const { unmount } = renderCoin({ side: 'obverse', year: 1909, mintMark: 'S', size });
+      expect(screen.getByTestId('placeholder-coin-mint-mark')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('shows the country on the rim only at 180, 260, plate and lightbox', () => {
+    for (const size of [28, 40, 72, 96, 'fluid', 'card'] as PlaceholderCoinSize[]) {
+      const { unmount } = renderCoin({ side: 'obverse', year: 1909, country: 'United States', size });
+      expect(screen.queryByTestId('placeholder-coin-rim'), String(size)).not.toBeInTheDocument();
+      unmount();
+    }
+    for (const size of [180, 260, 'plate', 'lightbox'] as PlaceholderCoinSize[]) {
+      const { unmount } = renderCoin({ side: 'obverse', year: 1909, country: 'United States', size });
+      expect(screen.getByTestId('placeholder-coin-rim'), String(size)).toHaveTextContent('United States');
+      unmount();
+    }
+  });
+
+  it('has no rim on the reverse face at any size', () => {
+    renderCoin({ side: 'reverse', country: 'United States', size: 260 });
+    expect(screen.queryByTestId('placeholder-coin-rim')).not.toBeInTheDocument();
+    expect(screen.getByTestId('placeholder-coin-unit')).toBeInTheDocument();
+  });
+});
+
+describe('PlaceholderCoin: new sizes', () => {
+  it('sizes card, plate and lightbox from the container width', () => {
+    const expected: Array<['card' | 'plate' | 'lightbox', string]> = [
+      ['card', '50cqw'],
+      ['plate', '62cqw'],
+      ['lightbox', '100cqw'],
+    ];
+    for (const [size, width] of expected) {
+      const { unmount } = renderCoin({ size });
+      const root = screen.getByTestId('placeholder-coin');
+      expect(root).toHaveAttribute('data-size', size);
+      expect(root.outerHTML).toContain(`size-[${width}]`);
+      expect(root.outerHTML).toContain(`text-[${width}]`);
+      unmount();
+    }
+  });
+});
+
+describe('PlaceholderCoin: alt', () => {
+  it('becomes an image with that name when alt is set', () => {
+    renderCoin({ alt: 'Obverse of 1909-S VDB, no photo yet' });
+    const root = screen.getByTestId('placeholder-coin');
+
+    expect(root).toHaveAttribute('role', 'img');
+    expect(root).toHaveAttribute('aria-label', 'Obverse of 1909-S VDB, no photo yet');
+    expect(root).not.toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('stays aria-hidden without an alt', () => {
+    renderCoin();
+    const root = screen.getByTestId('placeholder-coin');
+
+    expect(root).toHaveAttribute('aria-hidden', 'true');
+    expect(root).not.toHaveAttribute('role', 'img');
   });
 });

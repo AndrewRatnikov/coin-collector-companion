@@ -3,6 +3,11 @@
  *
  * PrismaService, TokenService, EmailService and ConfigService are all mocked — no real DB,
  * network or email, same `useValue` mock convention as auth.service.spec.ts.
+ *
+ * run_20261202_211025: adds tests that forgot/reset-password work unchanged for a Google-only
+ * account (null passwordHash): the reset sets a first password and never compares against a hash.
+ *
+ * CONTRACT_GAP: none.
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
@@ -44,6 +49,7 @@ describe('PasswordResetService', () => {
     emailService = { sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined) };
     configValues = { FRONTEND_URL: 'https://coins.example.com/' };
     mockedBcrypt.hash.mockReset();
+    mockedBcrypt.compare.mockReset();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -91,6 +97,17 @@ describe('PasswordResetService', () => {
       expect(data.tokenHash).not.toBe(rawToken);
       expect(data.expiresAt.getTime()).toBeGreaterThanOrEqual(before + PASSWORD_RESET_TOKEN_TTL_MS);
       expect(data.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
+    });
+
+    it('sends the same reset email to a Google-only account (null passwordHash)', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...USER, passwordHash: null });
+
+      const result = await service.forgotPassword({ email: USER.email });
+
+      expect(result).toEqual({ message: FORGOT_PASSWORD_MESSAGE });
+      expect(emailService.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+      expect(prisma.passwordResetToken.create).toHaveBeenCalledTimes(1);
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
     });
 
     it('removes earlier unused reset tokens before issuing a new one', async () => {
@@ -228,6 +245,19 @@ describe('PasswordResetService', () => {
       expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER.id }, data: { passwordHash: 'new-hash' } });
       expect(tokenService.revokeAllForUser).toHaveBeenCalledWith(USER.id);
       expect(prisma.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { userId: USER.id, usedAt: null } });
+    });
+
+    it('sets a first password for a Google-only account (null passwordHash) without comparing against any hash', async () => {
+      prisma.passwordResetToken.findUnique.mockResolvedValue(validToken());
+      prisma.passwordResetToken.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user.findUnique.mockResolvedValue({ ...USER, passwordHash: null });
+      mockedBcrypt.hash.mockResolvedValue('first-hash' as never);
+
+      await service.resetPassword(dto);
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER.id }, data: { passwordHash: 'first-hash' } });
+      expect(tokenService.revokeAllForUser).toHaveBeenCalledWith(USER.id);
     });
   });
 });

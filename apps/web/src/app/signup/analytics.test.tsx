@@ -1,9 +1,12 @@
 /**
  * Tests for: SignupPage analytics (user_signed_up)
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Call sites
- * Covers criteria: #9 (from prd.md)
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → Pages: /login, /signup
+ * Covers criteria: #9 (from prd.md), #22 of run_20261202_211025 (method: 'password')
  *
  * CONTRACT_GAP: none.
+ *
+ * run_20261202_211025: user_signed_up now carries method; the password signup sends 'password'.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,7 +53,7 @@ describe('SignupPage analytics', () => {
     channelMock.mockReturnValue('direct');
   });
 
-  it('tracks user_signed_up with the first-touch channel after a successful register', async () => {
+  it('tracks user_signed_up with the first-touch channel and method password after a successful register', async () => {
     channelMock.mockReturnValue('reddit');
     registerMock.mockResolvedValue({ accessToken: 'tok-abc' });
     render(<SignupPage />);
@@ -59,7 +62,7 @@ describe('SignupPage analytics', () => {
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard'));
     expect(trackMock).toHaveBeenCalledTimes(1);
-    expect(trackMock).toHaveBeenCalledWith('user_signed_up', { channel: 'reddit' });
+    expect(trackMock).toHaveBeenCalledWith('user_signed_up', { channel: 'reddit', method: 'password' });
   });
 
   it('sends whatever channel it is given, including direct', async () => {
@@ -69,7 +72,7 @@ describe('SignupPage analytics', () => {
     await fillAndSubmit('new-user@example.com', 'password123');
 
     await waitFor(() => expect(trackMock).toHaveBeenCalledTimes(1));
-    expect(trackMock).toHaveBeenCalledWith('user_signed_up', { channel: 'direct' });
+    expect(trackMock).toHaveBeenCalledWith('user_signed_up', { channel: 'direct', method: 'password' });
   });
 
   it('never puts the email or password in the event', async () => {

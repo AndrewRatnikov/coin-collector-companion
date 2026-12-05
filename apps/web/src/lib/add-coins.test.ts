@@ -2,12 +2,13 @@
  * Tests for: lib/add-coins.ts (pure filter / row-action / count logic for the Add coins sheet)
  * Contract source: runs/run_20261018_161537/plan.md § Interface Contract → Module: add-coins (pure)
  * Covers criteria: #4, #5, #6, #9, #10, #12 (the pure part of each)
+ * Fixture-only change (run_20261203_215929): the coin factory spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
-import type { CatalogCoin } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin } from '@coin-collector/shared';
 import {
   ADD_COINS_MAX_LIMIT,
   ADD_COINS_PAGE_SIZE,
@@ -34,9 +35,7 @@ function coin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: '',
     variety: '',
     name: 'Ukraine Commemorative 10 Hryvnias',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

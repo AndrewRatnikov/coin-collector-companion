@@ -1,16 +1,22 @@
 /**
  * Tests for: CoinCard (density, titleOverride, ownedStatusLabel, linkToCoin, readOnly) and Badge size
  * Contract source: runs/run_20261117_063301/plan.md § Interface Contract → CoinCard (additions), Badge (addition)
- * Covers criteria: #10 (from prd.md)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → CoinCard (changed)
+ * Covers criteria: #10 (from prd.md); the pair in the compact well and the uncontrolled swap (run_20261203_215929)
  *
  * coin-card.test.tsx and badge.test.tsx are unchanged: every new prop is optional and the defaults keep
  * today's output, which the "defaults" tests below also pin.
+ *
+ * run_20261203_215929: BASE spreads NO_COIN_PHOTOS. A card now holds a coin pair with one swap button, so
+ * the "no button" checks of the read-only card ignore coin-pair-swap, and a new block covers the pair at
+ * both densities.
  *
  * CONTRACT_GAPs: none
  */
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import { Badge } from '@/components/ui/badge';
 import { CoinCard, type CoinCardProps } from '@/components/ui/coin-card';
@@ -24,9 +30,7 @@ const BASE: CatalogCoin = {
   mintMark: 'S',
   variety: 'VDB',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,
@@ -43,6 +47,12 @@ const PLAIN: CatalogCoin = { ...BASE, id: 'sample-1910', year: 1910, mintMark: '
 
 function renderCard(over: Partial<CoinCardProps> = {}) {
   return render(<CoinCard coin={BASE} owned={false} {...over} />);
+}
+
+function buttonsWithoutSwap(root: HTMLElement): HTMLElement[] {
+  return within(root)
+    .queryAllByRole('button')
+    .filter((b) => b.getAttribute('data-testid') !== 'coin-pair-swap');
 }
 
 describe('CoinCard: defaults are unchanged', () => {
@@ -70,6 +80,70 @@ describe('CoinCard: defaults are unchanged', () => {
     renderCard({ owned: true });
 
     expect(screen.getByTestId('coin-card-status')).toHaveTextContent(en['ui.coin.statusOwned']);
+  });
+});
+
+describe('CoinCard: the coin pair at both densities (run_20261203_215929)', () => {
+  it('draws one pair in the well at default density, sized for a card', () => {
+    renderCard();
+
+    const pair = within(screen.getByTestId('coin-card-well')).getByTestId('coin-pair');
+    expect(pair).toHaveAttribute('data-size', 'card');
+    expect(pair).toHaveAttribute('data-front', 'obverse');
+    expect(screen.getAllByTestId('coin-pair')).toHaveLength(1);
+  });
+
+  it('draws the same pair in the compact well, at the same size (the compact override is gone)', () => {
+    renderCard({ density: 'compact' });
+
+    const pair = within(screen.getByTestId('coin-card-well')).getByTestId('coin-pair');
+    expect(pair).toHaveAttribute('data-size', 'card');
+    expect(screen.getAllByTestId('coin-pair')).toHaveLength(1);
+  });
+
+  it('swaps the pair on its own when the card is used standalone (no onSwap), and swaps back', () => {
+    renderCard({ density: 'compact' });
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('is controlled by swapped and onSwap when onSwap is given: a click only calls onSwap', () => {
+    const onSwap = vi.fn();
+    renderCard({ density: 'compact', swapped: false, onSwap });
+
+    fireEvent.click(screen.getByTestId('coin-pair-swap'));
+
+    expect(onSwap).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('puts the reverse in front when swapped is true, and the default side decides what swapped means', () => {
+    const { unmount } = renderCard({ swapped: true, onSwap: vi.fn() });
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    unmount();
+
+    renderCard({ coin: { ...BASE, defaultSide: 'reverse' }, swapped: true, onSwap: vi.fn() });
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('labels the swap button with the side it brings forward', () => {
+    renderCard();
+
+    const swap = screen.getByTestId('coin-pair-swap');
+    expect(swap).toHaveAttribute('aria-label', expect.stringContaining('United States 1 Cent (1909 S)'));
+    expect(swap).toHaveAttribute('title', swap.getAttribute('aria-label') as string);
+  });
+
+  it('has no swap button in select mode', () => {
+    renderCard({ selectMode: true, onSelect: vi.fn() });
+
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+    expect(screen.getByTestId('coin-pair')).toBeInTheDocument();
   });
 });
 
@@ -177,13 +251,13 @@ describe('CoinCard: linkToCoin', () => {
 });
 
 describe('CoinCard: readOnly', () => {
-  it('replaces the StatusToggle with an aria-hidden check and leaves no button', () => {
+  it('replaces the StatusToggle with an aria-hidden check and leaves no button but the swap', () => {
     renderCard({ readOnly: true, owned: true });
 
     const check = screen.getByTestId('coin-card-check');
     expect(check).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
-    expect(within(screen.getByTestId('coin-card')).queryByRole('button')).not.toBeInTheDocument();
+    expect(buttonsWithoutSwap(screen.getByTestId('coin-card'))).toHaveLength(0);
   });
 
   it('does not call onToggle when the check is clicked', () => {

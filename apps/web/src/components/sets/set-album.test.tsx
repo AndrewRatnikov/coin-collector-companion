@@ -4,8 +4,9 @@
  *                  Component: SetViewSwitch (MODIFY)
  *                  runs/run_20261102_220909/plan.md § Interface Contract → Component: SetAlbum, CoinCard
  *                  runs/run_20261103_192441/plan.md § Interface Contract → Component: SetAlbum (MODIFY)
+ *                  runs/run_20261203_215929/plan.md § Interface Contract → Swap plumbing (props)
  * Covers criteria: #1, #7, #8, #9, #14, #17 (earlier run); #6, #7 (run_20261102_220909);
- *                  #5, #6, #10, #11 (run_20261103_192441)
+ *                  #5, #6, #10, #11 (run_20261103_192441); swap props (run_20261203_215929)
  *
  * The previous SetAlbum (country/denomination pages with mint-mark tables, legend, decade/year
  * summaries) is gone in this run, so its tests are replaced. The SetViewSwitch tests are kept and
@@ -17,6 +18,8 @@
  * grade chip (`coin-card-grade`): present for owned + graded, absent for ungraded, unowned, visitor.
  * run_20261103_192441: the factory gains an optional `needsUpgrade` (key absent when not given); a
  * new block covers the Upgrade state on cards (`coin-card-upgrade`).
+ * run_20261203_215929: the coin spreads NO_COIN_PHOTOS, SetAlbum gets the required isSwapped and onSwap
+ * props (renderAlbum supplies defaults), and a new block covers the swap.
  *
  * CONTRACT_GAPS: none
  */
@@ -24,7 +27,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getCoinName, type CoinGrade, type GapSlot } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, getCoinName, type CoinGrade, type GapSlot } from '@coin-collector/shared';
 import { SetAlbum } from '@/components/sets/set-album';
 import { SetViewSwitch } from '@/components/sets/set-view-switch';
 
@@ -55,9 +58,7 @@ function slot(
       mintMark: over.mintMark ?? '',
       variety: over.variety ?? '',
       name: 'Ukraine Commemorative 10 Hryvnias',
-      imageUrl: null,
-      imageSource: null,
-      imageLicense: null,
+      ...NO_COIN_PHOTOS,
       diameterMm: null,
       weightG: null,
       thicknessMm: null,
@@ -98,10 +99,12 @@ function renderAlbum(over: Partial<React.ComponentProps<typeof SetAlbum>> = {}) 
     statusFor: () => 'idle' as const,
     onToggle: vi.fn(),
     onSelect: vi.fn(),
+    isSwapped: () => false,
+    onSwap: vi.fn(),
     ...over,
   };
   const utils = render(<SetAlbum {...props} />);
-  return { ...utils, onToggle: props.onToggle, onSelect: props.onSelect };
+  return { ...utils, onToggle: props.onToggle, onSelect: props.onSelect, onSwap: props.onSwap };
 }
 
 function itemFor(coinId: string) {
@@ -240,6 +243,69 @@ describe('SetAlbum: owner states (criteria 7, 8, 17)', () => {
 
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(onToggle).toHaveBeenCalledWith(ODESA);
+  });
+});
+
+describe('SetAlbum: swap (run_20261203_215929)', () => {
+  it('gives every card a coin pair with a swap button', () => {
+    renderAlbum();
+
+    expect(screen.getAllByTestId('coin-pair')).toHaveLength(3);
+    expect(screen.getAllByTestId('coin-pair-swap')).toHaveLength(3);
+  });
+
+  it('calls onSwap with the coin id of the clicked card, and with another id for another card', async () => {
+    const user = userEvent.setup();
+    const { onSwap } = renderAlbum();
+
+    await user.click(within(itemFor('coin-luhansk')).getByTestId('coin-pair-swap'));
+    expect(onSwap).toHaveBeenCalledTimes(1);
+    expect(onSwap).toHaveBeenLastCalledWith('coin-luhansk');
+
+    await user.click(within(itemFor('coin-odesa')).getByTestId('coin-pair-swap'));
+    expect(onSwap).toHaveBeenLastCalledWith('coin-odesa');
+  });
+
+  it('puts the swapped side in front only for the coins isSwapped names', () => {
+    renderAlbum({ isSwapped: (id) => id === 'coin-luhansk' });
+
+    expect(within(itemFor('coin-luhansk')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(within(itemFor('coin-donetsk')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(within(itemFor('coin-odesa')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+
+  it('does not change anything on the card when isSwapped changes from outside: it is controlled by the page', () => {
+    const { rerender, onSwap } = renderAlbum({ isSwapped: () => false });
+    expect(within(itemFor('coin-donetsk')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+
+    rerender(
+      <SetAlbum
+        slots={[DONETSK, LUHANSK, ODESA]}
+        visitor={false}
+        selectMode={false}
+        selectedCoinIds={new Set<string>()}
+        statusFor={() => 'idle'}
+        onToggle={vi.fn()}
+        onSelect={vi.fn()}
+        isSwapped={() => true}
+        onSwap={onSwap}
+      />,
+    );
+
+    expect(within(itemFor('coin-donetsk')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+  });
+
+  it('shows no swap button in select mode', () => {
+    renderAlbum({ selectMode: true });
+
+    expect(screen.queryAllByTestId('coin-pair-swap')).toHaveLength(0);
+    expect(screen.getAllByTestId('coin-pair')).toHaveLength(3);
+  });
+
+  it('keeps the swap button for a visitor', () => {
+    renderAlbum({ visitor: true });
+
+    expect(screen.getAllByTestId('coin-pair-swap')).toHaveLength(3);
   });
 });
 

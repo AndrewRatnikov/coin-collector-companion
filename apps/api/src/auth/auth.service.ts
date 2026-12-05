@@ -1,5 +1,6 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { AccountSignInMethods } from '@coin-collector/shared';
 import { Prisma, Role } from '../generated/prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,8 +20,9 @@ export interface RegisteredUser {
 
 // GET /auth/me shape: the registered user plus their role, so the web app can decide
 // whether to show admin-only navigation. Authorization itself never trusts this value;
-// RolesGuard re-reads the role from the database on every admin request.
-export interface CurrentUserResponse extends RegisteredUser {
+// RolesGuard re-reads the role from the database on every admin request. hasPassword and
+// providers tell the web app how the account can sign in (Settings' "Set a password" mode).
+export interface CurrentUserResponse extends RegisteredUser, AccountSignInMethods {
   role: Role;
 }
 
@@ -60,7 +62,9 @@ export class AuthService {
 
   async login(dto: LoginDto): Promise<LoginResult> {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
-    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+    // A Google-only account (null passwordHash) gets the same generic error as a wrong password,
+    // so the endpoint can't be used to tell such accounts apart; bcrypt never sees a null hash.
+    if (!user || user.passwordHash === null || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -94,11 +98,21 @@ export class AuthService {
   // passwordHash at the query level — same defense-in-depth reasoning CatalogService's
   // submittedByUserId omission follows — never rely on the controller alone to keep a
   // sensitive field out of the response.
+  // hasPassword comes from a separate count query, so the hash itself is never selected.
   async me(userId: string): Promise<CurrentUserResponse> {
-    return this.prisma.user.findUniqueOrThrow({
+    const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { id: true, email: true, createdAt: true, role: true },
+      select: { id: true, email: true, createdAt: true, role: true, identities: { select: { provider: true } } },
     });
+    const withPassword = await this.prisma.user.count({ where: { id: userId, passwordHash: { not: null } } });
+    return {
+      id: user.id,
+      email: user.email,
+      createdAt: user.createdAt,
+      role: user.role,
+      hasPassword: withPassword > 0,
+      providers: [...new Set(user.identities.map((identity) => identity.provider))],
+    };
   }
 
   // PATCH /auth/password (backlog_password-management.md Step 1, task 1.1). Retrofitted in
@@ -106,10 +120,16 @@ export class AuthService {
   // now that the refresh-token table this needs actually exists — Step 1 shipped without it
   // on purpose (decision 3).
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
+    // A Google-only account (null passwordHash) sets its first password without a current one.
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    const isCurrentPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
-    if (!isCurrentPasswordValid) {
-      throw new UnauthorizedException('Current password is incorrect');
+    if (user.passwordHash !== null) {
+      if (dto.currentPassword === undefined) {
+        throw new BadRequestException('currentPassword must be a string');
+      }
+      const isCurrentPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+      if (!isCurrentPasswordValid) {
+        throw new UnauthorizedException('Current password is incorrect');
+      }
     }
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_COST);
@@ -120,13 +140,25 @@ export class AuthService {
   // DELETE /auth/account. The password check runs before the transaction opens, so a wrong
   // password changes nothing. UserSet.user and Ownership.user have no onDelete rule
   // (Restrict), so those rows are deleted explicitly first. Everything else is handled by the
-  // schema: UserSetCoin, RefreshToken, PasswordResetToken and Feedback cascade;
+  // schema: UserSetCoin, RefreshToken, PasswordResetToken, UserIdentity and Feedback cascade;
   // Coin.submittedByUserId and other users' UserSet.clonedFromUserSetId are SetNull.
+  // A Google-only account (null passwordHash) confirms with its email instead of a password.
   async deleteAccount(userId: string, dto: DeleteAccountDto): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Password is incorrect');
+    if (user.passwordHash === null) {
+      const matches =
+        typeof dto.confirmEmail === 'string' && dto.confirmEmail.trim().toLowerCase() === user.email.toLowerCase();
+      if (!matches) {
+        throw new UnauthorizedException('Email does not match');
+      }
+    } else {
+      if (!dto.password) {
+        throw new UnauthorizedException('Password is incorrect');
+      }
+      const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Password is incorrect');
+      }
     }
 
     await this.prisma.$transaction(async (tx) => {

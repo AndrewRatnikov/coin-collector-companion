@@ -5,11 +5,13 @@
  *                   runs/run_20261120_215525/plan.md § Interface Contract → Optimistic patching (no code change)
  * Covers criteria: #3, #6, #8 (from prd.md); #10 (from run_20261018_105617's prd.md);
  *                  #3 (run_20261120_215525: the wants cache is never patched, only invalidated)
+ * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { useBulkSetOwnership, useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-collection';
 import { getCollection, setOwnership, setOwnershipBulk } from '@/lib/collection-api';
 import { ApiError } from '@/lib/api-client';
@@ -42,9 +44,7 @@ const COIN = {
   mintMark: 'S',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

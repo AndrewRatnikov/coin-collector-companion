@@ -9,10 +9,14 @@
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Dictionaries: privacy.analyticsBody
  *                   runs/run_20261129_232630/plan.md § Interface Contract → Copy keys (browse-sets area, en and es)
  *                   runs/run_20261130_224602/plan.md § Interface Contract → Copy keys
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → i18n (MODIFY)
+ *                   runs/run_20261203_215929/plan.md § Interface Contract → Copy (exact strings from the brief)
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
- *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602
+ *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602,
+ *                  and #23, #24 of run_20261202_211025,
+ *                  and #18 of run_20261203_215929
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -49,6 +53,15 @@
  * run_20261130_224602: a new block at the end pins the 21 canonicalSets.* and 23 publicSets.* keys of the
  * sets lists brief (exact English and Spanish text). Existing assertions are untouched.
  *
+ * run_20261202_211025: 'googleSignIn' and 'authCallback' join AREA_PREFIXES.account; the privacy block's
+ * "exactly the eight contract keys" becomes the ten keys (adds privacy.googleHeading and
+ * privacy.googleBody), an expected change, not a regression; a new block at the end pins the Google
+ * sign-in copy in both locales.
+ *
+ * run_20261203_215929: a new block at the end pins the 22 coinDetail.* keys and the two ui.coin.* keys of
+ * the two-sided coins brief (exact English and Spanish text) and asserts coinDetail.placeholderCaption is gone.
+ * Existing assertions are untouched.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -84,7 +97,7 @@ import esWantList from '@/lib/i18n/locales/es/want-list';
 
 const AREA_PREFIXES: Record<string, readonly string[]> = {
   common: ['nav', 'footer', 'languageSwitcher', 'home', 'common', 'ui', 'notFound'],
-  account: ['login', 'signup', 'forgotPassword', 'resetPassword', 'settings'],
+  account: ['login', 'signup', 'forgotPassword', 'resetPassword', 'settings', 'googleSignIn', 'authCallback'],
   catalog: ['catalog', 'coinDetail', 'submitCoinForm', 'submissionConfirmation', 'mySubmissions', 'admin'],
   sets: ['setPage', 'setEditor', 'setAlbum', 'setProgress', 'missingList'],
   'set-new': ['setNew'],
@@ -351,19 +364,21 @@ describe('locale dictionaries', () => {
     });
   });
 
-  describe('run_20261120_225014 criterion 14: privacy area', () => {
+  describe('run_20261120_225014 criterion 14 (updated by run_20261202_211025): privacy area', () => {
     const KEYS = [
       'privacy.title',
       'privacy.intro',
       'privacy.storedHeading',
       'privacy.storedBody',
+      'privacy.googleHeading',
+      'privacy.googleBody',
       'privacy.errorsHeading',
       'privacy.errorsBody',
       'privacy.analyticsHeading',
       'privacy.analyticsBody',
     ];
 
-    it('has exactly the eight contract keys in both privacy files', () => {
+    it('has exactly the ten contract keys in both privacy files', () => {
       expect(Object.keys(enPrivacy).sort()).toEqual([...KEYS].sort());
       expect(Object.keys(esPrivacy).sort()).toEqual([...KEYS].sort());
     });
@@ -633,6 +648,181 @@ describe('locale dictionaries', () => {
       expect(en['publicSets.filterCollector']).toContain('collector’s');
       expect(en['publicSets.showing']).toContain('{from}–{to}');
       expect(en['canonicalSets.filterMedium']).toBe('26–100');
+    });
+  });
+
+  describe('run_20261202_211025 criteria #23, #24: Continue with Google copy', () => {
+    const COPY: Record<string, { en: string; es: string }> = {
+      'googleSignIn.continue': { en: 'Continue with Google', es: 'Continuar con Google' },
+      'googleSignIn.divider': { en: 'or', es: 'o' },
+      'authCallback.signingIn': { en: 'Signing you in…', es: 'Iniciando sesión…' },
+      'login.googleErrorCancelled': {
+        en: 'Google sign-in was cancelled. You can try again or log in with your email.',
+        es: 'Se canceló el inicio de sesión con Google. Puedes intentarlo de nuevo o iniciar sesión con tu correo.',
+      },
+      'login.googleErrorState': {
+        en: 'Your Google sign-in expired or was started in another window. Please try again.',
+        es: 'Tu inicio de sesión con Google caducó o se inició en otra ventana. Inténtalo de nuevo.',
+      },
+      'login.googleErrorUnverified': {
+        en: "Your Google account's email isn't verified, so we can't use it to sign you in.",
+        es: 'El correo de tu cuenta de Google no está verificado, así que no podemos usarlo para iniciar sesión.',
+      },
+      'login.googleErrorFailed': {
+        en: "We couldn't sign you in with Google. Please try again.",
+        es: 'No pudimos iniciar tu sesión con Google. Inténtalo de nuevo.',
+      },
+      'login.googleErrorUnknown': {
+        en: 'Something went wrong signing you in. Please try again.',
+        es: 'Algo salió mal al iniciar tu sesión. Inténtalo de nuevo.',
+      },
+      'settings.signedInWithGoogle': { en: 'Signed in with Google', es: 'Sesión iniciada con Google' },
+      'settings.setPasswordTitle': { en: 'Set a password', es: 'Crear una contraseña' },
+      'settings.setPasswordSubmit': { en: 'Set password', es: 'Crear contraseña' },
+      'settings.setPasswordSuccess': {
+        en: 'Password set. You can now also log in with your email and this password.',
+        es: 'Contraseña creada. Ahora también puedes iniciar sesión con tu correo y esta contraseña.',
+      },
+      'settings.deleteAccountEmailLabel': { en: 'Your account email', es: 'El correo de tu cuenta' },
+      'settings.deleteAccountWrongEmail': {
+        en: "That email doesn't match your account.",
+        es: 'Ese correo no coincide con tu cuenta.',
+      },
+    };
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps every key in the account area files', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect((enAccount as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esAccount as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key (none are expected)', () => {
+      for (const key of Object.keys(COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+    });
+
+    it('uses the Google-mandated wording for the button', () => {
+      expect(en['googleSignIn.continue']).toBe('Continue with Google');
+      expect(es['googleSignIn.continue']).not.toBe(en['googleSignIn.continue']);
+    });
+
+    it('pins the privacy copy: Google shares name, email and account id, only email and id are stored', () => {
+      expect(en['privacy.googleBody']).toBe(
+        'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',
+      );
+      expect(es['privacy.googleBody']).toBe(
+        'Si inicias sesión con Google, Google nos comparte tu nombre, tu correo y el id de tu cuenta de Google. Solo guardamos el correo y el id de la cuenta.',
+      );
+      expect(en['privacy.googleHeading']).toBe('Signing in with Google');
+      expect(es['privacy.googleHeading']).toBe('Iniciar sesión con Google');
+    });
+
+    it('corrects privacy.storedBody to mention the password hash "if you set one" and the Google account id', () => {
+      expect(en['privacy.storedBody']).toBe(
+        'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades. Nothing else.',
+      );
+      expect(es['privacy.storedBody']).toContain('un hash de tu contraseña si creaste una');
+      expect(es['privacy.storedBody']).toContain('el id de tu cuenta de Google si inicias sesión con Google');
+    });
+  });
+
+  describe('run_20261203_215929 criterion 18: two-sided coins copy', () => {
+    const CATALOG_COPY: Record<string, { en: string; es: string }> = {
+      'coinDetail.obverseAlt': { en: 'Obverse of {coin}', es: 'Anverso de {coin}' },
+      'coinDetail.reverseAlt': { en: 'Reverse of {coin}', es: 'Reverso de {coin}' },
+      'coinDetail.obversePlaceholderAlt': {
+        en: 'Obverse of {coin}, no photo yet',
+        es: 'Anverso de {coin}, sin foto todavía',
+      },
+      'coinDetail.reversePlaceholderAlt': {
+        en: 'Reverse of {coin}, no photo yet',
+        es: 'Reverso de {coin}, sin foto todavía',
+      },
+      'coinDetail.bothSidesAlt': { en: 'Obverse and reverse of {coin}', es: 'Anverso y reverso de {coin}' },
+      'coinDetail.showObverse': { en: 'Show obverse', es: 'Mostrar anverso' },
+      'coinDetail.showReverse': { en: 'Show reverse', es: 'Mostrar reverso' },
+      'coinDetail.viewLarger': { en: 'View larger', es: 'Ver más grande' },
+      'coinDetail.viewObverseLarger': { en: 'View obverse larger', es: 'Ver anverso más grande' },
+      'coinDetail.viewReverseLarger': { en: 'View reverse larger', es: 'Ver reverso más grande' },
+      'coinDetail.viewBothLarger': { en: 'View both sides larger', es: 'Ver ambas caras más grandes' },
+      'coinDetail.imagesAttributionPrefix': { en: 'Images:', es: 'Imágenes:' },
+      'coinDetail.noSidePhoto': { en: 'No photo of this side yet.', es: 'Todavía no hay foto de esta cara.' },
+      'coinDetail.lightboxLabelObverse': { en: 'Obverse, {coin}', es: 'Anverso, {coin}' },
+      'coinDetail.lightboxLabelReverse': { en: 'Reverse, {coin}', es: 'Reverso, {coin}' },
+      'coinDetail.lightboxLabelBoth': { en: 'Obverse and reverse, {coin}', es: 'Anverso y reverso, {coin}' },
+      'coinDetail.lightboxClose': { en: 'Close', es: 'Cerrar' },
+      'coinDetail.lightboxPrevious': { en: 'Previous side', es: 'Cara anterior' },
+      'coinDetail.lightboxNext': { en: 'Next side', es: 'Cara siguiente' },
+      'coinDetail.lightboxPreviousShort': { en: 'Previous', es: 'Anterior' },
+      'coinDetail.lightboxNextShort': { en: 'Next', es: 'Siguiente' },
+      'coinDetail.lightboxCounter': { en: '{n} of {total}', es: '{n} de {total}' },
+    };
+
+    const COMMON_COPY: Record<string, { en: string; es: string }> = {
+      'ui.coin.showObverseOf': { en: 'Show obverse of {coin}', es: 'Mostrar anverso de {coin}' },
+      'ui.coin.showReverseOf': { en: 'Show reverse of {coin}', es: 'Mostrar reverso de {coin}' },
+    };
+
+    it('covers 22 coinDetail keys and 2 ui.coin keys', () => {
+      expect(Object.keys(CATALOG_COPY)).toHaveLength(22);
+      expect(Object.keys(COMMON_COPY)).toHaveLength(2);
+    });
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of [...Object.entries(CATALOG_COPY), ...Object.entries(COMMON_COPY)]) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps the coinDetail keys in the catalog files and the ui.coin keys in the common files', () => {
+      for (const [key, text] of Object.entries(CATALOG_COPY)) {
+        expect((enCatalog as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCatalog as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+      for (const [key, text] of Object.entries(COMMON_COPY)) {
+        expect((enCommon as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCommon as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of [...Object.keys(CATALOG_COPY), ...Object.keys(COMMON_COPY)]) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['coinDetail.obverseAlt'])).toEqual(['{coin}']);
+      expect(placeholders(en['coinDetail.lightboxCounter'])).toEqual(['{n}', '{total}']);
+      expect(placeholders(en['coinDetail.showObverse'])).toEqual([]);
+      expect(placeholders(en['ui.coin.showReverseOf'])).toEqual(['{coin}']);
+    });
+
+    it('translates every new key into Spanish text that differs from the English', () => {
+      for (const key of [...Object.keys(CATALOG_COPY), ...Object.keys(COMMON_COPY)]) {
+        if (key === 'coinDetail.lightboxCounter') continue;
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('removes coinDetail.placeholderCaption from both locales and both catalog files', () => {
+      expect(en['coinDetail.placeholderCaption']).toBeUndefined();
+      expect(es['coinDetail.placeholderCaption']).toBeUndefined();
+      expect(Object.keys(enCatalog)).not.toContain('coinDetail.placeholderCaption');
+      expect(Object.keys(esCatalog)).not.toContain('coinDetail.placeholderCaption');
+    });
+
+    it('keeps the reused attribution keys', () => {
+      expect(en['coinDetail.imageAttributionPrefix']).toBe('Image:');
+      expect(en['coinDetail.unknownSource']).toBe('Unknown source');
+      expect(es['coinDetail.imageAttributionPrefix']).toBeDefined();
     });
   });
 });

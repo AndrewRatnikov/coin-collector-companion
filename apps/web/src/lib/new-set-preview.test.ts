@@ -2,11 +2,13 @@
  * Tests for: new-set-preview helpers (PREVIEW_LIMIT, buildCoinPreview, summarizeSourceCoins, formatYearRange)
  * Contract source: runs/run_20261013_062900/plan.md § Interface Contract → Module: apps/web/src/lib/new-set-preview.ts
  * Covers criteria: #10, #11 (from prd.md)
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  */
 
 import { describe, expect, it } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import {
   PREVIEW_LIMIT,
@@ -25,9 +27,7 @@ function makeCoin(id: string, year: number, country = 'Ukraine'): CatalogCoin {
     mintMark: '',
     variety: '',
     name: `Coin ${id}`,
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

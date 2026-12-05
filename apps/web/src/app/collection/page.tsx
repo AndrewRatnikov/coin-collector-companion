@@ -24,6 +24,7 @@ import {
 } from '@/lib/collection-view';
 import { getCollection } from '@/lib/collection-api';
 import { downloadCollectionCsv } from '@/lib/collection-export';
+import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { useCollection, useSetOwnership } from '@/lib/hooks/use-collection';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
@@ -203,6 +204,8 @@ function CollectionList() {
 
   const filtered = filterCollection(displayItems, filters);
   const groups = groupCollection(filtered);
+  // Swap state for the cards on screen: a coin filtered out (or gone) starts unswapped when it returns.
+  const coinSwap = useCoinSwap(filtered.map((item) => item.coinId));
   const chips = getCountryChips(displayItems, filters);
   const filtersActive = hasActiveFilters(filters);
 
@@ -389,6 +392,8 @@ function CollectionList() {
                         statusFor={statusFor}
                         labelsFor={labelsFor}
                         onToggleOwned={handleToggle}
+                        isSwapped={coinSwap.isSwapped}
+                        onSwap={coinSwap.toggle}
                       />
                     );
                   })}

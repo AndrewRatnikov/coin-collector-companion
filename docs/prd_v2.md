@@ -23,6 +23,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 - No per-coin notes (purchase price, provenance) in v1. A coin's condition is recorded only as its optional grade (see below).
 - No duplicate tracking (owning multiple of the same coin).
 - Grading is limited to one optional adjectival grade per owned coin (G, VG, F, VF, XF, AU, UNC, worst to best) and an optional per-set minimum grade that marks lower-graded owned coins as "needs upgrade", never as a gap. No Sheldon 1–70 numbers, no third-party (PCGS/NGC) certification data, no per-set grades and no duplicates; "Proof" is a strike type, not a grade.
+- No sign-in providers other than email/password and Google (no Apple, GitHub, Facebook or other social logins) for now. Google is the one added provider (2026-12-02); another one needs a PRD change.
 - No premium/paid tier in v1 — noted as a future direction once free-tier infra limits (Neon/Render/Vercel free tiers) are approached, not a v1 requirement. See "v2 / Post-MVP Direction" below for the current thinking, captured now specifically so it isn't lost, not because any of it is scheduled.
 
 ## Target Users & Use Cases
@@ -47,7 +48,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 2. Any visitor can view canonical sets and year-based sets (read-only, no ownership tracking).
 
 **Authenticated access:**
-3. Users can log in / create an account.
+3. Users can log in / create an account, with an email and password or with "Continue with Google". A Google sign-in whose verified email matches an existing account signs into that account; an account created through Google has no password until the user sets one in Settings.
 4. Logged-in users can add coins to their personal collection.
 5. Logged-in users can view their full collection, filterable by country and by year.
 6. Logged-in users can view a list of their own sets.
@@ -83,7 +84,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 - **Stack:** pnpm monorepo, NestJS + Neon (Postgres) API deployed on Render, Next.js + Tailwind web deployed on Vercel, TypeScript throughout. Build on the existing monorepo already in progress.
 - **Scale:** designed for personal use and small-scale testing — comfortably within free tiers of Neon, Render, and Vercel, not for real multi-tenant load.
 - **Cold starts:** the API on Render is kept warm by a scheduled ping every 10 minutes (a Cloudflare Worker cron requesting `GET /api/v1/health`), so visitors and crawlers don't wait on a cold start. Neon's free-plan autosuspend stays an accepted trade-off: the health route never touches the database, so the ping doesn't wake it, and a resume costs only a few hundred milliseconds. Decided 2026-11-29 ([ADR](adr/2026-11-29-render-api-kept-warm-by-cloudflare-cron.md)).
-- **Auth:** required to distinguish anonymous (browse-only) from logged-in (collection/set management) access. Decision: hand-rolled email/password + JWT (see System Design §4.2) — the same bcrypt/Passport-JWT module already built and verified working under v1 (`CLAUDE.md` backlog 2.1–2.5), restored rather than rebuilt. Chosen upfront over Neon Auth, skipping the originally-planned spike entirely, once Neon Auth turned out to still be in Beta — a proven, self-contained mechanism outweighed "no extra service to run" for a solo one-week timeline with only manual testing to validate an unfamiliar Beta integration.
+- **Auth:** required to distinguish anonymous (browse-only) from logged-in (collection/set management) access. Decision: hand-rolled email/password + JWT (see System Design §4.2) — the same bcrypt/Passport-JWT module already built and verified working under v1 (`CLAUDE.md` backlog 2.1–2.5), restored rather than rebuilt. Chosen upfront over Neon Auth, skipping the originally-planned spike entirely, once Neon Auth turned out to still be in Beta — a proven, self-contained mechanism outweighed "no extra service to run" for a solo one-week timeline with only manual testing to validate an unfamiliar Beta integration. **Update 2026-12-02:** sign-in is by email/password **or** Google. Google only proves who the user is (OAuth code flow with PKCE and a verified ID token, no hosted auth service and no server session); the API then issues the same access token and rotating refresh cookie as a password login (System Design §4.2).
 
 ## Success Metrics
 

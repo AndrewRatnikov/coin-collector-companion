@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2_CoinPage: coin page with both sides (desktop)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/8d8fb9b2460fbd731b5e1bc3809a6c1e">
+<link rel="stylesheet" href="/_blob/cd9d4e5ebc262c54e21a59a29fb70f6f">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f2f2}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+</style>
+</helmet>
+<div class="cc" style="width: 100%; min-height: 2100px">
+
+<nav class="nav" aria-label="Main">
+<div class="nav-in">
+<a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Coin Companion</a>
+<div class="nav-links">
+<a href="#" aria-current="page">{{L.catalog}}</a><a href="#">{{L.mySets}}</a><a href="#">{{L.collection}}</a><a href="#">{{L.wantList}}</a>
+</div>
+<div class="nav-end">
+<div class="lang"><button type="button" aria-pressed="{{isEn}}" onClick="{{setEn}}">EN</button><button type="button" aria-pressed="{{isEs}}" onClick="{{setEs}}">ES</button></div>
+<span class="avatar" aria-hidden="true">A</span>
+</div>
+</div>
+</nav>
+
+<main class="wrap" style="padding-top: 22px; display: flex; flex-direction: column; gap: 22px">
+<nav class="crumb" aria-label="Breadcrumb"><a href="#">{{L.catalog}}</a><span aria-hidden="true">›</span><a href="#">{{L.usa}}</a><span aria-hidden="true">›</span><span style="color: #444141">Lincoln Wheat Cent</span></nav>
+
+<div style="display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: 48px; align-items: start">
+
+<section aria-label="{{L.sidesLabel}}" style="display: flex; flex-direction: column; gap: 10px">
+<figure class="side">
+<div class="plate owned" style="aspect-ratio: 5 / 4">
+<span class="badge b-key" style="position: absolute; left: 12px; top: 12px; z-index: 4">★ {{L.keyDate}}</span>
+<span class="duo" style="pointer-events: none">
+<span class="pos {{o.pos}}" role="img" aria-label="{{o.alt}}"><sc-if value="{{o.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{o.phLabel}}</span></span></sc-if><sc-if value="{{o.ph}}" hint-placeholder-val="{{ false }}"><span class="coin obv copper fluid"><svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><path id="rimo" d="M 15,50 A 35,35 0 0 1 85,50" fill="none"></path><text text-anchor="middle"><textPath href="#rimo" startOffset="50%">United States</textPath></text></svg><span class="y">1909</span><span class="mm">S</span></span></sc-if></span>
+<span class="pos {{v.pos}}" role="img" aria-label="{{v.alt}}"><sc-if value="{{v.photo}}" hint-placeholder-val="{{ true }}"><span class="ph"><span>{{v.phLabel}}</span></span></sc-if><sc-if value="{{v.ph}}" hint-placeholder-val="{{ false }}"><span class="coin copper fluid"><span class="n">1</span><span class="u">Cent</span></span></sc-if></span>
+<button type="button" class="peek" style="pointer-events: auto" aria-label="{{swapLabel}}" title="{{swapLabel}}" onClick="{{swap}}"></button>
+</span>
+<button type="button" class="zoom" style="pointer-events: auto; z-index: 4; padding: 0; cursor: zoom-in" aria-label="{{frontBtn}}" title="{{L.viewLarger}}" onClick="{{openFront}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"></path></svg></button>
+</div>
+<figcaption class="attrib">
+<sc-if value="{{showAttrib}}" hint-placeholder-val="{{ true }}"><span><b>{{attribPrefix}}</b> {{attribText}}</span></sc-if>
+<sc-if value="{{showNoPhoto}}" hint-placeholder-val="{{ false }}"><span>{{L.noPhoto}}</span></sc-if>
+</figcaption>
+</figure>
+<p class="spec-note" style="font-size: 12px">{{caseNote}}</p>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p class="muted" style="font-size: 13px; font-weight: 500">{{L.eyebrow}}</p>
+<h1 class="serif" style="font-size: 48px; line-height: 1.05">1909-S VDB</h1>
+<p style="font-size: 16px; color: #444141">Lincoln Wheat Cent · <span class="mono">1909</span> · San Francisco <span class="mono">S</span></p>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<button type="button" class="tog" aria-pressed="true"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"></path></svg></i>{{L.owned}}</button>
+<span class="muted" style="font-size: 13px">{{L.inSets}}</span>
+</div>
+<table class="specs">
+<tbody>
+<tr><th scope="row">{{L.material}}</th><td>Bronze</td></tr>
+<tr><th scope="row">{{L.diameter}}</th><td>19.05 mm</td></tr>
+<tr><th scope="row">{{L.weight}}</th><td>3.11 g</td></tr>
+<tr><th scope="row">{{L.mintage}}</th><td>484,000</td></tr>
+</tbody>
+</table>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; background: #eae9e9; border-radius: 7px">
+<p class="eyebrow">{{L.whichSide}}</p>
+<p style="font-size: 13px; color: #444141">{{L.whichSideBody}}</p>
+</div>
+</div>
+</div>
+
+<section aria-label="Lightbox state" style="display: flex; flex-direction: column; gap: 12px; margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(32,31,29,.16)">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<h2 class="h2">Lightbox</h2>
+<span class="muted" style="font-size: 13px">Drawn in normal flow for review. In the app it is a modal dialog over the page (role="dialog", aria-modal, focus trapped). Click a plate above to open it here.</span>
+</div>
+
+<sc-if value="{{lbClosed}}" hint-placeholder-val="{{ false }}">
+<p class="empty muted" style="font-size: 14px">Closed. Click a plate or use the Lightbox tweak.</p>
+</sc-if>
+
+<sc-if value="{{lbOpen}}" hint-placeholder-val="{{ true }}">
+<div class="lb" role="dialog" aria-modal="true" aria-label="{{lbTitle}}">
+<div class="lb-top">
+<p class="t">1909-S VDB Lincoln Wheat Cent</p>
+<sc-if value="{{lbPaged}}" hint-placeholder-val="{{ true }}"><span class="mono" style="font-size: 13px; color: #d7d3d3" aria-live="polite">{{lbCounter}}</span></sc-if>
+<button type="button" class="lb-btn" aria-label="{{L.close}}" onClick="{{closeLb}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div class="lb-stage">
+<sc-if value="{{lbPaged}}" hint-placeholder-val="{{ true }}"><button type="button" class="lb-btn" aria-label="{{L.previous}}" onClick="{{lbToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"></path></svg></button></sc-if>
+<div style="width: 520px; height: 520px; font-size: 520px; display: flex; align-items: center; justify-content: center; container-type: inline-size">
+<sc-if value="{{lbPhoto}}" hint-placeholder-val="{{ true }}"><span class="ph" role="img" aria-label="{{lbAlt}}" style="width: 100%; height: 100%"><span>photo</span></span></sc-if>
+<sc-if value="{{lbObvPh}}" hint-placeholder-val="{{ false }}"><span class="coin obv copper fluid" role="img" aria-label="{{lbAlt}}"><svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><path id="rimlb" d="M 15,50 A 35,35 0 0 1 85,50" fill="none"></path><text text-anchor="middle"><textPath href="#rimlb" startOffset="50%">United States</textPath></text></svg><span class="y">1909</span><span class="mm">S</span></span></sc-if>
+<sc-if value="{{lbRevPh}}" hint-placeholder-val="{{ false }}"><span class="coin copper fluid" role="img" aria-label="{{lbAlt}}"><span class="n">1</span><span class="u">Cent</span></span></sc-if>
+</div>
+<sc-if value="{{lbPaged}}" hint-placeholder-val="{{ true }}"><button type="button" class="lb-btn" aria-label="{{L.next}}" onClick="{{lbToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"></path></svg></button></sc-if>
+</div>
+<p class="lb-cap">{{lbCaption}}</p>
+</div>
+</sc-if>
+
+<sc-if value="{{lbCombo}}" hint-placeholder-val="{{ false }}">
+<div class="lb" role="dialog" aria-modal="true" aria-label="{{altBoth}}">
+<div class="lb-top">
+<p class="t">1909-S VDB Lincoln Wheat Cent</p>
+<button type="button" class="lb-btn" aria-label="{{L.close}}" onClick="{{closeLb}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div class="lb-stage"><div class="combo" role="img" aria-label="{{altBoth}}" style="width: 960px; background: #444141"><span class="ph"><span>photo</span></span><span class="ph"><span>photo</span></span></div></div>
+<p class="lb-cap">{{L.image}} Wikimedia Commons, Jdoe, CC BY-SA 4.0</p>
+</div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 8px">
+<div class="spec-note"><b>Pointer and keyboard.</b> Two controls: the coins (a click or tap on either swaps them; its name says which side it brings forward, and focus stays on it) and the 44px magnifier at the plate's bottom-right (opens the lightbox on the side in front). In the dialog focus starts on Close; Tab cycles Close, Previous, Next; Left and Right arrows change side; Esc closes and focus returns to the plate that opened it.</div>
+<div class="spec-note"><b>Paging.</b> Two items, obverse then reverse, wrapping round (Next on the reverse goes to the obverse), so both buttons are always enabled. A placeholder side is a page too, shown at 520px with its "no photo yet" caption. For a combined 2:1 photo the plate shows its two halves like separate photos; the lightbox shows the whole photo as one item, with no counter and no Previous / Next.</div>
+<div class="spec-note"><b>Motion.</b> The swap slides the two discs past each other in 200ms; opening and paging the lightbox fade in 150ms. With prefers-reduced-motion everything changes at once, with no slide or fade. Touch targets are 44px. The plate hover is a zoom-in cursor and the 44px magnifier badge, never a scale or shine.</div>
+</div>
+</section>
+
+<section aria-label="Copy" style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px">
+<h2 class="h2">New copy on this page <span class="tag-new">new</span></h2>
+<table class="copy" style="background: #fff; border: 1px solid #d7d3d3; border-radius: 7px">
+<thead><tr><th>English</th><th>Español</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td colspan="2">No visible "Obverse" / "Reverse" titles</td><td>One side in front, the other peeking behind it on the right. The side names live only in alt text and accessible names (below), for screen readers.</td></tr>
+<tr><td>Show obverse · Show reverse</td><td>Mostrar anverso · Mostrar reverso</td><td>Swap button (both coins) accessible name and tooltip</td></tr>
+<tr><td>View larger</td><td>Ver más grande</td><td>Magnifier button tooltip</td></tr>
+<tr><td>View obverse larger · View reverse larger</td><td>Ver anverso más grande · Ver reverso más grande</td><td>Magnifier button accessible name, for the side in front (not visible)</td></tr>
+<tr><td>Obverse of {coin} · Reverse of {coin}</td><td>Anverso de {coin} · Reverso de {coin}</td><td>Photo alt; placeholder alt adds ", no photo yet" / ", sin foto todavía"</td></tr>
+<tr><td>View both sides larger · Obverse and reverse of {coin}</td><td>Ver ambas caras más grandes · Anverso y reverso de {coin}</td><td>Plate button name and lightbox alt when the photo is one combined 2:1 image</td></tr>
+<tr><td>Image: {source}, {licence}</td><td>Imagen: {source}, {licence}</td><td>Under the plate, for the side in front; changes on swap (existing coinDetail.imageAttributionPrefix)</td></tr>
+<tr><td>Images: {source}, {licence}</td><td>Imágenes: {source}, {licence}</td><td>When one source covers both photos (shown whichever side is in front)</td></tr>
+<tr><td>No photo of this side yet.</td><td>Todavía no hay foto de esta cara.</td><td>Under the plate when the side in front is a placeholder</td></tr>
+<tr><td>Close · Previous side · Next side · {n} of {total}</td><td>Cerrar · Cara anterior · Cara siguiente · {n} de {total}</td><td>Lightbox</td></tr>
+<tr><td>How the sides are shown</td><td>Cómo se muestran las caras</td><td>Side note, right column (board only)</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"photoCase":{"editor":"enum","options":["1 Both sides, separate photos","2 One side photographed","3 No photos","4 One combined 2:1 photo"],"default":"1 Both sides, separate photos","section":"Data"},"sameSource":{"editor":"boolean","default":false,"section":"Data"},"lightbox":{"editor":"enum","options":["closed","obverse","reverse"],"default":"obverse","section":"State"},"lang":{"editor":"enum","options":["en","es"],"default":"en","section":"State"},"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const caseRaw = this.props.photoCase ?? '1 Both sides, separate photos';
+    const pc = Number(String(caseRaw).charAt(0)) || 1;
+    const lang = this.state.lang ?? this.props.lang ?? 'en';
+    const lb = this.state.lb ?? this.props.lightbox ?? 'obverse';
+    const sameSource = this.props.sameSource ?? false;
+    const name = '1909-S VDB Lincoln Wheat Cent';
+    const EN = {
+      catalog: 'Catalog', mySets: 'My sets', collection: 'Collection', wantList: 'Checklists', usa: 'United States',
+      sidesLabel: 'Both sides of the coin', obverse: 'Obverse', reverse: 'Reverse', keyDate: 'Key date', viewLarger: 'View larger',
+      viewBothLarger: 'View both sides larger', noPhoto: 'No photo of this side yet.', bothSides: 'Both sides', onePhoto: 'One photo shows both sides.',
+      onePhotoNoPaging: 'One photo shows both sides.', eyebrow: 'United States · Cent · 1909', owned: 'In collection', inSets: 'In 2 of your sets',
+      material: 'Material', diameter: 'Diameter', weight: 'Weight', mintage: 'Mintage', close: 'Close', previous: 'Previous side', next: 'Next side',
+      of: 'of', photo: 'photo', placeholder: 'placeholder', altOf: (s) => s + ' of ' + name, altPh: (s) => s + ' of ' + name + ', no photo yet',
+      altBoth: 'Obverse and reverse of ' + name, viewSide: (s) => 'View ' + s.toLowerCase() + ' larger',
+      image: 'Image:', images: 'Images:', show: (s) => 'Show ' + s.toLowerCase(), whichSide: 'How the sides are shown', whichSideBody: 'One side in front, the other peeking behind it; click either coin to swap, the magnifier to view larger. The default side starts in front, here and on cards, and is the one list rows show: for Lincoln cents, a date-and-mint series, the obverse.'
+    };
+    const ES = {
+      catalog: 'Catálogo', mySets: 'Mis colecciones', collection: 'Colección', wantList: 'Listas de control', usa: 'Estados Unidos',
+      sidesLabel: 'Ambas caras de la moneda', obverse: 'Anverso', reverse: 'Reverso', keyDate: 'Fecha clave', viewLarger: 'Ver más grande',
+      viewBothLarger: 'Ver ambas caras más grandes', noPhoto: 'Todavía no hay foto de esta cara.', bothSides: 'Ambas caras', onePhoto: 'Una foto muestra ambas caras.',
+      onePhotoNoPaging: 'Una foto muestra ambas caras.', eyebrow: 'Estados Unidos · Centavo · 1909', owned: 'En tu colección', inSets: 'En 2 de tus colecciones',
+      material: 'Material', diameter: 'Diámetro', weight: 'Peso', mintage: 'Tirada', close: 'Cerrar', previous: 'Cara anterior', next: 'Cara siguiente',
+      of: 'de', photo: 'foto', placeholder: 'provisional', altOf: (s) => s + ' de ' + name, altPh: (s) => s + ' de ' + name + ', sin foto todavía',
+      altBoth: 'Anverso y reverso de ' + name, viewSide: (s) => 'Ver ' + s.toLowerCase() + ' más grande',
+      image: 'Imagen:', images: 'Imágenes:', show: (s) => 'Mostrar ' + s.toLowerCase(), whichSide: 'Cómo se muestran las caras', whichSideBody: 'Una cara delante y la otra asomando detrás; haz clic en cualquiera de las dos para cambiarlas y en la lupa para verla más grande. La cara predeterminada empieza delante, aquí y en las tarjetas, y es la que muestran las filas: en los centavos Lincoln, serie de fecha y ceca, el anverso.'
+    };
+    const L = lang === 'es' ? ES : EN;
+    const hasPhoto = { obverse: pc === 1 || pc === 2, reverse: pc === 1 };
+    const oneLine = pc === 1 && sameSource;
+    const src = {
+      obverse: { source: 'Wikimedia Commons, National Numismatic Collection (Smithsonian)', licence: 'CC0' },
+      reverse: { source: 'Wikimedia Commons, Jdoe', licence: 'CC BY-SA 4.0' }
+    };
+    const combined = pc === 4;
+    if (combined) { hasPhoto.obverse = true; hasPhoto.reverse = true; }
+    const front = this.state.front ?? 'obverse';
+    const back = front === 'obverse' ? 'reverse' : 'obverse';
+    const lbl = (k) => (k === 'obverse' ? L.obverse : L.reverse);
+    const face = (k) => ({
+      pos: k === front ? 'f' : 'b', photo: hasPhoto[k], ph: !hasPhoto[k],
+      phLabel: combined ? 'photo ½' : 'photo',
+      alt: hasPhoto[k] ? L.altOf(lbl(k)) : L.altPh(lbl(k))
+    });
+    const fsrc = combined ? { source: 'Wikimedia Commons, Jdoe', licence: 'CC BY-SA 4.0' } : src[oneLine ? 'obverse' : front];
+    const open = lb !== 'closed';
+    const lbKey = lb === 'reverse' ? 'reverse' : 'obverse';
+    const lbLabel = lbl(lbKey);
+    const lbHas = hasPhoto[lbKey];
+    const caseNotes = {
+      1: 'Case 1: both sides have their own photo. The attribution line follows the side in front.',
+      2: 'Case 2: obverse photo, reverse placeholder. Swap to see the placeholder reverse and its "no photo yet" line.',
+      3: 'Case 3: no photos. Two placeholders: the year side in front, the numeral side peeking.',
+      4: 'Case 4: one combined 2:1 photo, cropped into its two halves for the plate (left half = obverse unless the import says otherwise). The lightbox shows the whole photo.'
+    };
+    return {
+      L,
+      isEn: lang === 'en', isEs: lang === 'es',
+      setEn: () => this.setState({ lang: 'en' }), setEs: () => this.setState({ lang: 'es' }),
+      o: face('obverse'), v: face('reverse'),
+      swapLabel: L.show(lbl(back)),
+      swap: () => this.setState({ front: back }),
+      frontBtn: combined ? L.viewBothLarger : L.viewSide(lbl(front)),
+      openFront: () => this.setState({ lb: front }),
+      showAttrib: hasPhoto[front], showNoPhoto: !hasPhoto[front],
+      attribPrefix: (oneLine ? L.images : L.image),
+      attribText: fsrc.source + ', ' + fsrc.licence,
+      caseNote: caseNotes[pc],
+      altBoth: L.altBoth,
+      lbClosed: !open,
+      lbOpen: open && !combined,
+      lbCombo: open && combined,
+      lbPaged: true,
+      lbTitle: lbLabel + ', ' + name,
+      lbCounter: (lbKey === 'obverse' ? '1' : '2') + ' ' + L.of + ' 2',
+      lbPhoto: lbHas,
+      lbObvPh: !lbHas && lbKey === 'obverse',
+      lbRevPh: !lbHas && lbKey === 'reverse',
+      lbAlt: lbHas ? L.altOf(lbLabel) : L.altPh(lbLabel),
+      lbCaption: lbHas ? L.image + ' ' + src[oneLine ? 'obverse' : lbKey].source + ', ' + src[oneLine ? 'obverse' : lbKey].licence : L.noPhoto,
+      lbToggle: () => this.setState({ lb: lbKey === 'obverse' ? 'reverse' : 'obverse' }),
+      closeLb: () => this.setState({ lb: 'closed' })
+    };
+  }
+}
+</script>
+</body>
+</html>

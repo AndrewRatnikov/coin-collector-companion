@@ -8,6 +8,16 @@ const account: Record<keyof typeof enAccount, string> = {
   'login.submit': 'Iniciar sesión',
   'login.forgotPasswordLink': '¿Olvidaste tu contraseña?',
   'login.passwordResetNotice': 'Tu contraseña se restableció. Inicia sesión con tu nueva contraseña.',
+  'login.googleErrorCancelled': 'Se canceló el inicio de sesión con Google. Puedes intentarlo de nuevo o iniciar sesión con tu correo.',
+  'login.googleErrorState': 'Tu inicio de sesión con Google caducó o se inició en otra ventana. Inténtalo de nuevo.',
+  'login.googleErrorUnverified': 'El correo de tu cuenta de Google no está verificado, así que no podemos usarlo para iniciar sesión.',
+  'login.googleErrorFailed': 'No pudimos iniciar tu sesión con Google. Inténtalo de nuevo.',
+  'login.googleErrorUnknown': 'Algo salió mal al iniciar tu sesión. Inténtalo de nuevo.',
+
+  // Continue with Google (login and signup) and the /auth/callback page
+  'googleSignIn.continue': 'Continuar con Google',
+  'googleSignIn.divider': 'o',
+  'authCallback.signingIn': 'Iniciando sesión…',
 
   // forgot / reset password
   'forgotPassword.title': 'Restablecer contraseña',
@@ -62,6 +72,12 @@ const account: Record<keyof typeof enAccount, string> = {
   'settings.deleteAccountCancel': 'Cancelar',
   'settings.deleteAccountWrongPassword': 'La contraseña es incorrecta.',
   'settings.deleteAccountError': 'Ocurrió un error al eliminar tu cuenta. Inténtalo de nuevo.',
+  'settings.signedInWithGoogle': 'Sesión iniciada con Google',
+  'settings.setPasswordTitle': 'Crear una contraseña',
+  'settings.setPasswordSubmit': 'Crear contraseña',
+  'settings.setPasswordSuccess': 'Contraseña creada. Ahora también puedes iniciar sesión con tu correo y esta contraseña.',
+  'settings.deleteAccountEmailLabel': 'El correo de tu cuenta',
+  'settings.deleteAccountWrongEmail': 'Ese correo no coincide con tu cuenta.',
 };
 
 export default account;

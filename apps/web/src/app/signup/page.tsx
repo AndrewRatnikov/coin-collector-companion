@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormField } from '@/components/auth/form-field';
+import { GoogleSignInLink } from '@/components/auth/google-sign-in-link';
 import { register } from '@/lib/auth-api';
 import { getFirstTouchChannel, track } from '@/lib/analytics';
 import { ApiError } from '@/lib/api-client';
@@ -36,7 +37,7 @@ export default function SignupPage() {
 
     try {
       await register({ email, password });
-      track('user_signed_up', { channel: getFirstTouchChannel() });
+      track('user_signed_up', { channel: getFirstTouchChannel(), method: 'password' });
       router.push('/dashboard');
     } catch (error) {
       if (error instanceof ApiError) {
@@ -113,6 +114,8 @@ export default function SignupPage() {
           {t('signup.submit')}
         </button>
       </form>
+
+      <GoogleSignInLink returnTo="/dashboard" />
     </main>
   );
 }

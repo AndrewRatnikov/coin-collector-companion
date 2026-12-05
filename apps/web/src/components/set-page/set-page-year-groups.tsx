@@ -22,6 +22,9 @@ export interface SetPageYearGroupsProps {
   onRemove: (slot: GapSlot) => void;
   onAddToSet: (slot: GapSlot, setId: string) => void;
   onMarkYear: (year: number, coinIds: string[]) => void;
+  /** The page's swap state for the album cards (SetEditor's useCoinSwap). */
+  isSwapped: (coinId: string) => boolean;
+  onSwap: (coinId: string) => void;
 }
 
 /** The set's coins, one SetYearGroup per year, as an album grid or a list. */
@@ -39,6 +42,8 @@ export function SetPageYearGroups({
   onRemove,
   onAddToSet,
   onMarkYear,
+  isSwapped,
+  onSwap,
 }: SetPageYearGroupsProps) {
   return (
     <div data-testid="set-editor-groups" className="flex flex-col gap-10 max-[899px]:gap-8">
@@ -64,6 +69,8 @@ export function SetPageYearGroups({
               statusFor={statusFor}
               onToggle={onToggle}
               onSelect={onSelect}
+              isSwapped={isSwapped}
+              onSwap={onSwap}
             />
           ) : (
             <SetCoinList

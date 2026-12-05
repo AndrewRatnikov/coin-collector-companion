@@ -10,11 +10,14 @@
  * run_20261103_192441: the page now imports useUpdateSetMinGrade, so the use-user-sets mock lists it and
  * setDefaultMocks gives it a default return. Nothing else changes here.
  *
+ * run_20261203_215929: fixture-only change, COIN_1 spreads NO_COIN_PHOTOS.
+ *
  * CONTRACT_GAPs: none
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { buildMissingCsv } from '@/lib/missing-list';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -93,9 +96,7 @@ const COIN_1 = {
   mintMark: 'S',
   variety: '',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

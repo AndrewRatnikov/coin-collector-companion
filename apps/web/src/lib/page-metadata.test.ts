@@ -4,18 +4,22 @@
  *                  Module: catalog-seo, Module: set-page-seo
  *                  runs/run_20261128_165203/plan.md § Interface Contract → Root layout metadata (MODIFY),
  *                  Module: catalog-seo (MODIFY)
- * Covers criteria: #14, #16 (from run_20261127_133045 prd.md); #2, #9, #10 (from run_20261128_165203 prd.md)
+ *                  runs/run_20261203_215929/plan.md § Interface Contract → SEO (getSeoImage)
+ * Covers criteria: #14, #16 (from run_20261127_133045 prd.md); #2, #9, #10 (from run_20261128_165203 prd.md);
+ *                  R8 social image (from run_20261203_215929 prd.md)
  *
  * Uses the real builders for every page type: landing (the root layout's metadata), checklist list,
  * checklist detail, public set, catalog and coin.
  *
  * run_20261128_165203: the landing title is "Coin Companion" (root, Open Graph and Twitter); a filtered
  * catalog view is noindex,follow with its own URL as the canonical.
+ * run_20261203_215929: COIN spreads NO_COIN_PHOTOS and the licensed-image test uses the per-side fields.
  *
  * CONTRACT_GAPs: none
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 
 vi.mock('next/font/google', () => ({
@@ -49,9 +53,7 @@ const COIN: CatalogCoin = {
   mintMark: 'S',
   variety: 'VDB',
   name: 'Lincoln Wheat Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: 19.05,
   weightG: null,
   thicknessMm: null,
@@ -134,13 +136,46 @@ describe('metadata per page type', () => {
   it('uses the coin image for a coin with a licensed image, and the default for one without', () => {
     const licensed = coinPageMetadata(
       COIN_ID,
-      { ...COIN, imageUrl: 'https://upload.wikimedia.org/vdb.jpg', imageLicense: 'CC BY-SA 4.0' },
+      {
+        ...COIN,
+        obverseImageUrl: 'https://upload.wikimedia.org/vdb.jpg',
+        obverseImageLicense: 'CC BY-SA 4.0',
+      },
       ORIGIN,
     );
     expect(licensed.openGraph).toMatchObject({ images: [{ url: 'https://upload.wikimedia.org/vdb.jpg' }] });
     expect(coinPageMetadata(COIN_ID, COIN, ORIGIN).openGraph).toMatchObject({
       images: [defaultOpenGraphImage(ORIGIN)],
     });
+  });
+
+  it('uses the licensed reverse photo when the coin only has a reverse photo, and a different URL gives a different image', () => {
+    const reverse = coinPageMetadata(
+      COIN_ID,
+      {
+        ...COIN,
+        defaultSide: 'reverse',
+        reverseImageUrl: 'https://upload.wikimedia.org/rev.jpg',
+        reverseImageLicense: 'CC BY 4.0',
+      },
+      ORIGIN,
+    );
+    const other = coinPageMetadata(
+      COIN_ID,
+      { ...COIN, reverseImageUrl: 'https://upload.wikimedia.org/other.jpg', reverseImageLicense: 'PD' },
+      ORIGIN,
+    );
+    expect(reverse.openGraph).toMatchObject({ images: [{ url: 'https://upload.wikimedia.org/rev.jpg' }] });
+    expect(other.openGraph).toMatchObject({ images: [{ url: 'https://upload.wikimedia.org/other.jpg' }] });
+  });
+
+  it('keeps the default image for an unlicensed photo', () => {
+    const meta = coinPageMetadata(
+      COIN_ID,
+      { ...COIN, obverseImageUrl: 'https://upload.wikimedia.org/vdb.jpg', obverseImageLicense: null },
+      ORIGIN,
+    );
+    expect(meta.openGraph).toMatchObject({ images: [defaultOpenGraphImage(ORIGIN)] });
   });
 
   it('follows the origin on every page type', () => {

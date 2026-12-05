@@ -31,6 +31,12 @@ export function sanitizeIdentityField(value: string | null | undefined): string 
   return NONE_PLACEHOLDERS.has(trimmed.toLowerCase()) ? '' : trimmed;
 }
 
+// The two faces of a coin. `defaultSide` says which one a coin shows first.
+export const COIN_SIDES = ['obverse', 'reverse'] as const;
+export type CoinSide = (typeof COIN_SIDES)[number];
+// Which half of a combined two-sided photo holds the obverse.
+export type CoinImageHalf = 'left' | 'right';
+
 export interface CatalogCoin {
   id: string;
   country: string;
@@ -39,9 +45,18 @@ export interface CatalogCoin {
   mintMark: string;
   variety: string;
   name: string;
-  imageUrl: string | null;
-  imageSource: string | null;
-  imageLicense: string | null;
+  obverseImageUrl: string | null;
+  obverseImageSource: string | null;
+  obverseImageLicense: string | null;
+  reverseImageUrl: string | null;
+  reverseImageSource: string | null;
+  reverseImageLicense: string | null;
+  // One photo showing both sides; counts only when the coin has no per-side photo.
+  combinedImageUrl: string | null;
+  combinedImageSource: string | null;
+  combinedImageLicense: string | null;
+  combinedObverseHalf: CoinImageHalf;
+  defaultSide: CoinSide;
   diameterMm: number | null;
   weightG: number | null;
   thicknessMm: number | null;
@@ -53,6 +68,37 @@ export interface CatalogCoin {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** The photo fields of a coin: per-side and combined photos, the combined half, and the default side. */
+export type CoinPhotoFields = Pick<
+  CatalogCoin,
+  | 'obverseImageUrl'
+  | 'obverseImageSource'
+  | 'obverseImageLicense'
+  | 'reverseImageUrl'
+  | 'reverseImageSource'
+  | 'reverseImageLicense'
+  | 'combinedImageUrl'
+  | 'combinedImageSource'
+  | 'combinedImageLicense'
+  | 'combinedObverseHalf'
+  | 'defaultSide'
+>;
+
+/** A coin with no photo at all, shown obverse first (the database defaults). */
+export const NO_COIN_PHOTOS: CoinPhotoFields = {
+  obverseImageUrl: null,
+  obverseImageSource: null,
+  obverseImageLicense: null,
+  reverseImageUrl: null,
+  reverseImageSource: null,
+  reverseImageLicense: null,
+  combinedImageUrl: null,
+  combinedImageSource: null,
+  combinedImageLicense: null,
+  combinedObverseHalf: 'left',
+  defaultSide: 'obverse',
+};
 
 export type Role = 'user' | 'admin';
 
@@ -703,4 +749,46 @@ export function buildCollectionCsv(items: readonly CollectionCsvItem[]): string 
     ]),
   );
   return csvDocument([COLLECTION_CSV_HEADER, ...rows]);
+}
+
+// Sign-in providers besides email/password (mirrors the api's IdentityProvider enum).
+export const AUTH_PROVIDERS = ['google'] as const;
+export type AuthProvider = (typeof AUTH_PROVIDERS)[number];
+
+// GET /auth/me additions: how the account can sign in.
+export interface AccountSignInMethods {
+  hasPassword: boolean;
+  providers: AuthProvider[];
+}
+
+// The only error codes GET /auth/google/callback puts in `/login?error=<code>`.
+export const GOOGLE_SIGN_IN_ERROR_CODES = ['cancelled', 'state', 'unverified', 'failed'] as const;
+export type GoogleSignInErrorCode = (typeof GOOGLE_SIGN_IN_ERROR_CODES)[number];
+
+export const DEFAULT_RETURN_TO = '/dashboard';
+export const RETURN_TO_MAX_LENGTH = 512;
+
+/**
+ * The in-app path to land on after sign-in, or DEFAULT_RETURN_TO. Accepts only a string of at
+ * most RETURN_TO_MAX_LENGTH characters that starts with "/", whose second character is not "/"
+ * or "\", and that contains no "\", no ASCII control character (0-31, 127) and no whitespace
+ * (/\s/). Percent-encoded sequences are not decoded. Used by the API and the web app alike.
+ */
+export function sanitizeReturnTo(raw: unknown): string {
+  if (typeof raw !== 'string' || raw.length > RETURN_TO_MAX_LENGTH || !raw.startsWith('/')) {
+    return DEFAULT_RETURN_TO;
+  }
+  if (raw[1] === '/' || raw[1] === '\\' || raw.includes('\\')) {
+    return DEFAULT_RETURN_TO;
+  }
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code <= 31 || code === 127) {
+      return DEFAULT_RETURN_TO;
+    }
+  }
+  if (/\s/.test(raw)) {
+    return DEFAULT_RETURN_TO;
+  }
+  return raw;
 }

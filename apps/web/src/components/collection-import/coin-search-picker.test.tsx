@@ -2,6 +2,7 @@
  * Tests for: CoinSearchPicker
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Component: CoinSearchPicker)
  * Covers criteria: #25 (search the catalog for an unmatched row and pick a coin) (from prd.md)
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * CONTRACT_GAP: none.
  *
@@ -13,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import { CoinSearchPicker } from '@/components/collection-import/coin-search-picker';
 import { getCatalog } from '@/lib/catalog-api';
@@ -32,9 +34,7 @@ function makeCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     mintMark: 'D',
     variety: '',
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

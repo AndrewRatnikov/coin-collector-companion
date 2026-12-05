@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { GapSlot } from '@coin-collector/shared';
 import { Badge } from '@/components/ui/badge';
 import { CoinCard } from '@/components/ui/coin-card';
+import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { fill } from '@/lib/fill-template';
@@ -110,6 +111,8 @@ export function GapDemo({
       shown: filter === 'missing' ? group.slots.filter((slot) => !slot.owned) : group.slots,
     }))
     .filter((group) => group.shown.length > 0);
+  // The demo's own swap state: a coin that leaves the shown list starts unswapped when it returns.
+  const coinSwap = useCoinSwap(groups.flatMap((group) => group.shown.map((slot) => slot.coin.id)));
 
   let noteText = '';
   if (note === 'auto') noteText = t('landing.autoNote');
@@ -227,6 +230,8 @@ export function GapDemo({
                       missingStatusLabel={t('landing.statusMissing')}
                       toggleLabel={fill(t(slot.owned ? 'landing.markMissing' : 'landing.markOwned'), { coin: label })}
                       onToggle={() => handleToggle(slot.coin.id)}
+                      swapped={coinSwap.isSwapped(slot.coin.id)}
+                      onSwap={() => coinSwap.toggle(slot.coin.id)}
                     />
                   </li>
                 );

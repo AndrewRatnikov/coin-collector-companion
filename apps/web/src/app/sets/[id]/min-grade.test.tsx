@@ -2,6 +2,7 @@
  * Tests for: SetEditorPage, set minimum grade and upgrades (coin grades, Phase 3 of 4)
  * Contract source: runs/run_20261103_192441/plan.md § Interface Contract → Page: SetEditorPage (MODIFY)
  * Covers criteria: #1, #2, #3, #6, #7, #8, #10, #11
+ * Fixture-only change (run_20261203_215929): BASE_COIN spreads NO_COIN_PHOTOS.
  *
  * The page reads only the API's needsUpgrade / upgradeCount / minGrade. Mutation is mocked; the mock calls
  * the per-call onSuccess / onError callbacks, as the other page tests do.
@@ -12,6 +13,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import {
@@ -107,9 +109,7 @@ const BASE_COIN = {
   mintMark: '',
   variety: 'Donetsk Oblast',
   name: 'Ukraine Commemorative 10 Hryvnias',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

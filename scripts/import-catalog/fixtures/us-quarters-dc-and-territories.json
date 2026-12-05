@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Quarter",
   "name": "DC and US Territories Quarters",
+  "defaultSide": "reverse",
   "yearRange": [
     2009,
     2009

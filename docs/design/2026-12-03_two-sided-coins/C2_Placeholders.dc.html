@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2_Placeholders: obverse and reverse placeholders</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/8d8fb9b2460fbd731b5e1bc3809a6c1e">
+<link rel="stylesheet" href="/_blob/cd9d4e5ebc262c54e21a59a29fb70f6f">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f2f2}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+</style>
+</helmet>
+<div class="cc bd spec" style="width: 1440px; box-sizing: border-box; padding: 56px 64px 72px; gap: 44px">
+
+<header style="display: flex; flex-direction: column; gap: 10px; max-width: 880px">
+<p class="eyebrow">C2 · Two-sided coins · Foundations</p>
+<h1 class="h1">Obverse and reverse placeholders</h1>
+<p style="font-size: 15px; color: #444141">Every coin now has two placeholder faces drawn from the same disc, metal tone and border as today's PlaceholderCoin. The <b>reverse</b> keeps today's face: the denomination numeral, with the unit word from 72px up. The <b>obverse</b> is text only: the year in IBM Plex Mono, the mint mark in a small box under it, and from 180px the country name on the rim. Its inner ring is beaded (dotted) where the reverse ring is solid, so the two read as a pair but never as the same side. No emblems, portraits or national symbols.</p>
+</header>
+
+<section class="spec-sec">
+<h2>The pair, by metal <span class="tag-new">new obverse</span></h2>
+<p class="spec-note" style="max-width: 760px">Tone comes from the catalog material exactly as today (<span class="mono">getCoinTone</span>): gold, silver, copper, or the neutral disc when the material is unknown. Both faces of a coin always share one tone.</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px; background: #fff; border: 1px solid #d7d3d3; border-radius: 7px">
+<div style="display: flex; gap: 14px; justify-content: center">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span class="coin obv s180 {{p.tone}}" style="{{p.toneStyle}}" aria-hidden="true"><svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><path id="pr{{$index}}" d="M 15,50 A 35,35 0 0 1 85,50" fill="none"></path><text text-anchor="middle"><textPath href="#pr{{$index}}" startOffset="50%">{{p.country}}</textPath></text></svg><span class="y">{{p.year}}</span><sc-if value="{{p.hasMm}}" hint-placeholder-val="{{ true }}"><span class="mm">{{p.mm}}</span></sc-if></span>
+<span class="spec-cap">Obverse</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span class="coin s180 {{p.tone}}" style="{{p.toneStyle}}" aria-hidden="true"><span class="n">{{p.numeral}}</span><span class="u">{{p.unit}}</span></span>
+<span class="spec-cap">Reverse</span>
+</div>
+</div>
+<figcaption class="spec-note" style="text-align: center"><b>{{p.toneName}}</b> · {{p.coin}}<br><span class="muted">{{p.material}}</span></figcaption>
+</figure>
+</sc-for>
+</div>
+</section>
+
+<section class="spec-sec">
+<h2>Every size</h2>
+<p class="spec-note" style="max-width: 760px">The six PlaceholderCoin sizes, left to right: <span class="mono">28 · 40 · 72 · 96 · 180 · 260</span>. Each metal shows the obverse row over the reverse row.</p>
+<div style="display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid #d7d3d3; border-radius: 7px; padding: 24px 28px">
+<div style="display: grid; grid-template-columns: 150px 28px 40px 72px 96px 180px 260px; column-gap: 36px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid rgba(32,31,29,.16)">
+<span></span>
+<span class="mono muted" style="font-size: 12px">28</span><span class="mono muted" style="font-size: 12px">40</span><span class="mono muted" style="font-size: 12px">72</span><span class="mono muted" style="font-size: 12px">96</span><span class="mono muted" style="font-size: 12px">180</span><span class="mono muted" style="font-size: 12px">260</span>
+</div>
+<sc-for list="{{ladder}}" as="r" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 150px 28px 40px 72px 96px 180px 260px; column-gap: 36px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(32,31,29,.08)">
+<div style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px">{{r.toneName}}</b><span class="spec-cap">{{r.side}}</span></div>
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; justify-content: flex-start">
+<sc-if value="{{r.obv}}" hint-placeholder-val="{{ true }}">
+<span class="coin obv {{c.cls}} {{r.tone}}" aria-hidden="true"><svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><path id="lr{{c.id}}" d="M 15,50 A 35,35 0 0 1 85,50" fill="none"></path><text text-anchor="middle"><textPath href="#lr{{c.id}}" startOffset="50%">{{r.country}}</textPath></text></svg><span class="y">{{r.year}}</span><sc-if value="{{r.hasMm}}" hint-placeholder-val="{{ true }}"><span class="mm">{{r.mm}}</span></sc-if></span>
+</sc-if>
+<sc-if value="{{r.rev}}" hint-placeholder-val="{{ false }}">
+<span class="coin {{c.cls}} {{r.tone}}" aria-hidden="true"><span class="n">{{r.numeral}}</span><span class="u">{{r.unit}}</span></span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section class="spec-sec">
+<h2>What drops out at small sizes</h2>
+<table class="copy" style="max-width: 1100px; background: #fff; border: 1px solid #d7d3d3; border-radius: 7px">
+<thead><tr><th style="width: 90px">Size</th><th>Obverse shows</th><th>Reverse shows</th><th>Where it is used</th></tr></thead>
+<tbody>
+<tr><td class="k">28</td><td>Year only, at 9px minimum (four mono digits fit the disc). No mint mark, no inner ring, no rim text.</td><td>Numeral only. No unit, no inner ring (as today).</td><td>Set-card coin strip.</td></tr>
+<tr><td class="k">40</td><td>Year only. Beaded ring kept (thinner). No mint mark, no rim text.</td><td>Numeral only, solid ring. No unit (as today).</td><td>List rows: set list, collection, catalog results, add-coins sheet.</td></tr>
+<tr><td class="k">72</td><td>Year and mint mark box. No rim text.</td><td>Numeral and unit (as today).</td><td>Empty states, landing points.</td></tr>
+<tr><td class="k">96</td><td>Year and mint mark box. No rim text.</td><td>Numeral and unit.</td><td>Default size; card wells are fluid and follow the 96 rules.</td></tr>
+<tr><td class="k">180, 260</td><td>Year, mint mark box, and the country name on the upper rim (Plex Sans, uppercase, tracked).</td><td>Numeral and unit.</td><td>Coin page plates and the lightbox.</td></tr>
+<tr><td class="k">any</td><td>A coin with no mint mark (an unmarked strike, <span class="mono">mintMark</span> empty) shows the year alone, centred. The variety (for example VDB) is never on the disc: it is in the card title.</td><td>Numeral from <span class="mono">getDenominationNumeral</span>, unit from <span class="mono">getDenominationUnit</span> (cut to 9 characters), unchanged.</td><td></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="spec-sec">
+<h2>Photo stand-ins, missing and mixed</h2>
+<p class="spec-note" style="max-width: 820px">In every mockup a licensed photo is a neutral grey circle labelled "photo". A side with no photo falls back to its own placeholder, never to the other side's photo. The missing treatment (grayscale, 50% opacity) is applied to whichever face is shown, photo or placeholder, so owned versus missing reads the same on both sides.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center">
+<div style="display: flex; gap: 12px"><span class="ph s96"><span>photo</span></span><span class="ph s96"><span>photo</span></span></div>
+<figcaption class="spec-note">1 · Both sides photographed</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center">
+<div style="display: flex; gap: 12px"><span class="ph s96"><span>photo</span></span><span class="coin copper" aria-hidden="true"><span class="n">1</span><span class="u">Cent</span></span></div>
+<figcaption class="spec-note">2 · Obverse photo, reverse placeholder</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center">
+<div style="display: flex; gap: 12px"><span class="coin obv copper" aria-hidden="true"><span class="y">1909</span><span class="mm">S</span></span><span class="coin copper" aria-hidden="true"><span class="n">1</span><span class="u">Cent</span></span></div>
+<figcaption class="spec-note">3 · No photos</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 220px">
+<div class="combo" style="width: 208px"><span class="ph"><span>obv.</span></span><span class="ph"><span>rev.</span></span></div>
+<figcaption class="spec-note" style="text-align: center">4 · One 2:1 photo with both sides. Thumbnails crop the left or right half (a square cover crop of a 2:1 image is exactly one half).</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center">
+<div style="display: flex; gap: 12px"><span class="ph s96 missing"><span>photo</span></span><span class="coin obv copper missing" aria-hidden="true"><span class="y">1909</span><span class="mm">S</span></span></div>
+<figcaption class="spec-note">Missing: either face, same treatment</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="spec-sec">
+<h2>Alt text and accessible names <span class="tag-new">new copy</span></h2>
+<p class="spec-note" style="max-width: 820px">The coin name is always <span class="mono">getCoinName(coin).title</span> (the shared naming function). On cards and list rows the disc stays decorative (<span class="mono">aria-hidden</span>), because the card title already names the coin; alt text is used on the coin page plates and in the lightbox.</p>
+<table class="copy" style="background: #fff; border: 1px solid #d7d3d3; border-radius: 7px">
+<thead><tr><th style="width: 260px">Key</th><th>English</th><th>Español</th><th style="width: 280px">Where</th></tr></thead>
+<tbody>
+<tr><td class="k">coinSides.obverse</td><td>Obverse</td><td>Anverso</td><td>Not shown as a title anywhere: used inside alt text and button names only</td></tr>
+<tr><td class="k">coinSides.reverse</td><td>Reverse</td><td>Reverso</td><td>Same: alt text and button names only</td></tr>
+<tr><td class="k">coinSides.altObverse</td><td>Obverse of {coin}</td><td>Anverso de {coin}</td><td>Photo alt, coin page and lightbox</td></tr>
+<tr><td class="k">coinSides.altReverse</td><td>Reverse of {coin}</td><td>Reverso de {coin}</td><td>Photo alt, coin page and lightbox</td></tr>
+<tr><td class="k">coinSides.altObversePlaceholder</td><td>Obverse of {coin}, no photo yet</td><td>Anverso de {coin}, sin foto todavía</td><td>Placeholder alt (role="img")</td></tr>
+<tr><td class="k">coinSides.altReversePlaceholder</td><td>Reverse of {coin}, no photo yet</td><td>Reverso de {coin}, sin foto todavía</td><td>Placeholder alt (role="img")</td></tr>
+<tr><td class="k">coinSides.altBoth</td><td>Obverse and reverse of {coin}</td><td>Anverso y reverso de {coin}</td><td>Combined 2:1 photo alt</td></tr>
+<tr><td class="k">coinSides.viewLarger</td><td>View larger</td><td>Ver más grande</td><td>Tooltip on the plate button</td></tr>
+<tr><td class="k">coinSides.viewSideLarger</td><td>View {side} larger</td><td>Ver {side} más grande</td><td>Plate button accessible name ({side} lower-case: obverse / anverso)</td></tr>
+<tr><td class="k">coinSides.showSide</td><td>Show {side} · Show {side} of {coin}</td><td>Mostrar {side} · Mostrar {side} de {coin}</td><td>Swap button on the peeking side: coin page (first form), cards (second form)</td></tr>
+<tr><td class="k">coinSides.close</td><td>Close</td><td>Cerrar</td><td>Lightbox</td></tr>
+<tr><td class="k">coinSides.previous</td><td>Previous side</td><td>Cara anterior</td><td>Lightbox</td></tr>
+<tr><td class="k">coinSides.next</td><td>Next side</td><td>Cara siguiente</td><td>Lightbox</td></tr>
+<tr><td class="k">coinSides.counter</td><td>{n} of {total}</td><td>{n} de {total}</td><td>Lightbox</td></tr>
+<tr><td class="k">coinDetail.imageAttributionPrefix</td><td>Image: {source}, {licence}</td><td>Imagen: {source}, {licence}</td><td>Under the coin page plate, for the side in front (existing key, reused)</td></tr>
+<tr><td class="k">coinSides.imagesAttributionPrefix</td><td>Images: {source}, {licence}</td><td>Imágenes: {source}, {licence}</td><td>Instead, when one source covers both photos</td></tr>
+<tr><td class="k">coinSides.noPhoto</td><td>No photo of this side yet.</td><td>Todavía no hay foto de esta cara.</td><td>Caption under a placeholder side (replaces coinDetail.placeholderCaption)</td></tr>
+<tr><td class="k">coinDetail.unknownSource</td><td>Unknown source</td><td>Fuente desconocida</td><td>Existing key, reused</td></tr>
+</tbody>
+</table>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const metals = [
+      { tone: 'copper', toneName: 'Copper', coin: '1909-S VDB Lincoln Wheat Cent', material: 'Bronze', country: 'United States', year: '1909', mm: 'S', numeral: '1', unit: 'Cent' },
+      { tone: 'silver', toneName: 'Silver', coin: '1881-S Morgan Dollar', material: 'Silver', country: 'United States', year: '1881', mm: 'S', numeral: '1', unit: 'Dollar' },
+      { tone: 'gold', toneName: 'Gold', coin: '2020 10 Hryvnias, Armed Forces of Ukraine', material: 'Aluminium bronze', country: 'Ukraine', year: '2020', mm: '', numeral: '10', unit: 'Hryvnias' },
+      { tone: '', toneName: 'Unknown material', coin: '1999-P Delaware Quarter (material not imported)', material: 'Material unknown: neutral disc', country: 'United States', year: '1999', mm: 'P', numeral: '25', unit: 'Quarter' }
+    ];
+    const pairs = metals.map((m) => ({ ...m, toneStyle: m.tone === '' ? '--m1: #eae7e7; --m2: #bab6b6' : '', hasMm: m.mm !== '' }));
+    const sizes = [
+      { cls: 'xs' }, { cls: 'sm' }, { cls: 's72' }, { cls: '' }, { cls: 's180' }, { cls: 'lg' }
+    ];
+    const ladder = [];
+    metals.slice(0, 3).forEach((m, mi) => {
+      ['Obverse', 'Reverse'].forEach((side, si) => {
+        ladder.push({
+          ...m,
+          side,
+          hasMm: m.mm !== '',
+          obv: si === 0,
+          rev: si === 1,
+          cells: sizes.map((s, ci) => ({ cls: s.cls, id: 'm' + mi + 's' + si + 'c' + ci }))
+        });
+      });
+    });
+    return { pairs, ladder };
+  }
+}
+</script>
+</body>
+</html>

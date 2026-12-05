@@ -7,6 +7,8 @@
  * run_20261103_192441: the page now imports useUpdateSetMinGrade, so the use-user-sets mock lists it and
  * beforeEach gives it a default return. Nothing else changes here.
  *
+ * run_20261203_215929: fixture-only change, BASE_COIN spreads NO_COIN_PHOTOS.
+ *
  * Mutation hooks are mocked as `mutate(variables, options)`. The page shows its toast from the call's
  * `options.onSuccess`, and updates pending / failed / live state from the hook-level `onSettled(error,
  * variables)` it passes to useSetOwnership / useBulkSetOwnership. Both are captured here and fired by hand
@@ -22,6 +24,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import {
@@ -94,9 +97,7 @@ const BASE_COIN = {
   mintMark: '',
   variety: 'We Are Strong. We Are Together: Donetsk Oblast',
   name: 'Ukraine Commemorative 10 Hryvnias',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

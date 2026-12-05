@@ -47,8 +47,17 @@ interface Fixture {
   country: string;
   denomination: string;
   name: string;
+  defaultSide?: string;
   specs: { diameterMm: number; weightG: number; thicknessMm: number; material: string };
-  coins: { year: number; mintMark: string; variety: string; image?: Record<string, unknown> }[];
+  coins: {
+    year: number;
+    mintMark: string;
+    variety: string;
+    image?: Record<string, unknown>;
+    obverseImage?: Record<string, unknown>;
+    reverseImage?: Record<string, unknown>;
+    combinedImage?: Record<string, unknown>;
+  }[];
 }
 
 function fixture(years: number[], denomination = 'Cent', name = 'Lincoln Cent'): Fixture {
@@ -74,9 +83,17 @@ function storedRow(
     mintMark: '',
     variety: '',
     name: 'Lincoln Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    obverseImageUrl: null,
+    obverseImageSource: null,
+    obverseImageLicense: null,
+    reverseImageUrl: null,
+    reverseImageSource: null,
+    reverseImageLicense: null,
+    combinedImageUrl: null,
+    combinedImageSource: null,
+    combinedImageLicense: null,
+    combinedObverseHalf: 'left',
+    defaultSide: 'obverse',
     diameterMm: 19,
     weightG: 3.11,
     thicknessMm: 1.55,
@@ -131,6 +148,28 @@ describe('import-coins', () => {
       expect(EXISTING_COIN_SELECT.status).toBe(true);
       expect(EXISTING_COIN_SELECT.id).toBe(true);
       expect(Object.keys(EXISTING_COIN_SELECT)).not.toContain('submittedByUserId');
+    });
+
+    it('selects the 11 new photo columns and none of the deprecated ones', () => {
+      const keys = Object.keys(EXISTING_COIN_SELECT);
+      for (const column of [
+        'obverseImageUrl',
+        'obverseImageSource',
+        'obverseImageLicense',
+        'reverseImageUrl',
+        'reverseImageSource',
+        'reverseImageLicense',
+        'combinedImageUrl',
+        'combinedImageSource',
+        'combinedImageLicense',
+        'combinedObverseHalf',
+        'defaultSide',
+      ]) {
+        expect(EXISTING_COIN_SELECT).toHaveProperty(column, true);
+      }
+      for (const column of ['imageUrl', 'imageSource', 'imageLicense']) {
+        expect(keys).not.toContain(column);
+      }
     });
   });
 
@@ -271,6 +310,45 @@ describe('import-coins', () => {
       expect(logSpy.mock.calls.flat().join('\n')).toContain('1 conflicts');
     });
 
+    it('creates rows with the new photo fields and a defaultSide from the file, never the old image fields', async () => {
+      serveFixtures({ [path]: { ...fixture([1909]), defaultSide: 'reverse' } });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const created = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(created).toHaveLength(1);
+      expect(created[0].defaultSide).toBe('reverse');
+      expect(created[0].obverseImageUrl).toBeNull();
+      expect(created[0].reverseImageUrl).toBeNull();
+      expect(created[0].combinedImageUrl).toBeNull();
+      expect(created[0].combinedObverseHalf).toBe('left');
+      expect(Object.keys(created[0])).not.toContain('imageUrl');
+    });
+
+    it('defaults defaultSide to obverse when the file does not set it', async () => {
+      serveFixtures({ [path]: fixture([1909]) });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const created = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(created[0].defaultSide).toBe('obverse');
+    });
+
+    it('updates only defaultSide on an existing row when the file now sets reverse', async () => {
+      serveFixtures({ [path]: { ...fixture([1910]), defaultSide: 'reverse' } });
+      const { prisma, findMany, update } = makeMock();
+      findMany.mockResolvedValue([storedRow(1910)]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(update).toHaveBeenCalledWith({ where: { id: 'coin-1910' }, data: { defaultSide: 'reverse' } });
+    });
+
     it('treats a rejected row as a conflict too, and writes nothing when only conflicts and unchanged remain', async () => {
       serveFixtures({ [path]: fixture([1911, 1912]) });
       const { prisma, findMany, transaction, createMany, update } = makeMock();
@@ -381,7 +459,7 @@ describe('import-coins', () => {
 
     async function createdRows(
       hosting: ImageHosting | undefined,
-    ): Promise<Record<number, { imageUrl: unknown; imageSource: unknown; imageLicense: unknown }>> {
+    ): Promise<Record<number, { reverseImageUrl: unknown; reverseImageSource: unknown; reverseImageLicense: unknown }>> {
       serveFixtures({ [path]: imageFixture() });
       const { prisma, findMany, createMany } = makeMock();
       findMany.mockResolvedValue([]);
@@ -390,7 +468,7 @@ describe('import-coins', () => {
 
       const data = (
         createMany.mock.calls[0][0] as {
-          data: { year: number; imageUrl: unknown; imageSource: unknown; imageLicense: unknown }[];
+          data: { year: number; reverseImageUrl: unknown; reverseImageSource: unknown; reverseImageLicense: unknown }[];
         }
       ).data;
       return Object.fromEntries(data.map((row) => [row.year, row]));
@@ -405,11 +483,11 @@ describe('import-coins', () => {
         ]),
       });
 
-      expect(rows[1909].imageUrl).toBe('https://img.example.com/coins/aa.jpg');
-      expect(rows[1909].imageSource).toBe('Commons Pd.jpg');
-      expect(rows[1909].imageLicense).toBe('Public domain');
-      expect(rows[1910].imageUrl).toBe('https://img.example.com/coins/bb.jpg');
-      expect(rows[1910].imageLicense).toBe('CC0');
+      expect(rows[1909].reverseImageUrl).toBe('https://img.example.com/coins/aa.jpg');
+      expect(rows[1909].reverseImageSource).toBe('Commons Pd.jpg');
+      expect(rows[1909].reverseImageLicense).toBe('Public domain');
+      expect(rows[1910].reverseImageUrl).toBe('https://img.example.com/coins/bb.jpg');
+      expect(rows[1910].reverseImageLicense).toBe('CC0');
     });
 
     it('only rewrites images that are in the manifest', async () => {
@@ -418,22 +496,52 @@ describe('import-coins', () => {
         manifest: new Map([[pdUrl, entryFor('aa')]]),
       });
 
-      expect(rows[1909].imageUrl).toBe('https://img.example.com/coins/aa.jpg');
-      expect(rows[1910].imageUrl).toBe(otherUrl);
+      expect(rows[1909].reverseImageUrl).toBe('https://img.example.com/coins/aa.jpg');
+      expect(rows[1910].reverseImageUrl).toBe(otherUrl);
     });
 
     it('keeps the fixture URL when there is no hosting', async () => {
       const rows = await createdRows(undefined);
 
-      expect(rows[1909].imageUrl).toBe(pdUrl);
-      expect(rows[1909].imageSource).toBe('Commons Pd.jpg');
-      expect(rows[1910].imageUrl).toBe(otherUrl);
+      expect(rows[1909].reverseImageUrl).toBe(pdUrl);
+      expect(rows[1909].reverseImageSource).toBe('Commons Pd.jpg');
+      expect(rows[1910].reverseImageUrl).toBe(otherUrl);
     });
 
     it('keeps the fixture URL when the manifest is empty', async () => {
       const rows = await createdRows({ baseUrl: 'https://img.example.com', manifest: new Map() });
 
-      expect(rows[1909].imageUrl).toBe(pdUrl);
+      expect(rows[1909].reverseImageUrl).toBe(pdUrl);
+    });
+
+    it('rewrites the obverse, reverse and combined photo URLs of one coin', async () => {
+      const obv = 'https://upload.wikimedia.org/wikipedia/commons/thumb/o/O.jpg/500px-O.jpg';
+      const rev = 'https://upload.wikimedia.org/wikipedia/commons/thumb/r/R.jpg/500px-R.jpg';
+      const both = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/B.jpg/500px-B.jpg';
+      const cleared = (url: string) => ({ url, source: 'Commons', license: 'PD', copyrighted: false });
+      const base = fixture([1909, 1910]);
+      base.coins[0].obverseImage = cleared(obv);
+      base.coins[0].reverseImage = cleared(rev);
+      base.coins[1].combinedImage = cleared(both);
+      serveFixtures({ [path]: base });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, {
+        check: false,
+        imageHosting: {
+          baseUrl: 'https://img.example.com',
+          manifest: new Map([
+            [obv, entryFor('oo')],
+            [both, entryFor('bb')],
+          ]),
+        },
+      });
+
+      const rows = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(rows[0].obverseImageUrl).toBe('https://img.example.com/coins/oo.jpg');
+      expect(rows[0].reverseImageUrl).toBe(rev);
+      expect(rows[1].combinedImageUrl).toBe('https://img.example.com/coins/bb.jpg');
     });
 
     it('never imports a CC BY image, even when its URL is in the manifest', async () => {
@@ -442,9 +550,9 @@ describe('import-coins', () => {
         manifest: new Map([[ccUrl, entryFor('cc')]]),
       });
 
-      expect(rows[1911].imageUrl).toBeNull();
-      expect(rows[1911].imageSource).toBeNull();
-      expect(rows[1911].imageLicense).toBeNull();
+      expect(rows[1911].reverseImageUrl).toBeNull();
+      expect(rows[1911].reverseImageSource).toBeNull();
+      expect(rows[1911].reverseImageLicense).toBeNull();
     });
   });
 
@@ -525,6 +633,13 @@ describe('import-coins', () => {
         'N conflicts',
         '2026-10-02-submission-review-rules.md',
       ]) {
+        expect(readme).toContain(needle);
+      }
+    });
+
+    it('README documents the per-side photo keys and defaultSide', () => {
+      const readme = read('scripts/import-catalog/README.md');
+      for (const needle of ['obverseImage', 'reverseImage', 'combinedImage', 'obverseHalf', 'defaultSide']) {
         expect(readme).toContain(needle);
       }
     });

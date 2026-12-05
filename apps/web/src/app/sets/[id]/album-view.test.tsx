@@ -11,6 +11,8 @@
  * run_20261103_192441: the page now imports useUpdateSetMinGrade, so the use-user-sets mock lists it and
  * beforeEach gives it a default return. Nothing else changes here.
  *
+ * run_20261203_215929: fixture-only change, BASE_COIN spreads NO_COIN_PHOTOS.
+ *
  * jsdom loads no CSS, so owner-only and breakpoint-only elements are all present; tests use specific testids.
  *
  * CONTRACT_GAPS: none
@@ -19,7 +21,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getCoinName } from '@coin-collector/shared';
+import { getCoinName, NO_COIN_PHOTOS } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import {
@@ -93,9 +95,7 @@ const BASE_COIN = {
   mintMark: '',
   variety: 'We Are Strong. We Are Together: Donetsk Oblast',
   name: 'Ukraine Commemorative 10 Hryvnias',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_COIN_PHOTOS,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,

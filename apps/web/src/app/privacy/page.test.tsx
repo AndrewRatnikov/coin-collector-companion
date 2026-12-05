@@ -1,9 +1,13 @@
 /**
  * Tests for: PrivacyPage
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Component: PrivacyPage
- * Covers criteria: #14 (from prd.md)
+ *                   runs/run_20261202_211025/plan.md § Interface Contract → Privacy: privacy/page.tsx
+ * Covers criteria: #14 (from prd.md), #23 of run_20261202_211025
  *
  * CONTRACT_GAP: none.
+ *
+ * run_20261202_211025: the page gains the privacy-google section (now four h2 sections), so the
+ * "exactly three" assertion becomes four (an expected change); Google section tests are added.
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -52,6 +56,14 @@ describe('PrivacyPage', () => {
       expect(section).toHaveTextContent(en['privacy.storedBody']);
     });
 
+    it('says the stored data includes the Google account id for Google sign-in', () => {
+      render(<PrivacyPage />);
+
+      const section = screen.getByTestId('privacy-stored');
+      expect(section).toHaveTextContent('Google account id');
+      expect(section).toHaveTextContent('Nothing else.');
+    });
+
     it('says Sentry receives error reports', () => {
       render(<PrivacyPage />);
 
@@ -73,11 +85,36 @@ describe('PrivacyPage', () => {
       expect(section).not.toHaveTextContent('Sentry');
     });
 
-    it('has exactly three h2 sections inside the page', () => {
+    it('has exactly four h2 sections inside the page', () => {
       render(<PrivacyPage />);
 
       const headings = within(screen.getByTestId('privacy-page')).getAllByRole('heading', { level: 2 });
-      expect(headings).toHaveLength(3);
+      expect(headings).toHaveLength(4);
+    });
+
+    it('says what signing in with Google shares and what is stored', () => {
+      render(<PrivacyPage />);
+
+      const section = screen.getByTestId('privacy-google');
+      expect(section.tagName).toBe('SECTION');
+      expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('Signing in with Google');
+      expect(section).toHaveTextContent(
+        'Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',
+      );
+      expect(section).toHaveTextContent(en['privacy.googleBody']);
+      expect(section).not.toHaveTextContent('Sentry');
+      expect(section).not.toHaveTextContent('PostHog');
+    });
+
+    it('places the Google section between "what the app stores" and "error reports"', () => {
+      render(<PrivacyPage />);
+
+      const stored = screen.getByTestId('privacy-stored');
+      const google = screen.getByTestId('privacy-google');
+      const errors = screen.getByTestId('privacy-errors');
+
+      expect(stored.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(google.compareDocumentPosition(errors) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 
@@ -95,6 +132,20 @@ describe('PrivacyPage', () => {
       expect(screen.getByTestId('privacy-errors')).toHaveTextContent('Sentry');
       expect(screen.getByTestId('privacy-analytics')).toHaveTextContent('PostHog');
       expect(screen.getByTestId('privacy-analytics')).not.toHaveTextContent(en['privacy.analyticsBody']);
+    });
+
+    it('shows the Spanish Google section, not the English one', () => {
+      render(
+        <I18nProvider initialLocale="es">
+          <PrivacyPage />
+        </I18nProvider>,
+      );
+
+      const section = screen.getByTestId('privacy-google');
+      expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('Iniciar sesión con Google');
+      expect(section).toHaveTextContent(es['privacy.googleBody']);
+      expect(section).toHaveTextContent('Solo guardamos el correo y el id de la cuenta.');
+      expect(section).not.toHaveTextContent(en['privacy.googleBody']);
     });
   });
 });

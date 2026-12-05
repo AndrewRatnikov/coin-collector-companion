@@ -304,6 +304,21 @@ describe('pure helpers', () => {
     expect(urls).toEqual([PD_URL_2, PD_URL]);
   });
 
+  it('selectImageUrls also takes the obverse, reverse and combined photos, through the gate', () => {
+    const cleared = (url: string) => ({ url, copyrighted: false });
+    const urls = selectImageUrls([
+      fixtureFile([
+        {
+          year: 1909,
+          obverseImage: cleared(PD_URL),
+          reverseImage: { url: CC_URL, copyrighted: true, attributionRequired: true },
+        },
+        { year: 1910, combinedImage: cleared(PD_URL_2) },
+      ]),
+    ]);
+    expect(urls).toEqual([PD_URL, PD_URL_2]);
+  });
+
   it('isNotFoundError recognises not-found shapes only', () => {
     expect(isNotFoundError({ name: 'NotFound' })).toBe(true);
     expect(isNotFoundError({ name: 'NoSuchKey' })).toBe(true);

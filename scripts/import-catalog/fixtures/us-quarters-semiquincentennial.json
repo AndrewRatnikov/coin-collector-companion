@@ -21,6 +21,7 @@
   "country": "USA",
   "denomination": "Quarter",
   "name": "Semiquincentennial Quarters",
+  "defaultSide": "reverse",
   "yearRange": [
     2026,
     2026

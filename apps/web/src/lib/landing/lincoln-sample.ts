@@ -1,4 +1,4 @@
-import type { CatalogCoin, GapSlot } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin, type GapSlot } from '@coin-collector/shared';
 
 /**
  * Static Lincoln Wheat Cents sample for the signed-out landing page: 24 coins, 1909-1916,
@@ -58,9 +58,7 @@ function sampleCoin(entry: SampleEntry): CatalogCoin {
     mintMark: entry.mintMark,
     variety: entry.variety,
     name: 'Lincoln Wheat Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

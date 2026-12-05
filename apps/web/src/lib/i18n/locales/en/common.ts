@@ -71,6 +71,8 @@ const common = {
   'ui.coin.statusFailed': 'Couldn’t save',
   'ui.coin.retry': 'Retry',
   'ui.coin.select': 'Select {coin}',
+  'ui.coin.showObverseOf': 'Show obverse of {coin}',
+  'ui.coin.showReverseOf': 'Show reverse of {coin}',
   'ui.toggle.markOwned': 'Mark {coin} as owned',
   'ui.toggle.markMissing': 'Mark {coin} as missing',
   'ui.toggle.saving': 'Saving {coin}',

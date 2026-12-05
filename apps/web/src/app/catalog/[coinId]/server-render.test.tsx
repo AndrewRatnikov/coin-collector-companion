@@ -3,8 +3,10 @@
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Page: CoinDetailPage,
  *                  Component: CoinDetailView, Component: CoinPageJsonLd, Module: server-catalog
  *                  runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
+ *                  runs/run_20261203_215929/plan.md § Interface Contract → Component: CoinPlate, Coin detail view, SEO
  * Covers criteria: #1, #2, #3, #4, #4a, #5, #6, #7, #8, #9, #10, #15 (from run_20261127_133045 prd.md);
- *                  #12, #13, #14, #15 (from run_20261128_165203 prd.md)
+ *                  #12, #13, #14, #15 (from run_20261128_165203 prd.md);
+ *                  plate, caption and social image from the per-side photos (run_20261203_215929)
  *
  * The page is built with renderToString and the data TanStack hooks are NOT mocked: the coin must be
  * in the HTML without any client fetch. The API is mocked at the server helper (serverApiGet), with
@@ -16,6 +18,8 @@
  * shown as United States, the denomination is added only when the heading lacks it); the last breadcrumb
  * and the Thing name are coinPageName. The country crumb keeps the stored value "USA". The description
  * is unchanged.
+ * run_20261203_215929: makeCoin carries a licensed obverse photo in the per-side fields (NO_COIN_PHOTOS
+ * elsewhere). The plate (coin-detail-plate) replaces coin-detail-image and coin-detail-plate-caption.
  *
  * CONTRACT_GAPs: none
  */
@@ -25,6 +29,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 
 vi.mock('server-only', () => ({}));
 
@@ -68,6 +73,7 @@ const SET_A = '7e57ca70-0000-4000-8000-000000000001';
 const SET_B = '7e57ca70-0000-4000-8000-000000000002';
 const SET_C = '7e57ca70-0000-4000-8000-000000000003';
 const IMAGE = 'https://upload.wikimedia.org/vdb.jpg';
+const REVERSE_IMAGE = 'https://upload.wikimedia.org/vdb-reverse.jpg';
 
 function makeCoin(overrides: Record<string, unknown> = {}) {
   return {
@@ -78,9 +84,10 @@ function makeCoin(overrides: Record<string, unknown> = {}) {
     mintMark: 'S',
     variety: 'VDB',
     name: 'Lincoln Wheat Cent',
-    imageUrl: IMAGE,
-    imageSource: 'Wikimedia Commons',
-    imageLicense: 'CC BY-SA 4.0',
+    ...NO_COIN_PHOTOS,
+    obverseImageUrl: IMAGE,
+    obverseImageSource: 'Wikimedia Commons',
+    obverseImageLicense: 'CC BY-SA 4.0',
     diameterMm: 19.05,
     weightG: 3.11,
     thicknessMm: 1.55,
@@ -97,14 +104,18 @@ function makeCoin(overrides: Record<string, unknown> = {}) {
 
 const KEY_DATE = makeCoin();
 
+const NO_PHOTO = {
+  obverseImageUrl: null,
+  obverseImageSource: null,
+  obverseImageLicense: null,
+};
+
 const PLAIN = makeCoin({
   year: 1984,
   mintMark: 'D',
   variety: 'Type 2',
   name: 'Lincoln Memorial Cent',
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_PHOTO,
   diameterMm: null,
   weightG: null,
   thicknessMm: null,
@@ -121,9 +132,7 @@ const MORGAN = makeCoin({
   variety: '',
   name: 'Morgan Dollar',
   isKeyDate: false,
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_PHOTO,
 });
 
 const UKRAINE = makeCoin({
@@ -134,9 +143,7 @@ const UKRAINE = makeCoin({
   variety: '',
   name: 'Ukraine 25 Kopiyok',
   isKeyDate: false,
-  imageUrl: null,
-  imageSource: null,
-  imageLicense: null,
+  ...NO_PHOTO,
 });
 
 function slot(coinId: string, position: number) {
@@ -233,7 +240,7 @@ function jsonLd(container: HTMLElement, testId: string) {
 }
 
 describe('/catalog/[coinId] server render with data (criteria 1 and 3)', () => {
-  it('puts the name block, specs, mintage, key-date flag, image and attribution in the HTML with no client fetch', async () => {
+  it('puts the name block, specs, mintage, key-date flag, plate and attribution in the HTML with no client fetch', async () => {
     mockApi({});
 
     const container = await renderContainer();
@@ -260,10 +267,14 @@ describe('/catalog/[coinId] server render with data (criteria 1 and 3)', () => {
     expect(within(container).getByTestId('coin-detail-mintage')).toHaveTextContent('484,000');
 
     expect(within(container).getByTestId('coin-detail-key-date-badge')).toHaveTextContent('Key date');
-    expect(within(container).getByTestId('coin-detail-image')).toBeInTheDocument();
+    expect(within(container).getByTestId('coin-detail-plate')).toBeInTheDocument();
+    expect(within(container).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(within(container).getByTestId('coin-detail-magnifier')).toBeInTheDocument();
     const attribution = within(container).getByTestId('coin-detail-attribution');
     expect(attribution).toHaveTextContent('Wikimedia Commons');
     expect(attribution).toHaveTextContent('CC BY-SA 4.0');
+    expect(within(container).queryByTestId('coin-detail-no-photo')).not.toBeInTheDocument();
+    expect(within(container).queryByTestId('coin-detail-image')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('coin-detail-plate-caption')).not.toBeInTheDocument();
   });
 
@@ -278,9 +289,31 @@ describe('/catalog/[coinId] server render with data (criteria 1 and 3)', () => {
     expect(within(container).getByTestId('coin-detail-mintage')).toHaveTextContent('Not recorded');
     expect(within(container).queryByTestId('coin-detail-key-date-badge')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('coin-detail-attribution')).not.toBeInTheDocument();
-    expect(within(container).getByTestId('coin-detail-plate-caption')).toBeInTheDocument();
+    expect(within(container).getByTestId('coin-detail-no-photo')).toBeInTheDocument();
+    expect(within(container).getByTestId('coin-detail-caption')).toContainElement(
+      within(container).getByTestId('coin-detail-no-photo'),
+    );
     expect(container.innerHTML).not.toContain('484,000');
     expect(container.innerHTML).not.toContain('upload.wikimedia.org/vdb.jpg');
+  });
+
+  it('opens on the default side: a reverse-default coin with a reverse photo shows the reverse in front with its attribution', async () => {
+    mockApi({
+      coin: makeCoin({
+        ...NO_PHOTO,
+        defaultSide: 'reverse',
+        reverseImageUrl: REVERSE_IMAGE,
+        reverseImageSource: 'Reverse Source',
+        reverseImageLicense: 'CC0',
+      }),
+    });
+
+    const container = await renderContainer();
+
+    expect(within(container).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    const attribution = within(container).getByTestId('coin-detail-attribution');
+    expect(attribution).toHaveTextContent('Reverse Source');
+    expect(attribution).not.toHaveTextContent('Wikimedia Commons');
   });
 
   it('is the anonymous view: it does not read the token and adds no signed-in elements', async () => {
@@ -514,6 +547,39 @@ describe('/catalog/[coinId] generateMetadata (criteria 6 to 9)', () => {
     expect(meta.twitter).toMatchObject({ card: 'summary_large_image', images: [defaultTwitterImage(ORIGIN)] });
   });
 
+  it('uses the shown side photo first: a reverse-default coin with both photos licensed gets the reverse image', async () => {
+    mockApi({
+      coin: makeCoin({
+        defaultSide: 'reverse',
+        reverseImageUrl: REVERSE_IMAGE,
+        reverseImageSource: 'Reverse Source',
+        reverseImageLicense: 'CC0',
+      }),
+    });
+
+    const meta = await generateMetadata(params());
+
+    expect(meta.openGraph).toMatchObject({ images: [{ url: REVERSE_IMAGE, alt: '1909-S VDB' }] });
+    expect(meta.twitter).toMatchObject({ card: 'summary', images: [{ url: REVERSE_IMAGE, alt: '1909-S VDB' }] });
+    expect(JSON.stringify(meta)).not.toContain(IMAGE);
+  });
+
+  it('uses a licensed combined photo with the large card when no side has its own licensed photo', async () => {
+    mockApi({
+      coin: makeCoin({
+        ...NO_PHOTO,
+        combinedImageUrl: 'https://upload.wikimedia.org/both.jpg',
+        combinedImageSource: 'Commons',
+        combinedImageLicense: 'PD',
+      }),
+    });
+
+    const meta = await generateMetadata(params());
+
+    expect(meta.openGraph).toMatchObject({ images: [{ url: 'https://upload.wikimedia.org/both.jpg' }] });
+    expect(meta.twitter).toMatchObject({ card: 'summary_large_image' });
+  });
+
   it('does not repeat the denomination when the collector name already has it (Morgan dollar)', async () => {
     mockApi({ coin: MORGAN });
 
@@ -533,7 +599,7 @@ describe('/catalog/[coinId] generateMetadata (criteria 6 to 9)', () => {
   });
 
   it('uses the default image when the image has no license', async () => {
-    mockApi({ coin: makeCoin({ imageLicense: null }) });
+    mockApi({ coin: makeCoin({ obverseImageLicense: null }) });
 
     const meta = await generateMetadata(params());
 

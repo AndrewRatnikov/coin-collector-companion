@@ -11,11 +11,13 @@
  * tests can prove that preview() calls none of them and confirm() without grades calls only
  * ownership.createMany. For graded confirm, $transaction runs its callback with the same mock as `tx`.
  * No real DB or network.
+ *
+ * run_20261203_215929: the catalog rows spread NO_COIN_PHOTOS instead of the old image fields.
  */
 
 import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS } from '@coin-collector/shared';
+import { IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CollectionImportService, type UploadedCsvFile } from './collection-import.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -40,9 +42,7 @@ function catalogRow(
     mintMark,
     variety,
     name: `${country} ${denomination} ${year}${mintMark}${variety}`,
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,

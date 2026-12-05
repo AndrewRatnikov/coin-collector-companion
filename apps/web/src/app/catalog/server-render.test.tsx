@@ -5,6 +5,7 @@
  *                  runs/run_20261128_165203/plan.md § Interface Contract → Module: catalog-seo (MODIFY)
  * Covers criteria: #11, #12, #13, #14, #15 (from run_20261127_133045 prd.md);
  *                  #9, #10 (from run_20261128_165203 prd.md)
+ * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
  * The page is built with renderToString and the catalog data hook is NOT mocked: the coin links must
  * be in the HTML without any client fetch. The API is mocked at the server helper (serverApiGet).
@@ -22,6 +23,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 
 let searchParamsValue = new URLSearchParams();
 
@@ -82,9 +84,7 @@ function makeCoin(id: string, overrides: Record<string, unknown> = {}) {
     mintMark: '',
     variety: '',
     name: 'Lincoln Memorial Cent',
-    imageUrl: null,
-    imageSource: null,
-    imageLicense: null,
+    ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
     thicknessMm: null,
