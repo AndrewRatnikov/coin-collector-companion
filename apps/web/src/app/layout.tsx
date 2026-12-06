@@ -9,6 +9,8 @@ import { LOCALE_COOKIE_NAME, parseLocale } from '@/lib/i18n/locale-cookie';
 import enLanding from '@/lib/i18n/locales/en/landing';
 import { SITE_BRAND } from '@/lib/set-page-seo';
 import { siteMetadataBase } from '@/lib/site-url';
+import { ThemeProvider } from '@/lib/theme/theme-context';
+import { THEME_COOKIE_NAME, colorSchemeFor, parseThemePreference, themeAttributeFor } from '@/lib/theme/theme-preference';
 import './globals.css';
 
 // Heading font (Cormorant Garamond, weight 600 ceiling) — Classical design system.
@@ -64,6 +66,9 @@ export default async function RootLayout({
   // Reading cookies makes every route dynamically rendered (see the 2026-11-16 locale-cookie ADR).
   const cookieStore = await cookies();
   const locale = parseLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
+  // The ccc-theme cookie: an explicit Light/Dark choice paints from the first byte; 'system'
+  // sets no attribute and the stylesheet follows the device.
+  const themePreference = parseThemePreference(cookieStore.get(THEME_COOKIE_NAME)?.value);
 
   return (
     <html
@@ -74,14 +79,18 @@ export default async function RootLayout({
         ibmPlexMono.variable,
         'h-full antialiased',
       ].join(' ')}
+      data-theme={themeAttributeFor(themePreference)}
+      style={{ colorScheme: colorSchemeFor(themePreference) }}
     >
       <body className="min-h-full flex flex-col">
         <I18nProvider initialLocale={locale}>
-          <QueryProvider>
-            <SiteNav />
-            {children}
-          </QueryProvider>
-          <SiteFooter />
+          <ThemeProvider initialPreference={themePreference}>
+            <QueryProvider>
+              <SiteNav />
+              {children}
+            </QueryProvider>
+            <SiteFooter />
+          </ThemeProvider>
         </I18nProvider>
       </body>
     </html>
