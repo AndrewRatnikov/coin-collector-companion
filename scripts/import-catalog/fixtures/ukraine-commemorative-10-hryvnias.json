@@ -24,6 +24,14 @@
       "fetchedAt": "2026-11-21",
       "license": "Wikipedia text is CC BY-SA 4.0; only facts (subject, year, mintage, specs) are reproduced, which aren't copyrightable (docs/catalog-data-licensing.md §1); the app footer's Wikipedia credit covers attribution.",
       "note": "Fetched through the MediaWiki API; no raw capture saved under sources/. NBU cross-check not done: bank.gov.ua returned HTTP 403. The article gives one shared specs row for the type (zinc alloy with nickel plating, 12.4 g, 30 mm, 2.8 mm, reeded edge) and one shared mintage figure of 1,000,000, with no figure per coin, so `mintage` is null. Scope came from the task (uCoin's 'Commemorative coins' list does not include these coins); nothing is copied from uCoin."
+    },
+    {
+      "type": "\"We Are Strong. We Are Together\" coins added on 2026-12-06 (Chernivtsi, Lviv and Ternopil oblasts): subjects, year, mintage, composition",
+      "origin": "National Bank of Ukraine press release of 16 November 2026, as carried by Ukrinform ('Нацбанк вводить в обіг пам’ятні монети, присвячені трьом областям') and Interfax-Ukraine (en.interfax.com.ua/news/general/1237205.html)",
+      "url": "https://ukrinform.ua/rubric-economy/4185201-nacbank-vvodit-v-obig-pamatni-moneti-prisvaceni-trom-oblastam.html",
+      "fetchedAt": "2026-12-06",
+      "license": "Only facts (subject, year, mintage, composition) are used, which aren't copyrightable (docs/catalog-data-licensing.md §1); nothing reproduced.",
+      "note": "Put into circulation on 16 November 2026: 'Ми сильні. Ми разом. Львівська область', '... Тернопільська область' and '... Чернівецька область', 10 hryvnias, nickel-plated zinc-based alloy, 2,000,000 each (Interfax-Ukraine; kurs.com.ua gives the same figure and 23.5 mm is the series' diameter per the NBU's Kharkiv Oblast leaflet, bank.gov.ua/files/coins_images/8GZu.pdf). UNN's report of the same release lists the 15 regions issued so far in the series; the other 12 were already in this file, and no further series coin had been announced as of 2026-12-06. No raw capture saved; bank.gov.ua itself was not fetched."
     }
   ],
   "specs-note": "File-level specs are the second-type (2022 onward) 23.5 mm circulating commemoratives. The 14 first-type coins of 2018-2022 override diameter, weight and thickness per coin (30 mm, 12.4 g, 2.8 mm) and inherit the material; their reeded edge is not stored.",
@@ -374,6 +382,12 @@
     {
       "year": 2026,
       "mintMark": null,
+      "variety": "We Are Strong. We Are Together: Chernivtsi Oblast",
+      "mintage": 2000000
+    },
+    {
+      "year": 2026,
+      "mintMark": null,
       "variety": "We Are Strong. We Are Together: Dnipropetrovsk Oblast",
       "mintage": 2000000
     },
@@ -398,6 +412,12 @@
     {
       "year": 2026,
       "mintMark": null,
+      "variety": "We Are Strong. We Are Together: Lviv Oblast",
+      "mintage": 2000000
+    },
+    {
+      "year": 2026,
+      "mintMark": null,
       "variety": "We Are Strong. We Are Together: Mykolaiv Oblast",
       "mintage": 2000000
     },
@@ -411,6 +431,12 @@
       "year": 2026,
       "mintMark": null,
       "variety": "We Are Strong. We Are Together: Sumy Oblast",
+      "mintage": 2000000
+    },
+    {
+      "year": 2026,
+      "mintMark": null,
+      "variety": "We Are Strong. We Are Together: Ternopil Oblast",
       "mintage": 2000000
     },
     {
