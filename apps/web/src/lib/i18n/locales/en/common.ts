@@ -20,6 +20,10 @@ const common = {
   'nav.createAccount': 'Create account',
   'nav.mainLabel': 'Main',
   'nav.languageLabel': 'Language',
+  'nav.themeLabel': 'Theme',
+  'nav.themeLight': 'Light',
+  'nav.themeDark': 'Dark',
+  'nav.themeSystem': 'Match device',
   'nav.accountMenu': 'Account menu',
   'nav.accountMenuFor': 'Account menu for',
 

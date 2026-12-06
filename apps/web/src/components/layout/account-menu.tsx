@@ -9,6 +9,7 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { Locale } from '@/lib/i18n/types';
 import { getAccountDisplayName, getAvatarInitial } from '@/lib/site-nav';
 import { AdminNavLink } from '@/components/layout/admin-nav-link';
+import { ThemeSwitcher } from '@/components/layout/theme-switcher';
 
 const menuItemClassName =
   'flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] px-3 text-left text-sm text-[var(--color-text)] outline-none hover:bg-[var(--color-surface)] focus-visible:bg-[var(--color-surface)]';
@@ -185,7 +186,7 @@ export function AccountMenu({ user, onLogout }: AccountMenuProps) {
           aria-label={t('nav.accountMenu')}
           data-testid="site-nav-account-menu"
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-full z-40 mt-2 flex min-w-[232px] flex-col rounded-[var(--radius-lg)] border border-[var(--color-neutral-300)] bg-white p-1.5 shadow-[var(--shadow-md)]"
+          className="absolute right-0 top-full z-40 mt-2 flex min-w-[232px] flex-col rounded-[var(--radius-lg)] border border-[var(--color-neutral-300)] bg-raised p-1.5 shadow-[var(--shadow-md)]"
         >
           {user && (
             <div
@@ -262,7 +263,7 @@ export function AccountMenu({ user, onLogout }: AccountMenuProps) {
                     onClick={() => setLocale(option.value)}
                     className={
                       checked
-                        ? 'h-[30px] bg-[var(--color-text)] px-2.5 text-xs font-medium text-white outline-none'
+                        ? 'h-[30px] bg-[var(--color-text)] px-2.5 text-xs font-medium text-[var(--color-bg)] outline-none'
                         : 'h-[30px] bg-transparent px-2.5 text-xs font-medium text-[var(--color-neutral-700)] outline-none focus-visible:bg-[var(--color-surface)]'
                     }
                   >
@@ -272,6 +273,13 @@ export function AccountMenu({ user, onLogout }: AccountMenuProps) {
               })}
             </span>
           </div>
+
+          <ThemeSwitcher
+            testIdPrefix="site-nav-account-theme"
+            variant="menu"
+            showLabel
+            className="px-3 py-1 min-[900px]:hidden"
+          />
 
           <button
             type="button"

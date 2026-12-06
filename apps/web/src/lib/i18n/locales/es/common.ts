@@ -22,6 +22,10 @@ const common: Record<keyof typeof enCommon, string> = {
   'nav.createAccount': 'Crear cuenta',
   'nav.mainLabel': 'Principal',
   'nav.languageLabel': 'Idioma',
+  'nav.themeLabel': 'Tema',
+  'nav.themeLight': 'Claro',
+  'nav.themeDark': 'Oscuro',
+  'nav.themeSystem': 'Igual que el dispositivo',
   'nav.accountMenu': 'Menú de la cuenta',
   'nav.accountMenuFor': 'Menú de la cuenta de',
 
