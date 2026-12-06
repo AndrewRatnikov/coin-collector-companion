@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { SiteFooter } from '@/components/layout/site-footer';
@@ -107,6 +107,7 @@ describe('SiteFooter: signed-out phone theme switch (run_20261206_215505, criter
   });
 
   afterEach(() => {
+    cleanup();
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.colorScheme = '';
     document.cookie = 'ccc-theme=; max-age=0; path=/';

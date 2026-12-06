@@ -15,7 +15,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AccountMenu } from '@/components/layout/account-menu';
 import type { CurrentUser } from '@/lib/auth-api';
@@ -97,6 +97,7 @@ describe('AccountMenu', () => {
   });
 
   afterEach(() => {
+    cleanup();
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.colorScheme = '';
     document.cookie = 'ccc-theme=; max-age=0; path=/';

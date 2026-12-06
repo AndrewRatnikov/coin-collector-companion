@@ -10,7 +10,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeSwitcher, type ThemeSwitcherProps } from '@/components/layout/theme-switcher';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
@@ -41,6 +41,7 @@ function buttons(prefix = 'theme-switcher') {
 }
 
 afterEach(() => {
+  cleanup();
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.style.colorScheme = '';
   document.cookie = 'ccc-theme=; max-age=0; path=/';

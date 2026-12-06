@@ -11,7 +11,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider, useThemePreference } from '@/lib/theme/theme-context';
 import { readThemeCookie } from '@/lib/theme/theme-preference';
@@ -57,7 +57,10 @@ describe('ThemeProvider', () => {
     resetDocument();
   });
 
-  afterEach(resetDocument);
+  afterEach(() => {
+    cleanup();
+    resetDocument();
+  });
 
   describe('initial preference', () => {
     it('defaults to system: no data-theme, color-scheme "light dark"', () => {
