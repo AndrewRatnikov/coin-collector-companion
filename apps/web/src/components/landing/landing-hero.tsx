@@ -66,14 +66,14 @@ export function LandingHero({ interactive = false, compact = false, setCoinCount
           <Link
             href="/signup"
             data-testid="landing-cta-primary"
-            className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] bg-accent-700 px-5 text-[15px] font-medium text-white hover:bg-accent-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+            className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] bg-accent-700 px-5 text-[15px] font-medium text-on-accent hover:bg-accent-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
           >
             {t('landing.ctaPrimary')}
           </Link>
           <Link
             href="/sets/canonical"
             data-testid="landing-cta-secondary"
-            className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] border border-neutral-400 bg-white px-5 text-[15px] font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+            className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] border border-neutral-400 bg-card px-5 text-[15px] font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
           >
             {t('landing.ctaSecondary')}
           </Link>

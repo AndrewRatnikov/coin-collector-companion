@@ -102,7 +102,7 @@ export default function SignupPage() {
           error={fieldErrors.confirmPassword}
         />
         {formError && (
-          <p data-testid="signup-form-error" className="text-sm text-red-700">
+          <p data-testid="signup-form-error" className="text-sm text-danger">
             {formError}
           </p>
         )}

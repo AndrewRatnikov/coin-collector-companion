@@ -127,7 +127,7 @@ export function GapDemo({
       data-testid="gap-demo"
       data-filter={filter}
       aria-labelledby="gap-demo-title"
-      className="flex min-w-0 flex-col gap-[18px] rounded-[7px] border border-neutral-300 bg-white px-[26px] pt-6 pb-7 max-[599px]:px-4 max-[599px]:pt-4 max-[599px]:pb-5"
+      className="flex min-w-0 flex-col gap-[18px] rounded-[7px] border border-neutral-300 bg-card px-[26px] pt-6 pb-7 max-[599px]:px-4 max-[599px]:pt-4 max-[599px]:pb-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-dashed border-neutral-300 pb-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-neutral-700">
@@ -183,7 +183,7 @@ export function GapDemo({
               data-testid="gap-demo-filter-all"
               aria-pressed={filter === 'all'}
               onClick={() => chooseFilter('all')}
-              className={`${SEGMENT_CLASSES} ${filter === 'all' ? 'bg-white text-text shadow-sm' : 'text-neutral-700'}`}
+              className={`${SEGMENT_CLASSES} ${filter === 'all' ? 'bg-card text-text shadow-sm' : 'text-neutral-700'}`}
             >
               {t('landing.filterAll')}
               <span className="font-mono text-xs">{total}</span>
@@ -193,7 +193,7 @@ export function GapDemo({
               data-testid="gap-demo-filter-missing"
               aria-pressed={filter === 'missing'}
               onClick={() => chooseFilter('missing')}
-              className={`${SEGMENT_CLASSES} ${filter === 'missing' ? 'bg-white text-text shadow-sm' : 'text-neutral-700'}`}
+              className={`${SEGMENT_CLASSES} ${filter === 'missing' ? 'bg-card text-text shadow-sm' : 'text-neutral-700'}`}
             >
               {t('landing.filterMissing')}
               <span className="font-mono text-xs">{missingCount}</span>

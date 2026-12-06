@@ -27,7 +27,7 @@ export function MySetsEmpty() {
   return (
     <section
       aria-labelledby="dashboard-empty-title"
-      className="flex flex-col gap-[22px] rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-[clamp(20px,4vw,36px)]"
+      className="flex flex-col gap-[22px] rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[clamp(20px,4vw,36px)]"
     >
       <div className="flex flex-wrap items-center gap-7">
         <div aria-hidden="true" className="flex flex-none">
@@ -58,7 +58,7 @@ export function MySetsEmpty() {
         <Link
           data-testid="dashboard-empty-curated-cta"
           href="/sets/new"
-          className={`inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-[15px] font-medium text-white hover:bg-accent-800 ${FOCUS_RING}`}
+          className={`inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-[15px] font-medium text-on-accent hover:bg-accent-800 ${FOCUS_RING}`}
         >
           {t('dashboard.emptyCuratedCta')}
         </Link>

@@ -14,7 +14,7 @@ export interface WantListProps {
 }
 
 const ACTION_CLASSES =
-  'inline-flex h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-neutral-300 bg-white px-3 text-[13px] font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
+  'inline-flex h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-neutral-300 bg-card px-3 text-[13px] font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 
 /**
  * The sample's want list: one row per year with gaps, built with groupWantList so it reads like
@@ -37,7 +37,7 @@ export function WantList({ slots, keyDateIds }: WantListProps) {
       data-testid="want-list"
       data-print-region=""
       aria-labelledby="want-list-title"
-      className="rounded-[7px] border border-neutral-300 bg-white px-[22px] py-5"
+      className="rounded-[7px] border border-neutral-300 bg-card px-[22px] py-5"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2

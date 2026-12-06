@@ -85,7 +85,7 @@ export default function LoginPage() {
           </p>
         )}
         {googleErrorKey && (
-          <p data-testid="login-google-error" role="alert" className="text-sm text-red-700">
+          <p data-testid="login-google-error" role="alert" className="text-sm text-danger">
             {t(googleErrorKey)}
           </p>
         )}
@@ -115,7 +115,7 @@ export default function LoginPage() {
           {t('login.forgotPasswordLink')}
         </Link>
         {formError && (
-          <p data-testid="login-form-error" className="text-sm text-red-700">
+          <p data-testid="login-form-error" className="text-sm text-danger">
             {formError}
           </p>
         )}

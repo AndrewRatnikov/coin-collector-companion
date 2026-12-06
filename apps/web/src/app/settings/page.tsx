@@ -127,12 +127,12 @@ function ChangePasswordForm({ hasPassword, onPasswordSet }: { hasPassword: boole
         error={fieldErrors.confirmNewPassword}
       />
       {formError && (
-        <p data-testid="settings-change-password-error" className="text-sm text-red-700">
+        <p data-testid="settings-change-password-error" className="text-sm text-danger">
           {formError}
         </p>
       )}
       {successMessage && (
-        <p data-testid="settings-change-password-success" className="text-sm text-green-700">
+        <p data-testid="settings-change-password-success" className="text-sm text-success">
           {successMessage}
         </p>
       )}
@@ -171,7 +171,7 @@ function SettingsContent() {
       )}
 
       {isError && (
-        <p data-testid="settings-error" className="text-sm text-red-700">
+        <p data-testid="settings-error" className="text-sm text-danger">
           {t('common.somethingWentWrong')}
         </p>
       )}
