@@ -70,7 +70,7 @@ export function PublicSetDetailView({ id, initialSet }: { id: string; initialSet
       {isError && isNotFoundError(error) && <NotFoundContent variant="set" />}
 
       {isError && !isNotFoundError(error) && (
-        <p data-testid="public-set-detail-error" className="text-sm text-red-700">
+        <p data-testid="public-set-detail-error" className="text-sm text-danger">
           {t('publicSetDetail.errorLoading')}
         </p>
       )}

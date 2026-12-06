@@ -33,7 +33,7 @@ export function AddCoinsSearch({ searchRef, value, onSearchChange, onSearchKeyDo
         value={value}
         onChange={(event) => onSearchChange(event.target.value)}
         onKeyDown={onSearchKeyDown}
-        className={`h-11 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-white pl-10 pr-3 text-sm text-text placeholder:text-neutral-600 ${FOCUS_RING}`}
+        className={`h-11 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-card pl-10 pr-3 text-sm text-text placeholder:text-neutral-600 ${FOCUS_RING}`}
       />
     </div>
   );

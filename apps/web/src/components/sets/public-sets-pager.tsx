@@ -7,8 +7,8 @@ const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 
 const PAGE_BUTTON_CLASS = `inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] font-mono text-sm lining-nums tabular-nums ${FOCUS_RING}`;
-const ENABLED_CLASS = 'cursor-pointer border border-neutral-300 bg-white text-text hover:border-accent';
-const DISABLED_CLASS = 'cursor-not-allowed border border-neutral-200 bg-white text-neutral-400';
+const ENABLED_CLASS = 'cursor-pointer border border-neutral-300 bg-card text-text hover:border-accent';
+const DISABLED_CLASS = 'cursor-not-allowed border border-neutral-200 bg-card text-neutral-400';
 const PHONE_BUTTON_CLASS = `inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius-md)] px-3 text-sm font-medium ${FOCUS_RING}`;
 
 export interface PublicSetsPagerProps {
@@ -77,7 +77,7 @@ export function PublicSetsPager({ page, totalPages, from, to, total, onPageChang
                 key={item}
                 data-testid="public-sets-pagination-page"
                 aria-current="page"
-                className={`${PAGE_BUTTON_CLASS} border border-accent-700 bg-accent-700 text-white`}
+                className={`${PAGE_BUTTON_CLASS} border border-accent-700 bg-accent-700 text-on-accent`}
               >
                 {item}
               </span>

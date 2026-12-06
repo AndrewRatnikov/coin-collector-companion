@@ -171,7 +171,7 @@ export function CoinRowMenu({ coinId, coinTitle, otherSets, onRemove, onAddToSet
           aria-label={label}
           data-testid="coin-row-menu"
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-12 z-40 flex w-60 flex-col rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-1.5 shadow-lg"
+          className="absolute right-0 top-12 z-40 flex w-60 flex-col rounded-[var(--radius-lg)] border border-neutral-300 bg-raised p-1.5 shadow-lg"
         >
           {panel === 'main' ? (
             <>

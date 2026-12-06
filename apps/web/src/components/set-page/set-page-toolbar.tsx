@@ -95,7 +95,7 @@ export function SetPageToolbar({
               data-testid="set-editor-select-toggle"
               aria-pressed={selectMode}
               onClick={() => (selectMode ? onLeaveSelectMode() : onEnterSelectMode())}
-              className={`min-h-11 cursor-pointer rounded-[var(--radius-md)] border border-neutral-400 bg-white px-4 text-sm font-medium text-text hover:border-accent aria-pressed:border-accent-700 aria-pressed:bg-accent-100 aria-pressed:text-accent-800 max-[899px]:hidden ${FOCUS_RING}`}
+              className={`min-h-11 cursor-pointer rounded-[var(--radius-md)] border border-neutral-400 bg-card px-4 text-sm font-medium text-text hover:border-accent aria-pressed:border-accent-700 aria-pressed:bg-accent-100 aria-pressed:text-accent-800 max-[899px]:hidden ${FOCUS_RING}`}
             >
               {selectMode ? t('setPage.doneSelecting') : t('setPage.select')}
             </button>
@@ -106,7 +106,7 @@ export function SetPageToolbar({
             aria-haspopup="dialog"
             aria-expanded={pickerOpen}
             onClick={onOpenPicker}
-            className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-accent-700 px-4 text-sm font-medium text-white hover:bg-accent-800 max-[899px]:px-0 ${FOCUS_RING}`}
+            className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-accent-700 px-4 text-sm font-medium text-on-accent hover:bg-accent-800 max-[899px]:px-0 ${FOCUS_RING}`}
           >
             <PlusIcon />
             <span className="max-[899px]:sr-only">{t('setEditor.addCoins')}</span>

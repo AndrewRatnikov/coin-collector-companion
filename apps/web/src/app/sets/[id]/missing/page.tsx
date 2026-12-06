@@ -18,7 +18,7 @@ const PAGE_WRAPPER_CLASSNAME =
   'mx-auto flex w-full max-w-[1080px] flex-1 flex-col gap-6 px-[clamp(20px,5vw,48px)] py-10';
 
 const ACTION_CLASSES =
-  'inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-300 bg-white px-3 text-[13px] font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 sm:w-auto';
+  'inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-300 bg-card px-3 text-[13px] font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 sm:w-auto';
 
 const SECTION_HEADING_CLASSES =
   'font-[family-name:var(--font-heading)] text-[24px] font-semibold leading-tight text-text';

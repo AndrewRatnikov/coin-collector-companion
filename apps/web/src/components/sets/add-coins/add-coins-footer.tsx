@@ -17,10 +17,10 @@ export function AddCoinsFooter({ addedCount, footerText, onDone }: AddCoinsFoote
     <div
       data-testid="add-coins-footer"
       className={[
-        'flex items-center justify-between gap-3 border-t border-divider bg-white py-3 pl-6 pr-4',
+        'flex items-center justify-between gap-3 border-t border-divider bg-card py-3 pl-6 pr-4',
         addedCount === 0
           ? 'max-[899px]:hidden'
-          : 'max-[899px]:absolute max-[899px]:bottom-4 max-[899px]:left-1/2 max-[899px]:w-[calc(100%-32px)] max-[899px]:max-w-[420px] max-[899px]:-translate-x-1/2 max-[899px]:rounded-[var(--radius-lg)] max-[899px]:border-0 max-[899px]:bg-text max-[899px]:py-2 max-[899px]:pl-4 max-[899px]:pr-2 max-[899px]:text-white max-[899px]:shadow-[0_8px_24px_rgba(45,43,43,0.3)]',
+          : 'max-[899px]:absolute max-[899px]:bottom-4 max-[899px]:left-1/2 max-[899px]:w-[calc(100%-32px)] max-[899px]:max-w-[420px] max-[899px]:-translate-x-1/2 max-[899px]:rounded-[var(--radius-lg)] max-[899px]:border-0 max-[899px]:bg-bar max-[899px]:py-2 max-[899px]:pl-4 max-[899px]:pr-2 max-[899px]:text-on-bar max-[899px]:shadow-lg',
       ].join(' ')}
     >
       <span data-testid="add-coins-footer-count" className="min-w-0 text-[13px] text-neutral-700 max-[899px]:text-inherit">

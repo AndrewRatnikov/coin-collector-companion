@@ -251,7 +251,7 @@ export function CanonicalSetsListView({ initialSets }: { initialSets?: Canonical
                     type="button"
                     data-testid="canonical-sets-no-match-clear"
                     onClick={clearSearchAndFilter}
-                    className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
+                    className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
                   >
                     {t('canonicalSets.noMatchClear')}
                   </button>
@@ -268,7 +268,7 @@ export function CanonicalSetsListView({ initialSets }: { initialSets?: Canonical
                     type="button"
                     data-testid="canonical-sets-no-match-show-all"
                     onClick={showAll}
-                    className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
+                    className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
                   >
                     {t('canonicalSets.noGroupShowAll')}
                   </button>
