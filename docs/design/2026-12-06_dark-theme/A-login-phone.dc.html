@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: log in with error, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:lining-nums}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+h1,h2{font-family:'Cormorant Garamond',serif;font-weight:600}
+</style>
+</helmet>
+<div style="width:375px;min-height:100%;background:#1a1815;color:#ede7dd;display:flex;flex-direction:column;position:relative"><header style="height:56px;border-bottom:1px solid rgba(237,231,221,0.13);display:flex;align-items:center;gap:12px;padding:0 16px;box-sizing:border-box;background:#1a1815"><span style="width:28px;height:28px;border-radius:50%;background:#b89a58;border:2px solid #8a6d35;box-sizing:border-box;flex:none"></span><span style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:22px;flex:1">Coin Companion</span><a href="#" style="display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid #5f584f;border-radius:4px;background:#2a2622;font-size:13px;font-weight:500">Log in</a></header>
+<main style="padding:24px 16px;display:flex;flex-direction:column;gap:16px">
+<h1 style="margin:0;font-size:32px">Log in</h1>
+<p role="alert" style="margin:0;padding:10px 12px;border:1px solid #7a3a33;background:#3a1d1a;color:#f08b80;border-radius:4px;font-size:13px">Invalid credentials</p>
+<a href="#" style="display:flex;height:40px;align-items:center;justify-content:center;gap:12px;border:1px solid #747775;border-radius:4px;background:#ffffff;color:#1f1f1f;font-family:Roboto,arial,sans-serif;font-size:14px;font-weight:500"><span style="width:18px;height:18px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0)"></span>Continue with Google</a>
+<div style="display:flex;align-items:center;gap:10px;color:#b8afa3;font-size:13px"><span style="flex:1;height:1px;background:rgba(237,231,221,0.13)"></span>or<span style="flex:1;height:1px;background:rgba(237,231,221,0.13)"></span></div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" value="ana@example.com" style="height:44px;padding:0 12px;border:1px solid #5f584f;border-radius:4px;background:#2a2622;color:#ede7dd;font-size:14px;box-sizing:border-box"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Password<input type="password" value="hunter22" style="height:44px;padding:0 12px;border:1px solid #d6a85c;outline:2px solid #e1ad66;outline-offset:2px;border-radius:4px;background:#2a2622;color:#ede7dd;font-size:14px;box-sizing:border-box"></label>
+<a href="#" style="font-size:13px;color:#ecc887;text-decoration:underline;text-underline-offset:2px">Forgot password?</a>
+<button type="button" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:4px;background:#d6a85c;color:#1a1510;font-weight:500;font-size:14px;width:100%">Log in</button>
+</main><nav aria-label="Main" style="height:60px;border-top:1px solid rgba(237,231,221,0.13);background:#1a1815;display:flex;margin-top:auto"><a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#ede7dd;font-weight:500"><span style="width:20px;height:3px;border-radius:2px;background:#c99a4f"></span>Catalog</a><a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#b8afa3;"><span style="width:20px;height:3px;border-radius:2px;background:transparent"></span>Checklists</a></nav></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":820}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

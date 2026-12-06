@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: delete set confirm, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:lining-nums}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+h1,h2{font-family:'Cormorant Garamond',serif;font-weight:600}
+</style>
+</helmet>
+<div style="width:375px;min-height:100%;background:#1a1815;color:#ede7dd;display:flex;flex-direction:column;position:relative"><header style="height:56px;border-bottom:1px solid rgba(237,231,221,0.13);display:flex;align-items:center;gap:12px;padding:0 16px;box-sizing:border-box;background:#1a1815"><span style="width:28px;height:28px;border-radius:50%;background:#b89a58;border:2px solid #8a6d35;box-sizing:border-box;flex:none"></span><span style="font-size:16px;font-weight:500;flex:1">My sets</span><button type="button" aria-label="Account menu" style="width:44px;height:44px;border:0;background:transparent;color:#b8afa3;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="7" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c.8-3 3.3-4.6 6.5-4.6s5.7 1.6 6.5 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+<div style="flex:1;padding:16px"><h1 style="margin:0;font-size:28px">Lincoln Wheat Cents, 1909–1958</h1></div>
+<div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div>
+<div role="alertdialog" aria-modal="true" aria-labelledby="dt" style="position:absolute;left:16px;right:16px;top:150px;background:#35302a;border:1px solid #4a443d;border-radius:7px;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 id="dt" style="margin:0;font-size:24px">Delete “Lincoln Wheat Cents, 1909–1958”?</h2>
+<p style="margin:0;color:#b8afa3">The set and its list of 160 coins will be removed. This can’t be undone.</p>
+<p style="margin:0;padding:10px 12px;border-radius:4px;background:#3a2d19;border:1px solid #a07a3c;color:#ecc887;font-size:13px">Your collection is safe: the 112 coins you own from this set stay marked as owned.</p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #5f584f;border-radius:4px;background:#2a2622;color:#ede7dd;font-weight:500;font-size:14px">Cancel</button><button type="button" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:4px;background:#e06b5f;color:#1a1815;font-weight:500;font-size:14px">Delete set</button></div></div>
+<nav aria-label="Main" style="height:60px;border-top:1px solid rgba(237,231,221,0.13);background:#1a1815;display:flex;margin-top:auto"><a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#ede7dd;font-weight:500"><span style="width:20px;height:3px;border-radius:2px;background:#c99a4f"></span>My sets</a><a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#b8afa3;"><span style="width:20px;height:3px;border-radius:2px;background:transparent"></span>Checklists</a><a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#b8afa3;"><span style="width:20px;height:3px;border-radius:2px;background:transparent"></span>Catalog</a><a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#b8afa3;"><span style="width:20px;height:3px;border-radius:2px;background:transparent"></span>Collection</a></nav></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":640}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
