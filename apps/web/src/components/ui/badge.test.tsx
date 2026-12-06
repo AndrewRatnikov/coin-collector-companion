@@ -1,7 +1,11 @@
 /**
  * Tests for: Badge
  * Contract source: runs/run_20261017_142658/plan.md § Interface Contract → Component: Badge
- * Covers criteria: #10, #16 (from prd.md)
+ *                   runs/run_20261206_215505/plan.md § Interface Contract → Class contracts asserted by modified tests
+ * Covers criteria: #10, #16 (from prd.md); #4 (from run_20261206_215505's prd.md)
+ *
+ * run_20261206_215505: hard-coded colours move to tokens, so the `missing` test expects bg-card (was
+ * bg-white) and the `complete` test expects text-on-accent (was text-white). Nothing else changed.
  *
  * CONTRACT_GAPS: none
  */
@@ -101,11 +105,11 @@ describe('Badge: variant styling', () => {
     expect(className).toContain('border-neutral-300');
   });
 
-  it('missing uses a white background with a dashed border', () => {
+  it('missing uses the card background with a dashed border, not a hard-coded white', () => {
     render(<Badge variant="missing" />);
-    const { className } = screen.getByTestId('badge');
-    expect(className).toContain('bg-white');
-    expect(className).toContain('border-dashed');
+    const badge = screen.getByTestId('badge');
+    expect(badge).toHaveClass('bg-card', 'border-dashed');
+    expect(badge).not.toHaveClass('bg-white');
   });
 
   it('key-date is the dark accent fill', () => {
@@ -115,11 +119,11 @@ describe('Badge: variant styling', () => {
     expect(className).toContain('text-accent-100');
   });
 
-  it('complete is the solid accent fill with white text', () => {
+  it('complete is the solid accent fill with on-accent text, not a hard-coded white', () => {
     render(<Badge variant="complete" />);
-    const { className } = screen.getByTestId('badge');
-    expect(className).toContain('bg-accent-700');
-    expect(className).toContain('text-white');
+    const badge = screen.getByTestId('badge');
+    expect(badge).toHaveClass('bg-accent-700', 'text-on-accent');
+    expect(badge).not.toHaveClass('text-white');
   });
 
   it('gives each variant its own look (no two share the same class list)', () => {

@@ -1,21 +1,28 @@
 /**
  * Tests for: AccountMenu
  * Contract source: runs/run_20261018_085900/plan.md § Interface Contract → Component: AccountMenu
- * Covers criteria: #2, #3, #4, #5, #12 (from prd.md)
+ *                   runs/run_20261206_215505/plan.md § Interface Contract → Component: AccountMenu (modified)
+ * Covers criteria: #2, #3, #4, #5, #12 (from prd.md); #15, #17 (from run_20261206_215505's prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * run_20261202_211025: CurrentUser now requires hasPassword and providers, so the makeUser fixture
  * gains `hasPassword: true, providers: []` (type-only change; no test logic changed).
+ *
+ * run_20261206_215505: the Theme row sits after the Language row, so the keyboard ORDER gains the three
+ * theme radios and ArrowUp from the first item now lands on theme-system after logout (the only two
+ * edits to existing tests); a Theme row describe block is added at the end.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AccountMenu } from '@/components/layout/account-menu';
 import type { CurrentUser } from '@/lib/auth-api';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import { LOCALE_STORAGE_KEY } from '@/lib/i18n/types';
+import { ThemeProvider } from '@/lib/theme/theme-context';
+import { readThemeCookie } from '@/lib/theme/theme-preference';
 
 const usePathnameMock = vi.fn(() => '/dashboard');
 
@@ -45,9 +52,26 @@ function renderMenu(user: CurrentUser | null = makeUser()) {
   );
 }
 
+function renderMenuWithTheme(initialLocale: 'en' | 'es' = 'en') {
+  return render(
+    <I18nProvider initialLocale={initialLocale}>
+      <ThemeProvider>
+        <AccountMenu user={makeUser()} onLogout={onLogout} />
+      </ThemeProvider>
+    </I18nProvider>,
+  );
+}
+
 async function openMenu() {
   const user = userEvent.setup();
   renderMenu();
+  await user.click(screen.getByTestId('site-nav-account-trigger'));
+  return { user, menu: screen.getByTestId('site-nav-account-menu') };
+}
+
+async function openMenuWithTheme(initialLocale: 'en' | 'es' = 'en') {
+  const user = userEvent.setup();
+  renderMenuWithTheme(initialLocale);
   await user.click(screen.getByTestId('site-nav-account-trigger'));
   return { user, menu: screen.getByTestId('site-nav-account-menu') };
 }
@@ -58,6 +82,9 @@ const ORDER = [
   'site-nav-import-link',
   'site-nav-account-language-en',
   'site-nav-account-language-es',
+  'site-nav-account-theme-light',
+  'site-nav-account-theme-dark',
+  'site-nav-account-theme-system',
   'site-nav-logout',
 ];
 
@@ -67,6 +94,15 @@ describe('AccountMenu', () => {
     onLogout.mockClear();
     usePathnameMock.mockReset();
     usePathnameMock.mockReturnValue('/dashboard');
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = '';
+    document.cookie = 'ccc-theme=; max-age=0; path=/';
+    for (const meta of document.head.querySelectorAll('meta[name="theme-color"]')) {
+      meta.remove();
+    }
   });
 
   describe('trigger', () => {
@@ -310,7 +346,7 @@ describe('AccountMenu', () => {
       await user.keyboard('{ArrowUp}');
       expect(screen.getByTestId('site-nav-logout')).toHaveFocus();
       await user.keyboard('{ArrowUp}');
-      expect(screen.getByTestId('site-nav-account-language-es')).toHaveFocus();
+      expect(screen.getByTestId('site-nav-account-theme-system')).toHaveFocus();
     });
 
     it('End and Home jump to the last and first item', async () => {
@@ -319,6 +355,128 @@ describe('AccountMenu', () => {
       expect(screen.getByTestId('site-nav-logout')).toHaveFocus();
       await user.keyboard('{Home}');
       expect(screen.getByTestId('site-nav-settings-link')).toHaveFocus();
+    });
+  });
+
+  describe('run_20261206_215505 criteria 15, 17: Theme row', () => {
+    it('has a Theme group with label "Theme" and the three radios in order', async () => {
+      const { menu } = await openMenu();
+      const group = within(menu).getByTestId('site-nav-account-theme');
+
+      expect(group).toHaveAttribute('role', 'group');
+      expect(screen.getByRole('group', { name: 'Theme' })).toBe(group);
+      expect(group).toHaveTextContent('Theme');
+      expect(
+        within(group)
+          .getAllByRole('menuitemradio')
+          .map((el) => el.getAttribute('data-testid')),
+      ).toEqual(['site-nav-account-theme-light', 'site-nav-account-theme-dark', 'site-nav-account-theme-system']);
+    });
+
+    it('is hidden at 900px and wider via its class list', async () => {
+      const { menu } = await openMenu();
+
+      expect(within(menu).getByTestId('site-nav-account-theme')).toHaveClass('min-[900px]:hidden');
+    });
+
+    it('sits after the Language row and before Log out', async () => {
+      const { menu } = await openMenu();
+      const language = within(menu).getByTestId('site-nav-account-language-es');
+      const light = within(menu).getByTestId('site-nav-account-theme-light');
+      const system = within(menu).getByTestId('site-nav-account-theme-system');
+      const logout = within(menu).getByTestId('site-nav-logout');
+
+      expect(language.compareDocumentPosition(light) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(system.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('gives the radios aria-checked (no aria-pressed), 40px wide, with Match device checked by default', async () => {
+      const { menu } = await openMenu();
+      const light = within(menu).getByTestId('site-nav-account-theme-light');
+      const dark = within(menu).getByTestId('site-nav-account-theme-dark');
+      const system = within(menu).getByTestId('site-nav-account-theme-system');
+
+      expect(system).toHaveAttribute('aria-checked', 'true');
+      expect(light).toHaveAttribute('aria-checked', 'false');
+      expect(dark).toHaveAttribute('aria-checked', 'false');
+      for (const radio of [light, dark, system]) {
+        expect(radio).toHaveAttribute('role', 'menuitemradio');
+        expect(radio).not.toHaveAttribute('aria-pressed');
+        expect(radio).toHaveClass('w-10');
+      }
+    });
+
+    it('does not add theme buttons to the plain menuitems', async () => {
+      const { menu } = await openMenu();
+
+      expect(within(menu).getAllByRole('menuitem')).toHaveLength(4);
+    });
+
+    it('choosing Dark saves the cookie, updates <html>, checks Dark and keeps the menu open', async () => {
+      const { user } = await openMenuWithTheme();
+
+      await user.click(screen.getByTestId('site-nav-account-theme-dark'));
+
+      expect(screen.getByTestId('site-nav-account-theme-dark')).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByTestId('site-nav-account-theme-system')).toHaveAttribute('aria-checked', 'false');
+      expect(screen.getByTestId('site-nav-account-menu')).toBeInTheDocument();
+      expect(readThemeCookie()).toBe('dark');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(onLogout).not.toHaveBeenCalled();
+    });
+
+    it('choosing Match device after Dark removes data-theme', async () => {
+      const { user } = await openMenuWithTheme();
+
+      await user.click(screen.getByTestId('site-nav-account-theme-dark'));
+      await user.click(screen.getByTestId('site-nav-account-theme-system'));
+
+      expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+      expect(screen.getByTestId('site-nav-account-theme-system')).toHaveAttribute('aria-checked', 'true');
+      expect(readThemeCookie()).toBe('system');
+    });
+
+    it('switching language keeps the theme', async () => {
+      const { user } = await openMenuWithTheme();
+      await user.click(screen.getByTestId('site-nav-account-theme-dark'));
+
+      await user.click(screen.getByTestId('site-nav-account-language-es'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('site-nav-account-language-es')).toHaveAttribute('aria-checked', 'true');
+      });
+      expect(screen.getByTestId('site-nav-account-theme-dark')).toHaveAttribute('aria-checked', 'true');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(readThemeCookie()).toBe('dark');
+    });
+
+    it('switching theme keeps the language', async () => {
+      const { user } = await openMenuWithTheme();
+      await user.click(screen.getByTestId('site-nav-account-language-es'));
+      await waitFor(() => {
+        expect(screen.getByTestId('site-nav-account-language-es')).toHaveAttribute('aria-checked', 'true');
+      });
+
+      await user.click(screen.getByTestId('site-nav-account-theme-light'));
+
+      expect(screen.getByTestId('site-nav-account-theme-light')).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByTestId('site-nav-account-language-es')).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByTestId('site-nav-account-language-en')).toHaveAttribute('aria-checked', 'false');
+      expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('es');
+    });
+
+    it('labels the row in Spanish', async () => {
+      await openMenuWithTheme('es');
+
+      const group = screen.getByTestId('site-nav-account-theme');
+      expect(group).toHaveAttribute('aria-label', 'Tema');
+      expect(group).toHaveTextContent('Tema');
+      expect(screen.getByTestId('site-nav-account-theme-light')).toHaveAttribute('aria-label', 'Claro');
+      expect(screen.getByTestId('site-nav-account-theme-dark')).toHaveAttribute('aria-label', 'Oscuro');
+      expect(screen.getByTestId('site-nav-account-theme-system')).toHaveAttribute(
+        'aria-label',
+        'Igual que el dispositivo',
+      );
     });
   });
 });

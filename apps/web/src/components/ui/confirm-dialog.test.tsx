@@ -1,7 +1,12 @@
 /**
  * Tests for: ConfirmDialog (default + danger variant)
  * Contract source: runs/run_20261011_095624/plan.md § Interface Contract → Component: ConfirmDialog
- * Covers criteria: #12 (from prd.md)
+ *                   runs/run_20261206_215505/plan.md § Interface Contract → Class contracts asserted by modified tests
+ * Covers criteria: #12 (from prd.md); #4, #7 (from run_20261206_215505's prd.md)
+ *
+ * run_20261206_215505: the danger confirm test expects bg-danger-strong and text-on-danger (was
+ * "danger token and white text"); a block is added for the scrim overlay and the raised panel.
+ * Every other test is unchanged.
  *
  * CONTRACT_GAP: none.
  */
@@ -109,11 +114,11 @@ describe('ConfirmDialog: variants', () => {
     expect(panel).toHaveAttribute('aria-label', 'Delete this set?');
   });
 
-  it('danger variant styles the confirm button with the danger token and white text', () => {
+  it('danger variant styles the confirm button with danger-strong and on-danger text, not white', () => {
     renderDialog({ variant: 'danger' });
     const confirm = screen.getByTestId('confirm-dialog-confirm');
-    expect(confirm.className).toContain('bg-danger');
-    expect(confirm.className).toContain('text-white');
+    expect(confirm).toHaveClass('bg-danger-strong', 'text-on-danger');
+    expect(confirm).not.toHaveClass('text-white');
     expect(screen.getByTestId('confirm-dialog-cancel').className).not.toContain('bg-danger');
   });
 
@@ -156,5 +161,40 @@ describe('ConfirmDialog: variants', () => {
   it('danger variant still renders nothing when closed', () => {
     renderDialog({ variant: 'danger', open: false });
     expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('ConfirmDialog: theme tokens (run_20261206_215505, criteria 4 and 7)', () => {
+  it.each(['default', 'danger'] as const)('%s variant: the overlay is a scrim, not a hard-coded black', (variant) => {
+    renderDialog({ variant });
+
+    const overlay = screen.getByTestId('confirm-dialog-overlay');
+    expect(overlay).toHaveClass('bg-scrim');
+    expect(overlay).not.toHaveClass('bg-black/40');
+  });
+
+  it('danger variant: the panel is a raised surface, not a hard-coded white', () => {
+    renderDialog({ variant: 'danger' });
+
+    const panel = screen.getByTestId('confirm-dialog-panel');
+    expect(panel).toHaveClass('bg-raised');
+    expect(panel).not.toHaveClass('bg-white');
+  });
+
+  it('danger variant: the cancel button uses the card surface, not a hard-coded white', () => {
+    renderDialog({ variant: 'danger' });
+
+    const cancel = screen.getByTestId('confirm-dialog-cancel');
+    expect(cancel).not.toHaveClass('bg-white');
+    expect(cancel.className).toContain('bg-card');
+  });
+
+  it('default variant: the confirm button uses danger tokens for its border and text, not red-600', () => {
+    renderDialog({ variant: 'default' });
+
+    const confirm = screen.getByTestId('confirm-dialog-confirm');
+    expect(confirm).toHaveClass('border-danger', 'text-danger');
+    expect(confirm).not.toHaveClass('border-red-600');
+    expect(confirm).not.toHaveClass('text-red-600');
   });
 });

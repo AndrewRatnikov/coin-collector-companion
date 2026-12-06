@@ -1,7 +1,11 @@
 /**
  * Tests for: SelectionActionBar
  * Contract source: runs/run_20261017_210503/plan.md § Interface Contract → Component: SelectionActionBar
- * Covers criteria: #9
+ *                   runs/run_20261206_215505/plan.md § Interface Contract → Class contracts asserted by modified tests
+ * Covers criteria: #9; #4, #6 (from run_20261206_215505's prd.md)
+ *
+ * run_20261206_215505: a "bar tokens" block is added at the end (the select-mode bar is never a light
+ * bar). Every existing test is unchanged.
  *
  * CONTRACT_GAPS: none
  */
@@ -97,5 +101,40 @@ describe('SelectionActionBar', () => {
 
     expect(onMarkOwned).not.toHaveBeenCalled();
     expect(onMarkMissing).not.toHaveBeenCalled();
+  });
+});
+
+describe('SelectionActionBar: bar tokens (run_20261206_215505, criteria 4 and 6)', () => {
+  it('uses the bar background and on-bar text, not neutral-900 or white', () => {
+    renderBar();
+
+    const bar = screen.getByTestId('selection-bar');
+    expect(bar).toHaveClass('bg-bar', 'text-on-bar');
+    expect(bar).not.toHaveClass('bg-neutral-900');
+    expect(bar).not.toHaveClass('text-white');
+  });
+
+  it('puts on-accent text on the Mark owned button, not white', () => {
+    renderBar();
+
+    const markOwned = screen.getByTestId('selection-bar-mark-owned');
+    expect(markOwned).toHaveClass('text-on-accent');
+    expect(markOwned).not.toHaveClass('text-white');
+  });
+
+  it('puts muted on-bar text on the Cancel button, not neutral-300', () => {
+    renderBar();
+
+    const cancel = screen.getByTestId('selection-bar-cancel');
+    expect(cancel).toHaveClass('text-on-bar-muted');
+    expect(cancel).not.toHaveClass('text-neutral-300');
+  });
+
+  it('keeps Mark missing on the bar-line border with on-bar text', () => {
+    renderBar();
+
+    const markMissing = screen.getByTestId('selection-bar-mark-missing');
+    expect(markMissing).toHaveClass('border-bar-line', 'text-on-bar');
+    expect(markMissing).not.toHaveClass('text-white');
   });
 });
