@@ -7,6 +7,8 @@
  * `bg-accent`, `text-neutral-600`, `border-divider`, `rounded-lg`, `shadow-md`) and
  * emits them as real CSS custom properties, so `var(--color-accent)` etc. also
  * works directly (e.g. inside arbitrary-value utilities or plain CSS).
+ * These are the light values; the two screen-only dark blocks further down override
+ * the colour and shadow tokens for the dark theme.
  */
 @theme {
   --color-bg: #f3f2f2;
@@ -19,6 +21,21 @@
   --color-danger: #a3271f;
   --color-danger-bg: #fbeceb;
   --color-danger-line: #e7b7b3;
+
+  /* Surfaces and text roles added with the dark theme; each has a dark value below. */
+  --color-card: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-raised: #ffffff;
+  --color-bar: #2d2b2b;
+  --color-on-bar: #ffffff;
+  --color-on-bar-muted: #d7d3d3;
+  --color-on-bar-accent: #ffe3bf;
+  --color-bar-line: #9b9797;
+  --color-lightbox-backdrop: color-mix(in srgb, #201f1d 94%, transparent);
+  --color-danger-strong: #a3271f;
+  --color-on-danger: #ffffff;
+  --color-success: #15803d;
+  --color-scrim: rgb(0 0 0 / 40%);
 
   /* Placeholder coin metals: fill (-1) and rim (-2). */
   --color-gold-1: #ecd59a;
@@ -141,8 +158,156 @@ h6 {
   font-weight: var(--font-heading-weight);
 }
 
+/*
+ * Dark theme ("Warm walnut"): the same tokens with dark values. Explicit choice via
+ * data-theme on <html>; "Match device" (no attribute) follows the OS setting. Both blocks
+ * are screen-only, so print always falls back to the light values in @theme above.
+ */
+@media screen {
+  :root[data-theme='dark'] {
+    --color-bg: #1a1815;
+    --color-surface: #23201c;
+    --color-text: #ede7dd;
+    --color-accent: #c99a4f;
+    --color-accent-2: #c29550;
+    --color-divider: color-mix(in srgb, #ede7dd 13%, transparent);
+    --color-danger: #f08b80;
+    --color-danger-bg: #3a1d1a;
+    --color-danger-line: #7a3a33;
+
+    --color-gold-1: #b89a58;
+    --color-gold-2: #8a6d35;
+    --color-silver-1: #a8a49e;
+    --color-silver-2: #7c7872;
+    --color-copper-1: #a77a59;
+    --color-copper-2: #7a5238;
+
+    --color-neutral-100: #23201c;
+    --color-neutral-200: #2f2b26;
+    --color-neutral-300: #4a443d;
+    --color-neutral-400: #5f584f;
+    --color-neutral-500: #7a7268;
+    --color-neutral-600: #9a9186;
+    --color-neutral-700: #b8afa3;
+    --color-neutral-800: #d3cbbf;
+    --color-neutral-900: #e4ddd2;
+
+    --color-accent-100: #3a2d19;
+    --color-accent-200: #4d3b1f;
+    --color-accent-300: #6e5428;
+    --color-accent-400: #a07a3c;
+    --color-accent-500: #c99a4f;
+    --color-accent-600: #d0a256;
+    --color-accent-700: #d6a85c;
+    --color-accent-800: #ecc887;
+    --color-accent-900: #f6e2bb;
+
+    --color-accent-2-100: #3a2d19;
+    --color-accent-2-200: #4d3b1f;
+    --color-accent-2-300: #6e5428;
+    --color-accent-2-400: #a07a3c;
+    --color-accent-2-500: #c99a4f;
+    --color-accent-2-600: #d0a256;
+    --color-accent-2-700: #d6a85c;
+    --color-accent-2-800: #ecc887;
+    --color-accent-2-900: #f6e2bb;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-md: 0 3px 10px rgb(0 0 0 / 45%);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 55%);
+
+    --color-card: #2a2622;
+    --color-on-accent: #1a1510;
+    --color-raised: #35302a;
+    --color-bar: #35302a;
+    --color-on-bar: #ede7dd;
+    --color-on-bar-muted: #b8afa3;
+    --color-on-bar-accent: #ecc887;
+    --color-bar-line: #7a7268;
+    --color-lightbox-backdrop: color-mix(in srgb, #000000 94%, transparent);
+    --color-danger-strong: #e06b5f;
+    --color-on-danger: #1a1815;
+    --color-success: #7fc28f;
+    --color-scrim: rgb(0 0 0 / 60%);
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #1a1815;
+    --color-surface: #23201c;
+    --color-text: #ede7dd;
+    --color-accent: #c99a4f;
+    --color-accent-2: #c29550;
+    --color-divider: color-mix(in srgb, #ede7dd 13%, transparent);
+    --color-danger: #f08b80;
+    --color-danger-bg: #3a1d1a;
+    --color-danger-line: #7a3a33;
+
+    --color-gold-1: #b89a58;
+    --color-gold-2: #8a6d35;
+    --color-silver-1: #a8a49e;
+    --color-silver-2: #7c7872;
+    --color-copper-1: #a77a59;
+    --color-copper-2: #7a5238;
+
+    --color-neutral-100: #23201c;
+    --color-neutral-200: #2f2b26;
+    --color-neutral-300: #4a443d;
+    --color-neutral-400: #5f584f;
+    --color-neutral-500: #7a7268;
+    --color-neutral-600: #9a9186;
+    --color-neutral-700: #b8afa3;
+    --color-neutral-800: #d3cbbf;
+    --color-neutral-900: #e4ddd2;
+
+    --color-accent-100: #3a2d19;
+    --color-accent-200: #4d3b1f;
+    --color-accent-300: #6e5428;
+    --color-accent-400: #a07a3c;
+    --color-accent-500: #c99a4f;
+    --color-accent-600: #d0a256;
+    --color-accent-700: #d6a85c;
+    --color-accent-800: #ecc887;
+    --color-accent-900: #f6e2bb;
+
+    --color-accent-2-100: #3a2d19;
+    --color-accent-2-200: #4d3b1f;
+    --color-accent-2-300: #6e5428;
+    --color-accent-2-400: #a07a3c;
+    --color-accent-2-500: #c99a4f;
+    --color-accent-2-600: #d0a256;
+    --color-accent-2-700: #d6a85c;
+    --color-accent-2-800: #ecc887;
+    --color-accent-2-900: #f6e2bb;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-md: 0 3px 10px rgb(0 0 0 / 45%);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 55%);
+
+    --color-card: #2a2622;
+    --color-on-accent: #1a1510;
+    --color-raised: #35302a;
+    --color-bar: #35302a;
+    --color-on-bar: #ede7dd;
+    --color-on-bar-muted: #b8afa3;
+    --color-on-bar-accent: #ecc887;
+    --color-bar-line: #7a7268;
+    --color-lightbox-backdrop: color-mix(in srgb, #000000 94%, transparent);
+    --color-danger-strong: #e06b5f;
+    --color-on-danger: #1a1815;
+    --color-success: #7fc28f;
+    --color-scrim: rgb(0 0 0 / 60%);
+  }
+}
+
 /* Print: hide site chrome (SiteNav's <nav>, SiteFooter's <footer>) and all buttons. */
 @media print {
+  :root {
+    /* Native controls print light even when <html> carries an inline dark color-scheme. */
+    color-scheme: light !important;
+  }
+
   nav,
   footer,
   button {
