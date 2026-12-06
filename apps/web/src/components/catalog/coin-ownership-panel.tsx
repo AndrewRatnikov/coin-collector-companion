@@ -108,14 +108,14 @@ export function CoinOwnershipPanel({
       <span
         data-testid="coin-detail-ownership-spinner"
         aria-hidden="true"
-        className={`${discSize} flex-none rounded-full border-[2.5px] border-accent-200 border-t-accent-700 bg-white motion-safe:animate-check-spin`}
+        className={`${discSize} flex-none rounded-full border-[2.5px] border-accent-200 border-t-accent-700 bg-card motion-safe:animate-check-spin`}
       />
     );
   } else if (failed) {
     disc = (
       <span
         aria-hidden="true"
-        className={`${discSize} flex flex-none items-center justify-center rounded-full border-2 border-danger bg-white text-danger`}
+        className={`${discSize} flex flex-none items-center justify-center rounded-full border-2 border-danger bg-card text-danger`}
       >
         <AlertIcon className={iconSize} />
       </span>
@@ -124,7 +124,7 @@ export function CoinOwnershipPanel({
     disc = (
       <span
         aria-hidden="true"
-        className={`${discSize} flex flex-none items-center justify-center rounded-full bg-accent text-white`}
+        className={`${discSize} flex flex-none items-center justify-center rounded-full bg-accent text-on-accent`}
       >
         <TickIcon className={iconSize} />
       </span>
@@ -133,7 +133,7 @@ export function CoinOwnershipPanel({
     disc = (
       <span
         aria-hidden="true"
-        className={`${discSize} flex flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-neutral-500 bg-white text-neutral-500`}
+        className={`${discSize} flex flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-neutral-500 bg-card text-neutral-500`}
       >
         <TickIcon className={iconSize} />
       </span>
@@ -143,8 +143,8 @@ export function CoinOwnershipPanel({
   // Primary for not-owned and failed, secondary for owned. Pending keeps the current value's style.
   const buttonTone =
     failed || !owned
-      ? 'bg-accent-700 text-white hover:bg-accent-800 disabled:hover:bg-accent-700'
-      : 'border border-neutral-400 bg-white text-text hover:bg-neutral-100 disabled:hover:bg-white';
+      ? 'bg-accent-700 text-on-accent hover:bg-accent-800 disabled:hover:bg-accent-700'
+      : 'border border-neutral-400 bg-card text-text hover:bg-neutral-100 disabled:hover:bg-card';
 
   const button = (
     <button
@@ -173,7 +173,7 @@ export function CoinOwnershipPanel({
   );
 
   if (isBar) {
-    const barTone = failed ? 'bg-danger-bg' : 'bg-white';
+    const barTone = failed ? 'bg-danger-bg' : 'bg-card';
     return (
       <div
         role="region"
@@ -193,7 +193,7 @@ export function CoinOwnershipPanel({
   let panelTone: string;
   if (failed) panelTone = 'border border-danger-line bg-danger-bg';
   else if (owned) panelTone = 'border border-solid border-accent-400 bg-accent-100';
-  else panelTone = 'border border-dashed border-neutral-500 bg-white';
+  else panelTone = 'border border-dashed border-neutral-500 bg-card';
 
   return (
     <section

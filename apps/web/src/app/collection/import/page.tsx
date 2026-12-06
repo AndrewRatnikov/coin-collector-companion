@@ -120,7 +120,7 @@ function CollectionImportFlow() {
   const gradesToSet = preview ? selectedGrades(preview.rows, decisions) : [];
 
   const uploadErrorElement = uploadError && (
-    <p data-testid="import-upload-error" role="alert" className="text-sm text-red-700">
+    <p data-testid="import-upload-error" role="alert" className="text-sm text-danger">
       {t(uploadError)}
     </p>
   );
@@ -270,7 +270,7 @@ function CollectionImportFlow() {
             </button>
           </div>
           {confirmError && (
-            <p data-testid="import-confirm-error" role="alert" className="text-sm text-red-700">
+            <p data-testid="import-confirm-error" role="alert" className="text-sm text-danger">
               {t(confirmError)}
             </p>
           )}

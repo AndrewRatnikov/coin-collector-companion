@@ -90,7 +90,7 @@ export function CoinPlate({ coin, owned }: CoinPlateProps) {
             aria-label={magnifierLabel}
             title={t('coinDetail.viewLarger')}
             onClick={() => setLightboxSide(front)}
-            className="absolute bottom-3 right-3 z-[4] flex size-11 cursor-zoom-in items-center justify-center rounded-[4px] border border-neutral-300 bg-white text-text hover:border-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+            className="absolute bottom-3 right-3 z-[4] flex size-11 cursor-zoom-in items-center justify-center rounded-[4px] border border-neutral-300 bg-card text-text hover:border-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
           >
             <ZoomIcon />
           </button>

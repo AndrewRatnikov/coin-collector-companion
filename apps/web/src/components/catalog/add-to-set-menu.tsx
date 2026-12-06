@@ -125,7 +125,7 @@ export function AddToSetMenu({ coinTitle, sets, onAdd }: AddToSetMenuProps) {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-2 whitespace-normal rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3.5 text-sm font-medium text-text hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 whitespace-normal rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3.5 text-sm font-medium text-text hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
       >
         <PlusIcon />
         {label}
@@ -138,7 +138,7 @@ export function AddToSetMenu({ coinTitle, sets, onAdd }: AddToSetMenuProps) {
           aria-label={label}
           data-testid="coin-detail-add-to-set-menu"
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-12 z-40 flex w-[min(320px,calc(100vw-32px))] flex-col rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-1.5 shadow-lg"
+          className="absolute right-0 top-12 z-40 flex w-[min(320px,calc(100vw-32px))] flex-col rounded-[var(--radius-lg)] border border-neutral-300 bg-raised p-1.5 shadow-lg"
         >
           <p className="px-3 pb-1.5 pt-2 text-xs font-medium text-neutral-700 [overflow-wrap:anywhere]">{title}</p>
           {sets.map((set) => {

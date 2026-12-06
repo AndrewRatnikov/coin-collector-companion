@@ -336,7 +336,7 @@ export function CoinDetailView({
                   </div>
                   <ul
                     data-testid="coin-detail-sets-list"
-                    className="flex flex-col divide-y divide-neutral-200 rounded-[var(--radius-lg)] border border-neutral-300 bg-white"
+                    className="flex flex-col divide-y divide-neutral-200 rounded-[var(--radius-lg)] border border-neutral-300 bg-card"
                   >
                     {containingRows.map((row) => {
                       const progressText = fill(t('coinDetail.setProgress'), {
@@ -440,7 +440,7 @@ export function CoinDetailView({
                 </h2>
                 <ul
                   data-testid="coin-detail-checklists-list"
-                  className="flex flex-col divide-y divide-neutral-200 rounded-[var(--radius-lg)] border border-neutral-300 bg-white"
+                  className="flex flex-col divide-y divide-neutral-200 rounded-[var(--radius-lg)] border border-neutral-300 bg-card"
                 >
                   {checklists.map((checklist) => (
                     <li key={checklist.id} data-testid="coin-detail-checklist-item" className="px-4 py-3">

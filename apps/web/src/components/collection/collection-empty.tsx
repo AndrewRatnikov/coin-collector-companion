@@ -13,7 +13,7 @@ export function CollectionEmpty() {
   return (
     <section
       aria-labelledby="collection-empty-title"
-      className="flex flex-col gap-[22px] rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-[clamp(20px,4vw,36px)]"
+      className="flex flex-col gap-[22px] rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[clamp(20px,4vw,36px)]"
     >
       <div className="flex flex-wrap items-center gap-7">
         <div aria-hidden="true" className="flex flex-none">
@@ -35,14 +35,14 @@ export function CollectionEmpty() {
           <Link
             data-testid="collection-empty-primary"
             href="/dashboard"
-            className={`inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-[15px] font-medium text-white hover:bg-accent-800 ${FOCUS_RING}`}
+            className={`inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-[15px] font-medium text-on-accent hover:bg-accent-800 ${FOCUS_RING}`}
           >
             {t('collection.emptyPrimaryCta')}
           </Link>
           <Link
             data-testid="collection-empty-import"
             href="/collection/import"
-            className={`inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-[18px] text-[15px] font-medium text-text hover:border-accent ${FOCUS_RING}`}
+            className={`inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-[18px] text-[15px] font-medium text-text hover:border-accent ${FOCUS_RING}`}
           >
             {t('collection.importLink')}
           </Link>

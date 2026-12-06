@@ -119,7 +119,7 @@ export function CollectionSubgroupSection({
           ) : (
             <ul
               data-testid="collection-subgroup-rows"
-              className="m-0 list-none overflow-visible rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-0"
+              className="m-0 list-none overflow-visible rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-0"
             >
               {subgroup.items.map((item) => {
                 const owned = isOwned(item.coinId);

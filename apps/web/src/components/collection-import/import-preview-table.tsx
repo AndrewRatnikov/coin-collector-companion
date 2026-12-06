@@ -30,7 +30,7 @@ const STATUS_CLASS: Record<ImportPreviewRow['status'], string> = {
   matched: 'text-[var(--color-accent-700)]',
   ambiguous: 'text-[var(--color-accent-2-700)]',
   unmatched: 'text-[var(--color-neutral-600)]',
-  invalid: 'text-red-700',
+  invalid: 'text-danger',
 };
 
 const smallButtonClassName =

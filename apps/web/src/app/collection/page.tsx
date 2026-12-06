@@ -29,7 +29,7 @@ import { useCollection, useSetOwnership } from '@/lib/hooks/use-collection';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
-const HEADER_ACTION_CLASSNAME = `inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-neutral-400 bg-white px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`;
+const HEADER_ACTION_CLASSNAME = `inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-neutral-400 bg-card px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`;
 const LOADING_CARDS = 6;
 
 function fill(template: string, values: Record<string, string | number>): string {
@@ -349,7 +349,7 @@ function CollectionList() {
                 type="button"
                 data-testid="collection-no-results-clear"
                 onClick={clearFilters}
-                className={`inline-flex min-h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3.5 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
+                className={`inline-flex min-h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3.5 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
               >
                 {t('collection.clearFilters')}
               </button>

@@ -109,7 +109,7 @@ export default function SubmitCoinForm({ onSuccess }: SubmitCoinFormProps) {
         error={fieldErrors.variety}
       />
       {formError && (
-        <p data-testid="submit-coin-form-error" className="text-sm text-red-600">
+        <p data-testid="submit-coin-form-error" className="text-sm text-danger">
           {formError}
         </p>
       )}
