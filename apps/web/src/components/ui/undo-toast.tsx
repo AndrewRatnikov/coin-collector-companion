@@ -135,7 +135,7 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
               focusedRef.current = false;
               resumeIfIdle();
             }}
-            className="fixed bottom-[76px] min-[900px]:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3.5 rounded-lg bg-neutral-900 py-2 pr-2 pl-4 text-sm text-white shadow-lg max-w-[calc(100%-32px)]"
+            className="fixed bottom-[76px] min-[900px]:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3.5 rounded-lg bg-bar py-2 pr-2 pl-4 text-sm text-on-bar shadow-lg max-w-[calc(100%-32px)]"
           >
             <span data-testid="undo-toast-message" className="min-w-0">
               {toast.options.message}
@@ -144,7 +144,7 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
               type="button"
               data-testid="undo-toast-undo"
               onClick={undo}
-              className="min-h-9 cursor-pointer px-2.5 font-semibold text-accent-200 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-200"
+              className="min-h-9 cursor-pointer px-2.5 font-semibold text-on-bar-accent underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-bar-accent"
             >
               {toast.options.actionLabel ?? t('ui.toast.undo')}
             </button>
@@ -153,7 +153,7 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
               data-testid="undo-toast-dismiss"
               aria-label={t('ui.toast.dismiss')}
               onClick={commit}
-              className="flex size-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] text-neutral-400 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-200"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] text-on-bar-muted hover:text-on-bar focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-bar-accent"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-4" aria-hidden="true">
                 <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />

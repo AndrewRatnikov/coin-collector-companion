@@ -58,8 +58,8 @@ function noop() {}
  */
 function ReadOnlyCheck({ owned, compact }: { owned: boolean; compact: boolean }) {
   const face = owned
-    ? 'bg-accent border-2 border-white text-white shadow-sm'
-    : 'bg-white/90 border-[1.5px] border-dashed border-neutral-500 text-neutral-500';
+    ? 'bg-accent border-2 border-card text-on-accent shadow-sm'
+    : 'bg-card/90 border-[1.5px] border-dashed border-neutral-500 text-neutral-500';
   return (
     <span
       data-testid="coin-card-check"
