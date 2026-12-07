@@ -32,7 +32,7 @@ const LIGHTBOX_ALLOWED = new Set([
 
 const PALETTE =
   /(?<![\w-])(?:[\w-]+(?:\[[^\]]*\])?:)*(?:bg|text|border|ring|outline|fill|stroke|divide|from|to|via|decoration|caret|placeholder|shadow)-(?:white|black|(?:red|green|gray|slate|zinc|stone|amber|yellow|orange|blue|emerald|lime|sky|indigo|violet|purple|pink|rose)-\d{2,3})(?:\/\d+)?(?![\w-])/g;
-const FUNCTIONAL_COLOR = /(?<![\w-])(?:rgba|rgb|hsla|hsl)\(/;
+const FUNCTIONAL_COLOR = /(?<![A-Za-z0-9-])(?:rgba|rgb|hsla|hsl)\(/;
 const ACCENT_MIX_HOVER = /color-mix\(in_srgb,var\(--color-[\w-]+\)_\d+%,#000\)/g;
 const HEX = /#[0-9a-fA-F]{3,8}(?![\w-])/;
 const DARK_VARIANT = /(?<![\w-])dark:/;
