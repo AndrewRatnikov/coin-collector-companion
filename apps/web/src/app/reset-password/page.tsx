@@ -65,7 +65,7 @@ function ResetPasswordForm() {
   if (linkInvalid) {
     return (
       <div data-testid="reset-password-invalid" className="flex flex-col gap-4">
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {t('resetPassword.invalidLink')}
         </p>
         <Link href="/forgot-password" data-testid="reset-password-request-new-link" className="text-sm underline">
@@ -96,7 +96,7 @@ function ResetPasswordForm() {
         error={fieldErrors.confirmPassword}
       />
       {formError && (
-        <p data-testid="reset-password-form-error" className="text-sm text-red-700">
+        <p data-testid="reset-password-form-error" className="text-sm text-danger">
           {formError}
         </p>
       )}

@@ -56,7 +56,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         data-testid="sheet-overlay"
         onClick={onClose}
         aria-hidden="true"
-        className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ${
+        className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       />

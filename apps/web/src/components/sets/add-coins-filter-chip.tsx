@@ -31,10 +31,10 @@ const VIEWPORT_MARGIN = 8;
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 
-// `.chip` from the design: 36px pill, white; aria-pressed=true gives the dark fill.
+// `.chip` from the design: 36px pill on `card`; aria-pressed=true gives the `text` fill.
 export const CHIP_CLASSNAME = [
-  'inline-flex h-9 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-300 bg-white px-3.5 text-[13px] text-neutral-800 hover:border-accent',
-  'aria-pressed:border-text aria-pressed:bg-text aria-pressed:text-white',
+  'inline-flex h-9 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-300 bg-card px-3.5 text-[13px] text-neutral-800 hover:border-accent',
+  'aria-pressed:border-text aria-pressed:bg-text aria-pressed:text-bg',
   FOCUS_RING,
 ].join(' ');
 
@@ -152,7 +152,7 @@ export function AddCoinsFilterChip({
           role="group"
           aria-label={popoverLabel}
           style={{ top: position.top, left: position.left, width: POPOVER_WIDTH }}
-          className="fixed z-[60] max-h-[min(320px,60vh)] overflow-y-auto rounded-[var(--radius-md)] border border-neutral-300 bg-white p-1.5 shadow-[0_8px_24px_rgba(45,43,43,0.18)]"
+          className="fixed z-[60] max-h-[min(320px,60vh)] overflow-y-auto rounded-[var(--radius-md)] border border-neutral-300 bg-raised p-1.5 shadow-lg"
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
             // Keep the sheet open: it ignores an Escape whose default was prevented.

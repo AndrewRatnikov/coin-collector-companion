@@ -18,7 +18,7 @@ export interface GradeChipProps {
 export function GradeChip({ grade, testId = 'grade-chip', className }: GradeChipProps) {
   const { t } = useTranslation();
   const classes = [
-    'inline-flex flex-none items-center rounded-full border border-neutral-400 bg-white px-1.5 text-[11px] font-semibold leading-4 text-neutral-800 no-underline',
+    'inline-flex flex-none items-center rounded-full border border-neutral-400 bg-card px-1.5 text-[11px] font-semibold leading-4 text-neutral-800 no-underline',
     className ?? '',
   ]
     .filter((part) => part !== '')

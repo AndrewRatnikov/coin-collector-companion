@@ -82,7 +82,7 @@ const RIM_SIZES: ReadonlySet<PlaceholderCoinSize> = new Set<PlaceholderCoinSize>
 
 const DISC_CLASSES =
   'relative flex flex-none flex-col items-center justify-center rounded-full border-[0.045em] leading-none text-neutral-900 ' +
-  'shadow-[inset_0_-0.035em_0_rgba(45,43,43,0.10),inset_0_0.03em_0_rgba(255,255,255,0.45)] ' +
+  'shadow-[inset_0_-0.035em_0_color-mix(in_srgb,var(--color-bar)_10%,transparent),inset_0_0.03em_0_color-mix(in_srgb,var(--color-on-bar)_45%,transparent)] ' +
   'motion-safe:transition motion-safe:duration-200';
 
 /**

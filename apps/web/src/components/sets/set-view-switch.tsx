@@ -9,7 +9,7 @@ export interface SetViewSwitchProps {
 }
 
 export const SEGMENT_BUTTON_CLASSNAME =
-  'min-h-[38px] rounded-[5px] px-4 text-sm text-neutral-800 aria-pressed:bg-white aria-pressed:font-medium aria-pressed:text-text aria-pressed:shadow-sm';
+  'min-h-[38px] rounded-[5px] px-4 text-sm text-neutral-800 aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-text aria-pressed:shadow-sm';
 export const SEGMENT_GROUP_CLASSNAME = 'flex items-center gap-0.5 rounded-[var(--radius-lg)] bg-surface p-[3px]';
 
 function AlbumIcon() {

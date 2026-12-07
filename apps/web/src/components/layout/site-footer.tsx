@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useStoredSignIn } from '@/lib/hooks/use-stored-sign-in';
+import { ThemeSwitcher } from '@/components/layout/theme-switcher';
 
 const footerLinkClassName = 'underline underline-offset-2 hover:text-[var(--color-accent)]';
 
@@ -9,6 +11,8 @@ const footerLinkClassName = 'underline underline-offset-2 hover:text-[var(--colo
 // 900px is what keeps page content clear of the fixed MobileTabBar.
 export function SiteFooter() {
   const { t } = useTranslation();
+  // null until checked after mount, so the server HTML never has the phone switch.
+  const signedIn = useStoredSignIn();
 
   return (
     <footer
@@ -39,6 +43,11 @@ export function SiteFooter() {
           </a>
           {t('footer.attributionSuffix')}
         </p>
+        {signedIn === false && (
+          <div className="flex items-center min-[900px]:hidden">
+            <ThemeSwitcher testIdPrefix="site-footer-theme" showLabel />
+          </div>
+        )}
       </div>
     </footer>
   );

@@ -1,11 +1,15 @@
 /**
  * Tests for: UndoToastProvider and useUndoToast
  * Contract source: runs/run_20261017_142658/plan.md § Interface Contract → Component: UndoToast
- * Covers criteria: #12, #16 (from prd.md)
+ *                   runs/run_20261206_215505/plan.md § Interface Contract → Class contracts asserted by modified tests
+ * Covers criteria: #12, #16 (from prd.md); #4, #6 (from run_20261206_215505's prd.md)
  *
  * A tiny consumer renders buttons that call show() and dismiss(); they are found by role and
  * name, not by testid, because the contract declares no test-only testids. Fake timers drive
  * the 8s auto-dismiss, pause and replace behaviour.
+ *
+ * run_20261206_215505: a "bar tokens" block is added at the end (the toast is never a light bar). Every
+ * existing test is unchanged.
  *
  * CONTRACT_GAPS: none
  */
@@ -370,6 +374,36 @@ describe('UndoToast', () => {
       expect(vi.getTimerCount()).toBe(baseline);
       advance(UNDO_TOAST_DURATION_MS * 2);
       expect(onCommit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('run_20261206_215505 criteria 4 and 6: bar tokens (never a light bar)', () => {
+    it('uses the bar background and on-bar text, not neutral-900 or white', () => {
+      renderToasts();
+      press('Show first');
+
+      const toast = screen.getByTestId('undo-toast');
+      expect(toast).toHaveClass('bg-bar', 'text-on-bar');
+      expect(toast).not.toHaveClass('bg-neutral-900');
+      expect(toast).not.toHaveClass('text-white');
+    });
+
+    it('colours the Undo action with the on-bar accent, not accent-200', () => {
+      renderToasts();
+      press('Show first');
+
+      const undo = screen.getByTestId('undo-toast-undo');
+      expect(undo).toHaveClass('text-on-bar-accent');
+      expect(undo).not.toHaveClass('text-accent-200');
+    });
+
+    it('colours the Dismiss button with the muted on-bar text, not neutral-400', () => {
+      renderToasts();
+      press('Show first');
+
+      const dismiss = screen.getByTestId('undo-toast-dismiss');
+      expect(dismiss).toHaveClass('text-on-bar-muted');
+      expect(dismiss).not.toHaveClass('text-neutral-400');
     });
   });
 });

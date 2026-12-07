@@ -28,7 +28,7 @@ export function SetNewStepper({ step, onStepOneClick }: SetNewStepperProps) {
           <span
             aria-hidden="true"
             className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${
-              step === 1 ? 'bg-accent-700 font-mono text-white' : 'bg-accent text-white'
+              step === 1 ? 'bg-accent-700 font-mono text-on-accent' : 'bg-accent text-on-accent'
             }`}
           >
             {step === 1 ? '1' : '✓'}
@@ -46,7 +46,7 @@ export function SetNewStepper({ step, onStepOneClick }: SetNewStepperProps) {
           aria-hidden="true"
           className={`flex h-7 w-7 items-center justify-center rounded-full font-mono text-sm ${
             step === 2
-              ? 'bg-accent-700 text-white'
+              ? 'bg-accent-700 text-on-accent'
               : 'border-[1.5px] border-neutral-500 text-neutral-700'
           }`}
         >

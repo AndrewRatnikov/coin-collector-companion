@@ -70,7 +70,7 @@ export default function ForgotPasswordPage() {
               error={emailError}
             />
             {formError && (
-              <p data-testid="forgot-password-form-error" className="text-sm text-red-700">
+              <p data-testid="forgot-password-form-error" className="text-sm text-danger">
                 {formError}
               </p>
             )}

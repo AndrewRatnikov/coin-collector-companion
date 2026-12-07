@@ -105,6 +105,8 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-03](2026-12-03-coin-swap-state-lives-in-a-page-level-hook.md) | Which coins are turned over is page-level state from `useCoinSwap`, passed to cards as props and never stored | Accepted |
 | [2026-12-03](2026-12-03-default-side-set-by-migration-for-design-series.md) | `defaultSide` reaches production through the migration for the 12 design-series coin groups; other coins use the obverse default | Accepted |
 | [2026-12-03](2026-12-03-existing-photos-classified-by-sql-function-mirroring-detectside.md) | Existing coin photos are classified into obverse or reverse by a persistent SQL function that mirrors `detectSide` | Accepted |
+| [2026-12-06](2026-12-06-dark-theme-resolved-by-css-only.md) | Dark theme is a second set of token values resolved by CSS alone, on screen only | Accepted |
+| [2026-12-06](2026-12-06-theme-preference-in-cookie-with-shared-provider.md) | The theme preference is a `ccc-theme` cookie read in the root layout, shared by one client provider | Accepted |
 
 ## Where else decisions live
 

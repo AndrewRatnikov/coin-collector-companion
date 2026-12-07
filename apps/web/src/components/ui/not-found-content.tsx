@@ -7,8 +7,8 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
-const PRIMARY_LINK = `inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-[15px] font-medium text-white hover:bg-accent-800 ${FOCUS_RING}`;
-const SECONDARY_LINK = `inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-[18px] text-[15px] font-medium text-text hover:border-accent ${FOCUS_RING}`;
+const PRIMARY_LINK = `inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-[15px] font-medium text-on-accent hover:bg-accent-800 ${FOCUS_RING}`;
+const SECONDARY_LINK = `inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-[18px] text-[15px] font-medium text-text hover:border-accent ${FOCUS_RING}`;
 
 export type NotFoundVariant = 'page' | 'coin' | 'set' | 'checklist';
 
@@ -40,7 +40,7 @@ export function NotFoundContent({ variant }: NotFoundContentProps) {
       data-testid="not-found"
       data-variant={variant}
       aria-labelledby="not-found-title"
-      className="flex flex-col gap-[22px] rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-[clamp(20px,4vw,36px)]"
+      className="flex flex-col gap-[22px] rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[clamp(20px,4vw,36px)]"
     >
       <div className="flex min-w-0 flex-col gap-2">
         <h1

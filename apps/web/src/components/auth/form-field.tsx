@@ -25,12 +25,12 @@ export function FormField({ id, label, type = 'text', value, onChange, error, au
         aria-describedby={error ? `${id}-error` : undefined}
         className={`rounded-[var(--radius-sm)] border bg-transparent px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 ${
           error
-            ? 'border-red-500 focus:ring-red-200'
+            ? 'border-danger focus:ring-danger-line'
             : 'border-[var(--color-divider)] focus:ring-[var(--color-accent-200)]'
         }`}
       />
       {error && (
-        <p id={`${id}-error`} className="text-sm text-red-600">
+        <p id={`${id}-error`} className="text-sm text-danger">
           {error}
         </p>
       )}

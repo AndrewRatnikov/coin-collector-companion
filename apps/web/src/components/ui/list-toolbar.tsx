@@ -41,8 +41,8 @@ export function SearchField({
   const id = useId();
   const large = size === 'lg';
   const inputClass = large
-    ? `h-[42px] w-full rounded-[var(--radius-md)] border border-neutral-300 bg-white pl-9 pr-3 text-sm text-text placeholder:text-neutral-600 ${FIELD_FOCUS}`
-    : `h-10 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3 text-sm text-text placeholder:text-neutral-600 ${FIELD_FOCUS}`;
+    ? `h-[42px] w-full rounded-[var(--radius-md)] border border-neutral-300 bg-card pl-9 pr-3 text-sm text-text placeholder:text-neutral-600 ${FIELD_FOCUS}`
+    : `h-10 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3 text-sm text-text placeholder:text-neutral-600 ${FIELD_FOCUS}`;
 
   return (
     <div className={`relative ${className ?? ''}`.trim()}>
@@ -123,8 +123,8 @@ export function FilterChip({ label, count, active, onClick, testId, countTestId,
       onClick={onClick}
       className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-[14px] text-[13px] font-medium ${FOCUS_RING} ${
         active
-          ? 'border-accent-700 bg-accent-700 text-white'
-          : 'border-neutral-400 bg-white text-text hover:border-accent'
+          ? 'border-accent-700 bg-accent-700 text-on-accent'
+          : 'border-neutral-400 bg-card text-text hover:border-accent'
       }`}
     >
       {label}
@@ -161,8 +161,8 @@ export function SortSelect<T extends string>({
 }: SortSelectProps<T>) {
   const selectClass =
     size === 'lg'
-      ? `h-[42px] w-[170px] rounded-[var(--radius-md)] border border-neutral-300 bg-white px-2 text-[13px] text-text ${FIELD_FOCUS}`
-      : `h-9 rounded-[var(--radius-md)] border border-neutral-400 bg-white px-2 text-[13px] text-text ${FIELD_FOCUS}`;
+      ? `h-[42px] w-[170px] rounded-[var(--radius-md)] border border-neutral-300 bg-card px-2 text-[13px] text-text ${FIELD_FOCUS}`
+      : `h-9 rounded-[var(--radius-md)] border border-neutral-400 bg-card px-2 text-[13px] text-text ${FIELD_FOCUS}`;
   return (
     <label className={`flex items-center gap-2 text-[13px] text-neutral-800 ${className ?? ''}`.trim()}>
       {label}

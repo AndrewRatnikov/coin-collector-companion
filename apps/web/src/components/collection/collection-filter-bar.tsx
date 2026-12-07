@@ -20,7 +20,7 @@ export interface CollectionFilterBarProps {
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 
 const INPUT_CLASSNAME =
-  'h-10 rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3 text-sm text-text placeholder:text-neutral-600 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-700';
+  'h-10 rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3 text-sm text-text placeholder:text-neutral-600 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-700';
 
 function SearchIcon() {
   return (

@@ -32,7 +32,7 @@ import {
 
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
-const PANEL_BUTTON_CLASS = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`;
+const PANEL_BUTTON_CLASS = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`;
 const LIST_BOX_CLASS =
   'm-0 list-none divide-y divide-neutral-200 overflow-hidden rounded-[7px] border border-neutral-300 bg-neutral-100 p-0';
 

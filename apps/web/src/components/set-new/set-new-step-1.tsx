@@ -76,7 +76,7 @@ export function SetNewStep1({
   }
 
   const sourceCardClass =
-    'flex h-full w-full flex-col items-start gap-2 rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-[18px] text-left transition hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-200';
+    'flex h-full w-full flex-col items-start gap-2 rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[18px] text-left transition hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-200';
   const sourceGridClass =
     'grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]';
 
@@ -113,7 +113,7 @@ export function SetNewStep1({
               className={`flex flex-col items-start gap-1.5 rounded-[var(--radius-lg)] text-left transition hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-200 ${
                 selected
                   ? 'border-2 border-accent bg-accent-100 p-[18px]'
-                  : 'border border-neutral-300 bg-white p-[19px]'
+                  : 'border border-neutral-300 bg-card p-[19px]'
               }`}
             >
               <span className="flex flex-wrap items-center gap-2">

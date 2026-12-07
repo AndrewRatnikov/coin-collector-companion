@@ -212,7 +212,7 @@ export function SetActionsMenu({
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white text-neutral-800 hover:border-accent"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card text-neutral-800 hover:border-accent"
       >
         <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
           <circle cx="4" cy="9" r="1.6" />
@@ -228,7 +228,7 @@ export function SetActionsMenu({
           aria-label={t('setEditor.actionsLabel')}
           data-testid="set-editor-actions-menu"
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-[52px] z-10 flex w-60 flex-col rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-1.5 shadow-lg"
+          className="absolute right-0 top-[52px] z-10 flex w-60 flex-col rounded-[var(--radius-lg)] border border-neutral-300 bg-raised p-1.5 shadow-lg"
         >
           {onSelectCoins && (
             <button
@@ -335,7 +335,7 @@ export function SetActionsMenu({
                   onBlur={() => {
                     selectReachedByArrowRef.current = false;
                   }}
-                  className="min-h-10 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-white px-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+                  className="min-h-10 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-card px-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
                 >
                   <option value="">{t('setEditor.minGradeNone')}</option>
                   {COIN_GRADES.map((code) => (

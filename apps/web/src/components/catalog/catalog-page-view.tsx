@@ -235,7 +235,7 @@ function CatalogPageContent({ initialCatalog }: { initialCatalog?: CatalogInitia
               aria-expanded={filtersOpen}
               aria-controls="catalog-filters-sheet"
               onClick={() => setFiltersOpen(true)}
-              className="hidden h-[42px] items-center rounded-[4px] border border-neutral-400 bg-white px-4 text-sm text-text max-[720px]:inline-flex"
+              className="hidden h-[42px] items-center rounded-[4px] border border-neutral-400 bg-card px-4 text-sm text-text max-[720px]:inline-flex"
             >
               {fillCount(t('catalog.filtersButton'), countActiveFilters(view, isLoggedIn))}
             </button>
@@ -258,7 +258,7 @@ function CatalogPageContent({ initialCatalog }: { initialCatalog?: CatalogInitia
                 placeholder={t('catalog.searchPlaceholder')}
                 value={searchText}
                 onChange={handleSearchChange}
-                className="h-[42px] w-full rounded-[4px] border border-neutral-300 bg-white pl-9 pr-3 text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200"
+                className="h-[42px] w-full rounded-[4px] border border-neutral-300 bg-card pl-9 pr-3 text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200"
               />
             </div>
             <label className="flex items-center gap-2 text-sm text-neutral-700">
@@ -267,7 +267,7 @@ function CatalogPageContent({ initialCatalog }: { initialCatalog?: CatalogInitia
                 data-testid="catalog-sort"
                 value={view.sort}
                 onChange={handleSortChange}
-                className="h-[42px] rounded-[4px] border border-neutral-300 bg-white px-3 text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200"
+                className="h-[42px] rounded-[4px] border border-neutral-300 bg-card px-3 text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200"
               >
                 <option value="year_asc">{t('catalog.sortYearAsc')}</option>
                 <option value="year_desc">{t('catalog.sortYearDesc')}</option>

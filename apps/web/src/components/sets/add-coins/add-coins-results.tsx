@@ -64,7 +64,7 @@ export interface AddCoinsResultsListProps {
 
 export function AddCoinsResultsList({ children }: AddCoinsResultsListProps) {
   return (
-    <ul data-testid="add-coins-results" className="rounded-[var(--radius-lg)] border border-neutral-300 bg-white">
+    <ul data-testid="add-coins-results" className="rounded-[var(--radius-lg)] border border-neutral-300 bg-card">
       {children}
     </ul>
   );

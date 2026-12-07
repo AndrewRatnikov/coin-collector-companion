@@ -34,7 +34,7 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
   return (
     <div
       data-testid="set-coin-list"
-      className="overflow-visible rounded-[var(--radius-lg)] border border-neutral-300 bg-white"
+      className="overflow-visible rounded-[var(--radius-lg)] border border-neutral-300 bg-card"
     >
       <div
         data-testid="set-coin-list-head"

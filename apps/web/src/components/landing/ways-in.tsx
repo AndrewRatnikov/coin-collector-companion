@@ -22,7 +22,7 @@ export interface WaysInProps {
 }
 
 const CARD_CLASSES =
-  'group flex flex-col gap-1.5 rounded-[7px] border border-neutral-300 bg-white p-5 text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 ' +
+  'group flex flex-col gap-1.5 rounded-[7px] border border-neutral-300 bg-card p-5 text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 ' +
   'max-[899px]:min-h-14 max-[899px]:flex-row max-[899px]:items-center max-[899px]:justify-between max-[899px]:gap-3 max-[899px]:px-4 max-[899px]:py-3';
 
 interface WayCard {

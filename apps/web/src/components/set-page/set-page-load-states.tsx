@@ -51,7 +51,7 @@ export function SetPageError({ onRetry }: SetPageErrorProps) {
               type="button"
               data-testid="set-editor-error-retry"
               onClick={onRetry}
-              className={`min-h-11 cursor-pointer rounded-[var(--radius-md)] border border-neutral-400 bg-white px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
+              className={`min-h-11 cursor-pointer rounded-[var(--radius-md)] border border-neutral-400 bg-card px-4 text-sm font-medium text-text hover:border-accent ${FOCUS_RING}`}
             >
               {t('setPage.tryAgain')}
             </button>

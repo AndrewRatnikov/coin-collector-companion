@@ -24,7 +24,7 @@ const OPTION_CLASS =
   '-mx-2 flex min-h-[34px] cursor-pointer items-center gap-2.5 rounded-[4px] px-2 text-sm text-text hover:bg-surface';
 const INPUT_CLASS = 'h-4 w-4 shrink-0 accent-[var(--color-accent-700)]';
 const YEAR_INPUT_CLASS =
-  'h-[38px] w-full min-w-0 rounded-[4px] border border-neutral-300 bg-white px-2.5 font-mono text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200';
+  'h-[38px] w-full min-w-0 rounded-[4px] border border-neutral-300 bg-card px-2.5 font-mono text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200';
 
 function formatYear(year: number | undefined): string {
   return year === undefined ? '' : String(year);

@@ -66,7 +66,7 @@ export function SetNewStep2({
       <section className="flex min-w-0 flex-col gap-5 min-[720px]:[flex:999_1_560px]">
         <div
           data-testid="set-new-source-card"
-          className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-[22px]"
+          className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[22px]"
         >
           <div className="flex items-start justify-between gap-4">
             <span
@@ -183,7 +183,7 @@ export function SetNewStep2({
 
       <aside
         data-testid="set-new-aside"
-        className="order-first flex flex-col gap-4 rounded-[var(--radius-lg)] border border-neutral-300 bg-white p-[22px] min-[720px]:order-none min-[720px]:max-w-[400px] min-[720px]:[flex:1_1_320px]"
+        className="order-first flex flex-col gap-4 rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[22px] min-[720px]:order-none min-[720px]:max-w-[400px] min-[720px]:[flex:1_1_320px]"
       >
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <h2 className={`${HEADING_FONT} text-2xl font-semibold`}>

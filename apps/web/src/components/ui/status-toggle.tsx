@@ -57,7 +57,7 @@ function AlertIcon({ className }: { className: string }) {
   );
 }
 
-const SPINNER_FACE = 'border-[2.5px] border-accent-200 border-t-accent-700 bg-white animate-check-spin';
+const SPINNER_FACE = 'border-[2.5px] border-accent-200 border-t-accent-700 bg-card animate-check-spin';
 
 const FOCUS_CLASSES = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 
@@ -107,13 +107,13 @@ export function StatusToggle({
     if (showSpinner) {
       face = SPINNER_FACE;
     } else if (failed) {
-      face = 'bg-white border-2 border-danger text-danger';
+      face = 'bg-card border-2 border-danger text-danger';
       icon = <AlertIcon className="size-4" />;
     } else if (owned) {
-      face = 'bg-accent border-2 border-white text-white shadow-sm';
+      face = 'bg-accent border-2 border-card text-on-accent shadow-sm';
       icon = <TickIcon className="size-4" />;
     } else {
-      face = 'bg-white/90 border-[1.5px] border-dashed border-neutral-500 text-neutral-500';
+      face = 'bg-card/90 border-[1.5px] border-dashed border-neutral-500 text-neutral-500';
       icon = <TickIcon className="size-4" />;
     }
 
@@ -129,9 +129,9 @@ export function StatusToggle({
     );
   } else {
     let tone: string;
-    if (failed) tone = 'border border-danger bg-white text-danger';
+    if (failed) tone = 'border border-danger bg-card text-danger';
     else if (owned) tone = 'border border-accent-400 bg-accent-100 text-accent-800';
-    else tone = 'border border-dashed border-neutral-500 bg-white text-neutral-800';
+    else tone = 'border border-dashed border-neutral-500 bg-card text-neutral-800';
 
     let disc: ReactNode;
     let label: MessageKey;
@@ -141,14 +141,14 @@ export function StatusToggle({
       label = 'ui.toggle.labelSaving';
     } else if (failed) {
       disc = (
-        <span className="flex size-6 items-center justify-center rounded-full border-2 border-danger bg-white text-danger">
+        <span className="flex size-6 items-center justify-center rounded-full border-2 border-danger bg-card text-danger">
           <AlertIcon className="size-3.5" />
         </span>
       );
       label = 'ui.toggle.labelRetry';
     } else if (owned) {
       disc = (
-        <span className="flex size-6 items-center justify-center rounded-full bg-accent text-white">
+        <span className="flex size-6 items-center justify-center rounded-full bg-accent text-on-accent">
           <TickIcon className="size-3.5" />
         </span>
       );

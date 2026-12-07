@@ -253,7 +253,7 @@ export function AddCoinsSheet({ setId, setName, slots, onClose }: AddCoinsSheetP
         data-testid="add-coins-scrim"
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-[rgba(32,31,29,0.45)] max-[899px]:hidden"
+        className="absolute inset-0 bg-scrim max-[899px]:hidden"
       />
       <div
         ref={panelRef}
@@ -261,7 +261,7 @@ export function AddCoinsSheet({ setId, setName, slots, onClose }: AddCoinsSheetP
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-y-0 right-0 flex w-[min(560px,100%)] flex-col bg-bg shadow-[-12px_0_32px_rgba(45,43,43,0.22)] max-[899px]:w-full max-[899px]:shadow-none"
+        className="absolute inset-y-0 right-0 flex w-[min(560px,100%)] flex-col bg-bg shadow-lg max-[899px]:w-full max-[899px]:shadow-none"
       >
         <AddCoinsHeader titleId={titleId} setName={setName} onClose={onClose} />
 

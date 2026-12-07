@@ -39,7 +39,7 @@ export function Coverage({ counts }: CoverageProps) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
-          <article className="flex gap-4 rounded-[7px] border border-neutral-300 bg-white p-5">
+          <article className="flex gap-4 rounded-[7px] border border-neutral-300 bg-card p-5">
             <PlaceholderCoin size={72} denomination="1 Cent" material="Bronze" className={COIN_56} />
             <div className="flex min-w-0 flex-col gap-1">
               <h3 className="flex flex-wrap items-baseline gap-x-2 text-[22px] leading-tight text-text">
@@ -52,7 +52,7 @@ export function Coverage({ counts }: CoverageProps) {
               </p>
             </div>
           </article>
-          <article className="flex gap-4 rounded-[7px] border border-neutral-300 bg-white p-5">
+          <article className="flex gap-4 rounded-[7px] border border-neutral-300 bg-card p-5">
             <PlaceholderCoin size={72} denomination="10 Hryvnias" material="Brass" className={COIN_56} />
             <div className="flex min-w-0 flex-col gap-1">
               <h3 className="flex flex-wrap items-baseline gap-x-2 text-[22px] leading-tight text-text">

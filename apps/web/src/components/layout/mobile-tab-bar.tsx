@@ -109,7 +109,7 @@ export function MobileTabBar({ isAuthenticated }: MobileTabBarProps) {
     <nav
       aria-label={t('nav.mainLabel')}
       data-testid="site-nav-tabbar"
-      className={`fixed inset-x-0 bottom-0 z-[9] grid h-16 ${isAuthenticated ? 'grid-cols-4' : 'grid-cols-3'} border-t border-[var(--color-divider)] bg-white min-[900px]:hidden print:hidden`}
+      className={`fixed inset-x-0 bottom-0 z-[9] grid h-16 ${isAuthenticated ? 'grid-cols-4' : 'grid-cols-3'} border-t border-[var(--color-divider)] bg-card min-[900px]:hidden print:hidden`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === active;

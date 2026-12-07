@@ -62,7 +62,7 @@ export function ConfirmDialog({
         data-testid={`${testIdPrefix}-overlay`}
         onClick={onCancel}
         aria-hidden="true"
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-scrim"
       />
       <div
         role="alertdialog"
@@ -72,7 +72,7 @@ export function ConfirmDialog({
         data-variant={variant}
         className={
           isDanger
-            ? 'relative flex w-full max-w-[460px] flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-divider)] bg-white p-6 shadow-[var(--shadow-lg)]'
+            ? 'relative flex w-full max-w-[460px] flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-divider)] bg-raised p-6 shadow-[var(--shadow-lg)]'
             : 'relative flex w-full max-w-sm flex-col gap-4 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-lg)]'
         }
       >
@@ -100,8 +100,8 @@ export function ConfirmDialog({
             onClick={onCancel}
             className={
               isDanger
-                ? 'min-h-11 rounded-[var(--radius-md)] border border-neutral-400 bg-white px-5 text-sm font-medium'
-                : 'rounded border border-gray-300 px-4 py-2 text-sm font-medium'
+                ? 'min-h-11 rounded-[var(--radius-md)] border border-neutral-400 bg-card px-5 text-sm font-medium'
+                : 'rounded border border-neutral-300 px-4 py-2 text-sm font-medium'
             }
           >
             {cancelLabel}
@@ -112,8 +112,8 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className={
               isDanger
-                ? 'min-h-11 rounded-[var(--radius-md)] bg-danger px-5 text-sm font-medium text-white'
-                : 'rounded border border-red-600 px-4 py-2 text-sm font-medium text-red-600'
+                ? 'min-h-11 rounded-[var(--radius-md)] bg-danger-strong px-5 text-sm font-medium text-on-danger'
+                : 'rounded border border-danger px-4 py-2 text-sm font-medium text-danger'
             }
           >
             {confirmLabel}

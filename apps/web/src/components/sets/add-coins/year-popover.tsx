@@ -55,7 +55,7 @@ export function YearPopover({
           onApply(parseYearInput(text));
           close();
         }}
-        className={`h-10 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3 font-mono text-sm tabular-nums text-text ${FOCUS_RING}`}
+        className={`h-10 w-full rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3 font-mono text-sm tabular-nums text-text ${FOCUS_RING}`}
       />
       <button
         type="button"

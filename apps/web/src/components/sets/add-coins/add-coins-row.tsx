@@ -45,7 +45,7 @@ export function AddCoinsRow({
           data-testid="add-coins-row-add"
           aria-label={addLabel}
           onClick={onAdd}
-          className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3 text-[13px] font-medium text-text hover:border-accent max-[899px]:size-11 max-[899px]:px-0 ${FOCUS_RING}`}
+          className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3 text-[13px] font-medium text-text hover:border-accent max-[899px]:size-11 max-[899px]:px-0 ${FOCUS_RING}`}
         >
           <PlusIcon />
           <span className="max-[899px]:sr-only">{t('addCoins.add')}</span>
@@ -85,7 +85,7 @@ export function AddCoinsRow({
             disabled={action === 'undoing'}
             aria-busy={action === 'undoing' ? true : undefined}
             onClick={onUndo}
-            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] px-1 text-[13px] font-medium text-accent-700 underline hover:text-accent-800 disabled:cursor-not-allowed disabled:opacity-50 max-[899px]:size-11 max-[899px]:rounded-full max-[899px]:bg-accent-700 max-[899px]:px-0 max-[899px]:text-white max-[899px]:no-underline ${FOCUS_RING}`}
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] px-1 text-[13px] font-medium text-accent-700 underline hover:text-accent-800 disabled:cursor-not-allowed disabled:opacity-50 max-[899px]:size-11 max-[899px]:rounded-full max-[899px]:bg-accent-700 max-[899px]:px-0 max-[899px]:text-on-accent max-[899px]:no-underline ${FOCUS_RING}`}
           >
             <span className="hidden max-[899px]:inline-flex">
               <CheckIcon />
@@ -109,7 +109,7 @@ export function AddCoinsRow({
       data-testid="add-coins-row"
       data-coin-id={coin.id}
       data-action={action}
-      className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-[rgba(32,31,29,0.1)] px-3 py-2.5 last:border-b-0"
+      className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-[color-mix(in_srgb,var(--color-text)_10%,transparent)] px-3 py-2.5 last:border-b-0"
     >
       <CoinDisc coin={coin} side={getShownSide(coin)} size={40} />
       <div className="flex min-w-0 flex-col gap-px leading-[1.3]">

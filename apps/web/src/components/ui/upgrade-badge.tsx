@@ -37,7 +37,7 @@ export function UpgradeBadge({ testId = 'upgrade-badge', className }: UpgradeBad
   const { t } = useTranslation();
   const hint = t('ui.coin.upgradeHint');
   const classes = [
-    'inline-flex flex-none items-center gap-1 rounded-full border border-dashed border-accent-700 bg-white px-1.5 text-[11px] font-semibold leading-4 text-accent-800',
+    'inline-flex flex-none items-center gap-1 rounded-full border border-dashed border-accent-700 bg-card px-1.5 text-[11px] font-semibold leading-4 text-accent-800',
     className ?? '',
   ]
     .filter((part) => part !== '')

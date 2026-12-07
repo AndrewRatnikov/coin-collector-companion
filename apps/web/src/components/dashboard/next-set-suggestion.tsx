@@ -65,7 +65,7 @@ export function NextSetSuggestion({ suggestion }: NextSetSuggestionProps) {
       <Link
         data-testid="dashboard-suggestion-cta"
         href={`/sets/new?cloneFrom=canonical&cloneFromId=${encodeURIComponent(suggestion.id)}`}
-        className="inline-flex min-h-11 items-center justify-center self-start rounded-[var(--radius-md)] border border-neutral-400 bg-white px-[18px] text-sm font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+        className="inline-flex min-h-11 items-center justify-center self-start rounded-[var(--radius-md)] border border-neutral-400 bg-card px-[18px] text-sm font-medium text-text hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
       >
         {t('dashboard.suggestionCta')}
       </Link>

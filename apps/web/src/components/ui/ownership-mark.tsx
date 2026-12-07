@@ -18,9 +18,9 @@ export function OwnershipMark({ owned, testId = 'ownership-mark', className = ''
   const { t } = useTranslation();
   const tone = owned
     ? 'border border-accent-400 bg-accent-100 text-accent-800'
-    : 'border border-dashed border-neutral-500 bg-white text-neutral-800';
+    : 'border border-dashed border-neutral-500 bg-card text-neutral-800';
   const disc = owned
-    ? 'bg-accent text-white'
+    ? 'bg-accent text-on-accent'
     : 'border-[1.5px] border-dashed border-neutral-500 text-neutral-500';
 
   return (

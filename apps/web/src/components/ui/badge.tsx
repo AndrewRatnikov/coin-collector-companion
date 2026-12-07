@@ -26,9 +26,9 @@ const SIZE_CLASSES: Record<BadgeSize, string> = {
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   owned: 'bg-accent-100 text-accent-800 border border-accent-400',
   'in-set': 'bg-surface text-neutral-800 border border-neutral-300',
-  missing: 'bg-white text-neutral-800 border border-dashed border-neutral-500',
+  missing: 'bg-card text-neutral-800 border border-dashed border-neutral-500',
   'key-date': 'bg-accent-800 text-accent-100',
-  complete: 'bg-accent-700 text-white',
+  complete: 'bg-accent-700 text-on-accent',
 };
 
 function labelKey(variant: BadgeVariant, count: number | undefined): MessageKey {

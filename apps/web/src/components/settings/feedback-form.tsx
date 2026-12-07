@@ -74,23 +74,23 @@ export function FeedbackForm() {
           aria-describedby={validationError ? 'feedback-text-error' : undefined}
           className={`rounded-[var(--radius-sm)] border bg-transparent px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 ${
             validationError
-              ? 'border-red-500 focus:ring-red-200'
+              ? 'border-danger focus:ring-danger-line'
               : 'border-[var(--color-divider)] focus:ring-[var(--color-accent-200)]'
           }`}
         />
         {validationError && (
-          <p id="feedback-text-error" className="text-sm text-red-600">
+          <p id="feedback-text-error" className="text-sm text-danger">
             {validationError}
           </p>
         )}
       </div>
       {formError && (
-        <p data-testid="settings-feedback-error" className="text-sm text-red-700">
+        <p data-testid="settings-feedback-error" className="text-sm text-danger">
           {formError}
         </p>
       )}
       {successMessage && (
-        <p data-testid="settings-feedback-success" className="text-sm text-green-700">
+        <p data-testid="settings-feedback-success" className="text-sm text-success">
           {successMessage}
         </p>
       )}

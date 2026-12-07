@@ -15,7 +15,7 @@ function Point({ title, body, visual }: { title: MessageKey; body: MessageKey; v
     <article data-testid="landing-point" className="flex min-w-0 flex-col gap-3">
       <div
         aria-hidden="true"
-        className="flex min-h-[132px] items-center justify-center rounded-[7px] border border-neutral-300 bg-white p-4 max-[899px]:hidden"
+        className="flex min-h-[132px] items-center justify-center rounded-[7px] border border-neutral-300 bg-card p-4 max-[899px]:hidden"
       >
         {visual}
       </div>

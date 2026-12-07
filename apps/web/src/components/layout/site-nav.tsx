@@ -10,6 +10,7 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
 import { getActiveNavItem, getMobilePageAction, getMobilePageTitleKey, type NavItemId } from '@/lib/site-nav';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { ThemeSwitcher } from '@/components/layout/theme-switcher';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 
@@ -147,6 +148,9 @@ export function SiteNav() {
               </Link>
             )}
             <div className="hidden min-[900px]:block">
+              <ThemeSwitcher testIdPrefix="theme-switcher" />
+            </div>
+            <div className="hidden min-[900px]:block">
               <LanguageSwitcher />
             </div>
             {isAuthenticated ? (
@@ -156,14 +160,14 @@ export function SiteNav() {
                 <Link
                   href="/login"
                   data-testid="site-nav-login-link"
-                  className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] border border-[var(--color-neutral-400)] bg-white px-3 text-[13px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] min-[900px]:min-h-11 min-[900px]:border-transparent min-[900px]:bg-transparent min-[900px]:px-[18px] min-[900px]:text-sm min-[900px]:text-[var(--color-neutral-800)] min-[900px]:hover:bg-[var(--color-surface)]"
+                  className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] border border-[var(--color-neutral-400)] bg-card px-3 text-[13px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] min-[900px]:min-h-11 min-[900px]:border-transparent min-[900px]:bg-transparent min-[900px]:px-[18px] min-[900px]:text-sm min-[900px]:text-[var(--color-neutral-800)] min-[900px]:hover:bg-[var(--color-surface)]"
                 >
                   {t('nav.logIn')}
                 </Link>
                 <Link
                   href="/signup"
                   data-testid="site-nav-signup-link"
-                  className="hidden min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] bg-[var(--color-accent-700)] px-[18px] text-sm font-medium text-white hover:bg-[var(--color-accent-800)] min-[900px]:inline-flex"
+                  className="hidden min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] bg-[var(--color-accent-700)] px-[18px] text-sm font-medium text-on-accent hover:bg-[var(--color-accent-800)] min-[900px]:inline-flex"
                 >
                   {t('nav.createAccount')}
                 </Link>

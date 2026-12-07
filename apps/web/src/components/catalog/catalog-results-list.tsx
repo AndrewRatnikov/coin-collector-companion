@@ -181,7 +181,7 @@ export function CatalogPagination({ page, totalPages, onPageChange }: CatalogPag
                 key={item}
                 aria-current="page"
                 data-testid="catalog-pagination-page"
-                className={`${PAGE_BUTTON_CLASS} bg-accent-700 text-white`}
+                className={`${PAGE_BUTTON_CLASS} bg-accent-700 text-on-accent`}
               >
                 {item}
               </span>

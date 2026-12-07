@@ -74,7 +74,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
       data-testid="settings-delete-account"
       className="flex w-full max-w-[420px] flex-col gap-4 border-t border-[var(--color-divider)] pt-6"
     >
-      <h2 className="text-[20px] font-normal text-red-700 [font-family:var(--font-heading)]">
+      <h2 className="text-[20px] font-normal text-danger [font-family:var(--font-heading)]">
         {t('settings.deleteAccountTitle')}
       </h2>
       <p className="text-sm text-[var(--color-neutral-600)]">{t('settings.deleteAccountIntro')}</p>
@@ -84,7 +84,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
           type="button"
           data-testid="settings-delete-account-open"
           onClick={() => setIsConfirming(true)}
-          className="w-fit rounded-[2px] border border-red-600 px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-red-700 hover:bg-red-50"
+          className="w-fit rounded-[2px] border border-danger px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-danger hover:bg-danger-bg"
         >
           {t('settings.deleteAccountOpen')}
         </button>
@@ -94,7 +94,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
         <form
           data-testid="settings-delete-account-confirm-step"
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4 rounded-[var(--radius-sm)] border border-red-600 p-4"
+          className="flex flex-col gap-4 rounded-[var(--radius-sm)] border border-danger p-4"
         >
           <div data-testid="settings-delete-account-explanation" className="flex flex-col gap-2 text-sm">
             <p>{t('settings.deleteAccountWhatIsDeleted')}</p>
@@ -147,7 +147,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
           </div>
 
           {formError && (
-            <p data-testid="settings-delete-account-error" role="alert" className="text-sm text-red-700">
+            <p data-testid="settings-delete-account-error" role="alert" className="text-sm text-danger">
               {formError}
             </p>
           )}
@@ -157,7 +157,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
               type="submit"
               data-testid="settings-delete-account-submit"
               disabled={!canSubmit}
-              className="w-fit rounded-[2px] bg-red-700 px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-fit rounded-[2px] bg-danger-strong px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-on-danger hover:bg-[color-mix(in_srgb,var(--color-danger-strong)_86%,#000)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('settings.deleteAccountSubmit')}
             </button>

@@ -40,7 +40,7 @@ function CoinSearchResults({
     );
   }
   if (isError) {
-    return <p className="text-sm text-red-700">{t('common.somethingWentWrong')}</p>;
+    return <p className="text-sm text-danger">{t('common.somethingWentWrong')}</p>;
   }
   if (!data || data.items.length === 0) {
     return (

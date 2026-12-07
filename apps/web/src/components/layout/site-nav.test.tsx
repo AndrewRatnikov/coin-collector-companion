@@ -3,9 +3,11 @@
  * Contract source: runs/run_20261018_085900/plan.md § Interface Contract → Component: SiteNav
  *                   runs/run_20261125_225035/plan.md § Interface Contract → Component: SiteNav (MODIFY)
  *                   runs/run_20261128_165203/plan.md § Approach §2 (nav.brand is "Coin Companion")
+ *                   runs/run_20261206_215505/plan.md § Interface Contract → Component: SiteNav (modified)
  * Covers criteria: #1, #2, #4, #7, #10, #11, #12 (from run_20261018_085900's prd.md);
  *                  #1, #2, #3, #6 (from run_20261125_225035's prd.md);
- *                  #6 (from run_20261128_165203's prd.md)
+ *                  #6 (from run_20261128_165203's prd.md);
+ *                  #14, #16, #18 (from run_20261206_215505's prd.md)
  *
  * run_20261018_085900: SiteNav is rewritten (responsive header, My sets / Collection /
  * Catalog primary items, Checklists, Create account, current-user fetch moved here from
@@ -24,18 +26,24 @@
  * run_20261202_211025: the `currentUser` fixture gains `hasPassword: true, providers: []`
  * (CurrentUser now requires them); type-only change, no test logic changed.
  *
+ * run_20261206_215505: a final describe block checks the theme switch (before EN/ES, signed in and
+ * out, shared state with the footer switch). Every existing test is unchanged.
+ *
  * Note: jsdom applies no Tailwind classes, so desktop and mobile elements are both in the
  * DOM; everything is scoped by testid.
  *
  * CONTRACT_GAP: none.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteNav } from '@/components/layout/site-nav';
 import { getCurrentUser } from '@/lib/auth-api';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
+import { ThemeProvider } from '@/lib/theme/theme-context';
+import { readThemeCookie } from '@/lib/theme/theme-preference';
 
 const pushMock = vi.fn();
 const replaceMock = vi.fn();
@@ -545,6 +553,127 @@ describe('SiteNav', () => {
 
       expect(screen.queryByTestId('site-nav-settings-link')).not.toBeInTheDocument();
       expect(screen.queryByTestId('site-nav-my-submissions-link')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20261206_215505 criteria 14, 16, 18: theme switch', () => {
+    beforeEach(() => {
+      usePathnameMock.mockReturnValue('/');
+    });
+
+    afterEach(() => {
+      cleanup();
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.style.colorScheme = '';
+      document.cookie = 'ccc-theme=; max-age=0; path=/';
+      for (const meta of document.head.querySelectorAll('meta[name="theme-color"]')) {
+        meta.remove();
+      }
+    });
+
+    it('renders the theme group with its three buttons when signed out', () => {
+      render(<SiteNav />);
+
+      const group = screen.getByTestId('theme-switcher');
+      expect(group).toHaveAttribute('role', 'group');
+      expect(group).toHaveAttribute('aria-label', 'Theme');
+      expect(screen.getByTestId('theme-switcher-light')).toBeInTheDocument();
+      expect(screen.getByTestId('theme-switcher-dark')).toBeInTheDocument();
+      expect(screen.getByTestId('theme-switcher-system')).toBeInTheDocument();
+    });
+
+    it('puts the switch immediately before the EN/ES switcher when signed out', () => {
+      render(<SiteNav />);
+
+      const wrapper = screen.getByTestId('theme-switcher').parentElement;
+      expect(wrapper).not.toBeNull();
+      expect(wrapper?.nextElementSibling).not.toBeNull();
+      expect(within(wrapper?.nextElementSibling as HTMLElement).getByTestId('language-switcher')).toBeInTheDocument();
+    });
+
+    it('hides the switch wrapper below 900px, like the language switcher wrapper', () => {
+      render(<SiteNav />);
+
+      const wrapper = screen.getByTestId('theme-switcher').parentElement;
+      expect(wrapper).toHaveClass('hidden', 'min-[900px]:block');
+    });
+
+    it('renders exactly one switch and puts it before EN/ES when signed in', async () => {
+      usePathnameMock.mockReturnValue('/dashboard');
+      setStoredToken('tok-abc');
+      render(<SiteNav />);
+
+      await screen.findByTestId('site-nav-account-trigger');
+      expect(screen.getAllByTestId('theme-switcher')).toHaveLength(1);
+      const wrapper = screen.getByTestId('theme-switcher').parentElement;
+      expect(within(wrapper?.nextElementSibling as HTMLElement).getByTestId('language-switcher')).toBeInTheDocument();
+    });
+
+    it('keeps the theme row out of the signed-in account menu until it is opened', async () => {
+      usePathnameMock.mockReturnValue('/dashboard');
+      setStoredToken('tok-abc');
+      render(<SiteNav />);
+
+      await screen.findByTestId('site-nav-account-trigger');
+      expect(screen.queryByTestId('site-nav-account-theme')).not.toBeInTheDocument();
+    });
+
+    it('shows Match device pressed by default and Dark after a click, saving the cookie', async () => {
+      const user = userEvent.setup();
+      render(
+        <ThemeProvider>
+          <SiteNav />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('theme-switcher-system')).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(screen.getByTestId('theme-switcher-dark'));
+
+      expect(screen.getByTestId('theme-switcher-dark')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('theme-switcher-system')).toHaveAttribute('aria-pressed', 'false');
+      expect(readThemeCookie()).toBe('dark');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    });
+
+    it('shares one state with the footer switch: clicking the footer Dark presses the nav Dark', async () => {
+      const user = userEvent.setup();
+      render(
+        <ThemeProvider>
+          <SiteNav />
+          <SiteFooter />
+        </ThemeProvider>,
+      );
+
+      const footerDark = await screen.findByTestId('site-footer-theme-dark');
+      expect(screen.getByTestId('theme-switcher-system')).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(footerDark);
+
+      expect(screen.getByTestId('theme-switcher-dark')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('theme-switcher-system')).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByTestId('site-footer-theme-dark')).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(screen.getByTestId('theme-switcher-light'));
+
+      expect(screen.getByTestId('site-footer-theme-light')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('site-footer-theme-dark')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('renders no footer switch for a signed-in visitor, so only the nav switch exists', async () => {
+      usePathnameMock.mockReturnValue('/dashboard');
+      setStoredToken('tok-abc');
+      render(
+        <ThemeProvider>
+          <SiteNav />
+          <SiteFooter />
+        </ThemeProvider>,
+      );
+
+      await screen.findByTestId('site-nav-account-trigger');
+      await settle();
+
+      expect(screen.getAllByTestId('theme-switcher')).toHaveLength(1);
+      expect(screen.queryByTestId('site-footer-theme')).not.toBeInTheDocument();
     });
   });
 });

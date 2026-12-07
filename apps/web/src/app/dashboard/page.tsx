@@ -30,9 +30,9 @@ import {
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 // Secondary button (white with a neutral border); New set stays the primary action.
-const SECONDARY_BUTTON_CLASS = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] border border-neutral-400 bg-white font-medium text-text hover:border-accent ${FOCUS_RING}`;
+const SECONDARY_BUTTON_CLASS = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] border border-neutral-400 bg-card font-medium text-text hover:border-accent ${FOCUS_RING}`;
 const LIST_BOX_CLASS =
-  'm-0 list-none overflow-hidden rounded-[7px] border border-neutral-300 bg-white p-0 divide-y divide-neutral-200';
+  'm-0 list-none overflow-hidden rounded-[7px] border border-neutral-300 bg-card p-0 divide-y divide-neutral-200';
 
 const FILTER_LABEL_KEYS: Record<MySetsFilter, MessageKey> = {
   all: 'dashboard.filterAll',
@@ -172,7 +172,7 @@ export default function DashboardPage() {
       <div
         data-testid="dashboard-no-match"
         role="status"
-        className="flex flex-col items-center gap-2 rounded-[7px] border border-neutral-300 bg-white px-6 py-10 text-center"
+        className="flex flex-col items-center gap-2 rounded-[7px] border border-neutral-300 bg-card px-6 py-10 text-center"
       >
         {trimmedQuery !== '' ? (
           <>
@@ -244,7 +244,7 @@ export default function DashboardPage() {
               <Link
                 data-testid="dashboard-new-set"
                 href="/sets/new"
-                className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-sm font-medium text-white hover:bg-accent-800 ${FOCUS_RING}`}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] bg-accent-700 px-[18px] text-sm font-medium text-on-accent hover:bg-accent-800 ${FOCUS_RING}`}
               >
                 <PlusIcon />
                 {t('dashboard.newSet')}
@@ -279,7 +279,7 @@ export default function DashboardPage() {
               type="button"
               data-testid="dashboard-retry"
               onClick={retry}
-              className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-white px-3 text-[13px] font-medium text-text hover:border-accent ${FOCUS_RING}`}
+              className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3 text-[13px] font-medium text-text hover:border-accent ${FOCUS_RING}`}
             >
               {t('dashboard.retry')}
             </button>

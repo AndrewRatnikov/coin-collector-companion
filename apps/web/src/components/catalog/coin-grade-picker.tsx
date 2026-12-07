@@ -38,7 +38,7 @@ export function CoinGradePicker({ layout, grade, onChange, state = 'idle' }: Coi
           value={grade ?? ''}
           aria-busy={state === 'pending' || undefined}
           onChange={(event) => onChange(parseGradeValue(event.target.value))}
-          className={`min-h-11 min-w-0 flex-1 cursor-pointer rounded-[var(--radius-md)] border border-neutral-400 bg-white px-2.5 py-1.5 text-sm text-text ${FOCUS_CLASSES}`}
+          className={`min-h-11 min-w-0 flex-1 cursor-pointer rounded-[var(--radius-md)] border border-neutral-400 bg-card px-2.5 py-1.5 text-sm text-text ${FOCUS_CLASSES}`}
         >
           <option value="">{t('grade.notSet')}</option>
           {COIN_GRADES.map((g) => (
