@@ -170,6 +170,24 @@ describe('seed-canonical-sets', () => {
       expect(result).toHaveLength(1);
       expect(result[0]).toContain('x.v1.json');
     });
+
+    it('drops a bare "--" that pnpm passes through, keeping the named files', () => {
+      const result = resolveTemplatePaths(['--', 'seed/templates/a.v2.json', 'seed/templates/b.v3.json']);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toContain('a.v2.json');
+      expect(result[1]).toContain('b.v3.json');
+      expect(result.some((p) => p.endsWith('--'))).toBe(false);
+    });
+
+    it('treats a lone "--" like no args and returns the newest version of each template', () => {
+      mockedReaddirSync.mockReturnValue(['x.v1.json', 'x.v2.json']);
+
+      const result = resolveTemplatePaths(['--']);
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toContain('x.v2.json');
+    });
   });
 
   describe('seedTemplateFile', () => {
