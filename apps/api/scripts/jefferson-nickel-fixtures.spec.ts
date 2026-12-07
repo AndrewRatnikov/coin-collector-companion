@@ -465,7 +465,7 @@ describe('README section (criteria 2, 8, 10, 12)', () => {
     expect(section.length).toBeGreaterThan(200);
   });
 
-  it('names both files, the article, 2.9, the key dates, 2026, the 2025 title and that 2026 waits for the source', () => {
+  it('names both files, the article, 2.9, the key dates, 2026, the 2025 title and the 2026 nickel file', () => {
     for (const needle of [
       CN_FILE,
       WAR_FILE,
@@ -475,7 +475,7 @@ describe('README section (criteria 2, 8, 10, 12)', () => {
       '1950-D',
       '2026',
       'Jefferson Nickels 1938-2025',
-      'waits for',
+      'us-nickels-semiquincentennial.json',
     ]) {
       expect(section).toContain(needle);
     }

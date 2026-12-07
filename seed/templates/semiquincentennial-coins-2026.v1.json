@@ -1,0 +1,118 @@
+{
+  "name": "Semiquincentennial Coins 2026",
+  "description": "Every 2026 circulating coin dated 1776 ~ 2026, Philadelphia and Denver: the Jefferson nickel, the Emerging Liberty dime, the five Semiquincentennial quarters and the Enduring Liberty half dollar: 16 coins.",
+  "coins": [
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": "Mayflower Compact"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": "Mayflower Compact"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": "Revolutionary War"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": "Revolutionary War"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": "Declaration of Independence"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": "Declaration of Independence"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": "Constitution"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": "Constitution"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": "Gettysburg Address"
+    },
+    {
+      "country": "USA",
+      "denomination": "Quarter",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": "Gettysburg Address"
+    },
+    {
+      "country": "USA",
+      "denomination": "Half Dollar",
+      "year": 2026,
+      "mintMark": "P",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Half Dollar",
+      "year": 2026,
+      "mintMark": "D",
+      "variety": ""
+    }
+  ]
+}

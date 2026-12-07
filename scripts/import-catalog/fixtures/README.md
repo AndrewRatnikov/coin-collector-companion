@@ -162,8 +162,9 @@ file records this in a `keyDates` block (saved source path, verbatim quote, coin
 
 **Excluded.** Proofs, Special Mint Set and other set-only strikes, and 2026: the source's tables end
 at 2025, so there is no 2026 coin yet, and the checklist is "Jefferson Nickels 1938-2025". The
-1776–2026 dual-dated nickel circulates, but it waits for a saved source that lists it, with its
-mintage or `null`. No images.
+1776–2026 dual-dated nickel is in its own file, `us-nickels-semiquincentennial.json` (see "2026
+Semiquincentennial nickel, dime and half dollar" below). No images. The "Westward Journey Nickels"
+checklist lists this file's eight 2004-2005 design coins.
 
 **Not in production yet.** Running the import and `seed:canonical` against production is the
 pending manual pass under growth backlog 2.9.
@@ -207,7 +208,8 @@ nickel outer layers, pure copper core)". No thickness.
 
 **Excluded.** Proofs, Special Mint Set and set-only strikes such as the 1996-W dime, and 2026: the
 2026 dime is the Semiquincentennial Liberty design, not a Roosevelt dime, so the checklist is
-"Roosevelt Dimes 1946-2025". No images.
+"Roosevelt Dimes 1946-2025"; the 2026 dime is in `us-dimes-emerging-liberty.json`. No images. The
+"Silver Roosevelt Dimes 1946-1964" checklist lists every coin of the silver file.
 
 **Not in production yet.** Running the import and `seed:canonical` against production is the
 pending manual pass under growth backlog 2.9.
@@ -250,6 +252,9 @@ revision 1386916113); clad file 5.67 g, "Copper-nickel clad copper (91.67% coppe
 false throughout.
 
 **Excluded.** Proofs, patterns, Special Mint Set and other set-only strikes. No images.
+
+**Checklists.** "Washington Quarters 1932-1998" (both files) and "Silver Washington Quarters
+1932-1964" (every coin of the silver file).
 
 **Not in production yet.** Running the import and `seed:canonical` against production is the
 pending manual pass under growth backlog 2.9.
@@ -324,6 +329,41 @@ dates, and there are no images. These designs are from after March 1989, so any 
 per-design check in [docs/catalog-data-licensing.md](../../../docs/catalog-data-licensing.md) (plus
 the per-file `extmetadata` gate) before it is added; the catalog rows themselves are facts and need
 no such check.
+
+**Not in production yet.** Running the import and `seed:canonical` against production is the
+pending manual pass under growth backlog 2.9.
+
+## 2026 Semiquincentennial nickel, dime and half dollar (three files)
+
+Six coins, 2026, P and D each (`country: "USA"`): `us-nickels-semiquincentennial.json` (denomination
+`Nickel`, name "Jefferson Nickel": the current design with the 1776 ~ 2026 dual date),
+`us-dimes-emerging-liberty.json` (`Dime`, "Emerging Liberty Dime") and
+`us-half-dollars-enduring-liberty.json` (`Half Dollar`, "Enduring Liberty Half Dollar"; the first
+half dollars in the catalog, and "Half Dollar" is already in the denomination word table). The 2026
+quarters stay in `us-quarters-semiquincentennial.json`.
+
+**Sources.** Identity from the already saved "United States Semiquincentennial coinage" response
+(`../sources/United_States_Semiquincentennial_coinage.2026-11-21.json`): its lead lists the
+current-series nickel, a dime and a half dollar among the 2026 coins, and its "Circulating coinage"
+table has Dime and Half dollar rows with empty mintage cells and no mints. The mints come from the
+US Mint's monthly circulating production figures as reported by CoinNews (cited in each file; the
+March 2026 table lists all three coins at both Denver and Philadelphia). usmint.gov itself could not
+be fetched. Specs are the current-type values from the Wikipedia infoboxes ("Jefferson nickel", as in
+the Jefferson files; "Dime (United States coin)", modern dime; "Half dollar (United States coin)",
+current half dollar), because no source gives separate specs for the 2026 designs.
+
+**Selection rules** (also in each file's `rules-note`): P and D business strikes only; no S or W
+coins, proofs, silver strikes or privy-mark specials (the 9/11 privy-mark half dollars, the
+"JULY 4th" pieces). Variety is `null`: no other coin shares these keys. `mintage` is `null` for all
+six, because the year's production is not final and monthly figures are not summed. The 2026
+dollar coin is left out for now; it is sold in rolls and bags, which the modern-dollar rule would
+include, so adding it is one decision away. `defaultSide` is unset (obverse): both sides are new
+designs.
+
+**Checklist.** "Semiquincentennial Coins 2026" (`seed/templates/semiquincentennial-coins-2026.v1.json`,
+16 coins): the nickel, the dime, the ten quarters in release order, then the half dollar. The
+"Lincoln Bicentennial Cents" checklist (8 coins) lists every coin of
+`us-cents-lincoln-bicentennial.json`.
 
 **Not in production yet.** Running the import and `seed:canonical` against production is the
 pending manual pass under growth backlog 2.9.

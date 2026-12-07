@@ -1,0 +1,342 @@
+{
+  "name": "Silver Roosevelt Dimes 1946-1964",
+  "description": "Every 90% silver Roosevelt dime business strike, 1946-1964, by year and mint mark: 48 coins.",
+  "coins": [
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1946,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1946,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1946,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1947,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1947,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1947,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1948,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1948,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1948,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1949,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1949,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1949,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1950,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1950,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1950,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1951,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1951,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1951,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1952,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1952,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1952,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1953,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1953,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1953,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1954,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1954,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1954,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1955,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1955,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1955,
+      "mintMark": "S",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1956,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1956,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1957,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1957,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1958,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1958,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1959,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1959,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1960,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1960,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1961,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1961,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1962,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1962,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1963,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1963,
+      "mintMark": "D",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1964,
+      "mintMark": "",
+      "variety": ""
+    },
+    {
+      "country": "USA",
+      "denomination": "Dime",
+      "year": 1964,
+      "mintMark": "D",
+      "variety": ""
+    }
+  ]
+}

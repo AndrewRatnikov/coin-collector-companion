@@ -55,8 +55,11 @@ export function latestTemplateVersions(paths: string[]): string[] {
 // named. An operator who names files explicitly gets exactly those, old versions included.
 // Exception: a template never seeded in production may be corrected in place in its v1 file
 // (docs/adr/2026-11-26-mint-mark-is-what-is-struck-null-when-unmarked.md).
+// A bare `--` is dropped: pnpm passes it through to the script (`pnpm run seed:canonical -- a.v1.json`),
+// and it is never a template file.
 export function resolveTemplatePaths(args: string[]): string[] {
-  if (args.length > 0) return args.map((arg) => resolve(arg));
+  const fileArgs = args.filter((arg) => arg !== '--');
+  if (fileArgs.length > 0) return fileArgs.map((arg) => resolve(arg));
 
   return latestTemplateVersions(
     readdirSync(TEMPLATES_DIR)

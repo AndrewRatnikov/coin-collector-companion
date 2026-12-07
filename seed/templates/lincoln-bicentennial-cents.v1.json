@@ -1,0 +1,62 @@
+{
+  "name": "Lincoln Bicentennial Cents",
+  "description": "The four 2009 Lincoln Bicentennial cent designs, unmarked (Philadelphia) and Denver: Birthplace, Formative Years, Professional Life and Presidency, 8 coins.",
+  "coins": [
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "",
+      "variety": "Birthplace"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "",
+      "variety": "Formative Years"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "",
+      "variety": "Professional Life"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "",
+      "variety": "Presidency"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "D",
+      "variety": "Birthplace"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "D",
+      "variety": "Formative Years"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "D",
+      "variety": "Professional Life"
+    },
+    {
+      "country": "USA",
+      "denomination": "Cent",
+      "year": 2009,
+      "mintMark": "D",
+      "variety": "Presidency"
+    }
+  ]
+}

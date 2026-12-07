@@ -1,0 +1,62 @@
+{
+  "name": "Westward Journey Nickels",
+  "description": "The 2004-2005 Westward Journey nickels, Philadelphia and Denver: Louisiana Purchase, Keelboat, American Bison and Ocean in View, 8 coins.",
+  "coins": [
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2004,
+      "mintMark": "P",
+      "variety": "Louisiana Purchase"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2004,
+      "mintMark": "D",
+      "variety": "Louisiana Purchase"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2004,
+      "mintMark": "P",
+      "variety": "Keelboat"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2004,
+      "mintMark": "D",
+      "variety": "Keelboat"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2005,
+      "mintMark": "P",
+      "variety": "American Bison"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2005,
+      "mintMark": "D",
+      "variety": "American Bison"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2005,
+      "mintMark": "P",
+      "variety": "Ocean in View"
+    },
+    {
+      "country": "USA",
+      "denomination": "Nickel",
+      "year": 2005,
+      "mintMark": "D",
+      "variety": "Ocean in View"
+    }
+  ]
+}
