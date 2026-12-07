@@ -198,8 +198,10 @@ describe('template files (criteria 4, 11, 12)', () => {
     expect(v2).toEqual([]);
   });
 
-  it('the only dime template file is the renamed one', () => {
-    expect(templateFiles.filter((f) => /dime/i.test(f))).toEqual([DIME_TEMPLATE]);
+  it('the only full-series dime template file is the renamed one (the silver-only checklist is separate)', () => {
+    expect(templateFiles.filter((f) => /dime/i.test(f)).sort()).toEqual(
+      [DIME_TEMPLATE, 'roosevelt-dimes-silver-1946-1964.v1.json'].sort(),
+    );
   });
 
   it('the dime and nickel names occur exactly once, the old names never', () => {
@@ -381,11 +383,11 @@ describe('fixtures README (criteria 7, 13)', () => {
     expect(section).not.toContain('provisional');
   });
 
-  it('the nickel section names the 2025 title and that 2026 waits for the source', () => {
+  it('the nickel section names the 2025 title and the file that holds the 2026 nickel', () => {
     const section = readSection(readme, '## `us-nickels-jefferson-*.json` (two files: copper-nickel and wartime silver)');
     expect(section.length).toBeGreaterThan(200);
     expect(section).toContain('Jefferson Nickels 1938-2025');
-    expect(section).toContain('waits for');
+    expect(section).toContain('us-nickels-semiquincentennial.json');
     expect(section).toContain('2026');
   });
 

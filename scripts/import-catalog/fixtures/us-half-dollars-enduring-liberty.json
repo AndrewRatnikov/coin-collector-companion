@@ -1,0 +1,57 @@
+{
+  "$schema-note": "Written by hand from the cited sources (see fixtures/README.md, \"2026 Semiquincentennial nickel, dime and half dollar\"); raw source-shaped fixture, pre-sanitization: variety uses null on purpose, and the import script normalizes it to the DB-required empty string. mintage is null where no final figure exists.",
+  "sources": [
+    {
+      "type": "coin identity: the 2026 Semiquincentennial circulating coins",
+      "origin": "English Wikipedia \"United States Semiquincentennial coinage\" (https://en.wikipedia.org/wiki/United_States_Semiquincentennial_coinage), revision 1384530658, fetched 2026-11-21 through the MediaWiki API (action=parse)",
+      "url": "https://en.wikipedia.org/wiki/United_States_Semiquincentennial_coinage",
+      "revisionId": 1384530658,
+      "fetchedAt": "2026-11-21",
+      "rawResponse": "sources/United_States_Semiquincentennial_coinage.2026-11-21.json",
+      "license": "Wikipedia text is CC BY-SA 4.0; the year/mint-mark/variety/mintage facts reproduced here are historical facts, not copyrightable expression -- no attribution obligation for the facts themselves, though the app footer still credits Wikipedia generally",
+      "note": "The lead lists the current-series nickel, a dime, five quarters and a half dollar among the 2026 coins; the \"Circulating coinage\" table has a Dime row (subject \"Liberty over Tyranny\", released January 5, 2026) and a Half dollar row (\"Enduring Liberty\", January 5, 2026), both with empty mintage cells at this revision. It names no mints for them."
+    },
+    {
+      "type": "mints (Philadelphia and Denver)",
+      "origin": "United States Mint circulating coin production figures, as reported month by month by CoinNews, e.g. \"U.S. Mint First-Quarter 2026 Coin Production Falls Nearly 50%\" (https://www.coinnews.net/2026/04/13/mint-first-quarter-coin-production/), whose March 2026 table lists Jefferson Nickel, Emerging Liberty Dime and Enduring Liberty Half Dollar production at both Denver and Philadelphia; \"U.S. Mint 2026 Semiquincentennial Coin Production Explodes\" (https://www.coinnews.net/2026/05/22/semiquincentennial-coin-production-explodes/) names the 2026-P and 2026-D Enduring Liberty half dollars",
+      "fetchedAt": "2026-12-07",
+      "license": "Only facts (which mints struck the coin) are used; nothing reproduced.",
+      "note": "usmint.gov's own production page could not be fetched. The year's production is still running, so no final mintage exists and every coin here has mintage null; monthly figures are not summed into one."
+    },
+    {
+      "type": "physical specs",
+      "origin": "Wikipedia \"Half dollar (United States coin)\" infobox, current half dollar, read 2026-12-07: 30.61 mm, 11.340 g, 2.15 mm, cupro-nickel 91.67% Cu, 8.33% Ni (1971-present). The article gives no separate specs for the 2026 design, so the current-type values are used.",
+      "license": "Numeric facts, not copyrightable expression (docs/catalog-data-licensing.md §1)"
+    }
+  ],
+  "rules-note": "P and D business strikes of 2026 only, both mints confirmed by the Mint's production figures (see sources). mintage is null: the year's production is not final and monthly figures are not summed. No privy-mark specials (the 9/11 privy-mark W and P half dollars, the \"JULY 4th\" privy pieces), no S or W coins, no proofs or silver strikes. isKeyDate is false; no images. This file: the 2026 one-year Enduring Liberty half dollar (Statue of Liberty obverse), the first half dollar since 1964 without the Kennedy portrait. Like the roll-and-bag dollars, it is included although the Mint sells much of it in rolls and bags.",
+  "country": "USA",
+  "denomination": "Half Dollar",
+  "name": "Enduring Liberty Half Dollar",
+  "yearRange": [
+    2026,
+    2026
+  ],
+  "specs": {
+    "diameterMm": 30.61,
+    "weightG": 11.34,
+    "thicknessMm": 2.15,
+    "material": "Copper-nickel clad copper (91.67% copper, 8.33% nickel)"
+  },
+  "coins": [
+    {
+      "year": 2026,
+      "mintMark": "P",
+      "variety": null,
+      "isKeyDate": false,
+      "mintage": null
+    },
+    {
+      "year": 2026,
+      "mintMark": "D",
+      "variety": null,
+      "isKeyDate": false,
+      "mintage": null
+    }
+  ]
+}

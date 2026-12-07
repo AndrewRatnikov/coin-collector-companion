@@ -380,7 +380,8 @@ describe('template (criteria 4, 7, 10, 11)', () => {
 
   it('there is no dime key-date template (no source names key dates)', () => {
     const names = fs.readdirSync(TEMPLATES_DIR).filter((f) => /dime/i.test(f));
-    expect(names).toEqual([TEMPLATE]);
+    expect(names.filter((f) => /key/i.test(f))).toEqual([]);
+    expect(names.sort()).toEqual([TEMPLATE, 'roosevelt-dimes-silver-1946-1964.v1.json'].sort());
   });
 
   it('a coin that is in no fixture would be flagged (falsifiable)', () => {
