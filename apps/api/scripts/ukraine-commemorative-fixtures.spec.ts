@@ -4,6 +4,8 @@
  * the newest-version-only template resolution.
  * Contract source: runs/run_20261121_222133/plan.md § Step E and § Interface Contract
  * Covers criteria: #1, #2, #3, #4, #5, #6 (from runs/run_20261121_222133/prd.md)
+ * Also: the three "We Are Strong. We Are Together" coins of 16 November 2026
+ * (Chernivtsi, Lviv, Ternopil oblasts), commemoratives template v3 and series template v2.
  *
  * CONTRACT_GAP: none.
  *
@@ -68,6 +70,11 @@ const FILE_10 = 'ukraine-commemorative-10-hryvnias.json';
 const FILE_1 = 'ukraine-commemorative-1-hryvnia.json';
 const V1 = 'ukraine-circulating-commemoratives.v1.json';
 const V2 = 'ukraine-circulating-commemoratives.v2.json';
+const V3 = 'ukraine-circulating-commemoratives.v3.json';
+const WAS_V1 = 'ukraine-we-are-strong-we-are-together.v1.json';
+const WAS_V2 = 'ukraine-we-are-strong-we-are-together.v2.json';
+const SERIES = 'We Are Strong. We Are Together: ';
+const NOV_2026_SERIES = ['Chernivtsi Oblast', 'Lviv Oblast', 'Ternopil Oblast'].map((r) => `${SERIES}${r}`);
 
 const comm10 = loadFixture(FILE_10);
 const comm1 = loadFixture(FILE_1);
@@ -160,7 +167,7 @@ describe('the 14 first-type 10-hryvnia commemoratives (criteria 1, 2)', () => {
   it('keeps identity and the file-level second-type specs', () => {
     expect(comm10.country).toBe('Ukraine');
     expect(comm10.denomination).toBe('10 Hryvnias');
-    expect(comm10.coins).toHaveLength(40);
+    expect(comm10.coins).toHaveLength(43);
     expect(comm10.specs).toMatchObject({
       diameterMm: 23.5,
       weightG: 6.4,
@@ -188,9 +195,9 @@ describe('the 14 first-type 10-hryvnia commemoratives (criteria 1, 2)', () => {
     });
   });
 
-  it('leaves the 26 existing coins without a spec override or titleUk, still on the 23.5 mm specs', () => {
+  it('leaves the 29 second-type coins without a spec override or titleUk, still on the 23.5 mm specs', () => {
     const rest = comm10.coins.slice(14) as TitledCoin[];
-    expect(rest).toHaveLength(26);
+    expect(rest).toHaveLength(29);
     for (const c of rest) {
       expect(c.specs).toBeUndefined();
       expect(c.titleUk).toBeUndefined();
@@ -269,8 +276,9 @@ describe('Ukrainian Circulating Commemoratives template v2 (criterion 6)', () =>
     expect((v2.description ?? '').trim().length).toBeGreaterThan(0);
   });
 
-  it('is the 1 hryvnia fixture coins followed by the 10 hryvnias fixture coins, 46 in all', () => {
-    expect(v2.coins).toEqual([...asTemplateCoins(comm1), ...asTemplateCoins(comm10)]);
+  it('is the 1 hryvnia fixture coins followed by the 10 hryvnias fixture coins as of 2026-11-21, 46 in all', () => {
+    const asOfV2 = asTemplateCoins(comm10).filter((c) => !NOV_2026_SERIES.includes(c.variety));
+    expect(v2.coins).toEqual([...asTemplateCoins(comm1), ...asOfV2]);
     expect(v2.coins).toHaveLength(46);
   });
 
@@ -299,17 +307,90 @@ describe('Ukrainian Circulating Commemoratives template v2 (criterion 6)', () =>
   });
 });
 
+describe('the "We Are Strong. We Are Together" coins of 16 November 2026', () => {
+  const added = comm10.coins.filter((c) => NOV_2026_SERIES.includes(c.variety ?? ''));
+
+  it('adds Chernivtsi, Lviv and Ternopil oblasts once each', () => {
+    expect(added.map((c) => c.variety).sort()).toEqual([...NOV_2026_SERIES].sort());
+  });
+
+  it.each(NOV_2026_SERIES)('%s: 2026, no mint mark, 2,000,000, second-type specs', (variety) => {
+    const coin = comm10.coins.find((c) => c.variety === variety) as TitledCoin;
+    expect(coin.year).toBe(2026);
+    expect(coin.mintMark).toBeNull();
+    expect(coin.mintage).toBe(2000000);
+    expect(coin.specs).toBeUndefined();
+    expect(toSpecFields(comm10, coin)).toMatchObject({
+      diameterMm: 23.5,
+      weightG: 6.4,
+      material: 'Nickel-plated zinc alloy',
+      mintage: 2000000,
+    });
+  });
+
+  it('brings the series in the fixture to 15 coins', () => {
+    expect(comm10.coins.filter((c) => (c.variety ?? '').startsWith(SERIES))).toHaveLength(15);
+  });
+
+  it('cites the release in the fixture sources', () => {
+    expect(comm10.sources?.some((s) => JSON.stringify(s).includes('16 November 2026'))).toBe(true);
+  });
+});
+
+describe('Ukrainian Circulating Commemoratives template v3', () => {
+  const v2 = loadTemplate(V2);
+  const v3 = loadTemplate(V3);
+
+  it('keeps the name and is both fixtures in order, 49 in all', () => {
+    expect(v3.name).toBe(v2.name);
+    expect(v3.coins).toEqual([...asTemplateCoins(comm1), ...asTemplateCoins(comm10)]);
+    expect(v3.coins).toHaveLength(49);
+  });
+
+  it('is v2 plus the three new coins', () => {
+    const v2Keys = new Set(v2.coins.map(templateKey));
+    const extra = v3.coins.filter((c) => !v2Keys.has(templateKey(c)));
+    expect(extra.map((c) => c.variety).sort()).toEqual([...NOV_2026_SERIES].sort());
+    for (const c of v2.coins) expect(v3.coins.map(templateKey)).toContain(templateKey(c));
+  });
+});
+
+describe('"We Are Strong. We Are Together" template v2', () => {
+  const was1 = loadTemplate(WAS_V1);
+  const was2 = loadTemplate(WAS_V2);
+
+  it('keeps the name and lists the fixture series coins in fixture order, 15 in all', () => {
+    expect(was2.name).toBe(was1.name);
+    expect(was2.coins).toEqual(asTemplateCoins(comm10).filter((c) => c.variety.startsWith(SERIES)));
+    expect(was2.coins).toHaveLength(15);
+    expect(was2.description).toContain('15 coins');
+  });
+
+  it('leaves v1 at its 12 coins, without the new ones', () => {
+    expect(was1.coins).toHaveLength(12);
+    for (const c of was1.coins) expect(NOV_2026_SERIES).not.toContain(c.variety);
+  });
+
+  it('resolves every coin to exactly one fixture row', () => {
+    for (const coin of was2.coins) {
+      expect(allFixtureKeys.filter((k) => k === templateKey(coin))).toHaveLength(1);
+    }
+  });
+});
+
 describe('seeding only the newest template version (criterion 6)', () => {
   const resolved = resolveTemplatePaths([]);
 
-  it('picks v2 and not v1 of the commemoratives template', () => {
-    expect(resolved.some((p) => p.endsWith(V2))).toBe(true);
+  it('picks v3 and not v1 or v2 of the commemoratives template', () => {
+    expect(resolved.some((p) => p.endsWith(V3))).toBe(true);
+    expect(resolved.some((p) => p.endsWith(V2))).toBe(false);
     expect(resolved.some((p) => p.endsWith(V1))).toBe(false);
   });
 
-  it('keeps the other Ukrainian templates', () => {
+  it('keeps the other Ukrainian templates, the series at v2', () => {
     expect(resolved.some((p) => p.endsWith('ukraine-circulation-coins.v1.json'))).toBe(true);
-    expect(resolved.some((p) => p.endsWith('ukraine-we-are-strong-we-are-together.v1.json'))).toBe(true);
+    expect(resolved.some((p) => p.endsWith(WAS_V2))).toBe(true);
+    expect(resolved.some((p) => p.endsWith(WAS_V1))).toBe(false);
   });
 
   it('returns exactly one path per template slug', () => {

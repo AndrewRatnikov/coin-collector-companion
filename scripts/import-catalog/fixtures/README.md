@@ -522,15 +522,17 @@ pending manual pass under growth backlog 2.9.
 
 ## `ukraine-commemorative-1-hryvnia.json` / `ukraine-commemorative-10-hryvnias.json`
 
-46 circulating commemorative coins of Ukraine: 6 × 1 hryvnia (2004–2016, aluminium bronze, 26 mm,
-6.8 g) and 40 × 10 hryvnias. Of the 10-hryvnia coins, 14 are first-type (2018–2022, nickel-plated
-zinc alloy, 30 mm, 12.4 g, 2.8 mm, reeded edge) and 26 are second-type (2022–2026, 23.5 mm, 6.4 g),
-including 12 from the "We Are Strong. We Are Together" oblast series. The file-level specs are the
+49 circulating commemorative coins of Ukraine: 6 × 1 hryvnia (2004–2016, aluminium bronze, 26 mm,
+6.8 g) and 43 × 10 hryvnias. Of the 10-hryvnia coins, 14 are first-type (2018–2022, nickel-plated
+zinc alloy, 30 mm, 12.4 g, 2.8 mm, reeded edge) and 29 are second-type (2022–2026, 23.5 mm, 6.4 g),
+including 15 from the "We Are Strong. We Are Together" oblast series. The file-level specs are the
 second type's; each first-type coin overrides diameter, weight and thickness in its own `specs` and
 inherits the material (the edge isn't stored). The original 31 coins match uCoin's "Commemorative
 coins" list for the State of Ukraine (1992–2026) as of 2026-09-28; the 15 added on 2026-11-21 (the
 14 first-type coins and the 2016 "20 Years of Monetary Reform in Ukraine" 1 hryvnia) aren't in that
-list and were added to close the "Ukraine gaps" in docs/catalog-expansion-research.md.
+list and were added to close the "Ukraine gaps" in docs/catalog-expansion-research.md. The 3 added
+on 2026-12-06 are the series coins the NBU put into circulation on 16 November 2026 (Chernivtsi,
+Lviv and Ternopil oblasts; see "Series coins added on 2026-12-06" below).
 
 **Coin subject goes in `variety`.** The `Coin` natural key is (country, denomination, year, mintMark,
 variety) with no per-coin name, and many of these share a year and denomination (four 10-hryvnia
@@ -562,6 +564,16 @@ coin is `Ukrainian Armed Forces` rather than "Armed Forces of Ukraine", because 
 import's variety matching would otherwise confuse it with the two other 2021 coins whose names
 contain "of the Armed Forces of Ukraine" (a variety must not be a word-for-word subset of another
 variety of the same year).
+
+**Series coins added on 2026-12-06.** "We Are Strong. We Are Together: Chernivtsi Oblast", "...: Lviv
+Oblast" and "...: Ternopil Oblast", year 2026, mint mark `null`, 2,000,000 each, inserted
+alphabetically among the 2026 series coins and inheriting the file-level 23.5 mm specs. Source: the
+NBU's 16 November 2026 release as carried by Ukrinform and Interfax-Ukraine (the file's last
+`sources` entry); UNN's report of it lists the 15 regions issued so far, the other 12 of which were
+already here. No raw capture was saved, and bank.gov.ua itself was not fetched. No `titleUk`, like
+the other series coins. The checklists that list them get new template versions:
+`seed/templates/ukraine-we-are-strong-we-are-together.v2.json` (15 coins) and
+`seed/templates/ukraine-circulating-commemoratives.v3.json` (49 coins).
 
 **Images.** None yet. Ukrainian coins are excluded from copyright (Commons tags such files
 `{{PD-UAGov-Money}}`), but a photo can carry its own licence, so each file still needs the
