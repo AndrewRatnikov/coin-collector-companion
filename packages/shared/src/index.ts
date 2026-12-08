@@ -377,6 +377,28 @@ export interface PatchSetCoinsRequest {
   remove?: string[];
 }
 
+/** The set a clone was made from (GET/PATCH /sets/:id/source-updates). `name` as stored. */
+export interface SetSource {
+  type: 'canonical' | 'user';
+  id: string;
+  name: string;
+}
+
+/** Coins added to a cloned set's source since the clone: in the source, not in the set, not
+ *  dismissed, approved or the caller's own pending submission; source position order.
+ *  `source` is null for a blank set or when the source was deleted (then `coins` is []). */
+export interface SetSourceUpdates {
+  source: SetSource | null;
+  coins: CatalogCoin[];
+}
+
+/** Body of PATCH /sets/:id/source-updates: at least one non-empty array; every id must be in
+ *  the current `coins` list. */
+export interface ApplySetSourceUpdatesRequest {
+  add?: string[];
+  dismiss?: string[];
+}
+
 export interface OwnershipItem {
   coinId: string;
   coin: CatalogCoin;
