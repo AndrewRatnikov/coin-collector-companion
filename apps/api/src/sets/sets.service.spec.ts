@@ -10,6 +10,8 @@
  *                   GET /sets/:id/gaps)
  *                   runs/run_20261130_224602/plan.md § Interface Contract (API: GET /api/v1/sets/public) and
  *                   Approach §2 (the exact Prisma calls of findAllPublic)
+ *                   runs/run_20261207_224401/plan.md § Interface Contract (API: SetsService — getSourceUpdates,
+ *                   applySourceUpdates, patchCoins dismissals) and Approach §3 (the exact Prisma calls)
  * Covers criteria: #1, #3, #4, #5, #6, #7, #8, #9, #10 (from runs/run_20260719_200109/prd.md)
  *                   #1, #2 [validated in dto spec, not here], #3, #4, #5, #6, #7, #8, #9, #10,
  *                   #11, #12, #17 (from runs/run_20260720_070901/prd.md)
@@ -24,6 +26,8 @@
  *                   clone does not copy it, gap view grade / needsUpgrade / upgradeCount)
  *                   #1, #2, #3, #5, #6 (from runs/run_20261130_224602/prd.md — findAllPublic: filtered total,
  *                   q, origin, sort orders, in-memory name_asc, counts)
+ *                   #6, #7, #8, #9, #10, #11, #12, #13, #14, #16 (from runs/run_20261207_224401/prd.md — set
+ *                   sync: new-coins query, apply, patchCoins dismissals)
  *
  * CONTRACT_GAP: none.
  *
@@ -50,6 +54,13 @@
  * expected `orderBy: { createdAt: 'asc' }` and an undefined `where` are updated; every other test in
  * this file is unchanged. `userSet.count` is called once with no argument (counts.all) and with
  * `{ where }` objects for the rest, so the count mock below answers by argument, not by call order.
+ *
+ * run_20261207_224401 (set sync): the shared mock gains `userSetDismissedCoin.{createMany,deleteMany}`,
+ * because the patchCoins add transaction now also clears dismissals. Every earlier test and assertion is
+ * kept unchanged; their set fixtures carry no clone FKs, which means "no source". New describe blocks at
+ * the end cover getSourceUpdates, applySourceUpdates and the patchCoins dismissal writes. With mocked
+ * Prisma, "a removed / dismissed / other user's pending coin is not offered" is proven by the exact
+ * `where` shape (anti-joins + status OR); the e2e suite proves it against a real database.
  */
 
 import { isDeepStrictEqual } from 'node:util';
@@ -80,6 +91,10 @@ describe('SetsService', () => {
       createMany: jest.Mock;
       deleteMany: jest.Mock;
       aggregate: jest.Mock;
+    };
+    userSetDismissedCoin: {
+      createMany: jest.Mock;
+      deleteMany: jest.Mock;
     };
     canonicalSet: {
       findMany: jest.Mock;
@@ -117,6 +132,10 @@ describe('SetsService', () => {
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         aggregate: jest.fn().mockResolvedValue({ _max: { position: null } }),
+      },
+      userSetDismissedCoin: {
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       canonicalSet: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -1915,6 +1934,587 @@ describe('SetsService', () => {
           },
         },
       });
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------
+  // run_20261207_224401: set sync (source updates). Exact Prisma calls from plan.md Approach §3.
+  // ---------------------------------------------------------------------------------------------
+
+  const SYNC_SET_ID = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
+  const CANON_ID = '9b2e4c1a-6d3f-4a8b-9c7e-1f2a3b4c5d6e';
+  const SOURCE_SET_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+  const CANON_NAME = 'We Are Strong. We Are Together';
+  const SOURCE_SET_NAME = "Bob's Lincoln Cents";
+
+  function syncSet(overrides: Record<string, unknown> = {}) {
+    return {
+      id: SYNC_SET_ID,
+      userId: 'user-1',
+      name: 'My Clone',
+      clonedFromCanonicalId: null,
+      clonedFromUserSetId: null,
+      minGrade: null,
+      ...overrides,
+    };
+  }
+
+  function catalogCoin(id: string, name: string) {
+    return { id, name, country: 'Ukraine', denomination: '10 Hryvnias', year: 2025, status: 'approved' };
+  }
+
+  const LVIV = catalogCoin(uuidA, 'Lviv Oblast');
+  const TERNOPIL = catalogCoin(uuidB, 'Ternopil Oblast');
+  const CHERNIVTSI = catalogCoin(uuidC, 'Chernivtsi Oblast');
+
+  /** The `coin` filter every new-coins query applies (plan.md Approach §3). */
+  function newCoinFilter(callerId: string) {
+    return {
+      userSetCoins: { none: { userSetId: SYNC_SET_ID } },
+      userSetDismissals: { none: { userSetId: SYNC_SET_ID } },
+      OR: [{ status: 'approved' }, { status: 'pending', submittedByUserId: callerId }],
+    };
+  }
+
+  function canonicalSourceCall(callerId: string) {
+    return {
+      where: { canonicalSetId: CANON_ID, coin: newCoinFilter(callerId) },
+      orderBy: { position: 'asc' },
+      select: { coin: { select: CATALOG_COIN_SELECT } },
+    };
+  }
+
+  function userSourceCall(callerId: string) {
+    return {
+      where: { userSetId: SOURCE_SET_ID, coin: newCoinFilter(callerId) },
+      orderBy: { position: 'asc' },
+      select: { coin: { select: CATALOG_COIN_SELECT } },
+    };
+  }
+
+  function expectNoWrites() {
+    expect(mockPrismaService.userSetCoin.createMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.userSetCoin.deleteMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.userSetDismissedCoin.createMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.userSetDismissedCoin.deleteMany).not.toHaveBeenCalled();
+  }
+
+  describe('getSourceUpdates — canonical source (criteria #7, #8, #9, #16 from run_20261207_224401/prd.md)', () => {
+    beforeEach(() => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.canonicalSet.findUnique.mockResolvedValue({ id: CANON_ID, name: CANON_NAME });
+    });
+
+    it('offers the coins added to the canonical source, with the source named', async () => {
+      mockPrismaService.canonicalSetCoin.findMany.mockResolvedValue([{ coin: LVIV }, { coin: TERNOPIL }]);
+
+      const result = await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(result).toEqual({
+        source: { type: 'canonical', id: CANON_ID, name: CANON_NAME },
+        coins: [LVIV, TERNOPIL],
+      });
+    });
+
+    it('returns whatever coins the query yields (one coin vs none differ)', async () => {
+      mockPrismaService.canonicalSetCoin.findMany.mockResolvedValueOnce([{ coin: CHERNIVTSI }]);
+      const one = await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      mockPrismaService.canonicalSetCoin.findMany.mockResolvedValueOnce([]);
+      const none = await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(one.coins).toEqual([CHERNIVTSI]);
+      expect(none.coins).toEqual([]);
+      expect(none.source).toEqual({ type: 'canonical', id: CANON_ID, name: CANON_NAME });
+    });
+
+    it('looks up the canonical set by the clone FK, selecting only id and name', async () => {
+      await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(mockPrismaService.userSet.findUnique).toHaveBeenCalledWith({ where: { id: SYNC_SET_ID } });
+      expect(mockPrismaService.canonicalSet.findUnique).toHaveBeenCalledWith({
+        where: { id: CANON_ID },
+        select: { id: true, name: true },
+      });
+    });
+
+    it('queries the source rows minus coins in the set, minus dismissed coins, approved or own pending, in position order with CATALOG_COIN_SELECT', async () => {
+      await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(mockPrismaService.canonicalSetCoin.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.canonicalSetCoin.findMany).toHaveBeenCalledWith(canonicalSourceCall('user-1'));
+      expect(mockPrismaService.userSetCoin.findMany).not.toHaveBeenCalled();
+    });
+
+    it('excludes coins the owner removed (in the set) and dismissed coins through the anti-joins', async () => {
+      await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      const coinWhere = mockPrismaService.canonicalSetCoin.findMany.mock.calls[0][0].where.coin;
+      expect(coinWhere.userSetCoins).toEqual({ none: { userSetId: SYNC_SET_ID } });
+      expect(coinWhere.userSetDismissals).toEqual({ none: { userSetId: SYNC_SET_ID } });
+    });
+
+    it('scopes pending coins to the caller (different callers give different filters)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(
+        syncSet({ userId: 'user-7', clonedFromCanonicalId: CANON_ID }),
+      );
+
+      await service.getSourceUpdates('user-7', SYNC_SET_ID);
+
+      expect(mockPrismaService.canonicalSetCoin.findMany).toHaveBeenCalledWith(canonicalSourceCall('user-7'));
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalledWith(canonicalSourceCall('user-1'));
+    });
+
+    it('stores nothing: no write, no transaction', async () => {
+      mockPrismaService.canonicalSetCoin.findMany.mockResolvedValue([{ coin: LVIV }]);
+
+      await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expectNoWrites();
+      expect(mockPrismaService.userSetCoin.aggregate).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('prefers the canonical source when both clone FKs are set', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(
+        syncSet({ clonedFromCanonicalId: CANON_ID, clonedFromUserSetId: SOURCE_SET_ID }),
+      );
+      mockPrismaService.canonicalSetCoin.findMany.mockResolvedValue([{ coin: LVIV }]);
+
+      const result = await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(result.source).toEqual({ type: 'canonical', id: CANON_ID, name: CANON_NAME });
+      expect(mockPrismaService.userSetCoin.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getSourceUpdates — user-set source (criteria #7, #8, #16 from run_20261207_224401/prd.md)', () => {
+    beforeEach(() => {
+      mockPrismaService.userSet.findUnique
+        .mockResolvedValueOnce(syncSet({ clonedFromUserSetId: SOURCE_SET_ID }))
+        .mockResolvedValueOnce({ id: SOURCE_SET_ID, name: SOURCE_SET_NAME });
+    });
+
+    it('offers the source set’s new coins with type user and the set name as stored', async () => {
+      mockPrismaService.userSetCoin.findMany.mockResolvedValue([{ coin: TERNOPIL }]);
+
+      const result = await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(result).toEqual({ source: { type: 'user', id: SOURCE_SET_ID, name: SOURCE_SET_NAME }, coins: [TERNOPIL] });
+    });
+
+    it('looks the source set up with a second userSet.findUnique selecting id and name', async () => {
+      await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(mockPrismaService.userSet.findUnique).toHaveBeenNthCalledWith(1, { where: { id: SYNC_SET_ID } });
+      expect(mockPrismaService.userSet.findUnique).toHaveBeenNthCalledWith(2, {
+        where: { id: SOURCE_SET_ID },
+        select: { id: true, name: true },
+      });
+      expect(mockPrismaService.canonicalSet.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('does not offer another user’s pending coin: pending coins are limited to the caller, not the source owner', async () => {
+      await service.getSourceUpdates('user-1', SYNC_SET_ID);
+
+      expect(mockPrismaService.userSetCoin.findMany).toHaveBeenCalledWith(userSourceCall('user-1'));
+      const coinWhere = mockPrismaService.userSetCoin.findMany.mock.calls[0][0].where.coin;
+      expect(coinWhere.OR).toEqual([{ status: 'approved' }, { status: 'pending', submittedByUserId: 'user-1' }]);
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getSourceUpdates — no source (criteria #7, #16 from run_20261207_224401/prd.md)', () => {
+    it('returns source: null and no coins when both clone FKs are null (blank set or deleted source)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet());
+
+      await expect(service.getSourceUpdates('user-1', SYNC_SET_ID)).resolves.toEqual({ source: null, coins: [] });
+      expect(mockPrismaService.userSet.findUnique).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.canonicalSet.findUnique).not.toHaveBeenCalled();
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.userSetCoin.findMany).not.toHaveBeenCalled();
+    });
+
+    it('treats a set row without the clone FK fields as having no source', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue({ id: SYNC_SET_ID, userId: 'user-1' });
+
+      await expect(service.getSourceUpdates('user-1', SYNC_SET_ID)).resolves.toEqual({ source: null, coins: [] });
+    });
+
+    it('returns source: null when the canonical source row is gone, without querying its coins', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.canonicalSet.findUnique.mockResolvedValue(null);
+
+      await expect(service.getSourceUpdates('user-1', SYNC_SET_ID)).resolves.toEqual({ source: null, coins: [] });
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns source: null when the source user set is gone, without querying its coins', async () => {
+      mockPrismaService.userSet.findUnique
+        .mockResolvedValueOnce(syncSet({ clonedFromUserSetId: SOURCE_SET_ID }))
+        .mockResolvedValueOnce(null);
+
+      await expect(service.getSourceUpdates('user-1', SYNC_SET_ID)).resolves.toEqual({ source: null, coins: [] });
+      expect(mockPrismaService.userSetCoin.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getSourceUpdates — ownership (criterion #6 from run_20261207_224401/prd.md)', () => {
+    it('throws NotFoundException for an unknown set and reads no source', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(null);
+
+      await expect(service.getSourceUpdates('user-1', SYNC_SET_ID)).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.canonicalSet.findUnique).not.toHaveBeenCalled();
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+
+    it('throws ForbiddenException for another user’s set and reads no source', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(
+        syncSet({ userId: 'someone-else', clonedFromCanonicalId: CANON_ID }),
+      );
+
+      await expect(service.getSourceUpdates('user-1', SYNC_SET_ID)).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.canonicalSet.findUnique).not.toHaveBeenCalled();
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('applySourceUpdates — validation (criteria #10, #11, #16 from run_20261207_224401/prd.md)', () => {
+    beforeEach(() => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.canonicalSet.findUnique.mockResolvedValue({ id: CANON_ID, name: CANON_NAME });
+      mockPrismaService.canonicalSetCoin.findMany.mockResolvedValue([{ coin: LVIV }, { coin: TERNOPIL }]);
+    });
+
+    const emptyBodies: { label: string; dto: { add?: string[]; dismiss?: string[] } }[] = [
+      { label: 'an empty body', dto: {} },
+      { label: 'two empty arrays', dto: { add: [], dismiss: [] } },
+      { label: 'an empty add only', dto: { add: [] } },
+    ];
+
+    it.each(emptyBodies)('rejects $label with 400 before any Prisma call', async ({ dto }) => {
+      await expect(service.applySourceUpdates('user-1', SYNC_SET_ID, dto)).rejects.toThrow(BadRequestException);
+
+      expect(mockPrismaService.userSet.findUnique).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expectNoWrites();
+    });
+
+    it('rejects an id in both add and dismiss with 400 before any Prisma call', async () => {
+      await expect(
+        service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA], dismiss: [uuidB, uuidA] }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockPrismaService.userSet.findUnique).not.toHaveBeenCalled();
+      expectNoWrites();
+    });
+
+    it('rejects an add id that is not in the current new-coins list with 400 and writes nothing', async () => {
+      await expect(
+        service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA, uuidC] }),
+      ).rejects.toThrow(BadRequestException);
+
+      expectNoWrites();
+      expect(mockPrismaService.userSetCoin.aggregate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a dismiss id that is not in the current new-coins list with 400 and writes nothing', async () => {
+      await expect(
+        service.applySourceUpdates('user-1', SYNC_SET_ID, { dismiss: [uuidC] }),
+      ).rejects.toThrow(BadRequestException);
+
+      expectNoWrites();
+    });
+
+    it('accepts the same ids once they are in the list (the 400 depends on the list, not the ids)', async () => {
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: CHERNIVTSI }])
+        .mockResolvedValueOnce([{ coin: LVIV }]);
+
+      await expect(service.applySourceUpdates('user-1', SYNC_SET_ID, { dismiss: [uuidC] })).resolves.toBeDefined();
+      expect(mockPrismaService.userSetDismissedCoin.createMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects any id on a set with no source with 400 and writes nothing', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet());
+
+      await expect(service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA] })).rejects.toThrow(
+        BadRequestException,
+      );
+      expectNoWrites();
+    });
+
+    it('throws NotFoundException for an unknown set and writes nothing', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(null);
+
+      await expect(service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA] })).rejects.toThrow(
+        NotFoundException,
+      );
+      expectNoWrites();
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+
+    it('throws ForbiddenException for another user’s set and writes nothing', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(
+        syncSet({ userId: 'someone-else', clonedFromCanonicalId: CANON_ID }),
+      );
+
+      await expect(service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA] })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expectNoWrites();
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('applySourceUpdates — writes (criteria #12, #13, #16 from run_20261207_224401/prd.md)', () => {
+    beforeEach(() => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.canonicalSet.findUnique.mockResolvedValue({ id: CANON_ID, name: CANON_NAME });
+    });
+
+    it('appends added coins at max(position) + 1 in the source order, whatever order they were sent in', async () => {
+      // Source order: Lviv, Ternopil, Chernivtsi. Sent: Chernivtsi then Lviv.
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }, { coin: CHERNIVTSI }])
+        .mockResolvedValueOnce([{ coin: TERNOPIL }]);
+      mockPrismaService.userSetCoin.aggregate.mockResolvedValue({ _max: { position: 7 } });
+
+      await service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidC, uuidA] });
+
+      expect(mockPrismaService.userSetCoin.aggregate).toHaveBeenCalledWith({
+        where: { userSetId: SYNC_SET_ID },
+        _max: { position: true },
+      });
+      expect(mockPrismaService.userSetCoin.createMany).toHaveBeenCalledWith({
+        data: [
+          { userSetId: SYNC_SET_ID, coinId: uuidA, position: 8 },
+          { userSetId: SYNC_SET_ID, coinId: uuidC, position: 9 },
+        ],
+        skipDuplicates: true,
+      });
+      expect(mockPrismaService.userSetDismissedCoin.createMany).not.toHaveBeenCalled();
+    });
+
+    it('starts at position 1 for an empty set', async () => {
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }])
+        .mockResolvedValueOnce([]);
+      mockPrismaService.userSetCoin.aggregate.mockResolvedValue({ _max: { position: null } });
+
+      await service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidB, uuidA] });
+
+      expect(mockPrismaService.userSetCoin.createMany.mock.calls[0][0].data).toEqual([
+        { userSetId: SYNC_SET_ID, coinId: uuidA, position: 1 },
+        { userSetId: SYNC_SET_ID, coinId: uuidB, position: 2 },
+      ]);
+    });
+
+    it('treats duplicate ids in one array as one', async () => {
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }])
+        .mockResolvedValueOnce([{ coin: TERNOPIL }]);
+      mockPrismaService.userSetCoin.aggregate.mockResolvedValue({ _max: { position: 2 } });
+
+      await service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA, uuidA] });
+
+      expect(mockPrismaService.userSetCoin.createMany.mock.calls[0][0].data).toEqual([
+        { userSetId: SYNC_SET_ID, coinId: uuidA, position: 3 },
+      ]);
+    });
+
+    it('inserts a dismissal row per dismissed coin and adds nothing to the set', async () => {
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }, { coin: CHERNIVTSI }])
+        .mockResolvedValueOnce([{ coin: LVIV }]);
+
+      await service.applySourceUpdates('user-1', SYNC_SET_ID, { dismiss: [uuidC, uuidB] });
+
+      expect(mockPrismaService.userSetDismissedCoin.createMany).toHaveBeenCalledWith({
+        data: [
+          { userSetId: SYNC_SET_ID, coinId: uuidB },
+          { userSetId: SYNC_SET_ID, coinId: uuidC },
+        ],
+        skipDuplicates: true,
+      });
+      expect(mockPrismaService.userSetCoin.createMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.userSetCoin.aggregate).not.toHaveBeenCalled();
+    });
+
+    it('adds and dismisses in one transaction, and never deletes set coins', async () => {
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }])
+        .mockResolvedValueOnce([]);
+      mockPrismaService.userSetCoin.aggregate.mockResolvedValue({ _max: { position: 4 } });
+
+      await service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidB], dismiss: [uuidA] });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.userSetCoin.createMany).toHaveBeenCalledWith({
+        data: [{ userSetId: SYNC_SET_ID, coinId: uuidB, position: 5 }],
+        skipDuplicates: true,
+      });
+      expect(mockPrismaService.userSetDismissedCoin.createMany).toHaveBeenCalledWith({
+        data: [{ userSetId: SYNC_SET_ID, coinId: uuidA }],
+        skipDuplicates: true,
+      });
+      expect(mockPrismaService.userSetCoin.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.userSetDismissedCoin.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('returns the updated list from a second query, not the list it validated against', async () => {
+      mockPrismaService.canonicalSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }, { coin: CHERNIVTSI }])
+        .mockResolvedValueOnce([{ coin: TERNOPIL }, { coin: CHERNIVTSI }]);
+      mockPrismaService.userSetCoin.aggregate.mockResolvedValue({ _max: { position: 3 } });
+
+      const result = await service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidA] });
+
+      expect(mockPrismaService.canonicalSetCoin.findMany).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.canonicalSetCoin.findMany).toHaveBeenNthCalledWith(1, canonicalSourceCall('user-1'));
+      expect(mockPrismaService.canonicalSetCoin.findMany).toHaveBeenNthCalledWith(2, canonicalSourceCall('user-1'));
+      expect(result).toEqual({
+        source: { type: 'canonical', id: CANON_ID, name: CANON_NAME },
+        coins: [TERNOPIL, CHERNIVTSI],
+      });
+    });
+
+    it('works the same for a user-set source', async () => {
+      mockPrismaService.userSet.findUnique
+        .mockReset()
+        .mockResolvedValueOnce(syncSet({ clonedFromUserSetId: SOURCE_SET_ID }))
+        .mockResolvedValue({ id: SOURCE_SET_ID, name: SOURCE_SET_NAME });
+      mockPrismaService.userSetCoin.findMany
+        .mockResolvedValueOnce([{ coin: LVIV }, { coin: TERNOPIL }])
+        .mockResolvedValueOnce([{ coin: LVIV }]);
+      mockPrismaService.userSetCoin.aggregate.mockResolvedValue({ _max: { position: 10 } });
+
+      const result = await service.applySourceUpdates('user-1', SYNC_SET_ID, { add: [uuidB] });
+
+      expect(mockPrismaService.userSetCoin.findMany).toHaveBeenNthCalledWith(1, userSourceCall('user-1'));
+      expect(mockPrismaService.userSetCoin.createMany).toHaveBeenCalledWith({
+        data: [{ userSetId: SYNC_SET_ID, coinId: uuidB, position: 11 }],
+        skipDuplicates: true,
+      });
+      expect(result).toEqual({ source: { type: 'user', id: SOURCE_SET_ID, name: SOURCE_SET_NAME }, coins: [LVIV] });
+      expect(mockPrismaService.canonicalSetCoin.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('patchCoins — dismissals (criteria #14, #15, #16 from run_20261207_224401/prd.md)', () => {
+    const id = SYNC_SET_ID;
+
+    it('adding coins clears their dismissal rows, on a set without a source too', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet());
+
+      await service.patchCoins('user-1', id, { add: [uuidA, uuidB, uuidA] });
+
+      expect(mockPrismaService.userSetDismissedCoin.deleteMany).toHaveBeenCalledWith({
+        where: { userSetId: id, coinId: { in: [uuidA, uuidB] } },
+      });
+      expect(mockPrismaService.userSetDismissedCoin.createMany).not.toHaveBeenCalled();
+    });
+
+    it('adding coins to a set with a source clears their dismissals (re-adding by hand)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+
+      await service.patchCoins('user-1', id, { add: [uuidC] });
+
+      expect(mockPrismaService.userSetDismissedCoin.deleteMany).toHaveBeenCalledWith({
+        where: { userSetId: id, coinId: { in: [uuidC] } },
+      });
+    });
+
+    it('removing coins from a set with a source dismisses only the coins that were in the set', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.userSetCoin.findMany.mockResolvedValueOnce([{ coinId: uuidA }]);
+
+      await service.patchCoins('user-1', id, { remove: [uuidA, uuidB] });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.userSetCoin.findMany).toHaveBeenNthCalledWith(1, {
+        where: { userSetId: id, coinId: { in: [uuidA, uuidB] } },
+        select: { coinId: true },
+      });
+      expect(mockPrismaService.userSetCoin.deleteMany).toHaveBeenCalledWith({
+        where: { userSetId: id, coinId: { in: [uuidA, uuidB] } },
+      });
+      expect(mockPrismaService.userSetDismissedCoin.createMany).toHaveBeenCalledWith({
+        data: [{ userSetId: id, coinId: uuidA }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('dismisses every present coin (different present rows give different dismissals)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromUserSetId: SOURCE_SET_ID }));
+      mockPrismaService.userSetCoin.findMany.mockResolvedValueOnce([{ coinId: uuidB }, { coinId: uuidC }]);
+
+      await service.patchCoins('user-1', id, { remove: [uuidA, uuidB, uuidC] });
+
+      expect(mockPrismaService.userSetDismissedCoin.createMany).toHaveBeenCalledWith({
+        data: [
+          { userSetId: id, coinId: uuidB },
+          { userSetId: id, coinId: uuidC },
+        ],
+        skipDuplicates: true,
+      });
+    });
+
+    it('writes no dismissal when none of the removed coins was in the set', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.userSetCoin.findMany.mockResolvedValueOnce([]);
+
+      await service.patchCoins('user-1', id, { remove: [uuidA] });
+
+      expect(mockPrismaService.userSetCoin.deleteMany).toHaveBeenCalledWith({
+        where: { userSetId: id, coinId: { in: [uuidA] } },
+      });
+      expect(mockPrismaService.userSetDismissedCoin.createMany).not.toHaveBeenCalled();
+    });
+
+    it('removing coins from a set without a source writes no dismissal and uses no transaction', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet());
+
+      await service.patchCoins('user-1', id, { remove: [uuidA, uuidB] });
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.userSetCoin.deleteMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.userSetCoin.deleteMany).toHaveBeenCalledWith({
+        where: { userSetId: id, coinId: { in: [uuidA, uuidB] } },
+      });
+      expect(mockPrismaService.userSetDismissedCoin.createMany).not.toHaveBeenCalled();
+    });
+
+    it('an id in both add and remove on a set with a source ends removed and dismissed (clear runs before the write)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      mockPrismaService.userSetCoin.findMany.mockResolvedValueOnce([{ coinId: uuidA }]);
+
+      await service.patchCoins('user-1', id, { add: [uuidA], remove: [uuidA] });
+
+      const clearOrder = mockPrismaService.userSetDismissedCoin.deleteMany.mock.invocationCallOrder[0];
+      const writeOrder = mockPrismaService.userSetDismissedCoin.createMany.mock.invocationCallOrder[0];
+      expect(clearOrder).toBeLessThan(writeOrder);
+      const addOrder = mockPrismaService.userSetCoin.createMany.mock.invocationCallOrder[0];
+      const removeOrder = mockPrismaService.userSetCoin.deleteMany.mock.invocationCallOrder[0];
+      expect(addOrder).toBeLessThan(removeOrder);
+      expect(mockPrismaService.userSetDismissedCoin.createMany).toHaveBeenCalledWith({
+        data: [{ userSetId: id, coinId: uuidA }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('keeps the response: the set’s rows ordered by position', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(syncSet({ clonedFromCanonicalId: CANON_ID }));
+      const rows = [{ id: 'usc-1', userSetId: id, coinId: uuidB, position: 1 }];
+      mockPrismaService.userSetCoin.findMany.mockResolvedValueOnce([{ coinId: uuidA }]).mockResolvedValueOnce(rows);
+
+      const result = await service.patchCoins('user-1', id, { remove: [uuidA] });
+
+      expect(mockPrismaService.userSetCoin.findMany).toHaveBeenLastCalledWith({
+        where: { userSetId: id },
+        orderBy: { position: 'asc' },
+      });
+      expect(result).toBe(rows);
     });
   });
 });
