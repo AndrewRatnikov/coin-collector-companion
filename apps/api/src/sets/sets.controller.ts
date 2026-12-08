@@ -5,6 +5,7 @@ import type {
   CanonicalSetSummary,
   GapViewResponse,
   PublicSetsResponse,
+  SetSourceUpdates,
   UserSetCoinSummary,
   UserSetDetail,
   UserSetListItem,
@@ -20,6 +21,7 @@ import { CreateSetDto } from './dto/create-set.dto';
 import { UpdateSetDto } from './dto/update-set.dto';
 import { PatchSetCoinsDto } from './dto/patch-set-coins.dto';
 import { FindPublicSetsQueryDto } from './dto/find-public-sets-query.dto';
+import { ApplySourceUpdatesDto } from './dto/apply-source-updates.dto';
 
 @ApiTags('sets')
 @ApiBearerAuth()
@@ -157,5 +159,32 @@ export class SetsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<GapViewResponse> {
     return this.setsService.getGaps(user.userId, id);
+  }
+
+  @Get(':id/source-updates')
+  @ApiOperation({
+    summary:
+      "Coins added to the set's source (canonical or user set) since the clone, minus coins in the set and dismissed coins — owner only",
+  })
+  @ApiOkResponse({ description: 'The source and its new coins; source is null for a blank set or a deleted source' })
+  getSourceUpdates(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<SetSourceUpdates> {
+    return this.setsService.getSourceUpdates(user.userId, id);
+  }
+
+  @Patch(':id/source-updates')
+  @ApiOperation({
+    summary:
+      'Add (appended in source order) and/or dismiss coins from the current new-coins list — owner only',
+  })
+  @ApiOkResponse({ description: 'The updated source updates' })
+  applySourceUpdates(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ApplySourceUpdatesDto,
+  ): Promise<SetSourceUpdates> {
+    return this.setsService.applySourceUpdates(user.userId, id, dto);
   }
 }

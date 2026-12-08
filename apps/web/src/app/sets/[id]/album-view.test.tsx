@@ -13,6 +13,9 @@
  *
  * run_20261203_215929: fixture-only change, BASE_COIN spreads NO_COIN_PHOTOS.
  *
+ * run_20261207_224401: the page now mounts SetSourceUpdatesPanel for an owned clone (this fixture), which needs a
+ * QueryClientProvider, so the panel is stubbed with one vi.mock line. Nothing else changes here.
+ *
  * jsdom loads no CSS, so owner-only and breakpoint-only elements are all present; tests use specific testids.
  *
  * CONTRACT_GAPS: none
@@ -66,6 +69,8 @@ vi.mock('@/lib/hooks/use-collection', () => ({
 vi.mock('@/lib/hooks/use-catalog', () => ({
   useCatalog: vi.fn(),
 }));
+
+vi.mock('@/components/sets/set-source-updates-panel', () => ({ SetSourceUpdatesPanel: () => null }));
 
 const usePublicSetMock = vi.mocked(usePublicSet);
 const useSetGapsMock = vi.mocked(useSetGaps);

@@ -25,6 +25,7 @@ import { UndoToastProvider, useUndoToast } from '@/components/ui/undo-toast';
 import { AddCoinsSheet } from '@/components/sets/add-coins-sheet';
 import { SelectionActionBar } from '@/components/sets/selection-action-bar';
 import { SetActionsMenu } from '@/components/sets/set-actions-menu';
+import { SetSourceUpdatesPanel } from '@/components/sets/set-source-updates-panel';
 import { SetPageDeleteDialog } from '@/components/set-page/set-page-delete-dialog';
 import { SetPageCompleteEmpty, SetPageEmpty, SetPageUpgradeEmpty } from '@/components/set-page/set-page-empty-states';
 import { SetPageHeader } from '@/components/set-page/set-page-header';
@@ -363,6 +364,8 @@ function SetEditor({ id }: { id: string }) {
   // Adjust state during render: the upgrade filter can't outlive the minimum it filters by.
   if (filter === 'upgrade' && !showUpgrades) setFilter('all');
   const upgradeCount = gaps.upgradeCount ?? 0;
+  // Loose `!= null`: a set read without the clone FK fields counts as having no source.
+  const hasSource = set.clonedFromCanonicalId != null || set.clonedFromUserSetId != null;
 
   const shownMinGrade: CoinGrade | null =
     minGradeMutation.isPending && minGradeMutation.variables ? minGradeMutation.variables.minGrade : gaps.minGrade;
@@ -477,6 +480,8 @@ function SetEditor({ id }: { id: string }) {
           }
         />
       </SetPageHeader>
+
+      {isOwner && hasSource && <SetSourceUpdatesPanel setId={id} />}
 
       {isOwner && minGradeFailed && (
         <p role="alert" data-testid="set-editor-min-grade-error" className="text-[13px] font-medium text-danger">

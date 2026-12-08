@@ -1,8 +1,10 @@
 import type {
+  ApplySetSourceUpdatesRequest,
   CoinGrade,
   CreateSetRequestBody,
   GapViewResponse,
   PatchSetCoinsRequest,
+  SetSourceUpdates,
   UserSetCoinSummary,
   UserSetListItem,
   UserSetsSummaryResponse,
@@ -60,6 +62,22 @@ export async function getCanonicalSetGaps(id: string): Promise<GapViewResponse> 
 
 export async function patchSetCoins(id: string, body: PatchSetCoinsRequest): Promise<UserSetCoinSummary[]> {
   return apiFetch<UserSetCoinSummary[]>(`/sets/${id}/coins`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+/** Coins added to a cloned set's source since the clone (owner only). */
+export async function getSetSourceUpdates(id: string): Promise<SetSourceUpdates> {
+  return apiFetch<SetSourceUpdates>(`/sets/${id}/source-updates`);
+}
+
+/** Adds and/or dismisses coins from the set's current new-coins list (owner only). */
+export async function applySetSourceUpdates(
+  id: string,
+  body: ApplySetSourceUpdatesRequest,
+): Promise<SetSourceUpdates> {
+  return apiFetch<SetSourceUpdates>(`/sets/${id}/source-updates`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   });

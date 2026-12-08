@@ -166,6 +166,7 @@ model Coin {
 
   canonicalSetCoins CanonicalSetCoin[]
   userSetCoins      UserSetCoin[]
+  userSetDismissals UserSetDismissedCoin[]
   ownerships        Ownership[]
   submitter         User?              @relation("CoinSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
 
@@ -211,7 +212,8 @@ model UserSet {
   clonedFromUserSet   UserSet?      @relation("ClonedFromUserSet", fields: [clonedFromUserSetId], references: [id], onDelete: SetNull)
   clones              UserSet[]     @relation("ClonedFromUserSet")
 
-  coins UserSetCoin[]
+  coins          UserSetCoin[]
+  dismissedCoins UserSetDismissedCoin[]
 }
 
 model UserSetCoin {
@@ -224,6 +226,19 @@ model UserSetCoin {
   coin    Coin    @relation(fields: [coinId], references: [id])
 
   @@unique([userSetId, coinId])
+}
+
+// A coin the owner chose not to have in a cloned set (dismissed from the set's source updates,
+// or removed by hand from a set with a source). Never offered again as "new" for that set.
+model UserSetDismissedCoin {
+  userSetId   String
+  coinId      String
+  dismissedAt DateTime @default(now())
+
+  userSet UserSet @relation(fields: [userSetId], references: [id], onDelete: Cascade)
+  coin    Coin    @relation(fields: [coinId], references: [id])
+
+  @@id([userSetId, coinId])
 }
 
 model Ownership {

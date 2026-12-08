@@ -22,6 +22,10 @@
  *
  * run_20261203_215929: fixture-only change, BASE_COIN spreads NO_COIN_PHOTOS.
  *
+ * run_20261207_224401: the page now mounts SetSourceUpdatesPanel for an owned clone (this fixture), which needs a
+ * QueryClientProvider, so the panel is stubbed with one vi.mock line. Nothing else changes here (the panel's
+ * page-level behaviour is in source-updates.test.tsx).
+ *
  * Unwraps `params` via the useEffect/useState pattern (documented gotcha: use() in Suspense never
  * re-renders in this repo's jsdom+vitest setup), so no <Suspense> is needed around renderPage().
  *
@@ -82,6 +86,8 @@ vi.mock('@/lib/hooks/use-catalog', () => ({
   useCatalog: vi.fn(),
   useCatalogFacets: vi.fn(),
 }));
+
+vi.mock('@/components/sets/set-source-updates-panel', () => ({ SetSourceUpdatesPanel: () => null }));
 
 const usePublicSetMock = vi.mocked(usePublicSet);
 const useSetGapsMock = vi.mocked(useSetGaps);
