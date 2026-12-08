@@ -1,6 +1,6 @@
 # Set sync backlog: pull new coins from the set you copied
 
-Planned 2026-12-07. Not started.
+Planned 2026-12-07. Phases 1–2 shipped 2026-12-07; 3.2 pending manual pass.
 
 ## Why
 
@@ -25,29 +25,29 @@ Planned 2026-12-07. Not started.
 
 ## Phase 1: API
 
-- [ ] 1.1 PRD Requirement 11a and system-design §3 / §4.1 updates (Decision 8).
-- [ ] 1.2 Schema: add `UserSetDismissedCoin` (relations to `UserSet` with `onDelete: Cascade` and to `Coin`). Write the migration with `prisma migrate diff` (non-interactive path in CLAUDE.md). It only adds a table, so it is safe to deploy before the code that uses it.
-- [ ] 1.3 `packages/shared`: add contract types:
+- [x] 1.1 PRD Requirement 11a and system-design §3 / §4.1 updates (Decision 8).
+- [x] 1.2 Schema: add `UserSetDismissedCoin` (relations to `UserSet` with `onDelete: Cascade` and to `Coin`). Write the migration with `prisma migrate diff` (non-interactive path in CLAUDE.md). It only adds a table, so it is safe to deploy before the code that uses it.
+- [x] 1.3 `packages/shared`: add contract types:
   - `SetSourceUpdates = { source: { type: 'canonical' | 'user'; id: string; name: string } | null; coins: CatalogCoin[] }`
   - `ApplySetSourceUpdatesRequest = { add?: string[]; dismiss?: string[] }`
-- [ ] 1.4 `GET /sets/:id/source-updates` (owner only, via `getOwnedSetOrThrow`). Returns the source and its new coins (Decisions 4, 6, 7) in source position order.
-- [ ] 1.5 `PATCH /sets/:id/source-updates` with `{ add?, dismiss? }` (DTO with `class-validator`: UUID arrays, at least one non-empty). Every id must be in the current new-coins list, otherwise 400, so this can't be used to add arbitrary coins. `add` appends (Decision 5) and `dismiss` inserts dismissal rows, in one transaction. Returns the updated `SetSourceUpdates`.
-- [ ] 1.6 `patchCoins`: write and clear dismissal rows (Decision 3).
-- [ ] 1.7 Unit tests in `sets.service.spec.ts`: a coin added to the canonical source is offered; a coin removed by the owner is not; a dismissed coin is not; a re-added coin clears its dismissal; a deleted source returns `source: null`; another user's pending coin is not offered; ids outside the list get 400; positions append in source order. Plus an e2e test: clone, seed a new coin into the canonical set, then GET, PATCH add, and GET returns empty.
+- [x] 1.4 `GET /sets/:id/source-updates` (owner only, via `getOwnedSetOrThrow`). Returns the source and its new coins (Decisions 4, 6, 7) in source position order.
+- [x] 1.5 `PATCH /sets/:id/source-updates` with `{ add?, dismiss? }` (DTO with `class-validator`: UUID arrays, at least one non-empty). Every id must be in the current new-coins list, otherwise 400, so this can't be used to add arbitrary coins. `add` appends (Decision 5) and `dismiss` inserts dismissal rows, in one transaction. Returns the updated `SetSourceUpdates`.
+- [x] 1.6 `patchCoins`: write and clear dismissal rows (Decision 3).
+- [x] 1.7 Unit tests in `sets.service.spec.ts`: a coin added to the canonical source is offered; a coin removed by the owner is not; a dismissed coin is not; a re-added coin clears its dismissal; a deleted source returns `source: null`; another user's pending coin is not offered; ids outside the list get 400; positions append in source order. Plus an e2e test: clone, seed a new coin into the canonical set, then GET, PATCH add, and GET returns empty.
 
 ## Phase 2: Web
 
-- [ ] 2.1 `apps/web/src/app/sets/[id]/page.tsx`: for a set with a source, fetch `source-updates` after the set loads. When `coins.length > 0`, show a panel above the coin list: "3 new coins in *We Are Strong. We Are Together*" with **Add all** and **Review**. Never block the page on this request. If it fails, hide the panel.
-- [ ] 2.2 Review list: one row per coin (thumbnail, name, year/mint) with **Add** and **Not for this set**. After adding, refresh the set's coins and gaps so completion % updates.
-- [ ] 2.3 i18n: keys in `locales/en/sets.ts` and `locales/es/sets.ts` (plural forms for the count).
-- [ ] 2.4 Analytics: add `set_source_updates_applied` (`{ added, dismissed, sourceType }`) to the event union in `lib/analytics.ts`.
-- [ ] 2.5 Tests: the panel is shown only with new coins; Add all, Add and Not for this set call the API and update the list; failure hides the panel; ES strings.
+- [x] 2.1 `apps/web/src/app/sets/[id]/page.tsx`: for a set with a source, fetch `source-updates` after the set loads. When `coins.length > 0`, show a panel above the coin list: "3 new coins in *We Are Strong. We Are Together*" with **Add all** and **Review**. Never block the page on this request. If it fails, hide the panel.
+- [x] 2.2 Review list: one row per coin (thumbnail, name, year/mint) with **Add** and **Not for this set**. After adding, refresh the set's coins and gaps so completion % updates.
+- [x] 2.3 i18n: keys in `locales/en/sets.ts` and `locales/es/sets.ts` (plural forms for the count).
+- [x] 2.4 Analytics: add `set_source_updates_applied` (`{ added, dismissed, sourceType }`) to the event union in `lib/analytics.ts`.
+- [x] 2.5 Tests: the panel is shown only with new coins; Add all, Add and Not for this set call the API and update the list; failure hides the panel; ES strings.
 
 ## Phase 3: Ship
 
-- [ ] 3.1 CI green (lint, typecheck, builds, unit, migrations, e2e).
-- [ ] 3.2 Manual pass on production (pending manual pass): with a throwaway account, clone "We Are Strong. We Are Together", remove one coin, then confirm the copy offers only coins the account didn't remove. Delete the account afterward.
-- [ ] 3.3 `docs/history.md` entry; update CLAUDE.md "Built" list.
+- [x] 3.1 CI green (lint, typecheck, builds, unit, migrations, e2e).
+- [ ] 3.2 Manual pass on production (pending manual pass; no live-DB access in automated runs): with a throwaway account, clone "We Are Strong. We Are Together", remove one coin, then confirm the copy offers only coins the account didn't remove. Delete the account afterward.
+- [x] 3.3 `docs/history.md` entry; update CLAUDE.md "Built" list.
 
 ## Not doing
 
