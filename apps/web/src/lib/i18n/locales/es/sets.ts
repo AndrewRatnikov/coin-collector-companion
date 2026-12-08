@@ -133,6 +133,17 @@ const sets: Record<keyof typeof enSets, string> = {
   'setPage.errorBody': 'Revisa tu conexión e inténtalo de nuevo.',
   'setPage.tryAgain': 'Reintentar',
   'setPage.loadingLabel': 'Cargando colección',
+  // new coins in a cloned set's source (panel under the set header)
+  'setPage.sourceUpdatesOne': '1 moneda nueva en {source}',
+  'setPage.sourceUpdatesOther': '{n} monedas nuevas en {source}',
+  'setPage.sourceUpdatesAddAll': 'Añadir todas',
+  'setPage.sourceUpdatesReview': 'Revisar',
+  'setPage.sourceUpdatesListLabel': 'Monedas nuevas en {source}',
+  'setPage.sourceUpdatesAdd': 'Añadir',
+  'setPage.sourceUpdatesAddLabel': 'Añadir {title}',
+  'setPage.sourceUpdatesDismiss': 'No para esta colección',
+  'setPage.sourceUpdatesDismissLabel': 'No para esta colección: {title}',
+  'setPage.sourceUpdatesFailed': 'No se pudo actualizar la colección. Inténtalo de nuevo.',
 };
 
 export default sets;

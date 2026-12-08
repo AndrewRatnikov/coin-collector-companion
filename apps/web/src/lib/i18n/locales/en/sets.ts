@@ -131,6 +131,17 @@ const sets = {
   'setPage.errorBody': 'Check your connection and try again.',
   'setPage.tryAgain': 'Try again',
   'setPage.loadingLabel': 'Loading set',
+  // new coins in a cloned set's source (panel under the set header)
+  'setPage.sourceUpdatesOne': '1 new coin in {source}',
+  'setPage.sourceUpdatesOther': '{n} new coins in {source}',
+  'setPage.sourceUpdatesAddAll': 'Add all',
+  'setPage.sourceUpdatesReview': 'Review',
+  'setPage.sourceUpdatesListLabel': 'New coins in {source}',
+  'setPage.sourceUpdatesAdd': 'Add',
+  'setPage.sourceUpdatesAddLabel': 'Add {title}',
+  'setPage.sourceUpdatesDismiss': 'Not for this set',
+  'setPage.sourceUpdatesDismissLabel': 'Not for this set: {title}',
+  'setPage.sourceUpdatesFailed': 'Couldn’t update this set. Try again.',
 } satisfies Record<string, string>;
 
 export default sets;

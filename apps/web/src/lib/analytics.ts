@@ -19,6 +19,8 @@ export interface AnalyticsEvents {
     year_to: string | null;
     name: string | null;
   };
+  /** One successful new-coins panel request on a cloned set (Add all, Add, or Not for this set). */
+  set_source_updates_applied: { added: number; dismissed: number; sourceType: 'canonical' | 'user' };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
