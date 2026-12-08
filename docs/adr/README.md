@@ -107,6 +107,10 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-03](2026-12-03-existing-photos-classified-by-sql-function-mirroring-detectside.md) | Existing coin photos are classified into obverse or reverse by a persistent SQL function that mirrors `detectSide` | Accepted |
 | [2026-12-06](2026-12-06-dark-theme-resolved-by-css-only.md) | Dark theme is a second set of token values resolved by CSS alone, on screen only | Accepted |
 | [2026-12-06](2026-12-06-theme-preference-in-cookie-with-shared-provider.md) | The theme preference is a `ccc-theme` cookie read in the root layout, shared by one client provider | Accepted |
+| [2026-12-07](2026-12-07-cloned-set-dismissals-recorded-in-their-own-table.md) | A cloned set's "not in this set" choices are rows in a new `UserSetDismissedCoin` table, written by dismissals and by manual removals | Accepted |
+| [2026-12-07](2026-12-07-source-new-coins-computed-by-anti-join-on-every-request.md) | A cloned set's "new coins" are computed by an anti-join against its source on every request, with no stored flag or sync timestamp | Accepted |
+| [2026-12-07](2026-12-07-source-updates-applied-by-a-dedicated-validated-endpoint.md) | Source updates are applied by a dedicated owner-only `PATCH /sets/:id/source-updates` that accepts only ids in the current new-coins list | Accepted |
+| [2026-12-07](2026-12-07-source-updates-panel-owns-its-query-under-user-sets-key.md) | The set page's new-coins panel is a self-contained component that owns its query, keyed under `['user-sets']`, and the page only gates its mount | Accepted |
 
 ## Where else decisions live
 
