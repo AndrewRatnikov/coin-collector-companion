@@ -16,6 +16,7 @@ import type {
   PublicSetOrigin,
   PublicSetSort,
   PublicSetsResponse,
+  SetSourceUpdates,
   SuggestedCanonicalSet,
   UserSetCoinSummary,
   UserSetDetail,
@@ -30,9 +31,18 @@ import { buildWantList } from './want-list';
 import { CreateSetDto } from './dto/create-set.dto';
 import { UpdateSetDto } from './dto/update-set.dto';
 import { PatchSetCoinsDto } from './dto/patch-set-coins.dto';
+import { ApplySourceUpdatesDto } from './dto/apply-source-updates.dto';
 import { FindPublicSetsQueryDto } from './dto/find-public-sets-query.dto';
 
 const MAX_LIMIT = 100;
+
+// Read-only Prisma access shared by the plain client and an interactive transaction.
+type PrismaReader = Pick<Prisma.TransactionClient, 'canonicalSet' | 'canonicalSetCoin' | 'userSet' | 'userSetCoin'>;
+
+// Loose `!= null`: rows read without the clone FK fields count as "no source".
+function hasSource(set: Pick<UserSet, 'clonedFromCanonicalId' | 'clonedFromUserSetId'>): boolean {
+  return set.clonedFromCanonicalId != null || set.clonedFromUserSetId != null;
+}
 
 // GET /sets/public?origin=: how a set was started. Also the bare clauses of the origin counts.
 const PUBLIC_ORIGIN_WHERE: Record<PublicSetOrigin, Prisma.UserSetWhereInput> = {
@@ -300,7 +310,7 @@ export class SetsService {
     id: string,
     dto: PatchSetCoinsDto,
   ): Promise<UserSetCoinSummary[]> {
-    await this.getOwnedSetOrThrow(userId, id);
+    const set = await this.getOwnedSetOrThrow(userId, id);
 
     const toAdd = dto.add ? [...new Set(dto.add)] : [];
     const toRemove = dto.remove ?? [];
@@ -321,18 +331,102 @@ export class SetsService {
           })),
           skipDuplicates: true,
         });
+
+        // Adding a coin by hand undoes an earlier "not in this set" choice.
+        await tx.userSetDismissedCoin.deleteMany({
+          where: { userSetId: id, coinId: { in: toAdd } },
+        });
       });
     }
 
     if (toRemove.length > 0) {
-      await this.prisma.userSetCoin.deleteMany({
-        where: { userSetId: id, coinId: { in: toRemove } },
-      });
+      if (hasSource(set)) {
+        // A coin removed on purpose from a clone is recorded, so it never comes back as "new".
+        await this.prisma.$transaction(async (tx) => {
+          const present = await tx.userSetCoin.findMany({
+            where: { userSetId: id, coinId: { in: toRemove } },
+            select: { coinId: true },
+          });
+          await tx.userSetCoin.deleteMany({
+            where: { userSetId: id, coinId: { in: toRemove } },
+          });
+          if (present.length > 0) {
+            await tx.userSetDismissedCoin.createMany({
+              data: present.map(({ coinId }) => ({ userSetId: id, coinId })),
+              skipDuplicates: true,
+            });
+          }
+        });
+      } else {
+        await this.prisma.userSetCoin.deleteMany({
+          where: { userSetId: id, coinId: { in: toRemove } },
+        });
+      }
     }
 
     return this.prisma.userSetCoin.findMany({
       where: { userSetId: id },
       orderBy: { position: 'asc' },
+    });
+  }
+
+  async getSourceUpdates(userId: string, id: string): Promise<SetSourceUpdates> {
+    const set = await this.getOwnedSetOrThrow(userId, id);
+    return this.findSourceUpdates(this.prisma, userId, id, set);
+  }
+
+  async applySourceUpdates(
+    userId: string,
+    id: string,
+    dto: ApplySourceUpdatesDto,
+  ): Promise<SetSourceUpdates> {
+    const add = [...new Set(dto.add ?? [])];
+    const dismiss = [...new Set(dto.dismiss ?? [])];
+    if (add.length === 0 && dismiss.length === 0) {
+      throw new BadRequestException('Send add and/or dismiss');
+    }
+    const dismissIds = new Set(dismiss);
+    if (add.some((coinId) => dismissIds.has(coinId))) {
+      throw new BadRequestException('A coin can’t be both added and dismissed');
+    }
+
+    const set = await this.getOwnedSetOrThrow(userId, id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.findSourceUpdates(tx, userId, id, set);
+      const offered = new Set(current.coins.map((coin) => coin.id));
+      if ([...add, ...dismiss].some((coinId) => !offered.has(coinId))) {
+        throw new BadRequestException(
+          'Only coins newly added to this set’s source can be added or dismissed',
+        );
+      }
+
+      if (add.length > 0) {
+        const addIds = new Set(add);
+        const maxPositionResult = await tx.userSetCoin.aggregate({
+          where: { userSetId: id },
+          _max: { position: true },
+        });
+        const nextPosition = (maxPositionResult._max.position ?? 0) + 1;
+        // Source order, whatever order the ids were sent in.
+        await tx.userSetCoin.createMany({
+          data: current.coins
+            .filter((coin) => addIds.has(coin.id))
+            .map((coin, index) => ({ userSetId: id, coinId: coin.id, position: nextPosition + index })),
+          skipDuplicates: true,
+        });
+      }
+
+      if (dismiss.length > 0) {
+        await tx.userSetDismissedCoin.createMany({
+          data: current.coins
+            .filter((coin) => dismissIds.has(coin.id))
+            .map((coin) => ({ userSetId: id, coinId: coin.id })),
+          skipDuplicates: true,
+        });
+      }
+
+      return this.findSourceUpdates(tx, userId, id, set);
     });
   }
 
@@ -490,6 +584,60 @@ export class SetsService {
         ownership: ownerships[0] ?? null,
       })),
     );
+  }
+
+  /**
+   * Coins in the set's source that are not in the set, not dismissed for it, and approved or
+   * the caller's own pending submission, in the source's order. Computed on every call; nothing
+   * is stored. No source (blank set, or the source was deleted) → `{ source: null, coins: [] }`.
+   */
+  private async findSourceUpdates(
+    db: PrismaReader,
+    callerId: string,
+    setId: string,
+    set: Pick<UserSet, 'clonedFromCanonicalId' | 'clonedFromUserSetId'>,
+  ): Promise<SetSourceUpdates> {
+    const coinFilter: Prisma.CoinWhereInput = {
+      userSetCoins: { none: { userSetId: setId } },
+      userSetDismissals: { none: { userSetId: setId } },
+      OR: [{ status: 'approved' }, { status: 'pending', submittedByUserId: callerId }],
+    };
+
+    if (set.clonedFromCanonicalId != null) {
+      const source = await db.canonicalSet.findUnique({
+        where: { id: set.clonedFromCanonicalId },
+        select: { id: true, name: true },
+      });
+      if (!source) return { source: null, coins: [] };
+      const rows = await db.canonicalSetCoin.findMany({
+        where: { canonicalSetId: set.clonedFromCanonicalId, coin: coinFilter },
+        orderBy: { position: 'asc' },
+        select: { coin: { select: CATALOG_COIN_SELECT } },
+      });
+      return {
+        source: { type: 'canonical', id: source.id, name: source.name },
+        coins: rows.map((row) => row.coin),
+      };
+    }
+
+    if (set.clonedFromUserSetId != null) {
+      const source = await db.userSet.findUnique({
+        where: { id: set.clonedFromUserSetId },
+        select: { id: true, name: true },
+      });
+      if (!source) return { source: null, coins: [] };
+      const rows = await db.userSetCoin.findMany({
+        where: { userSetId: set.clonedFromUserSetId, coin: coinFilter },
+        orderBy: { position: 'asc' },
+        select: { coin: { select: CATALOG_COIN_SELECT } },
+      });
+      return {
+        source: { type: 'user', id: source.id, name: source.name },
+        coins: rows.map((row) => row.coin),
+      };
+    }
+
+    return { source: null, coins: [] };
   }
 
   private async getOwnedSetOrThrow(userId: string, id: string): Promise<UserSet> {
