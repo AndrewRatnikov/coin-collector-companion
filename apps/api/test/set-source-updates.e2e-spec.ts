@@ -91,7 +91,7 @@ describe('Set source updates (e2e)', () => {
     });
   }
 
-  async function getUpdates(setId: string, bearer = token) {
+  function getUpdates(setId: string, bearer = token) {
     return http().get(`${SETS}/${setId}/source-updates`).set(auth(bearer));
   }
 
