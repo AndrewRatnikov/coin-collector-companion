@@ -59,6 +59,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 9. Users can build a set by filtering the catalog by year range, country, denomination, and coin name (e.g. "1 US cent, 1980–2020"). For MVP, this filter is a plain form (country, denomination, coin name, year range) — not a live/autocomplete search (see System Design §3.1).
 10. Users can manually search and add individual coins to a set regardless of filter.
 11. Users can clone a canonical set as the starting point for their own set, then customize it.
+11a. A set cloned from a canonical or public set shows coins added to its source since the clone, and the owner can add or dismiss them. Nothing changes without the owner's action.
 
 **Gap tracking:**
 12. Within any of the user's sets, each coin slot shows an owned/not-owned status, computed from a single ownership record per `(user, coin)` — global to the user, not scoped to a set. The same coin shows the same status in every set it appears in.
