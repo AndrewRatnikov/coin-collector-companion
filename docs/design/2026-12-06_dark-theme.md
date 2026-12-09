@@ -2,7 +2,7 @@
 
 Implementation brief for a dark theme across the whole web app, plus a Light / Dark / Match device switch. Reference markup is in this folder's artboards (listed under Design). They are static drawings with sample data: grey circles labelled "photo" stand in for real coin photos, and the nav bars are approximations, so keep the real `SiteNav`, `MobileTabBar`, `SiteFooter` and page chrome. **The token table under Rules is the source of truth for colours**; where an artboard differs from it by a shade, the table wins.
 
-**Status:** Chosen: Option A (Warm walnut), 2026-12-06. Canvas: https://claude.ai/artifact/FKrd1qf3UZvs87e6MhQzD1. Other dark palettes were explored on the canvas; this brief covers only A. Not yet implemented.
+**Status:** Chosen: Option A (Warm walnut), 2026-12-06. Canvas: https://claude.ai/artifact/FKrd1qf3UZvs87e6MhQzD1. Other dark palettes were explored on the canvas; this brief covers only A. Implemented 2026-12-07.
 
 **Reverses an earlier decision:** the app has shipped one fixed light theme on purpose. `apps/web/src/app/design-tokens.test.ts` asserts that `globals.css` has no `prefers-color-scheme: dark` ("Classical ships one fixed light theme"). This brief replaces that decision; that test assertion changes with it. Every light token value stays exactly as it is today, and the test's light-value assertions stay.
 

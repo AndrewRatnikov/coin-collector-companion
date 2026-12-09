@@ -37,9 +37,9 @@ Do not claim a large catalog. Say which series are covered, and that missing coi
 
 Marketing sends people to the landing page. These decide whether they stay. All are growth backlog items.
 
-- [ ] Domain bought and connected to the web app; sending domain verified (0.8).
-- [ ] Analytics live (0.6), so each channel's visitors can be told apart. Use a different link tag per post.
-- [ ] Landing page shows a working gap-view demo and the API is warm (Step 1).
+- [x] Domain bought and connected to the web app; sending domain verified (0.8). Done: coincompanion.app, sending domain `mail.coincompanion.app`; delivery to a non-owner address is still the open part of growth 0.8.
+- [x] Analytics live (0.6, confirmed 2026-12-09), so each channel's visitors can be told apart. Use a different link tag per post.
+- [x] Landing page shows a working gap-view demo and the API is warm (Step 1). Done: landing 2026-11-17, keep-warm confirmed 2026-12-09.
 - [ ] Ukrainian UI locale (2.8), before posting in Ukrainian communities.
 - [ ] A free printable checklist (PDF) for Lincoln Wheat cents and for Ukrainian circulation coins, generated from the existing print styles. This is the thing to give away in posts.
 - [ ] The feedback form is easy to find, and feedback is read daily during launches.

@@ -1,5 +1,7 @@
 # Glossary Page Backlog
 
+**Status:** shipped 2026-08-01 (commits `af6403f`, `49711b7`); checked off 2026-12-09. Validated against the code: `lib/glossary-terms.ts`, `locales/<en|es>/glossary.ts`, `app/glossary/page.tsx` with `page.test.tsx`, the Glossary link in the nav and phone tab bar, and the `/glossary` row in system-design §3.1. The live page at coincompanion.app/glossary loads signed out with no redirect. The web tests run in CI on every merge.
+
 Source: discussed in chat 2026-08-01 — Andrew asked whether a page explaining coin-collecting terms is worth adding, given the content is easily looked up on Wikipedia or asked of an AI directly. Decided: build it, scoped deliberately small (static content, no backend, no DB), since it's cheap relative to the core loop and doesn't compete with the app's actual differentiator (the gap view).
 
 ## Why this came up
@@ -55,18 +57,18 @@ Not included, deliberately: highly specific variety/error terminology (doubled d
 
 ## Frontend
 
-- [ ] 1.1 New `apps/web/src/lib/glossary-terms.ts` — exported const array of `{ termKey: string; termLabel: string; definitionKey: string }` (or similar; final shape TBD at implementation), covering the app-grounded and general term tiers from the Decision section above. Keep it a plain data file, no fetching, no CMS.
-- [ ] 1.2 Add the corresponding `glossary.term.*`/`glossary.definition.*` keys to **both** `apps/web/src/lib/i18n/locales/en.ts` and `es.ts` together, per the existing convention (a missing translation is a `tsc` error by design) — definitions written in plain, non-jargon language, one to three sentences each.
-- [ ] 1.3 New `apps/web/src/app/glossary/page.tsx` — renders the term list via `useTranslation()`, alphabetically sorted, each entry as a term + definition pair; a short intro line distinguishing "terms this app uses" from "general collecting terms" if the two tiers end up visually separated (decide layout at implementation time — a single flat alphabetical list is also acceptable if simpler).
-- [ ] 1.4 `apps/web/src/components/layout/site-nav.tsx` — add a `/glossary` link (`data-testid="site-nav-glossary-link"`, `t('nav.glossary')`) alongside the existing always-visible links (lines 36–52), before the auth-conditional block. Add the `nav.glossary` key to `en.ts`/`es.ts`.
-- [ ] 1.5 `docs/system-design_v2.md` §3.1 — add a `/glossary` row to the frontend routes table (`Auth: none`), and confirm/note it's excluded from the auth-redirect middleware's route list.
-- [ ] 1.6 Component test (`apps/web/src/app/glossary/page.test.tsx`) — renders the full term list, confirms both tiers (if visually separated) or the full flat list appear, confirms no missing-translation crash.
-- [ ] 1.7 Manual browser pass: load `/glossary` anonymously (no console errors, no auth redirect), confirm the nav link works from every other page, switch locale via `LanguageSwitcher` and confirm definitions actually change language, not just labels.
-- [ ] 1.8 `pnpm --filter web typecheck`/`build`/`test`, `pnpm lint`.
+- [x] 1.1 New `apps/web/src/lib/glossary-terms.ts` — exported const array of `{ termKey: string; termLabel: string; definitionKey: string }` (or similar; final shape TBD at implementation), covering the app-grounded and general term tiers from the Decision section above. Keep it a plain data file, no fetching, no CMS.
+- [x] 1.2 Add the corresponding `glossary.term.*`/`glossary.definition.*` keys to **both** `apps/web/src/lib/i18n/locales/en.ts` and `es.ts` together, per the existing convention (a missing translation is a `tsc` error by design) — definitions written in plain, non-jargon language, one to three sentences each.
+- [x] 1.3 New `apps/web/src/app/glossary/page.tsx` — renders the term list via `useTranslation()`, alphabetically sorted, each entry as a term + definition pair; a short intro line distinguishing "terms this app uses" from "general collecting terms" if the two tiers end up visually separated (decide layout at implementation time — a single flat alphabetical list is also acceptable if simpler).
+- [x] 1.4 `apps/web/src/components/layout/site-nav.tsx` — add a `/glossary` link (`data-testid="site-nav-glossary-link"`, `t('nav.glossary')`) alongside the existing always-visible links (lines 36–52), before the auth-conditional block. Add the `nav.glossary` key to `en.ts`/`es.ts`.
+- [x] 1.5 `docs/system-design_v2.md` §3.1 — add a `/glossary` row to the frontend routes table (`Auth: none`), and confirm/note it's excluded from the auth-redirect middleware's route list.
+- [x] 1.6 Component test (`apps/web/src/app/glossary/page.test.tsx`) — renders the full term list, confirms both tiers (if visually separated) or the full flat list appear, confirms no missing-translation crash.
+- [x] 1.7 Manual browser pass: load `/glossary` anonymously (no console errors, no auth redirect), confirm the nav link works from every other page, switch locale via `LanguageSwitcher` and confirm definitions actually change language, not just labels.
+- [x] 1.8 `pnpm --filter web typecheck`/`build`/`test`, `pnpm lint`.
 
 ## Wrap-up
 
-- [ ] 2.1 Add a dated changelog entry to `docs/history.md` once shipped.
+- [x] 2.1 Add a dated changelog entry to `docs/history.md` once shipped.
 
 ---
 

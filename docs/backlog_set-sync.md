@@ -1,6 +1,6 @@
 # Set sync backlog: pull new coins from the set you copied
 
-Planned 2026-12-07. Phases 1–2 shipped 2026-12-07; 3.2 pending manual pass.
+Planned 2026-12-07. Phases 1–2 shipped 2026-12-07; the production manual pass (3.2) done 2026-12-09. Complete.
 
 ## Why
 
@@ -46,7 +46,7 @@ Planned 2026-12-07. Phases 1–2 shipped 2026-12-07; 3.2 pending manual pass.
 ## Phase 3: Ship
 
 - [x] 3.1 CI green (lint, typecheck, builds, unit, migrations, e2e).
-- [ ] 3.2 Manual pass on production (pending manual pass; no live-DB access in automated runs): with a throwaway account, clone "We Are Strong. We Are Together", remove one coin, then confirm the copy offers only coins the account didn't remove. Delete the account afterward.
+- [x] 3.2 Manual pass on production: with a throwaway account, clone "We Are Strong. We Are Together", remove one coin, then confirm the copy offers only coins the account didn't remove. Delete the account afterward. Done 2026-12-09 by Andrew: everything worked as described.
 - [x] 3.3 `docs/history.md` entry; update CLAUDE.md "Built" list.
 
 ## Not doing

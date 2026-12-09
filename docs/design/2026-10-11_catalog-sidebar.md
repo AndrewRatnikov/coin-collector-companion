@@ -2,7 +2,7 @@
 
 Implementation brief for the redesigned `/catalog` page. Reference markup: [`2026-10-11_catalog-sidebar/catalog-sidebar.dc.html`](2026-10-11_catalog-sidebar/catalog-sidebar.dc.html). It's a template with `{{holes}}`, `<sc-for>` and `<sc-if>`, and a `renderVals()` script with sample data at the bottom. Read it for exact values and structure; it isn't runnable HTML.
 
-**Status:** Andrew chose this layout over the "filters on top" variant. Not yet implemented. Related brief: [`2026-10-10_album-view.md`](2026-10-10_album-view.md); its tokens table applies here too.
+**Status:** Andrew chose this layout over the "filters on top" variant. Implemented 2026-10-11 (see docs/history.md). Related brief: [`2026-10-10_album-view.md`](2026-10-10_album-view.md); its tokens table applies here too.
 
 ## Goal
 

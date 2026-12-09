@@ -2,7 +2,7 @@
 
 Implementation brief for `/sets/canonical` and `/sets/public`. Reference markup: [`canonical-desktop.dc.html`](2026-11-30_sets-list-search-filter-pagination/canonical-desktop.dc.html), [`public-desktop.dc.html`](2026-11-30_sets-list-search-filter-pagination/public-desktop.dc.html), [`public-phone.dc.html`](2026-11-30_sets-list-search-filter-pagination/public-phone.dc.html), [`public-no-match.dc.html`](2026-11-30_sets-list-search-filter-pagination/public-no-match.dc.html). The files are static drawings with sample data (the public set names are invented), not components to copy. Their nav bars are approximations: keep the real `SiteNav`, `MobileTabBar` and `SetsTabs`.
 
-**Status:** Chosen: Option A (Toolbar and compact list), 2026-11-30. Canvas: https://claude.ai/artifact/C5CGebDZ3YVVXpLBZjNh9M. Other layouts were explored on the canvas; this brief covers only A. Not yet implemented. Use the tokens in [`2026-10-10_album-view.md`](2026-10-10_album-view.md); don't hard-code hexes. The list-box, chip, toolbar and pager styling is the one in [`2026-11-29_my-sets-compact-list.md`](2026-11-29_my-sets-compact-list.md) and [`2026-10-11_catalog-sidebar.md`](2026-10-11_catalog-sidebar.md).
+**Status:** Chosen: Option A (Toolbar and compact list), 2026-11-30. Canvas: https://claude.ai/artifact/C5CGebDZ3YVVXpLBZjNh9M. Other layouts were explored on the canvas; this brief covers only A. Implemented 2026-12-01. Use the tokens in [`2026-10-10_album-view.md`](2026-10-10_album-view.md); don't hard-code hexes. The list-box, chip, toolbar and pager styling is the one in [`2026-11-29_my-sets-compact-list.md`](2026-11-29_my-sets-compact-list.md) and [`2026-10-11_catalog-sidebar.md`](2026-10-11_catalog-sidebar.md).
 
 ## Problem
 

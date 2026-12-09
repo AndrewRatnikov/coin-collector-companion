@@ -5,7 +5,7 @@ Implementation brief for the redesigned set album view. Reference markup is in [
 - `album-page.dc.html`: the whole page (header, toolbar, ⋯ menu, year groups, card grid, delete dialog, "set deleted" state). It's a template with `{{holes}}`, `<sc-for>` loops and `<sc-if>` branches, and its `renderVals()` script at the bottom computes every per-state inline style. Read it as a source of exact values, not as runnable HTML.
 - `card-states.html`: the five card states side by side, as static HTML. Open it in a browser to see them.
 
-**Status:** design approved by Andrew, not yet implemented. The design was made in a Claude Design canvas.
+**Status:** design approved by Andrew, implemented 2026-10-11 (see docs/history.md). The design was made in a Claude Design canvas.
 
 ## Goal
 

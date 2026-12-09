@@ -2,7 +2,7 @@
 
 Implementation brief for the list on `/dashboard` ("My sets"). Reference markup: [`my-sets-desktop.dc.html`](2026-11-29_my-sets-compact-list/my-sets-desktop.dc.html), [`my-sets-phone.dc.html`](2026-11-29_my-sets-compact-list/my-sets-phone.dc.html), [`my-sets-no-match.dc.html`](2026-11-29_my-sets-compact-list/my-sets-no-match.dc.html). The files are static drawings with sample data (15 invented sets), not components to copy. Their nav bars are approximations: keep the real `SiteNav` and `MobileTabBar`.
 
-**Status:** Chosen: Option A (Compact list with search and status filters), 2026-11-29. Canvas: https://claude.ai/artifact/3bv6tqZBGQ5EtJVjZzrb1m. Other layouts were explored on the canvas; this brief covers only A. Not yet implemented. Use the tokens in [`2026-10-10_album-view.md`](2026-10-10_album-view.md); don't hard-code hexes.
+**Status:** Chosen: Option A (Compact list with search and status filters), 2026-11-29. Canvas: https://claude.ai/artifact/3bv6tqZBGQ5EtJVjZzrb1m. Other layouts were explored on the canvas; this brief covers only A. Implemented 2026-11-30. Use the tokens in [`2026-10-10_album-view.md`](2026-10-10_album-view.md); don't hard-code hexes.
 
 ## Problem
 

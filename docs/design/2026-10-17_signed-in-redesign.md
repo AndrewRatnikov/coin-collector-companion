@@ -4,7 +4,7 @@ Implementation brief for the signed-in experience: navigation, My sets, the set 
 
 **Reference:** [`2026-10-17_signed-in-redesign/`](2026-10-17_signed-in-redesign/). See the README there for how to read the files. `classical.css` is the shared component sheet the mocks use: one class per component, every state, every size. Treat it as the source of truth for exact values, translated into Tailwind tokens and components. Don't copy it in wholesale.
 
-**Status:** approved by Andrew, not yet implemented. This brief **supersedes** the earlier briefs in `docs/design/` where they differ: year headers, numerals, card subtitles, and the set-page header and toolbar. The catalog sidebar brief (2026-10-11) and the new-set flow brief (2026-10-13) still apply; this one only adds badges to the catalog.
+**Status:** approved by Andrew, implemented in phases 2026-10-17 to 2026-10-19 (see docs/history.md). This brief **supersedes** the earlier briefs in `docs/design/` where they differ: year headers, numerals, card subtitles, and the set-page header and toolbar. The catalog sidebar brief (2026-10-11) and the new-set flow brief (2026-10-13) still apply; this one only adds badges to the catalog.
 
 **Ship it in phases.** Do one phase per PR and run the full verification for each. Phase 1 is a prerequisite for everything else.
 

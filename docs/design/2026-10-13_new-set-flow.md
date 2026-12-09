@@ -2,7 +2,7 @@
 
 Implementation brief for redesigning `/sets/new`. Reference markup: [`2026-10-13_new-set-flow/new-set.dc.html`](2026-10-13_new-set-flow/new-set.dc.html). It's a template with `{{holes}}`, `<sc-for>` and `<sc-if>`; the `renderVals()` script at the bottom holds the sample data and the per-state styles. Read it for exact values; it isn't runnable HTML.
 
-**Status:** approved by Andrew, not yet implemented. Use the tokens table in [`2026-10-10_album-view.md`](2026-10-10_album-view.md); don't hard-code hexes.
+**Status:** approved by Andrew, implemented 2026-10-13 (see docs/history.md). Use the tokens table in [`2026-10-10_album-view.md`](2026-10-10_album-view.md); don't hard-code hexes.
 
 ## Problem
 
