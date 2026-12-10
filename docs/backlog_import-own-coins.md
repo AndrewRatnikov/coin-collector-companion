@@ -25,7 +25,7 @@ Planned 2026-12-10. Source: chat 2026-12-10 on Numista users (and anyone else) i
 
 ## Phase 0: Design
 
-- [ ] 0.1 Design brief `docs/design/<date>_import-own-coins.md` (chosen option, states, copy EN/ES), from a canvas with two or three options. Covers: the unmatched section of the import preview, the group fix-up, selection, the cap, the confirm summary, the unmatched download, and the admin filter and group approve.
+- [x] 0.1 Design brief [`docs/design/2026-12-10_import-own-coins.md`](design/2026-12-10_import-own-coins.md) (chosen option, states, copy EN/ES), from a canvas with two or three options. Covers: the unmatched section of the import preview, the group fix-up, selection, the cap, the confirm summary, the unmatched download, and the admin filter and group approve.
 
 ## Phase 1: API
 
