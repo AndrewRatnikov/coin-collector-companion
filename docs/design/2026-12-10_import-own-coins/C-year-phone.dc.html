@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option C: year out of range, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.light{--bg:#f3f2f2;--surface:#eae9e9;--text:#201f1d;--muted:#605d5d;--accent:#b68235;--a7:#7d5411;--a1:#fff3e4;--a2:#ffe3bf;--div:rgba(32,31,29,.16);--card:#fff;--bar:#2d2b2b;--onbar:#fff;--onbarm:#d7d3d3;--barline:#9b9797;--danger:#a3271f;--dbg:#fbeceb;--dline:#e7b7b3;--n1:#f8f4f4;--n2:#eae7e7;--n4:#bab6b6;--onacc:#fff}
+.dark{--bg:#1a1815;--surface:#23201c;--text:#ede7dd;--muted:#b8afa3;--accent:#c99a4f;--a7:#d6a85c;--a1:#3a2d19;--a2:#4d3b1f;--div:rgba(237,231,221,.13);--card:#2a2622;--bar:#35302a;--onbar:#ede7dd;--onbarm:#b8afa3;--barline:#7a7268;--danger:#f08b80;--dbg:#3a1d1a;--dline:#7a3a33;--n1:#23201c;--n2:#2f2b26;--n4:#5f584f;--onacc:#1a1510}
+.root{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;background:var(--bg);color:var(--text)}
+h1,h2,h3{font-family:'Cormorant Garamond',serif;font-weight:600;margin:0}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.in{height:36px;box-sizing:border-box;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit;font-size:14px}
+.chip{display:inline-block;border-radius:2px;background:var(--n2);padding:2px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.btnp{border:0;border-radius:2px;background:var(--accent);color:var(--bg);padding:12px 24px;font:inherit;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em}
+.btnl{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em;padding:8px 4px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
+a{color:var(--a7)}
+</style>
+</helmet>
+<div class="root {{theme}}" style="width:390px;height:900px;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<header style="height:56px;border-bottom:1px solid var(--div);display:flex;align-items:center;padding:0 16px;gap:12px"><span style="width:28px;height:28px;border-radius:50%;background:#c9a55a;border:2px solid #8a6d35;box-sizing:border-box"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 170px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl" style="margin:0">Step 2 of 3 · Add your own coins</p><h1 style="font-size:26px;line-height:1.15">Add your own coins</h1><ul aria-label="Groups" style="list-style:none;margin:0;padding:0;border-top:1px solid var(--div)"><li style="border-bottom:1px solid var(--div);padding-bottom:12px"><div style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center"><label style="height:60px;display:flex;align-items:center;justify-content:center"><span role="checkbox" aria-checked="mixed" tabindex="0" aria-label="Select Deutschland · 1 Mark, 30 rows" style="width:18px;height:18px;border-radius:3px;background:var(--accent);display:flex;align-items:center;justify-content:center"><span aria-hidden="true" style="width:10px;height:2px;background:var(--onacc)"></span></span></label><div><div style="font-weight:500">Deutschland · 1 Mark</div><div style="font-size:12px"><span class="mono">29</span> of 30 selected · <span style="color:var(--danger)">1 row needs a fix</span></div></div><button type="button" aria-expanded="true" aria-label="Hide Deutschland · 1 Mark" style="width:44px;height:44px;border:0;background:transparent;color:var(--text)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 10l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div><div style="padding-left:44px;display:flex;flex-direction:column;gap:6px"><div style="font-size:13px;color:var(--muted)">Germany · 1 Mark</div><div style="display:grid;grid-template-columns:28px 70px 52px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--div)"><input type="checkbox" checked aria-label="Line 92"><input class="in" value="1950" aria-label="Year, line 92"  style="width:100%;height:44px"><input class="in" value="J" aria-label="Mint mark, line 92" style="width:100%;height:44px"><input class="in" aria-label="Variety, line 92" style="width:100%;height:44px"></div><div style="display:grid;grid-template-columns:28px 70px 52px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--div)"><input type="checkbox" disabled aria-label="Line 93"><input class="in" value="2051" aria-label="Year, line 93" aria-invalid="true" aria-describedby="err-93" style="width:100%;height:44px;border:2px solid var(--danger)"><input class="in" value="D" aria-label="Mint mark, line 93" style="width:100%;height:44px"><input class="in" aria-label="Variety, line 93" style="width:100%;height:44px"></div><p id="err-93" style="margin:0;padding:8px 10px;background:var(--dbg);border:1px solid var(--dline);border-radius:4px;font-size:13px;color:var(--danger)">Line 93: year must be between 1000 and 2027.</p><div style="display:grid;grid-template-columns:28px 70px 52px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--div)"><input type="checkbox" checked aria-label="Line 94"><input class="in" value="1954" aria-label="Year, line 94"  style="width:100%;height:44px"><input class="in" value="F" aria-label="Mint mark, line 94" style="width:100%;height:44px"><input class="in" aria-label="Variety, line 94" style="width:100%;height:44px"></div></div></li><li style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--div)"><label style="height:64px;display:flex;align-items:center;justify-content:center"><input type="checkbox" checked aria-label="Select France · 10 Centimes"></label><div><div style="font-weight:500">France · 10 Centimes</div><div style="font-size:12px;color:var(--muted)">France · 10 Centimes · <span class="mono">5/5</span></div></div><button type="button" aria-expanded="false" aria-label="Show France · 10 Centimes" style="width:44px;height:44px;border:0;background:transparent;color:var(--muted)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li><li style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--div)"><label style="height:64px;display:flex;align-items:center;justify-content:center"><input type="checkbox" disabled aria-label="Select United Kingdom · Penny"></label><div><div style="font-weight:500">United Kingdom · Penny</div><div style="font-size:12px;color:var(--danger)">Choose a denomination · <span class="mono">0/8</span></div></div><button type="button" aria-expanded="false" aria-label="Show United Kingdom · Penny" style="width:44px;height:44px;border:0;background:transparent;color:var(--muted)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li></ul>
+</main>
+<div style="position:absolute;left:0;right:0;bottom:0;background:var(--bar);color:var(--onbar);padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px">
+<p role="status" aria-live="polite" style="margin:0;font-size:14px"><span class="mono" style="font-size:16px">46</span> of 200 selected <span style="color:var(--onbarm)">· plus 60 matched</span></p><div style="display:flex;gap:8px"><button type="button" style="flex:0 0 96px;border:1px solid var(--barline);background:transparent;color:var(--onbar);min-height:44px;border-radius:2px;font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em">Back</button><button type="button"  style="flex:1;border:0;background:var(--a7);color:var(--onacc);font-weight:500;min-height:44px;border-radius:2px;font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em">Confirm import</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

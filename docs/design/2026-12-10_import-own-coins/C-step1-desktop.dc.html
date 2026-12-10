@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option C: step 1 check matches, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.light{--bg:#f3f2f2;--surface:#eae9e9;--text:#201f1d;--muted:#605d5d;--accent:#b68235;--a7:#7d5411;--a1:#fff3e4;--a2:#ffe3bf;--div:rgba(32,31,29,.16);--card:#fff;--bar:#2d2b2b;--onbar:#fff;--onbarm:#d7d3d3;--barline:#9b9797;--danger:#a3271f;--dbg:#fbeceb;--dline:#e7b7b3;--n1:#f8f4f4;--n2:#eae7e7;--n4:#bab6b6;--onacc:#fff}
+.dark{--bg:#1a1815;--surface:#23201c;--text:#ede7dd;--muted:#b8afa3;--accent:#c99a4f;--a7:#d6a85c;--a1:#3a2d19;--a2:#4d3b1f;--div:rgba(237,231,221,.13);--card:#2a2622;--bar:#35302a;--onbar:#ede7dd;--onbarm:#b8afa3;--barline:#7a7268;--danger:#f08b80;--dbg:#3a1d1a;--dline:#7a3a33;--n1:#23201c;--n2:#2f2b26;--n4:#5f584f;--onacc:#1a1510}
+.root{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;background:var(--bg);color:var(--text)}
+h1,h2,h3{font-family:'Cormorant Garamond',serif;font-weight:600;margin:0}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.in{height:36px;box-sizing:border-box;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit;font-size:14px}
+.chip{display:inline-block;border-radius:2px;background:var(--n2);padding:2px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.btnp{border:0;border-radius:2px;background:var(--accent);color:var(--bg);padding:12px 24px;font:inherit;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em}
+.btnl{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em;padding:8px 4px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
+a{color:var(--a7)}
+</style>
+</helmet>
+<div class="root {{theme}}" style="min-height:100%;display:flex;flex-direction:column">
+<header style="height:60px;border-bottom:1px solid var(--div);display:flex;align-items:center;gap:28px;padding:0 48px">
+<span style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600">Coin Collector</span>
+<nav style="display:flex;gap:22px;font-size:13px;color:var(--muted)"><span>My sets</span><span style="color:var(--text)">Collection</span><span>Catalog</span><span>My submissions</span></nav>
+</header>
+<main style="width:100%;max-width:1080px;margin:0 auto;box-sizing:border-box;padding:40px 48px 120px;display:flex;flex-direction:column;gap:20px">
+<h1 style="font-size:28px">Import your collection</h1>
+<ol aria-label="Import steps" style="list-style:none;margin:0;padding:0 0 14px;display:flex;gap:28px;font-size:13px;border-bottom:1px solid var(--div)">
+<li aria-current="step" style="display:flex;gap:8px;align-items:center;font-weight:500"><span class="mono" style="width:22px;height:22px;border-radius:50%;background:var(--a7);color:var(--onacc);display:flex;align-items:center;justify-content:center;font-size:11px">1</span>Check matches</li>
+<li style="display:flex;gap:8px;align-items:center;color:var(--muted)"><span class="mono" style="width:22px;height:22px;border-radius:50%;border:1px solid var(--n4);display:flex;align-items:center;justify-content:center;font-size:11px">2</span>Add your own coins</li>
+<li style="display:flex;gap:8px;align-items:center;color:var(--muted)"><span class="mono" style="width:22px;height:22px;border-radius:50%;border:1px solid var(--n4);display:flex;align-items:center;justify-content:center;font-size:11px">3</span>Done</li>
+</ol>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)"><span><span class="mono" style="color:var(--text)">numista-export-2026-12.csv</span> · 300 rows · Columns: Year, Country, Denomination, Mint mark, Variety, Grade</span><a href="#">Change columns</a></div>
+<dl style="margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;border-top:1px solid var(--div);border-bottom:1px solid var(--div);padding:16px 0">
+<div><dt class="lbl">Matched</dt><dd class="mono" style="margin:0;font-size:22px">60</dd></div>
+<div><dt class="lbl">Already owned</dt><dd class="mono" style="margin:0;font-size:22px">9</dd></div>
+<div><dt class="lbl">Ambiguous</dt><dd class="mono" style="margin:0;font-size:22px">3</dd></div>
+<div><dt class="lbl">Not in the catalog</dt><dd class="mono" style="margin:0;font-size:22px">224</dd></div>
+<div><dt class="lbl">Invalid</dt><dd class="mono" style="margin:0;font-size:22px">4</dd></div>
+<div><dt class="lbl">To be imported</dt><dd class="mono" style="margin:0;font-size:22px;color:var(--accent)">60</dd></div>
+</dl>
+<ul style="list-style:none;margin:0;padding:0;border-top:1px solid var(--div)">
+<li style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--div)"><span class="mono" style="font-size:12px;color:var(--muted);width:32px">2</span><span class="lbl" style="color:var(--a7);width:96px">Matched</span><span style="color:var(--muted);font-size:13px">United States · 1 Cent · 1909 · S · VDB</span><span>1909-S VDB Lincoln Cent</span><span class="chip">VF</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--div)"><span class="mono" style="font-size:12px;color:var(--muted);width:32px">14</span><span class="lbl" style="color:var(--a7);width:96px">Matched</span><span style="color:var(--muted);font-size:13px">United States · 25 Cents · 1999 · P · Delaware</span><span>1999-P Delaware Quarter</span><span class="chip">UNC</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--div)"><span class="mono" style="font-size:12px;color:var(--muted);width:32px">118</span><span class="lbl" style="color:var(--a7);width:96px">Matched</span><span style="color:var(--muted);font-size:13px">Canada · 1 Cent · 1967</span><span>Canada 1 Cent 1967</span><span class="chip" style="background:var(--a1);color:var(--a7);border:1px solid var(--a2);text-transform:none;letter-spacing:0;font-size:12px">Your submission, waiting for review</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--div)"><span class="mono" style="font-size:12px;color:var(--muted);width:32px">119</span><span class="lbl" style="color:var(--a7);width:96px">Matched</span><span style="color:var(--muted);font-size:13px">Canada · 1 Cent · 1968</span><span>Canada 1 Cent 1968</span><span class="chip" style="background:var(--a1);color:var(--a7);border:1px solid var(--a2);text-transform:none;letter-spacing:0;font-size:12px">Your submission, waiting for review</span><span class="chip">Already owned</span></li>
+<li style="display:flex;flex-direction:column;gap:8px;padding:12px 4px;border-bottom:1px solid var(--div)"><div style="display:flex;gap:16px;align-items:baseline"><span class="mono" style="font-size:12px;color:var(--muted);width:32px">31</span><span class="lbl" style="color:var(--a7);width:96px">Ambiguous</span><span style="color:var(--muted);font-size:13px">United States · 1 Cent · 1955</span><span>Several coins match; pick one</span></div><div style="padding-left:144px;display:flex;gap:16px;align-items:center"><select class="in" aria-label="Choose a coin…" style="width:320px"><option>Choose a coin…</option></select><button class="btnl" type="button">Find in catalog</button><button class="btnl" type="button">Skip</button></div></li>
+<li style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--div)"><span class="mono" style="font-size:12px;color:var(--muted);width:32px">41</span><span class="lbl" style="width:96px">Not in catalog</span><span style="color:var(--muted);font-size:13px">Frankreich · 1 Franc · 1960 · · Semeuse</span><span style="font-size:13px;color:var(--muted)">Add it in step 2</span></li>
+</ul>
+
+</main>
+<div style="position:sticky;bottom:0;background:var(--bar);color:var(--onbar);margin-top:auto">
+<div style="max-width:1080px;margin:0 auto;box-sizing:border-box;padding:14px 48px;display:flex;align-items:center;gap:24px">
+<p style="margin:0;flex:1;font-size:14px"><span class="mono" style="font-size:16px">60</span> coins ready to import <span style="color:var(--onbarm)">· 224 rows not in the catalog</span></p>
+<button type="button" style="border:1px solid var(--barline);background:transparent;color:var(--onbar);border-radius:2px;padding:11px 18px;font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em">Start over</button>
+<button type="button" style="border:0;border-radius:2px;background:var(--a7);color:var(--onacc);padding:12px 24px;font:inherit;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em">Next: add your own coins</button>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'light' }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option C: add your own coins step, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.light{--bg:#f3f2f2;--surface:#eae9e9;--text:#201f1d;--muted:#605d5d;--accent:#b68235;--a7:#7d5411;--a1:#fff3e4;--a2:#ffe3bf;--div:rgba(32,31,29,.16);--card:#fff;--bar:#2d2b2b;--onbar:#fff;--onbarm:#d7d3d3;--barline:#9b9797;--danger:#a3271f;--dbg:#fbeceb;--dline:#e7b7b3;--n1:#f8f4f4;--n2:#eae7e7;--n4:#bab6b6;--onacc:#fff}
+.dark{--bg:#1a1815;--surface:#23201c;--text:#ede7dd;--muted:#b8afa3;--accent:#c99a4f;--a7:#d6a85c;--a1:#3a2d19;--a2:#4d3b1f;--div:rgba(237,231,221,.13);--card:#2a2622;--bar:#35302a;--onbar:#ede7dd;--onbarm:#b8afa3;--barline:#7a7268;--danger:#f08b80;--dbg:#3a1d1a;--dline:#7a3a33;--n1:#23201c;--n2:#2f2b26;--n4:#5f584f;--onacc:#1a1510}
+.root{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;background:var(--bg);color:var(--text)}
+h1,h2,h3{font-family:'Cormorant Garamond',serif;font-weight:600;margin:0}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.in{height:36px;box-sizing:border-box;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit;font-size:14px}
+.chip{display:inline-block;border-radius:2px;background:var(--n2);padding:2px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.btnp{border:0;border-radius:2px;background:var(--accent);color:var(--bg);padding:12px 24px;font:inherit;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em}
+.btnl{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em;padding:8px 4px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
+a{color:var(--a7)}
+</style>
+</helmet>
+<div class="root {{theme}}" style="width:390px;min-height:1500px;display:flex;flex-direction:column;position:relative">
+<header style="height:56px;border-bottom:1px solid var(--div);display:flex;align-items:center;padding:0 16px;gap:12px">
+<span style="width:28px;height:28px;border-radius:50%;background:#b89a58;border:2px solid #8a6d35;box-sizing:border-box"></span><span style="font-size:16px;font-weight:500">Collection</span>
+</header>
+<main style="padding:16px 16px 150px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl" style="margin:0">Step 2 of 3</p>
+<h1 style="font-size:26px;line-height:1.15">Add your own coins</h1>
+<p style="margin:0;font-size:13px;color:var(--muted)">224 rows aren't in the catalog. Add them as your own coins: owned at once, private to you until a reviewer adds them to the catalog.</p>
+<p style="margin:0;font-size:13px;padding:10px 12px;background:var(--n1);border-radius:4px;color:var(--muted)">From step 1: <span style="color:var(--text)">60 matched coins</span>, 4 of them your submissions waiting for review.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" aria-label="Select every ready group"> Every ready group</label><span style="color:var(--muted)">17 groups</span></div>
+
+<ul aria-label="Groups" style="list-style:none;margin:0;padding:0;border-top:1px solid var(--div)">
+<li style="border-bottom:1px solid var(--div);padding-bottom:14px">
+<div style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center">
+<label style="height:60px;display:flex;align-items:center;justify-content:center"><input type="checkbox" checked aria-label="Select Frankreich · 1 Franc, 12 rows"></label>
+<div><div style="font-weight:500">Frankreich · 1 Franc</div><div style="font-size:12px;color:var(--muted)"><span class="mono">12</span> of 12 selected</div></div>
+<button type="button" aria-expanded="true" aria-label="Hide Frankreich · 1 Franc" style="width:44px;height:44px;border:0;background:transparent;color:var(--text)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 10l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;padding:0 0 0 44px">
+<label style="display:flex;flex-direction:column;gap:4px"><span class="lbl">Country</span><span class="in" style="height:44px;display:flex;align-items:center;justify-content:space-between">France <span class="chip" style="background:var(--a2)">New</span></span></label>
+<label style="display:flex;flex-direction:column;gap:4px"><span class="lbl">Denomination</span><span class="in" style="height:44px;display:flex;align-items:center;justify-content:space-between">1 Franc <span class="chip" style="background:var(--a2)">New</span></span></label>
+<div style="display:flex;flex-direction:column;border-top:1px solid var(--div)">
+<div style="display:grid;grid-template-columns:28px 70px 52px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--div)"><input type="checkbox" checked aria-label="Line 41"><input class="in" value="1960" aria-label="Year, line 41" style="width:100%;height:44px"><input class="in" aria-label="Mint mark, line 41" placeholder="Mint" style="width:100%;height:44px"><input class="in" value="Semeuse" aria-label="Variety, line 41" style="width:100%;height:44px"></div>
+<div style="display:grid;grid-template-columns:28px 70px 52px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--div)"><input type="checkbox" checked aria-label="Line 42"><input class="in" value="1964" aria-label="Year, line 42" style="width:100%;height:44px"><input class="in" aria-label="Mint mark, line 42" placeholder="Mint" style="width:100%;height:44px"><input class="in" value="Semeuse" aria-label="Variety, line 42" style="width:100%;height:44px"></div>
+<div style="display:grid;grid-template-columns:28px 70px 52px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0"><input type="checkbox" checked aria-label="Line 44"><input class="in" value="1971" aria-label="Year, line 44" style="width:100%;height:44px"><input class="in" aria-label="Mint mark, line 44" placeholder="Mint" style="width:100%;height:44px"><input class="in" value="Semeuse" aria-label="Variety, line 44" style="width:100%;height:44px"></div>
+</div>
+<button class="btnl" type="button" style="align-self:flex-start;min-height:44px;color:var(--a7)">Show 9 more rows</button>
+</div>
+</li>
+<li style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--div)"><label style="height:64px;display:flex;align-items:center;justify-content:center"><input type="checkbox" checked aria-label="Select Deutschland · 1 Mark, 30 rows"></label><div><div style="font-weight:500">Deutschland · 1 Mark</div><div style="font-size:12px;color:var(--muted)">Germany · 1 Mark · <span class="mono">30/30</span></div></div><button type="button" aria-expanded="false" aria-label="Show Deutschland · 1 Mark" style="width:44px;height:44px;border:0;background:transparent;color:var(--muted)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li>
+<li style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--div)"><label style="height:64px;display:flex;align-items:center;justify-content:center"><input type="checkbox" checked aria-label="Select France · 10 Centimes, 5 rows"></label><div><div style="font-weight:500">France · 10 Centimes</div><div style="font-size:12px;color:var(--muted)">France · 10 Centimes · <span class="mono">5/5</span></div></div><button type="button" aria-expanded="false" aria-label="Show France · 10 Centimes" style="width:44px;height:44px;border:0;background:transparent;color:var(--muted)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li>
+<li style="display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--div)"><label style="height:64px;display:flex;align-items:center;justify-content:center"><input type="checkbox" disabled aria-label="Select United Kingdom · Penny, 8 rows"></label><div><div style="font-weight:500">United Kingdom · Penny</div><div style="font-size:12px;color:var(--danger)">Choose a denomination · <span class="mono">0/8</span></div></div><button type="button" aria-expanded="false" aria-label="Show United Kingdom · Penny" style="width:44px;height:44px;border:0;background:transparent;color:var(--muted)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li>
+</ul>
+<button class="btnl" type="button" style="align-self:flex-start;min-height:44px;color:var(--a7)">Show 13 more groups</button>
+<a href="#" style="font-size:13px;min-height:44px;display:flex;align-items:center">Download rows not imported (CSV)</a>
+</main>
+<div style="position:absolute;left:0;right:0;bottom:0;background:var(--bar);color:var(--onbar);padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px">
+<p role="status" aria-live="polite" style="margin:0;font-size:14px"><span class="mono" style="font-size:16px">47</span> of 200 selected <span style="color:var(--onbarm)">· plus 60 matched</span></p>
+<div style="display:flex;gap:8px"><button type="button" style="flex:0 0 96px;min-height:44px;border:1px solid var(--barline);background:transparent;color:var(--onbar);border-radius:2px;font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em">Back</button><button type="button" style="flex:1;min-height:44px;border:0;border-radius:2px;background:var(--a7);color:var(--onacc);font:inherit;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em">Confirm import</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>
