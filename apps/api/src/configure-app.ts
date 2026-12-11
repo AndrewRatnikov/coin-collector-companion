@@ -50,7 +50,7 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
 
 /**
  * Shared app setup used by main.ts and the e2e tests: trust proxy, security headers (helmet),
- * cookie parsing (signed cookies verified with JWT_SECRET), credentialed CORS, the api/v1 prefix and the validation pipe.
+ * cookie parsing (signed cookies verified with JWT_SECRET), credentialed CORS, a 1 MB JSON body limit, the api/v1 prefix and the validation pipe.
  */
 export function configureApp(app: NestExpressApplication): void {
   const raw = process.env.TRUST_PROXY_HOPS;
@@ -73,6 +73,10 @@ export function configureApp(app: NestExpressApplication): void {
     origin: [...parseCorsOrigins(process.env.CORS_ORIGIN), 'http://localhost:3000'],
     credentials: true,
   });
+
+  // Express's default 100 kB JSON limit rejects a full import confirm (2,000 ids with grades plus
+  // up to 200 submissions). Registered before init, so Nest skips its own default JSON parser.
+  app.useBodyParser('json', { limit: '1mb' });
 
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
