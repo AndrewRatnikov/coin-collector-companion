@@ -1,8 +1,10 @@
 import { Body, Controller, HttpCode, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiOkResponse,
   ApiOperation,
@@ -61,13 +63,26 @@ export class CollectionImportController {
   @Post('confirm')
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Mark the confirmed coins as owned and set the grades sent with them (idempotent)',
+    summary:
+      'Mark the confirmed coins as owned, set the grades sent with them, and add the submitted rows as own pending coins',
   })
-  @ApiOkResponse({ description: 'How many ownership rows were created' })
+  @ApiOkResponse({ description: 'Ownership, submission and skip counts' })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed, IMPORT_UNKNOWN_COIN, IMPORT_INVALID_GRADES or IMPORT_TOO_MANY_PENDING; nothing written',
+  })
+  @ApiConflictResponse({
+    description: 'A submitted coin was created by someone else at the same time; nothing written',
+  })
   confirm(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ConfirmImportDto,
   ): Promise<ImportConfirmResponse> {
-    return this.collectionImportService.confirm(user.userId, dto.coinIds, dto.grades ?? []);
+    return this.collectionImportService.confirm(
+      user.userId,
+      dto.coinIds,
+      dto.grades ?? [],
+      dto.submissions ?? [],
+    );
   }
 }
