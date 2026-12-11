@@ -109,7 +109,20 @@ function ImportPreviewRowItem({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         {coin && <span data-testid="import-row-coin">{formatImportCoinLabel(coin)}</span>}
-        {row.reason !== null && isAuto && (
+        {coin?.status === 'pending' && (
+          <span
+            data-testid="import-row-flag-own-submission"
+            className="rounded-[2px] border border-[var(--color-accent-200)] bg-[var(--color-accent-100)] px-2 py-[2px] text-[11px] text-[var(--color-accent-700)]"
+          >
+            {t('import.flag.ownSubmission')}
+          </span>
+        )}
+        {isAuto && row.status === 'unmatched' && (
+          <span data-testid="import-row-add-in-step2" className="text-[var(--color-neutral-600)]">
+            {t('import.row.addInStep2')}
+          </span>
+        )}
+        {row.reason !== null && isAuto && row.status !== 'unmatched' && (
           <span data-testid="import-row-reason" className="text-[var(--color-neutral-600)]">
             {t(`import.reason.${row.reason}` as MessageKey)}
           </span>
