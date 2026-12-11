@@ -29,6 +29,11 @@ enum CoinStatus {
   rejected
 }
 
+enum SubmissionSource {
+  form
+  import
+}
+
 // Adjectival coin grade (condition), worst to best. Neutral values; the web app translates them.
 enum CoinGrade {
   G
@@ -125,6 +130,8 @@ model Coin {
   status            CoinStatus @default(approved)
   submittedByUserId String?
   submittedAt       DateTime?
+  // Where a submission came from (submit form or CSV import); never on public catalog reads.
+  submissionSource  SubmissionSource @default(form)
   // Optional admin note on a rejection. Only ever returned to the submitter
   // (GET /catalog?submittedByMe=true) and to admins, never on public catalog reads.
   rejectionReason   String?
