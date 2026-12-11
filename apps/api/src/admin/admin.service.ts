@@ -1,8 +1,16 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
-import type { AdminCoin, AdminCoinDuplicate, AdminCoinListItem, PaginatedResponse } from '@coin-collector/shared';
+import type {
+  AdminCoin,
+  AdminCoinDuplicate,
+  AdminCoinListItem,
+  AdminImportGroup,
+  ApproveImportGroupResponse,
+  PaginatedResponse,
+} from '@coin-collector/shared';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ApproveImportGroupDto } from './dto/approve-import-group.dto';
 import { FindAdminCoinsQueryDto } from './dto/find-admin-coins-query.dto';
 import { ReviewCoinDto } from './dto/review-coin.dto';
 
@@ -11,11 +19,12 @@ const MAX_LIMIT = 100;
 const ALREADY_REVIEWED_MESSAGE = 'This coin has already been reviewed';
 const NATURAL_KEY_CONFLICT_MESSAGE = 'A coin with this natural key already exists';
 
-// The catalog column set plus what only an admin may see: the rejection reason and the
-// submitter's email (through the relation). Never the submitter id column.
+// The catalog column set plus what only an admin may see: the rejection reason, where the
+// submission came from and the submitter's email (through the relation). Never the submitter id column.
 const ADMIN_COIN_SELECT = {
   ...CATALOG_COIN_SELECT,
   rejectionReason: true,
+  submissionSource: true,
   submitter: { select: { email: true } },
 } satisfies Prisma.CoinSelect;
 
@@ -59,7 +68,11 @@ export class AdminService {
   async findCoins(query: FindAdminCoinsQueryDto): Promise<PaginatedResponse<AdminCoinListItem>> {
     const page = query.page;
     const limit = Math.min(query.limit, MAX_LIMIT);
-    const where: Prisma.CoinWhereInput = { status: query.status };
+    // The source filter applies to every status; 'all' applies none.
+    const where: Prisma.CoinWhereInput = {
+      status: query.status,
+      ...(query.source === 'all' ? {} : { submissionSource: query.source }),
+    };
 
     const [rows, total] = await Promise.all([
       this.prisma.coin.findMany({
@@ -77,6 +90,35 @@ export class AdminService {
     const items = coins.map((coin) => ({ ...coin, possibleDuplicate: duplicates.get(coin.id) ?? null }));
 
     return { items, page, limit, total };
+  }
+
+  // Pending import coins grouped by their exact stored country and denomination, so a group's
+  // count is exactly what approveImportGroup changes. Largest first, then "country · denomination" A-Z.
+  async findImportGroups(): Promise<AdminImportGroup[]> {
+    const rows = await this.prisma.coin.groupBy({
+      by: ['country', 'denomination'],
+      where: { status: 'pending', submissionSource: 'import' },
+      _count: { _all: true },
+    });
+    const label = (g: AdminImportGroup): string => `${g.country} · ${g.denomination}`.toLowerCase();
+    return rows
+      .map((row) => ({ country: row.country, denomination: row.denomination, count: row._count._all }))
+      .sort((a, b) => b.count - a.count || label(a).localeCompare(label(b), 'en'));
+  }
+
+  // Approves every pending import coin with exactly this country and denomination. Form
+  // submissions and already reviewed coins are never touched.
+  async approveImportGroup(dto: ApproveImportGroupDto): Promise<ApproveImportGroupResponse> {
+    const { count } = await this.prisma.coin.updateMany({
+      where: {
+        status: 'pending',
+        submissionSource: 'import',
+        country: dto.country,
+        denomination: dto.denomination,
+      },
+      data: { status: 'approved', rejectionReason: null },
+    });
+    return { count };
   }
 
   async reviewCoin(id: string, dto: ReviewCoinDto): Promise<AdminCoin> {

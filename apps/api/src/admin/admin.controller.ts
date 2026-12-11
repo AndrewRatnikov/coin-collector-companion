@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -10,10 +21,17 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { AdminCoin, AdminCoinListItem, PaginatedResponse } from '@coin-collector/shared';
+import type {
+  AdminCoin,
+  AdminCoinListItem,
+  AdminImportGroup,
+  ApproveImportGroupResponse,
+  PaginatedResponse,
+} from '@coin-collector/shared';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AdminService } from './admin.service';
+import { ApproveImportGroupDto } from './dto/approve-import-group.dto';
 import { FindAdminCoinsQueryDto } from './dto/find-admin-coins-query.dto';
 import { ReviewCoinDto } from './dto/review-coin.dto';
 
@@ -31,10 +49,26 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   @Get('coins')
-  @ApiOperation({ summary: 'List catalog coins by status for review (newest first)' })
+  @ApiOperation({ summary: 'List catalog coins by status and submission source for review (newest first)' })
   @ApiOkResponse({ description: 'Paginated coins with submitter email and a possible-duplicate hint' })
   findCoins(@Query() query: FindAdminCoinsQueryDto): Promise<PaginatedResponse<AdminCoinListItem>> {
     return this.adminService.findCoins(query);
+  }
+
+  @Get('coins/import-groups')
+  @ApiOperation({ summary: 'Pending import submissions grouped by exact country and denomination' })
+  @ApiOkResponse({ description: 'Groups, largest first' })
+  findImportGroups(): Promise<AdminImportGroup[]> {
+    return this.adminService.findImportGroups();
+  }
+
+  @Post('coins/approve-group')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Approve every pending import submission of one country and denomination' })
+  @ApiOkResponse({ description: 'How many coins were approved (0 when none matched)' })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  approveImportGroup(@Body() dto: ApproveImportGroupDto): Promise<ApproveImportGroupResponse> {
+    return this.adminService.approveImportGroup(dto);
   }
 
   @Patch('coins/:id')
