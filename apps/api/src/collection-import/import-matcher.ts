@@ -1,7 +1,9 @@
 import type {
+  CoinStatus,
   ImportCoinSummary,
   ImportColumnMapping,
   ImportField,
+  ImportParsedRow,
   ImportPreviewRow,
   ImportPreviewSummary,
   ImportReasonCode,
@@ -30,6 +32,8 @@ export interface CatalogSnapshotCoin {
   mintMark: string;
   variety: string;
   name: string;
+  // The caller passes only approved coins and the caller's own pending coins. Absent = approved.
+  status?: CoinStatus;
 }
 
 export interface MatchRowsInput {
@@ -240,6 +244,7 @@ function summarize(
     variety: coin.variety,
     name: coin.name,
     owned: ownedCoinIds.has(coin.id),
+    status: coin.status ?? 'approved',
   };
 }
 
@@ -295,31 +300,44 @@ function chooseVariety(pool: CatalogSnapshotCoin[], explicit: string, leftover: 
   return { status: 'ambiguous', reason: 'multiple_matches', candidates: pool };
 }
 
+type CellReader = (field: ImportField) => string;
+
+function cellReader(values: readonly string[], mapping: ImportColumnMapping): CellReader {
+  return (field) => {
+    const column = mapping[field];
+    if (column === undefined) return '';
+    return (values[column] ?? '').trim();
+  };
+}
+
+type YearRead =
+  | { year: number; combined: ReturnType<typeof parseCombinedCoin> | null }
+  | { reason: ImportReasonCode };
+
+// Year, possibly from a combined value like "1909-S VDB".
+function readYear(cell: CellReader, mapping: ImportColumnMapping): YearRead {
+  const yearCell = cell('year');
+  const combinedCell = cell('combined');
+  if (/^\d{4}$/.test(yearCell)) return { year: Number(yearCell), combined: null };
+  if (yearCell !== '' || (mapping.combined !== undefined && combinedCell !== '')) {
+    const combined = parseCombinedCoin(yearCell !== '' ? yearCell : combinedCell);
+    if (combined.year === null) return { reason: 'year_invalid' };
+    return { year: combined.year, combined };
+  }
+  return { reason: 'year_missing' };
+}
+
 function matchRow(
   values: readonly string[],
   mapping: ImportColumnMapping,
   index: CatalogIndex,
 ): Outcome {
-  const cell = (field: ImportField): string => {
-    const column = mapping[field];
-    if (column === undefined) return '';
-    return (values[column] ?? '').trim();
-  };
+  const cell = cellReader(values, mapping);
 
   // 1. Year, possibly from a combined value like "1909-S VDB".
-  let year: number;
-  let combined: ReturnType<typeof parseCombinedCoin> | null = null;
-  const yearCell = cell('year');
-  const combinedCell = cell('combined');
-  if (/^\d{4}$/.test(yearCell)) {
-    year = Number(yearCell);
-  } else if (yearCell !== '' || (mapping.combined !== undefined && combinedCell !== '')) {
-    combined = parseCombinedCoin(yearCell !== '' ? yearCell : combinedCell);
-    if (combined.year === null) return { status: 'invalid', reason: 'year_invalid' };
-    year = combined.year;
-  } else {
-    return { status: 'invalid', reason: 'year_missing' };
-  }
+  const yearRead = readYear(cell, mapping);
+  if ('reason' in yearRead) return { status: 'invalid', reason: yearRead.reason };
+  const { year, combined } = yearRead;
 
   // 2. Required fields.
   const countryCell = cell('country');
@@ -369,8 +387,53 @@ function matchRow(
   return chooseVariety(mintPool, cell('variety'), combined?.rest ?? '');
 }
 
+// Identity facts of an unmatched row, to prefill "add as own coins". Country and denomination
+// resolve against approved coins only, so every prefilled value is a catalog facet value.
+function parseUnmatchedRow(
+  values: readonly string[],
+  mapping: ImportColumnMapping,
+  approved: CatalogIndex,
+): ImportParsedRow {
+  const cell = cellReader(values, mapping);
+  const yearRead = readYear(cell, mapping);
+  // Unmatched rows always have a year; the fallback only keeps the type total.
+  const year = 'reason' in yearRead ? 0 : yearRead.year;
+  const combined = 'reason' in yearRead ? null : yearRead.combined;
+
+  const countryRaw = cell('country');
+  const denominationRaw = cell('denomination');
+  const country = resolveCountry(countryRaw, approved.countries);
+  let denomination: string | null = null;
+  if (country !== null) {
+    const hits = (approved.denominationsByCountry.get(country) ?? []).filter((d) =>
+      denominationMatches(denominationRaw, d),
+    );
+    if (hits.length === 1) denomination = hits[0];
+  }
+
+  let mintMark = '';
+  if (mapping.mintMark !== undefined) {
+    const mintCell = cell('mintMark');
+    mintMark =
+      mintCell !== '' ? (normalizeMintMark(mintCell) ?? mintCell) : (combined?.mintMark ?? '');
+  } else if (combined !== null) {
+    mintMark = combined.mintMark ?? '';
+  }
+
+  let variety = '';
+  if (mapping.variety !== undefined) {
+    const varietyCell = cell('variety');
+    variety = VARIETY_NONE.has(normalizeText(varietyCell)) ? '' : varietyCell;
+  }
+
+  return { country, countryRaw, denomination, denominationRaw, year, mintMark, variety };
+}
+
 export function matchRows(input: MatchRowsInput): ImportPreviewRow[] {
   const index = indexCatalog(input.catalog);
+  const approvedIndex = indexCatalog(
+    input.catalog.filter((coin) => (coin.status ?? 'approved') === 'approved'),
+  );
   const firstLineByCoin = new Map<string, number>();
 
   return input.rows.map((row): ImportPreviewRow => {
@@ -392,6 +455,7 @@ export function matchRows(input: MatchRowsInput): ImportPreviewRow[] {
         alreadyOwned: coin.owned,
         duplicateOfLine: firstLine ?? null,
         grade,
+        parsed: null,
       };
     }
 
@@ -411,6 +475,10 @@ export function matchRows(input: MatchRowsInput): ImportPreviewRow[] {
       alreadyOwned: false,
       duplicateOfLine: null,
       grade,
+      parsed:
+        outcome.status === 'unmatched'
+          ? parseUnmatchedRow(row.values, input.mapping, approvedIndex)
+          : null,
     };
   });
 }

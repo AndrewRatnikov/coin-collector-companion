@@ -1,8 +1,9 @@
 /**
  * Tests for: import-selection (effectiveCoin, selectedCoinIds, selectedGrades, countToImport, countSkipped,
- *            toImportCoinSummary, formatImportCoinLabel, importErrorKey)
+ *            toImportCoinSummary, formatImportCoinLabel, importErrorKey, countOwnPendingToImport)
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Web: import-selection.ts)
  *                   and runs/run_20261104_064643/plan.md § Interface Contract (Web: lib/import-selection.ts)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract (Web: lib/import-selection.ts)
  * Covers criteria: #3, #21, #25, #26, #9 (error keys) (from runs/run_20261005_212015/prd.md);
  *                  #8, #9, #11 (selectedGrades) (from runs/run_20261104_064643/prd.md)
  * Fixture-only change (run_20261203_215929): the CatalogCoin in the toImportCoinSummary test carries
@@ -18,6 +19,7 @@ import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, CoinGrade, ImportCoinSummary, ImportPreviewRow } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
 import {
+  countOwnPendingToImport,
   countSkipped,
   countToImport,
   effectiveCoin,
@@ -39,6 +41,7 @@ function summary(id: string, overrides: Partial<ImportCoinSummary> = {}): Import
     variety: '',
     name: `Coin ${id}`,
     owned: false,
+    status: 'approved',
     ...overrides,
   };
 }
@@ -59,6 +62,7 @@ function matchedRow(
     alreadyOwned: coin.owned,
     duplicateOfLine,
     grade,
+    parsed: null,
   };
 }
 
@@ -73,6 +77,7 @@ function ambiguousRow(line: number, candidates: ImportCoinSummary[], grade: Coin
     alreadyOwned: false,
     duplicateOfLine: null,
     grade,
+    parsed: null,
   };
 }
 
@@ -87,6 +92,15 @@ function unmatchedRow(line: number, grade: CoinGrade | null = null): ImportPrevi
     alreadyOwned: false,
     duplicateOfLine: null,
     grade,
+    parsed: {
+      country: 'USA',
+      countryRaw: 'USA',
+      denomination: 'Cent',
+      denominationRaw: 'Cent',
+      year: 1960,
+      mintMark: '',
+      variety: '',
+    },
   };
 }
 
@@ -101,6 +115,7 @@ function invalidRow(line: number, grade: CoinGrade | null = null): ImportPreview
     alreadyOwned: false,
     duplicateOfLine: null,
     grade,
+    parsed: null,
   };
 }
 
@@ -283,6 +298,31 @@ describe('countToImport', () => {
   });
 });
 
+describe('countOwnPendingToImport', () => {
+  const PENDING = summary('coin-pending', { year: 1967, status: 'pending' });
+  const PENDING_2 = summary('coin-pending-2', { year: 1968, status: 'pending' });
+  const PENDING_OWNED = summary('coin-pending-owned', { year: 1969, status: 'pending', owned: true });
+
+  it('counts unique effective pending coins that are not owned', () => {
+    const rows = [
+      matchedRow(2, PENDING),
+      matchedRow(3, PENDING, 2),
+      matchedRow(4, PENDING_2),
+      matchedRow(5, PENDING_OWNED),
+      matchedRow(6, A),
+    ];
+    expect(countOwnPendingToImport(rows, {})).toBe(2);
+    expect(countToImport(rows, {})).toBe(3);
+  });
+
+  it('follows the row decisions', () => {
+    const rows = [matchedRow(2, PENDING), unmatchedRow(3)];
+    expect(countOwnPendingToImport(rows, { 2: { kind: 'skip' } })).toBe(0);
+    expect(countOwnPendingToImport(rows, { 3: { kind: 'pick', coin: PENDING_2 } })).toBe(2);
+    expect(countOwnPendingToImport([matchedRow(2, A)], {})).toBe(0);
+  });
+});
+
 describe('countSkipped', () => {
   it('counts rows whose effective coin is null', () => {
     const rows = [matchedRow(2, A), unmatchedRow(3), invalidRow(4), ambiguousRow(5, [A, B]), matchedRow(6, B)];
@@ -302,7 +342,7 @@ describe('countSkipped', () => {
 });
 
 describe('toImportCoinSummary', () => {
-  it('maps a CatalogCoin to an ImportCoinSummary with owned false', () => {
+  it('maps a CatalogCoin to an ImportCoinSummary with owned false and the coin status', () => {
     const coin: CatalogCoin = {
       id: 'c-1',
       country: 'USA',
@@ -335,9 +375,11 @@ describe('toImportCoinSummary', () => {
       variety: 'VDB',
       name: 'Lincoln Wheat Cent',
       owned: false,
+      status: 'approved',
     });
     expect(toImportCoinSummary({ ...coin, id: 'c-2', year: 1950, mintMark: '' }).id).toBe('c-2');
     expect(toImportCoinSummary({ ...coin, id: 'c-2', year: 1950, mintMark: '' }).year).toBe(1950);
+    expect(toImportCoinSummary({ ...coin, status: 'pending' }).status).toBe('pending');
   });
 });
 
@@ -385,6 +427,7 @@ describe('importErrorKey', () => {
     ['IMPORT_INVALID_MAPPING', 'import.error.invalidMapping'],
     ['IMPORT_UNKNOWN_COIN', 'import.error.unknownCoin'],
     ['IMPORT_INVALID_GRADES', 'import.error.invalidGrades'],
+    ['IMPORT_TOO_MANY_PENDING', 'import.error.tooManyPending'],
   ])('maps the ApiError message %s to %s', (code, key) => {
     expect(importErrorKey(new ApiError(400, code))).toBe(key);
   });

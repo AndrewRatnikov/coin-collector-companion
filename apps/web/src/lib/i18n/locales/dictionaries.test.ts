@@ -11,12 +11,14 @@
  *                   runs/run_20261130_224602/plan.md § Interface Contract → Copy keys
  *                   runs/run_20261202_211025/plan.md § Interface Contract → i18n (MODIFY)
  *                   runs/run_20261203_215929/plan.md § Interface Contract → Copy (exact strings from the brief)
+ *                   runs/run_20261211_063437/plan.md § Interface Contract → i18n keys (the brief's Copy table)
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
  *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602,
  *                  and #23, #24 of run_20261202_211025,
- *                  and #18 of run_20261203_215929
+ *                  and #18 of run_20261203_215929,
+ *                  and #30 of run_20261211_063437
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -61,6 +63,10 @@
  * run_20261203_215929: a new block at the end pins the 22 coinDetail.* keys and the two ui.coin.* keys of
  * the two-sided coins brief (exact English and Spanish text) and asserts coinDetail.placeholderCaption is gone.
  * Existing assertions are untouched.
+ *
+ * run_20261211_063437: a new block at the end pins the import.* and admin.* copy of the "import own coins"
+ * brief (including the two changed strings) and asserts import.result.created and import.result.skipped
+ * are gone. Existing assertions are untouched.
  *
  * CONTRACT_GAPS: none
  */
@@ -823,6 +829,253 @@ describe('locale dictionaries', () => {
       expect(en['coinDetail.imageAttributionPrefix']).toBe('Image:');
       expect(en['coinDetail.unknownSource']).toBe('Unknown source');
       expect(es['coinDetail.imageAttributionPrefix']).toBeDefined();
+    });
+  });
+
+  describe('run_20261211_063437 criterion 30: import own coins copy', () => {
+    const IMPORT_COPY: Record<string, { en: string; es: string }> = {
+      'import.step.label': { en: 'Import steps', es: 'Pasos de la importación' },
+      'import.step.matches': { en: 'Check matches', es: 'Revisar coincidencias' },
+      'import.step.ownCoins': { en: 'Add your own coins', es: 'Añadir tus propias monedas' },
+      'import.step.done': { en: 'Done', es: 'Listo' },
+      'import.step.counter': { en: 'Step {n} of {total}', es: 'Paso {n} de {total}' },
+      'import.summary.unmatched': { en: 'Not in the catalog', es: 'No están en el catálogo' },
+      'import.status.unmatched': { en: 'Not in catalog', es: 'No está en el catálogo' },
+      'import.row.addInStep2': { en: 'Add it in step 2', es: 'Añádela en el paso 2' },
+      'import.flag.ownSubmission': { en: 'Your submission, waiting for review', es: 'Tu envío, pendiente de revisión' },
+      'import.bar.readyOne': { en: '1 coin ready to import', es: '1 moneda lista para importar' },
+      'import.bar.readyOther': { en: '{count} coins ready to import', es: '{count} monedas listas para importar' },
+      'import.bar.notInCatalogOne': { en: '· 1 row not in the catalog', es: '· 1 fila no está en el catálogo' },
+      'import.bar.notInCatalogOther': {
+        en: '· {count} rows not in the catalog',
+        es: '· {count} filas no están en el catálogo',
+      },
+      'import.bar.nothing': { en: 'Nothing to import', es: 'No hay nada que importar' },
+      'import.next': { en: 'Next: add your own coins', es: 'Siguiente: añadir tus propias monedas' },
+      'import.back': { en: 'Back', es: 'Atrás' },
+      'import.confirming': { en: 'Importing…', es: 'Importando…' },
+      'import.own.titleOne': { en: "1 row isn't in the catalog", es: '1 fila no está en el catálogo' },
+      'import.own.titleOther': {
+        en: "{count} rows aren't in the catalog",
+        es: '{count} filas no están en el catálogo',
+      },
+      'import.own.intro': {
+        en: "Add them as your own coins: owned at once, private to you until a reviewer adds them to the catalog. Set each group's country and denomination; open a group to change a row.",
+        es: 'Añádelas como tus propias monedas: pasan a tu colección al momento y solo tú las ves hasta que un revisor las añada al catálogo. Indica el país y la denominación de cada grupo; abre un grupo para cambiar una fila.',
+      },
+      'import.own.fromStep1One': {
+        en: 'From step 1: 1 matched coin will be added.',
+        es: 'Del paso 1: se añadirá 1 moneda coincidente.',
+      },
+      'import.own.fromStep1Other': {
+        en: 'From step 1: {count} matched coins will be added.',
+        es: 'Del paso 1: se añadirán {count} monedas coincidentes.',
+      },
+      'import.own.ownPendingOne': {
+        en: '1 of them is your submission, waiting for review.',
+        es: '1 es un envío tuyo, pendiente de revisión.',
+      },
+      'import.own.ownPendingOther': {
+        en: '{count} of them are your submissions, waiting for review.',
+        es: '{count} son envíos tuyos, pendientes de revisión.',
+      },
+      'import.own.columnGroup': { en: 'In your file', es: 'En tu archivo' },
+      'import.own.columnSelected': { en: 'Selected', es: 'Seleccionadas' },
+      'import.own.selectAllReady': { en: 'Every ready group', es: 'Todos los grupos listos' },
+      'import.own.groupCountOne': { en: '1 group', es: '1 grupo' },
+      'import.own.groupCountOther': { en: '{count} groups', es: '{count} grupos' },
+      'import.own.selectGroupOne': { en: 'Select {group}, 1 row', es: 'Seleccionar {group}, 1 fila' },
+      'import.own.selectGroupOther': { en: 'Select {group}, {count} rows', es: 'Seleccionar {group}, {count} filas' },
+      'import.own.groupSelected': {
+        en: '{selected} of {total} selected',
+        es: '{selected} de {total} seleccionadas',
+      },
+      'import.own.showRows': { en: 'Show rows of {group}', es: 'Mostrar filas de {group}' },
+      'import.own.hideRows': { en: 'Hide rows of {group}', es: 'Ocultar filas de {group}' },
+      'import.own.showMoreRowsOne': { en: 'Show 1 more row', es: 'Mostrar 1 fila más' },
+      'import.own.showMoreRowsOther': { en: 'Show {count} more rows', es: 'Mostrar {count} filas más' },
+      'import.own.showMoreGroupsOne': { en: 'Show 1 more group', es: 'Mostrar 1 grupo más' },
+      'import.own.showMoreGroupsOther': { en: 'Show {count} more groups', es: 'Mostrar {count} grupos más' },
+      'import.own.needsCountry': { en: 'Choose a country', es: 'Elige un país' },
+      'import.own.needsDenomination': { en: 'Choose a denomination', es: 'Elige una denominación' },
+      'import.own.needsBoth': { en: 'Choose a country and denomination', es: 'Elige un país y una denominación' },
+      'import.own.rowsNeedFixOne': { en: '1 row needs a fix', es: '1 fila necesita una corrección' },
+      'import.own.rowsNeedFixOther': { en: '{count} rows need a fix', es: '{count} filas necesitan una corrección' },
+      'import.own.limitReached': { en: 'limit reached', es: 'límite alcanzado' },
+      'import.own.line': { en: 'Line {line}', es: 'Línea {line}' },
+      'import.own.selectRow': { en: 'Select line {line}', es: 'Seleccionar línea {line}' },
+      'import.own.yearLabel': { en: 'Year, line {line}', es: 'Año, línea {line}' },
+      'import.own.mintMarkLabel': { en: 'Mint mark, line {line}', es: 'Marca de ceca, línea {line}' },
+      'import.own.varietyLabel': { en: 'Variety, line {line}', es: 'Variedad, línea {line}' },
+      'import.own.mintPlaceholder': { en: 'Mint', es: 'Ceca' },
+      'import.own.countryLabel': { en: 'Country, {group}', es: 'País, {group}' },
+      'import.own.denominationLabel': { en: 'Denomination, {group}', es: 'Denominación, {group}' },
+      'import.own.yearRange': {
+        en: 'Line {line}: year must be between 1000 and {max}.',
+        es: 'Línea {line}: el año debe estar entre 1000 y {max}.',
+      },
+      'import.own.yearRequired': { en: 'Line {line}: enter a year.', es: 'Línea {line}: escribe un año.' },
+      'import.combo.placeholder': { en: 'Choose or type…', es: 'Elige o escribe…' },
+      'import.combo.inCatalog': { en: 'In the catalog', es: 'En el catálogo' },
+      'import.combo.newInImport': { en: 'New in this import', es: 'Nuevos en esta importación' },
+      'import.combo.addCountry': { en: 'Add "{value}" as a new country', es: 'Añadir «{value}» como país nuevo' },
+      'import.combo.addDenomination': {
+        en: 'Add "{value}" as a new denomination',
+        es: 'Añadir «{value}» como denominación nueva',
+      },
+      'import.combo.newTag': { en: 'New', es: 'Nuevo' },
+      'import.combo.loading': { en: 'Loading catalog values…', es: 'Cargando valores del catálogo…' },
+      'import.combo.error': {
+        en: "Couldn't load catalog values. You can still type a new one.",
+        es: 'No se pudieron cargar los valores del catálogo. Aún puedes escribir uno nuevo.',
+      },
+      'import.combo.noMatch': { en: 'No catalog value matches', es: 'Ningún valor del catálogo coincide' },
+      'import.count.desktop': {
+        en: '{count} of {max} selected as your coins',
+        es: '{count} de {max} seleccionadas como tus monedas',
+      },
+      'import.count.desktopMatched': {
+        en: '· {count} matched coins from step 1',
+        es: '· {count} monedas coincidentes del paso 1',
+      },
+      'import.count.phone': { en: '{count} of {max} selected', es: '{count} de {max} seleccionadas' },
+      'import.count.phoneMatched': { en: '· plus {count} matched', es: '· más {count} coincidentes' },
+      'import.count.atCap': { en: '· the most for one import', es: '· el máximo por importación' },
+      'import.cap.notice': {
+        en: '{max} selected, the most for one import. Confirm these, then import the same file again for the rest. Rows you add now will show as your submissions.',
+        es: '{max} seleccionadas, el máximo por importación. Confirma estas y vuelve a importar el mismo archivo para el resto. Las filas que añadas ahora aparecerán como envíos tuyos.',
+      },
+      'import.error.tooManyPending': {
+        en: 'You can have at most {max} coins waiting for review. Select fewer rows, or import again after some are reviewed.',
+        es: 'Puedes tener como máximo {max} monedas pendientes de revisión. Selecciona menos filas o vuelve a importar cuando se hayan revisado algunas.',
+      },
+      'import.error.nothingImported': { en: 'Nothing was imported.', es: 'No se importó nada.' },
+      'import.noneUnmatched': {
+        en: 'No row is missing from the catalog, so there is nothing to add as your own coins.',
+        es: 'Ninguna fila falta en el catálogo, así que no hay nada que añadir como tus propias monedas.',
+      },
+      'import.allOwned.titleOne': {
+        en: 'The only row is already in your collection',
+        es: 'La única fila ya está en tu colección',
+      },
+      'import.allOwned.titleOther': {
+        en: 'All {count} rows are already in your collection',
+        es: 'Las {count} filas ya están en tu colección',
+      },
+      'import.allOwned.body': { en: 'Nothing to import.', es: 'No hay nada que importar.' },
+      'import.allOwned.invalidOne': { en: "1 row can't be imported", es: '1 fila no se puede importar' },
+      'import.allOwned.invalidOther': {
+        en: "{count} rows can't be imported",
+        es: '{count} filas no se pueden importar',
+      },
+      'import.download.link': {
+        en: 'Download rows not imported (CSV)',
+        es: 'Descargar filas no importadas (CSV)',
+      },
+      'import.download.button': { en: 'Download rows not imported', es: 'Descargar filas no importadas' },
+      'import.download.reasonHeader': { en: 'Reason', es: 'Motivo' },
+      'import.download.notSelected': { en: 'Not selected', es: 'No seleccionada' },
+      'import.download.alreadySubmitted': {
+        en: 'Already submitted by someone else',
+        es: 'Otra persona ya la envió',
+      },
+      'import.result.imported': { en: 'Imported', es: 'Importadas' },
+      'import.result.importedHint': {
+        en: 'Catalog coins added to your collection',
+        es: 'Monedas del catálogo añadidas a tu colección',
+      },
+      'import.result.submitted': { en: 'Added as your coins', es: 'Añadidas como tus monedas' },
+      'import.result.submittedHint': {
+        en: 'Owned now, waiting for review',
+        es: 'Ya en tu colección, pendientes de revisión',
+      },
+      'import.result.alreadyOwnedHint': { en: 'Nothing changed', es: 'Sin cambios' },
+      'import.result.skippedOthers': { en: 'Skipped', es: 'Omitidas' },
+      'import.result.skippedOthersHint': {
+        en: 'Already submitted by someone else',
+        es: 'Otra persona ya las envió',
+      },
+      'import.result.skippedTextOne': {
+        en: '1 row was already submitted by someone else and is waiting for review. Once it is in the catalog, import the file again to add it.',
+        es: 'Otra persona ya envió 1 fila y está pendiente de revisión. Cuando esté en el catálogo, vuelve a importar el archivo para añadirla.',
+      },
+      'import.result.skippedTextOther': {
+        en: '{count} rows were already submitted by someone else and are waiting for review. Once they are in the catalog, import the file again to add them.',
+        es: 'Otra persona ya envió {count} filas y están pendientes de revisión. Cuando estén en el catálogo, vuelve a importar el archivo para añadirlas.',
+      },
+      'import.result.notImportedOne': { en: '1 row was not imported', es: '1 fila no se importó' },
+      'import.result.notImportedOther': { en: '{count} rows were not imported', es: '{count} filas no se importaron' },
+      'import.result.notImportedHint': {
+        en: 'Not selected, invalid, ambiguous or skipped. The file has your original columns plus a Reason column.',
+        es: 'No seleccionadas, no válidas, ambiguas u omitidas. El archivo tiene tus columnas originales más una columna Motivo.',
+      },
+    };
+
+    const ADMIN_COPY: Record<string, { en: string; es: string }> = {
+      'admin.source': { en: 'Source', es: 'Origen' },
+      'admin.sourceForm': { en: 'Form', es: 'Formulario' },
+      'admin.sourceImport': { en: 'Import', es: 'Importación' },
+      'admin.sourceAll': { en: 'All', es: 'Todos' },
+      'admin.importGroupsTitle': { en: 'Import groups', es: 'Grupos de importación' },
+      'admin.importGroupsIntro': {
+        en: 'Pending import coins by country and denomination. Approve all adds every coin in the group to the public catalog; their owners keep them.',
+        es: 'Monedas pendientes de importaciones, por país y denominación. Aprobar todo añade todas las monedas del grupo al catálogo público; sus dueños las conservan.',
+      },
+      'admin.importGroupsColumnGroup': { en: 'Country · Denomination', es: 'País · Denominación' },
+      'admin.importGroupsColumnCount': { en: 'Pending coins', es: 'Monedas pendientes' },
+      'admin.importGroupsEmpty': {
+        en: 'No import submissions are waiting for review.',
+        es: 'No hay envíos de importaciones pendientes de revisión.',
+      },
+      'admin.showGroup': { en: 'Show', es: 'Mostrar' },
+      'admin.showingBelow': { en: 'Showing below', es: 'Se muestran abajo' },
+      'admin.groupPendingOne': { en: '{group} · 1 pending', es: '{group} · 1 pendiente' },
+      'admin.groupPendingOther': { en: '{group} · {count} pending', es: '{group} · {count} pendientes' },
+      'admin.approveAll': { en: 'Approve all', es: 'Aprobar todo' },
+      'admin.approveGroupTitleOne': { en: 'Approve 1 coin?', es: '¿Aprobar 1 moneda?' },
+      'admin.approveGroupTitleOther': { en: 'Approve {count} coins?', es: '¿Aprobar {count} monedas?' },
+      'admin.approveGroupBody': {
+        en: 'Every pending {group} coin from an import becomes public in the catalog. The collectors who own them keep them.',
+        es: 'Todas las monedas pendientes de {group} que vienen de importaciones pasan a ser públicas en el catálogo. Los coleccionistas que las tienen las conservan.',
+      },
+      'admin.approveGroupConfirmOne': { en: 'Approve 1 coin', es: 'Aprobar 1 moneda' },
+      'admin.approveGroupConfirmOther': { en: 'Approve {count} coins', es: 'Aprobar {count} monedas' },
+      'admin.approvedOne': { en: 'Approved 1 coin.', es: 'Se aprobó 1 moneda.' },
+      'admin.approvedOther': { en: 'Approved {count} coins.', es: 'Se aprobaron {count} monedas.' },
+      'admin.showMoreGroupsOne': { en: 'Show 1 more group', es: 'Mostrar 1 grupo más' },
+      'admin.showMoreGroupsOther': { en: 'Show {count} more groups', es: 'Mostrar {count} grupos más' },
+      'admin.fromImport': { en: 'From import', es: 'De importación' },
+    };
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of [...Object.entries(IMPORT_COPY), ...Object.entries(ADMIN_COPY)]) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps the import keys in the collection files and the admin keys in the catalog files', () => {
+      for (const [key, text] of Object.entries(IMPORT_COPY)) {
+        expect((enCollection as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCollection as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+      for (const [key, text] of Object.entries(ADMIN_COPY)) {
+        expect((enCatalog as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCatalog as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of [...Object.keys(IMPORT_COPY), ...Object.keys(ADMIN_COPY)]) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+    });
+
+    it('removes import.result.created and import.result.skipped from both locales', () => {
+      for (const key of ['import.result.created', 'import.result.skipped']) {
+        expect(en[key], `en ${key}`).toBeUndefined();
+        expect(es[key], `es ${key}`).toBeUndefined();
+      }
     });
   });
 });

@@ -138,6 +138,32 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'admin.rejectConfirm': 'Confirmar rechazo',
   'admin.saveAndApprove': 'Guardar y aprobar',
   'admin.errorConflict': 'Este envío ya fue revisado, o ya existe otra moneda con los mismos datos.',
+  'admin.source': 'Origen',
+  'admin.sourceForm': 'Formulario',
+  'admin.sourceImport': 'Importación',
+  'admin.sourceAll': 'Todos',
+  'admin.importGroupsTitle': 'Grupos de importación',
+  'admin.importGroupsIntro':
+    'Monedas pendientes de importaciones, por país y denominación. Aprobar todo añade todas las monedas del grupo al catálogo público; sus dueños las conservan.',
+  'admin.importGroupsColumnGroup': 'País · Denominación',
+  'admin.importGroupsColumnCount': 'Monedas pendientes',
+  'admin.importGroupsEmpty': 'No hay envíos de importaciones pendientes de revisión.',
+  'admin.showGroup': 'Mostrar',
+  'admin.showingBelow': 'Se muestran abajo',
+  'admin.groupPendingOne': '{group} · 1 pendiente',
+  'admin.groupPendingOther': '{group} · {count} pendientes',
+  'admin.approveAll': 'Aprobar todo',
+  'admin.approveGroupTitleOne': '¿Aprobar 1 moneda?',
+  'admin.approveGroupTitleOther': '¿Aprobar {count} monedas?',
+  'admin.approveGroupBody':
+    'Todas las monedas pendientes de {group} que vienen de importaciones pasan a ser públicas en el catálogo. Los coleccionistas que las tienen las conservan.',
+  'admin.approveGroupConfirmOne': 'Aprobar 1 moneda',
+  'admin.approveGroupConfirmOther': 'Aprobar {count} monedas',
+  'admin.approvedOne': 'Se aprobó 1 moneda.',
+  'admin.approvedOther': 'Se aprobaron {count} monedas.',
+  'admin.showMoreGroupsOne': 'Mostrar 1 grupo más',
+  'admin.showMoreGroupsOther': 'Mostrar {count} grupos más',
+  'admin.fromImport': 'De importación',
 };
 
 export default catalog;

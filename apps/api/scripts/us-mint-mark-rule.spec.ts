@@ -458,8 +458,8 @@ describe('backlog (criteria 11, 12, 13)', () => {
     expect(line).not.toContain('plain P');
   });
 
-  it('2.9 stays unticked', () => {
-    expect(lines.some((l) => l.startsWith('- [ ] 2.9 '))).toBe(true);
+  it('2.9 is ticked now that the production pass is done (2026-12-09)', () => {
+    expect(lines.some((l) => l.startsWith('- [x] 2.9 '))).toBe(true);
   });
 });
 

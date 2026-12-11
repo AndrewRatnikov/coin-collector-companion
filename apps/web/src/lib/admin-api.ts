@@ -1,6 +1,10 @@
 import type {
   AdminCoin,
   AdminCoinListItem,
+  AdminCoinSource,
+  AdminImportGroup,
+  ApproveImportGroupRequest,
+  ApproveImportGroupResponse,
   CoinStatus,
   PaginatedResponse,
   ReviewCoinRequest,
@@ -9,6 +13,7 @@ import { apiFetch } from './api-client';
 
 export interface AdminCoinsParams {
   status?: CoinStatus;
+  source?: AdminCoinSource; // left out of the query when not given (the API defaults to form)
   page?: number;
   limit?: number;
 }
@@ -23,6 +28,21 @@ export async function getAdminCoins(params: AdminCoinsParams = {}): Promise<Pagi
   }
   const query = search.toString();
   return apiFetch<PaginatedResponse<AdminCoinListItem>>(`/admin/coins${query ? `?${query}` : ''}`);
+}
+
+// GET /admin/coins/import-groups: pending import submissions by exact country and denomination.
+export async function getImportGroups(): Promise<AdminImportGroup[]> {
+  return apiFetch<AdminImportGroup[]>('/admin/coins/import-groups');
+}
+
+// POST /admin/coins/approve-group: approve every pending import coin of one group.
+export async function approveImportGroup(
+  body: ApproveImportGroupRequest,
+): Promise<ApproveImportGroupResponse> {
+  return apiFetch<ApproveImportGroupResponse>('/admin/coins/approve-group', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }
 
 // PATCH /admin/coins/:id: approve or reject a pending coin, optionally with edits.

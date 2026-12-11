@@ -74,6 +74,14 @@ function MySubmissionsList() {
                     >
                       {t(STATUS_LABEL_KEY[coin.status])}
                     </span>
+                    {coin.submissionSource === 'import' && (
+                      <span
+                        data-testid="my-submissions-from-import"
+                        className="w-fit rounded-[2px] border border-[color:var(--color-divider)] px-2 py-[2px] text-xs text-[var(--color-neutral-600)]"
+                      >
+                        {t('admin.fromImport')}
+                      </span>
+                    )}
                     {coin.status === 'rejected' && coin.rejectionReason && (
                       <p
                         data-testid="my-submissions-rejection-reason"

@@ -2,7 +2,9 @@
  * Tests for: use-collection-import hooks (usePreviewImport, useConfirmImport)
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Web: use-collection-import.ts)
  *                   and runs/run_20261104_064643/plan.md § Interface Contract (Web: lib/hooks/use-collection-import.ts)
- * Covers criteria: #27 (cache invalidation), #3 (from runs/run_20261005_212015/prd.md); #8, #11 (from runs/run_20261104_064643/prd.md)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract (Web: API client and hooks)
+ * Covers criteria: #27 (cache invalidation), #3 (from runs/run_20261005_212015/prd.md); #8, #11 (from runs/run_20261104_064643/prd.md);
+ *                  #19, #25 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  */
@@ -10,7 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ImportConfirmResponse, ImportPreviewResponse } from '@coin-collector/shared';
+import type { ImportConfirmResponse, ImportConfirmSubmission, ImportPreviewResponse } from '@coin-collector/shared';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
 import { useConfirmImport, usePreviewImport } from '@/lib/hooks/use-collection-import';
 
@@ -50,7 +52,23 @@ const PREVIEW_RESPONSE: ImportPreviewResponse = {
   warnings: [],
 };
 
-const CONFIRM_RESPONSE: ImportConfirmResponse = { requested: 1, created: 1, alreadyOwned: 0 };
+const CONFIRM_RESPONSE: ImportConfirmResponse = {
+  requested: 1,
+  created: 1,
+  alreadyOwned: 0,
+  submitted: 0,
+  ownedExisting: 0,
+  skipped: [],
+};
+
+const SUBMISSION: ImportConfirmSubmission = {
+  line: 4,
+  country: 'Canada',
+  denomination: '1 Cent',
+  year: 1967,
+  mintMark: '',
+  variety: '',
+};
 
 describe('usePreviewImport', () => {
   beforeEach(() => {
@@ -133,7 +151,7 @@ describe('useConfirmImport', () => {
     });
 
     expect(confirmImportMock).toHaveBeenCalledTimes(1);
-    expect(confirmImportMock).toHaveBeenCalledWith(['coin-1', 'coin-2'], []);
+    expect(confirmImportMock).toHaveBeenCalledWith(['coin-1', 'coin-2'], [], []);
     await waitFor(() => {
       expect(result.current.data).toEqual(CONFIRM_RESPONSE);
     });
@@ -151,7 +169,7 @@ describe('useConfirmImport', () => {
       });
     });
 
-    expect(confirmImportMock).toHaveBeenCalledWith(['coin-1', 'coin-2'], [{ coinId: 'coin-2', grade: 'XF' }]);
+    expect(confirmImportMock).toHaveBeenCalledWith(['coin-1', 'coin-2'], [{ coinId: 'coin-2', grade: 'XF' }], []);
   });
 
   it('passes different grades for a different call', async () => {
@@ -163,7 +181,19 @@ describe('useConfirmImport', () => {
       await result.current.mutateAsync({ coinIds: ['coin-9'], grades: [{ coinId: 'coin-9', grade: 'UNC' }] });
     });
 
-    expect(confirmImportMock).toHaveBeenCalledWith(['coin-9'], [{ coinId: 'coin-9', grade: 'UNC' }]);
+    expect(confirmImportMock).toHaveBeenCalledWith(['coin-9'], [{ coinId: 'coin-9', grade: 'UNC' }], []);
+  });
+
+  it('passes the submissions through to confirmImport', async () => {
+    confirmImportMock.mockResolvedValue(CONFIRM_RESPONSE);
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useConfirmImport(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ coinIds: [], submissions: [SUBMISSION] });
+    });
+
+    expect(confirmImportMock).toHaveBeenCalledWith([], [], [SUBMISSION]);
   });
 
   it('invalidates collection, user-sets, public-sets and canonical-sets on success', async () => {
@@ -201,6 +231,21 @@ describe('useConfirmImport', () => {
     expect(queryClient.getQueryState(['public-sets', 'set-2'])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['canonical-sets', 'set-3'])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['catalog', {}])?.isInvalidated).toBe(false);
+  });
+
+  it('also invalidates the catalog queries when coins were submitted', async () => {
+    confirmImportMock.mockResolvedValue({ ...CONFIRM_RESPONSE, submitted: 2 });
+    const { queryClient, wrapper } = makeWrapper();
+    queryClient.setQueryData(['catalog', 'mine'], []);
+    queryClient.setQueryData(['collection', {}], []);
+    const { result } = renderHook(() => useConfirmImport(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ coinIds: [], submissions: [SUBMISSION] });
+    });
+
+    expect(queryClient.getQueryState(['catalog', 'mine'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['collection', {}])?.isInvalidated).toBe(true);
   });
 
   it('does not invalidate anything when the confirm request fails', async () => {

@@ -1,6 +1,7 @@
 /**
  * Tests for: CoinSearchPicker
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Component: CoinSearchPicker)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract (toImportCoinSummary adds status)
  * Covers criteria: #25 (search the catalog for an unmatched row and pick a coin) (from prd.md)
  * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  *
@@ -217,6 +218,7 @@ describe('CoinSearchPicker', () => {
         variety: '',
         name: 'Lincoln Wheat Cent',
         owned: false,
+        status: 'approved',
       });
     });
 

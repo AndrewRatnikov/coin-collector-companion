@@ -146,9 +146,10 @@ Collectors already keep years of data elsewhere. Import is how they try the gap 
 
 - [ ] 7.1 Collect one real export file from each source as a test fixture: a generic spreadsheet, OpenNumismat, Colnect, uCoin, Numista. Record each file's licence and origin next to the fixture.
 - [ ] 7.2 Source presets in the importer: picking a source pre-fills the column mapping (`import-aliases.ts`, `column-mapping.ts`). The preview-then-confirm flow is unchanged (ADR 2026-10-05).
-- [ ] 7.3 Unmatched rows can be exported as CSV, so the user knows what the catalogue is missing, and each one links to "submit this coin".
+- [x] 7.3 Unmatched rows can be exported as CSV, so the user knows what the catalogue is missing, and each one links to "submit this coin". Done 2026-12-11: rows-not-imported CSV with a Reason column; unmatched rows can be added as own coins instead of a submit link.
 - [ ] 7.4 After confirm, suggest curated checklists that the imported coins already partly fill ("you own 38 of 142 Lincoln Wheat cents").
 - [ ] 7.5 Tests per preset against its fixture.
+- [x] 7.6 Unmatched import rows can be added as the user's own pending coins ([backlog_import-own-coins.md](backlog_import-own-coins.md)). Done 2026-12-11: step 2 of the import groups unmatched rows by country and denomination and confirms them as pending `import` submissions (identity facts only) in the same transaction; admins filter by source and approve a group at once.
 
 **Checkpoint:** a collector with an existing list elsewhere gets it in, sees which checklists they have already started, and knows exactly which coins didn't match.
 

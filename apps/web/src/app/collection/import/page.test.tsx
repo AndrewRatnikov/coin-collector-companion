@@ -4,20 +4,24 @@
  *                   (Page: /collection/import, Component: ImportPreviewTable, Component: ImportMappingForm)
  *                   and runs/run_20261104_064643/plan.md § Interface Contract
  *                   (Page: app/collection/import/page.tsx, ImportWarnings, ImportPreviewTable, ImportMappingForm)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract
+ *                   (Page: CollectionImportPage, ImportStepper, ImportSelectionBar, ImportPreviewTable)
  * Covers criteria: #1, #3, #9 (web side), #13, #21, #24, #25, #26 (from runs/run_20261005_212015/prd.md);
- *                  #3, #6, #7, #8, #9, #10, #11 (grades, from runs/run_20261104_064643/prd.md)
+ *                  #3, #6, #7, #8, #9, #10, #11 (grades, from runs/run_20261104_064643/prd.md);
+ *                  #13, #20, #21, #23, #24 (step 1 and done screen, from runs/run_20261211_063437/prd.md)
  * Fixture-only change (run_20261203_215929): catalogCoin() spreads NO_COIN_PHOTOS.
+ * The step 2 flow itself is covered in own-coins.test.tsx.
  *
  * CONTRACT_GAP: none.
  *
- * Mocks: @/lib/collection-import-api (previewImport, confirmImport), @/lib/catalog-api (getCatalog),
- * @/lib/auth-token (getStoredToken), next/navigation. Mocked preview rows use `line` values 2..7.
- * The summary counts in the mocked server responses are deliberately different from each other, and
- * the server's own `toImport` is deliberately inconsistent with the rows, to prove that
+ * Mocks: @/lib/collection-import-api (previewImport, confirmImport), @/lib/catalog-api (getCatalog,
+ * getCatalogFacets), @/lib/auth-token (getStoredToken), next/navigation. Mocked preview rows use `line`
+ * values 2..7. The summary counts in the mocked server responses are deliberately different from each
+ * other, and the server's own `toImport` is deliberately inconsistent with the rows, to prove that
  * import-summary-to-import is computed live on the client.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,12 +30,13 @@ import {
   NO_COIN_PHOTOS,
   type CatalogCoin,
   type ImportCoinSummary,
+  type ImportConfirmResponse,
   type ImportPreviewResponse,
   type ImportPreviewRow,
 } from '@coin-collector/shared';
 import CollectionImportPage from '@/app/collection/import/page';
 import { ApiError } from '@/lib/api-client';
-import { getCatalog } from '@/lib/catalog-api';
+import { getCatalog, getCatalogFacets } from '@/lib/catalog-api';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
 import { getStoredToken } from '@/lib/auth-token';
 
@@ -54,12 +59,14 @@ vi.mock('@/lib/collection-import-api', () => ({
 
 vi.mock('@/lib/catalog-api', () => ({
   getCatalog: vi.fn(),
+  getCatalogFacets: vi.fn(),
 }));
 
 const getStoredTokenMock = vi.mocked(getStoredToken);
 const previewImportMock = vi.mocked(previewImport);
 const confirmImportMock = vi.mocked(confirmImport);
 const getCatalogMock = vi.mocked(getCatalog);
+const getCatalogFacetsMock = vi.mocked(getCatalogFacets);
 
 function coinSummary(id: string, overrides: Partial<ImportCoinSummary> = {}): ImportCoinSummary {
   return {
@@ -71,6 +78,7 @@ function coinSummary(id: string, overrides: Partial<ImportCoinSummary> = {}): Im
     variety: '',
     name: `Coin ${id}`,
     owned: false,
+    status: 'approved',
     ...overrides,
   };
 }
@@ -90,8 +98,13 @@ function row(overrides: Partial<ImportPreviewRow> & Pick<ImportPreviewRow, 'line
     alreadyOwned: false,
     duplicateOfLine: null,
     grade: null,
+    parsed: null,
     ...overrides,
   };
+}
+
+function confirmResponse(overrides: Partial<ImportConfirmResponse> = {}): ImportConfirmResponse {
+  return { requested: 2, created: 1, alreadyOwned: 1, submitted: 0, ownedExisting: 0, skipped: [], ...overrides };
 }
 
 const ROW_MATCHED = row({ line: 2, values: ['1950', 'USA', 'Cent', 'D'], coin: COIN_A });
@@ -114,6 +127,15 @@ const ROW_UNMATCHED = row({
   values: ['1960', 'USA', 'Cent', 'D'],
   status: 'unmatched',
   reason: 'no_such_coin',
+  parsed: {
+    country: 'USA',
+    countryRaw: 'USA',
+    denomination: 'Cent',
+    denominationRaw: 'Cent',
+    year: 1960,
+    mintMark: 'D',
+    variety: '',
+  },
 });
 const ROW_INVALID = row({
   line: 7,
@@ -217,12 +239,45 @@ async function reachPreviewWith(user: User, response: ImportPreviewResponse) {
   await screen.findByTestId('import-summary');
 }
 
+/** Goes through step 2 when the file has rows for it, then presses Confirm import. */
+async function confirmFromBar(user: User) {
+  const next = screen.queryByTestId('import-next');
+  if (next) await user.click(next);
+  await user.click(screen.getByTestId('import-confirm'));
+}
+
 function rowEl(line: number): HTMLElement {
   return screen.getByTestId(`import-row-${line}`);
 }
 
 function textOf(testId: string): string | null {
   return screen.getByTestId(testId).textContent;
+}
+
+function captureDownloads() {
+  const blobs: Blob[] = [];
+  const names: string[] = [];
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    writable: true,
+    value: (blob: Blob) => {
+      blobs.push(blob);
+      return 'blob:rows';
+    },
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: () => undefined });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  return { blobs, names, restore: () => click.mockRestore() };
+}
+
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
 }
 
 describe('CollectionImportPage', () => {
@@ -232,6 +287,8 @@ describe('CollectionImportPage', () => {
     confirmImportMock.mockReset();
     getCatalogMock.mockReset();
     getCatalogMock.mockResolvedValue({ items: [], page: 1, limit: 50, total: 0 });
+    getCatalogFacetsMock.mockReset();
+    getCatalogFacetsMock.mockResolvedValue({ countries: ['USA'], denominations: ['Cent'] });
     getStoredTokenMock.mockReset();
     getStoredTokenMock.mockReturnValue('tok-abc');
   });
@@ -311,11 +368,13 @@ describe('CollectionImportPage', () => {
       previewImportMock.mockReturnValue(new Promise((r) => (resolve = r)));
 
       await uploadAndPreview(user);
-      expect(await screen.findByTestId('import-loading')).toBeInTheDocument();
+      expect(await screen.findByTestId('import-loading')).toHaveAttribute('role', 'status');
+      expect(screen.getByTestId('import-loading-skeleton')).toBeInTheDocument();
 
       resolve(previewResponse([ROW_MATCHED]));
       await screen.findByTestId('import-summary');
       expect(screen.queryByTestId('import-loading')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-loading-skeleton')).not.toBeInTheDocument();
     });
 
     it.each([
@@ -400,13 +459,15 @@ describe('CollectionImportPage', () => {
 
       const unmatched = rowEl(6);
       expect(unmatched).toHaveAttribute('data-status', 'unmatched');
-      expect(within(unmatched).getByTestId('import-row-status')).toHaveTextContent('Unmatched');
-      expect(within(unmatched).getByTestId('import-row-reason')).toHaveTextContent('No such coin in the catalog');
+      expect(within(unmatched).getByTestId('import-row-status')).toHaveTextContent('Not in catalog');
+      expect(within(unmatched).getByTestId('import-row-add-in-step2')).toHaveTextContent('Add it in step 2');
+      expect(within(unmatched).queryByTestId('import-row-reason')).not.toBeInTheDocument();
 
       const invalid = rowEl(7);
       expect(invalid).toHaveAttribute('data-status', 'invalid');
       expect(within(invalid).getByTestId('import-row-status')).toHaveTextContent('Invalid');
       expect(within(invalid).getByTestId('import-row-reason')).toHaveTextContent('Year is missing');
+      expect(within(invalid).queryByTestId('import-row-add-in-step2')).not.toBeInTheDocument();
     });
 
     it('offers the right controls per row type', async () => {
@@ -440,6 +501,24 @@ describe('CollectionImportPage', () => {
       expect(options[0]).toHaveTextContent('Choose a coin…');
       expect(options[1]).toHaveTextContent('USA Cent (1955)');
       expect(options[2]).toHaveTextContent('USA Cent (1955), Doubled Die');
+    });
+
+    it("flags a match on the user's own pending coin, next to Already owned when both apply", async () => {
+      const { user } = renderPage();
+      const pending = coinSummary('coin-pending', { status: 'pending' });
+      const pendingOwned = coinSummary('coin-pending-owned', { year: 1952, status: 'pending', owned: true });
+      await reachPreview(user, [
+        row({ line: 2, coin: pending }),
+        row({ line: 3, coin: pendingOwned, alreadyOwned: true }),
+        row({ line: 4, coin: COIN_A }),
+      ]);
+
+      expect(within(rowEl(2)).getByTestId('import-row-flag-own-submission')).toHaveTextContent(
+        'Your submission, waiting for review',
+      );
+      expect(within(rowEl(3)).getByTestId('import-row-flag-own-submission')).toBeInTheDocument();
+      expect(within(rowEl(3)).getByTestId('import-row-flag-owned')).toBeInTheDocument();
+      expect(within(rowEl(4)).queryByTestId('import-row-flag-own-submission')).not.toBeInTheDocument();
     });
   });
 
@@ -481,8 +560,12 @@ describe('CollectionImportPage', () => {
       await user.click(within(rowEl(4)).getByTestId('import-row-skip'));
       expect(within(rowEl(4)).queryByTestId('import-row-flag-duplicate')).not.toBeInTheDocument();
 
+      await user.click(within(rowEl(7)).getByTestId('import-row-skip'));
+      expect(within(rowEl(7)).queryByTestId('import-row-reason')).not.toBeInTheDocument();
+      expect(within(rowEl(7)).getByTestId('import-row-status')).toHaveTextContent('Skipped');
+
       await user.click(within(rowEl(6)).getByTestId('import-row-skip'));
-      expect(within(rowEl(6)).queryByTestId('import-row-reason')).not.toBeInTheDocument();
+      expect(within(rowEl(6)).queryByTestId('import-row-add-in-step2')).not.toBeInTheDocument();
       expect(within(rowEl(6)).getByTestId('import-row-status')).toHaveTextContent('Skipped');
     });
 
@@ -554,10 +637,114 @@ describe('CollectionImportPage', () => {
     });
   });
 
+  describe('step 1: stepper and selection bar', () => {
+    it('shows three steps and Next while rows are missing from the catalog', async () => {
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_MATCHED, ROW_UNMATCHED]);
+
+      expect(screen.getByTestId('import-step-matches')).toHaveAttribute('aria-current', 'step');
+      expect(screen.getByTestId('import-step-own')).toBeInTheDocument();
+      expect(screen.getByTestId('import-step-done')).toBeInTheDocument();
+      expect(screen.queryByTestId('import-step-matches-link')).not.toBeInTheDocument();
+      expect(screen.getByTestId('import-next')).toBeEnabled();
+      expect(screen.queryByTestId('import-confirm')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-none-unmatched')).not.toBeInTheDocument();
+      const bar = screen.getByTestId('import-bar');
+      expect(within(bar).getByTestId('import-bar-status')).toHaveTextContent('1 coin ready to import');
+      expect(within(bar).getByTestId('import-bar-status')).toHaveTextContent('1 row not in the catalog');
+    });
+
+    it('shows two steps, the note and Confirm when no row is missing from the catalog', async () => {
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_MATCHED]);
+
+      expect(screen.queryByTestId('import-step-own')).not.toBeInTheDocument();
+      expect(screen.getByTestId('import-step-done')).toBeInTheDocument();
+      expect(screen.getByTestId('import-none-unmatched')).toHaveTextContent(
+        'No row is missing from the catalog, so there is nothing to add as your own coins.',
+      );
+      expect(screen.getByTestId('import-confirm')).toBeEnabled();
+      expect(screen.queryByTestId('import-next')).not.toBeInTheDocument();
+      expect(screen.getByTestId('import-bar-status')).not.toHaveTextContent('not in the catalog');
+    });
+
+    it('switches from Next to Confirm once the last missing row is skipped, and back on Undo', async () => {
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_MATCHED, ROW_UNMATCHED]);
+
+      await user.click(within(rowEl(6)).getByTestId('import-row-skip'));
+      expect(screen.getByTestId('import-confirm')).toBeEnabled();
+      expect(screen.queryByTestId('import-next')).not.toBeInTheDocument();
+
+      await user.click(within(rowEl(6)).getByTestId('import-row-reset'));
+      expect(screen.getByTestId('import-next')).toBeInTheDocument();
+    });
+  });
+
+  describe('all rows already owned', () => {
+    function ownedResponse(rows: ImportPreviewRow[], alreadyOwned: number, invalid: number) {
+      return previewResponse(rows, {
+        summary: {
+          total: rows.length,
+          matched: alreadyOwned,
+          alreadyOwned,
+          duplicateInFile: 0,
+          ambiguous: 0,
+          unmatched: 0,
+          invalid,
+          toImport: 0,
+        },
+      });
+    }
+
+    it('says there is nothing to import, with no stepper and no confirm button', async () => {
+      const { user } = renderPage();
+      previewImportMock.mockResolvedValue(ownedResponse([ROW_OWNED], 1, 0));
+      await uploadAndPreview(user);
+
+      const card = await screen.findByTestId('import-all-owned');
+      expect(card).toHaveAttribute('role', 'status');
+      expect(screen.getByTestId('import-all-owned-title')).toHaveTextContent(
+        'The only row is already in your collection',
+      );
+      expect(screen.getByTestId('import-all-owned-collection-link')).toHaveAttribute('href', '/collection');
+      expect(screen.queryByTestId('import-all-owned-invalid')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-all-owned-download')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-stepper')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-confirm')).not.toBeInTheDocument();
+      expect(screen.getByTestId('import-bar-status')).toHaveTextContent('Nothing to import');
+
+      await user.click(screen.getByTestId('import-bar-import-another'));
+      expect(screen.getByTestId('import-file-input')).toBeInTheDocument();
+    });
+
+    it('offers the invalid rows as a download', async () => {
+      const downloads = captureDownloads();
+      const { user } = renderPage();
+      const second = row({ line: 4, coin: coinSummary('coin-owned-2', { owned: true }), alreadyOwned: true });
+      previewImportMock.mockResolvedValue(ownedResponse([ROW_OWNED, second, ROW_INVALID], 2, 1));
+      await uploadAndPreview(user);
+
+      expect(await screen.findByTestId('import-all-owned-title')).toHaveTextContent(
+        'All 2 rows are already in your collection',
+      );
+      expect(screen.getByTestId('import-all-owned-invalid')).toHaveTextContent("1 row can't be imported");
+
+      await user.click(screen.getByTestId('import-all-owned-download'));
+
+      expect(downloads.names).toEqual(['rows-not-imported.csv']);
+      const text = await readBlob(downloads.blobs[0]);
+      expect(text).toContain('Year,Country,Denomination,Mint,Reason');
+      expect(text).toContain(',USA,Cent,D,Year is missing');
+      expect(text).not.toContain('1951');
+      downloads.restore();
+    });
+  });
+
   describe('confirm (criteria #3, #26)', () => {
     it('is disabled when nothing is importable', async () => {
       const { user } = renderPage();
-      await reachPreview(user, [ROW_UNMATCHED, ROW_INVALID, ROW_AMBIGUOUS]);
+      await reachPreview(user, [ROW_INVALID, ROW_AMBIGUOUS]);
 
       expect(textOf('import-summary-to-import')).toBe('0');
       expect(screen.getByTestId('import-confirm')).toBeDisabled();
@@ -565,41 +752,36 @@ describe('CollectionImportPage', () => {
 
     it('is enabled when something is importable and disabled again after skipping everything', async () => {
       const { user } = renderPage();
-      await reachPreview(user, [ROW_MATCHED, ROW_UNMATCHED]);
+      await reachPreview(user, [ROW_MATCHED, ROW_AMBIGUOUS]);
       expect(screen.getByTestId('import-confirm')).toBeEnabled();
 
       await user.click(within(rowEl(2)).getByTestId('import-row-skip'));
       expect(screen.getByTestId('import-confirm')).toBeDisabled();
     });
 
-    it('is disabled when the only matched rows are already owned', async () => {
-      const { user } = renderPage();
-      await reachPreview(user, [ROW_OWNED]);
-      expect(screen.getByTestId('import-confirm')).toBeDisabled();
-    });
-
-    it('sends the unique ids of every selected coin in row order, including owned ones, and nothing else', async () => {
+    it('sends the unique ids of every selected coin in row order, including owned ones, and no submissions', async () => {
       const { user } = renderPage();
       await reachPreview(user);
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 1, alreadyOwned: 1 });
+      confirmImportMock.mockResolvedValue(confirmResponse());
 
-      await user.click(screen.getByTestId('import-confirm'));
+      await confirmFromBar(user);
 
       await waitFor(() => {
         expect(confirmImportMock).toHaveBeenCalledTimes(1);
       });
       expect(confirmImportMock.mock.calls[0][0]).toEqual(['coin-a', 'coin-owned']);
+      expect(confirmImportMock.mock.calls[0][2] ?? []).toEqual([]);
     });
 
     it('leaves out skipped rows and includes resolved ones', async () => {
       const { user } = renderPage();
       await reachPreview(user);
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 2, alreadyOwned: 0 });
+      confirmImportMock.mockResolvedValue(confirmResponse({ created: 2, alreadyOwned: 0 }));
 
       await user.click(within(rowEl(2)).getByTestId('import-row-skip')); // skip coin-a (rows 2 and 4 -> row 4 still counts)
       await user.click(within(rowEl(4)).getByTestId('import-row-skip')); // now coin-a is fully skipped
       await user.selectOptions(within(rowEl(5)).getByTestId('import-row-candidates'), 'cand-1');
-      await user.click(screen.getByTestId('import-confirm'));
+      await confirmFromBar(user);
 
       await waitFor(() => {
         expect(confirmImportMock).toHaveBeenCalledTimes(1);
@@ -607,10 +789,10 @@ describe('CollectionImportPage', () => {
       expect(confirmImportMock.mock.calls[0][0]).toEqual(['coin-owned', 'cand-1']);
     });
 
-    it('disables the button while the request is pending', async () => {
+    it('disables the button and reads "Importing…" while the request is pending', async () => {
       const { user } = renderPage();
-      await reachPreview(user);
-      let resolve: (value: { requested: number; created: number; alreadyOwned: number }) => void = () => undefined;
+      await reachPreview(user, [ROW_MATCHED]);
+      let resolve: (value: ImportConfirmResponse) => void = () => undefined;
       confirmImportMock.mockReturnValue(new Promise((r) => (resolve = r)));
 
       await user.click(screen.getByTestId('import-confirm'));
@@ -618,63 +800,91 @@ describe('CollectionImportPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('import-confirm')).toBeDisabled();
       });
-      resolve({ requested: 2, created: 1, alreadyOwned: 1 });
+      expect(screen.getByTestId('import-confirm')).toHaveTextContent('Importing…');
+      resolve(confirmResponse());
       await screen.findByTestId('import-result');
     });
 
     it('shows a translated error and stays on the preview when confirm fails', async () => {
       const { user } = renderPage();
-      await reachPreview(user);
+      await reachPreview(user, [ROW_MATCHED]);
       confirmImportMock.mockRejectedValue(new ApiError(400, 'IMPORT_UNKNOWN_COIN'));
 
       await user.click(screen.getByTestId('import-confirm'));
 
-      expect(await screen.findByTestId('import-confirm-error')).toHaveTextContent(
-        'Some selected coins are no longer in the catalog. Preview the file again.',
-      );
+      const alert = await screen.findByTestId('import-confirm-error');
+      expect(alert).toHaveAttribute('role', 'alert');
+      expect(alert).toHaveTextContent('Some selected coins are no longer in the catalog. Preview the file again.');
+      expect(alert).toHaveTextContent('Nothing was imported.');
       expect(screen.getByTestId('import-summary')).toBeInTheDocument();
       expect(screen.queryByTestId('import-result')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-pending-cap-link')).not.toBeInTheDocument();
     });
   });
 
   describe('result step (criterion #26)', () => {
-    it('shows created, already owned and skipped counts with a link to the collection', async () => {
+    it('shows imported, submitted, already owned and skipped counts with the links', async () => {
       const { user } = renderPage();
       await reachPreview(user);
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 1, alreadyOwned: 1 });
+      confirmImportMock.mockResolvedValue(confirmResponse({ created: 1, ownedExisting: 2, alreadyOwned: 1 }));
 
-      await user.click(screen.getByTestId('import-confirm'));
+      await confirmFromBar(user);
 
       expect(await screen.findByTestId('import-result')).toBeInTheDocument();
-      expect(textOf('import-result-created')).toBe('1');
+      expect(screen.getByTestId('import-result-title')).toBeInTheDocument();
+      expect(textOf('import-result-imported')).toBe('3');
+      expect(textOf('import-result-submitted')).toBe('0');
       expect(textOf('import-result-already-owned')).toBe('1');
-      // unresolved ambiguous (5), unmatched (6) and invalid (7) rows have no coin
-      expect(textOf('import-result-skipped')).toBe('3');
+      expect(textOf('import-result-skipped-others')).toBe('0');
+      expect(screen.queryByTestId('import-result-skipped-text')).not.toBeInTheDocument();
       expect(screen.getByTestId('import-result-collection-link')).toHaveAttribute('href', '/collection');
+      expect(screen.getByTestId('import-result-my-submissions-link')).toHaveAttribute('href', '/catalog/mine');
       expect(screen.queryByTestId('import-summary')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-step-matches-link')).not.toBeInTheDocument();
     });
 
-    it('counts user-skipped and resolved rows correctly in the skipped figure', async () => {
+    it('lets the user download the rows that were not imported', async () => {
+      const downloads = captureDownloads();
       const { user } = renderPage();
       await reachPreview(user);
-      confirmImportMock.mockResolvedValue({ requested: 3, created: 3, alreadyOwned: 0 });
+      confirmImportMock.mockResolvedValue(confirmResponse());
 
-      await user.selectOptions(within(rowEl(5)).getByTestId('import-row-candidates'), 'cand-1'); // resolved: not skipped
-      await user.click(within(rowEl(3)).getByTestId('import-row-skip')); // user skip: skipped
+      await user.click(within(rowEl(3)).getByTestId('import-row-skip')); // user skip
+      await confirmFromBar(user);
+
+      await screen.findByTestId('import-result');
+      // row 3 (skipped), 5 (ambiguous), 6 (not selected), 7 (invalid)
+      expect(screen.getByTestId('import-result-not-imported-title')).toHaveTextContent('4 rows were not imported');
+
+      await user.click(screen.getByTestId('import-result-download'));
+
+      expect(downloads.names).toEqual(['rows-not-imported.csv']);
+      const text = await readBlob(downloads.blobs[0]);
+      expect(text).toContain('Year,Country,Denomination,Mint,Reason');
+      expect(text).toContain('1951,USA,Cent,S,Skipped');
+      expect(text).toContain('1955,USA,Cent,,Several coins match; pick one');
+      expect(text).toContain('1960,USA,Cent,D,Not selected');
+      expect(text).toContain(',USA,Cent,D,Year is missing');
+      expect(text).not.toContain('penny');
+      downloads.restore();
+    });
+
+    it('shows no not-imported card when every row was imported', async () => {
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_MATCHED]);
+      confirmImportMock.mockResolvedValue(confirmResponse({ requested: 1, created: 1, alreadyOwned: 0 }));
+
       await user.click(screen.getByTestId('import-confirm'));
 
       await screen.findByTestId('import-result');
-      // skipped: row 3 (user), row 6 (unmatched), row 7 (invalid)
-      expect(textOf('import-result-skipped')).toBe('3');
-      expect(textOf('import-result-created')).toBe('3');
-      expect(textOf('import-result-already-owned')).toBe('0');
+      expect(screen.queryByTestId('import-result-not-imported')).not.toBeInTheDocument();
     });
 
     it('"Import another file" returns to a clean upload step', async () => {
       const { user } = renderPage();
       await reachPreview(user);
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 1, alreadyOwned: 1 });
-      await user.click(screen.getByTestId('import-confirm'));
+      confirmImportMock.mockResolvedValue(confirmResponse());
+      await confirmFromBar(user);
       await screen.findByTestId('import-result');
 
       await user.click(screen.getByTestId('import-result-again'));
@@ -687,6 +897,10 @@ describe('CollectionImportPage', () => {
   });
 
   describe('start over and re-mapping (criterion #13)', () => {
+    afterEach(() => {
+      previewImportMock.mockReset();
+    });
+
     it('"Start over" returns to the upload step and clears the preview', async () => {
       const { user } = renderPage();
       await reachPreview(user);
@@ -920,9 +1134,9 @@ describe('CollectionImportPage', () => {
         user,
         gradeResponse([{ ...ROW_MATCHED, grade: 'VF' }, { ...ROW_OWNED, grade: 'AU' }, { ...ROW_UNMATCHED, grade: 'G' }]),
       );
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 1, alreadyOwned: 1 });
+      confirmImportMock.mockResolvedValue(confirmResponse());
 
-      await user.click(screen.getByTestId('import-confirm'));
+      await confirmFromBar(user);
 
       await waitFor(() => {
         expect(confirmImportMock).toHaveBeenCalledTimes(1);
@@ -943,7 +1157,7 @@ describe('CollectionImportPage', () => {
           { ...ROW_DUPLICATE, grade: 'XF' },
         ]),
       );
-      confirmImportMock.mockResolvedValue({ requested: 1, created: 1, alreadyOwned: 0 });
+      confirmImportMock.mockResolvedValue(confirmResponse({ requested: 1, created: 1, alreadyOwned: 0 }));
 
       await user.click(screen.getByTestId('import-confirm'));
 
@@ -959,7 +1173,7 @@ describe('CollectionImportPage', () => {
         user,
         gradeResponse([{ ...ROW_MATCHED, grade: 'VF' }, { ...ROW_OWNED, grade: 'AU' }, { ...ROW_AMBIGUOUS, grade: 'F' }]),
       );
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 1, alreadyOwned: 1 });
+      confirmImportMock.mockResolvedValue(confirmResponse());
 
       await user.click(within(rowEl(2)).getByTestId('import-row-skip'));
       await user.selectOptions(within(rowEl(5)).getByTestId('import-row-candidates'), 'cand-2');
@@ -983,7 +1197,7 @@ describe('CollectionImportPage', () => {
           warnings: [{ line: 3, code: 'grade_not_recognised', value: 'shiny' }],
         }),
       );
-      confirmImportMock.mockResolvedValue({ requested: 2, created: 1, alreadyOwned: 1 });
+      confirmImportMock.mockResolvedValue(confirmResponse());
 
       await user.click(screen.getByTestId('import-confirm'));
 
@@ -1005,7 +1219,8 @@ describe('CollectionImportPage', () => {
 
     it('stays disabled when the only selected coins are owned and have no grade', async () => {
       const { user } = renderPage();
-      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: null }]));
+      // The unresolved ambiguous row keeps this from being the "all already owned" state.
+      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: null }, ROW_AMBIGUOUS]));
 
       expect(textOf('import-summary-grades')).toBe('0');
       expect(screen.getByTestId('import-confirm')).toBeDisabled();
@@ -1013,7 +1228,7 @@ describe('CollectionImportPage', () => {
 
     it('becomes disabled again when the grade-only row is skipped', async () => {
       const { user } = renderPage();
-      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: 'VG' }]));
+      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: 'VG' }, ROW_AMBIGUOUS]));
       expect(screen.getByTestId('import-confirm')).toBeEnabled();
 
       await user.click(within(rowEl(3)).getByTestId('import-row-skip'));

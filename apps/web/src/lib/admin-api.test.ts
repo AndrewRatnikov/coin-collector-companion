@@ -1,14 +1,15 @@
 /**
  * Tests for: admin-api
  * Contract source: runs/run_20261001_224939/plan.md § Interface Contract → Web API module: admin-api (CREATE)
- * Covers criteria: #16, #17 (from prd.md)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract (Web: API client and hooks)
+ * Covers criteria: #16, #17 (from prd.md); #28, #29 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // fetch is mocked via vi.stubGlobal, not vi.mock(), see vitest.setup.ts
-import { getAdminCoins, reviewCoin } from '@/lib/admin-api';
+import { approveImportGroup, getAdminCoins, getImportGroups, reviewCoin } from '@/lib/admin-api';
 
 function stubFetchResolving(status: number, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -52,6 +53,7 @@ describe('admin-api', () => {
       expect(url).toContain('status=pending');
       expect(url).toContain('page=2');
       expect(url).toContain('limit=50');
+      expect(url).not.toContain('source=');
     });
 
     it('sends a different status value when asked (not a hard-coded pending)', async () => {
@@ -75,6 +77,15 @@ describe('admin-api', () => {
       expect(url).toContain('limit=10');
     });
 
+    it.each(['import', 'all'] as const)('adds source=%s when given', async (source) => {
+      const fetchMock = stubFetchResolving(200, PAGE);
+
+      await getAdminCoins({ status: 'pending', source });
+
+      const [url] = fetchMock.mock.calls[0] as [string];
+      expect(url).toContain(`source=${source}`);
+    });
+
     it('returns the paginated body as-is', async () => {
       const page = { items: [{ id: 'c1', possibleDuplicate: null }], page: 1, limit: 20, total: 1 };
       stubFetchResolving(200, page);
@@ -86,6 +97,33 @@ describe('admin-api', () => {
       stubFetchResolving(403, { message: 'Forbidden resource' });
 
       await expect(getAdminCoins()).rejects.toMatchObject({ status: 403 });
+    });
+  });
+
+  describe('getImportGroups', () => {
+    it('requests /admin/coins/import-groups and returns the list', async () => {
+      const groups = [{ country: 'Canada', denomination: '1 Cent', count: 3 }];
+      const fetchMock = stubFetchResolving(200, groups);
+
+      await expect(getImportGroups()).resolves.toEqual(groups);
+
+      const [url] = fetchMock.mock.calls[0] as [string];
+      expect(url.endsWith('/admin/coins/import-groups')).toBe(true);
+    });
+  });
+
+  describe('approveImportGroup', () => {
+    it('POSTs the group as JSON to /admin/coins/approve-group and returns the count', async () => {
+      const fetchMock = stubFetchResolving(200, { approved: 3 });
+
+      await expect(approveImportGroup({ country: 'Canada', denomination: '1 Cent' })).resolves.toEqual({
+        approved: 3,
+      });
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url.endsWith('/admin/coins/approve-group')).toBe(true);
+      expect(init.method).toBe('POST');
+      expect(JSON.parse(init.body as string)).toEqual({ country: 'Canada', denomination: '1 Cent' });
     });
   });
 

@@ -2,14 +2,16 @@
  * Tests for: CollectionImportController
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Controller: collection-import.controller.ts)
  *                   and runs/run_20261104_064643/plan.md § Interface Contract (API: CollectionImportController)
- * Covers criteria: #1, #10 (from runs/run_20261005_212015/prd.md); #8, #11 (from runs/run_20261104_064643/prd.md)
+ *                   and runs/run_20261211_063437/plan.md § Approach 5 (Controller)
+ * Covers criteria: #1, #10 (from runs/run_20261005_212015/prd.md); #8, #11 (from runs/run_20261104_064643/prd.md);
+ *                  #7, #22 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * CollectionImportService is mocked entirely. This file proves delegation (user.userId, file, mapping,
- * dto.coinIds, dto.grades ?? []), that neither route is @Public() (so the global JwtAuthGuard applies), the route
- * paths and 200 status codes, the throttle metadata (checked the way src/rate-limits.spec.ts does) and that the
- * preview route has an upload interceptor attached. No real network or DB.
+ * dto.coinIds, dto.grades ?? [], dto.submissions ?? []), that neither route is @Public() (so the global JwtAuthGuard
+ * applies), the route paths and 200 status codes, the throttle metadata (checked the way src/rate-limits.spec.ts does)
+ * and that the preview route has an upload interceptor attached. No real network or DB.
  */
 
 import { Reflector } from '@nestjs/core';
@@ -119,7 +121,7 @@ describe('CollectionImportController', () => {
     const UUID_B = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 
     it('delegates the caller userId and dto.coinIds with an empty grades list when grades is absent', async () => {
-      const serviceResult = { requested: 2, created: 1, alreadyOwned: 1 };
+      const serviceResult = { requested: 2, created: 1, alreadyOwned: 1, submitted: 0, ownedExisting: 0, skipped: [] };
       mockService.confirm.mockResolvedValue(serviceResult);
       const dto = Object.assign(new ConfirmImportDto(), {
         coinIds: [UUID_A, UUID_B],
@@ -128,7 +130,7 @@ describe('CollectionImportController', () => {
       const result = await controller.confirm(user, dto);
 
       expect(mockService.confirm).toHaveBeenCalledTimes(1);
-      expect(mockService.confirm).toHaveBeenCalledWith('user-1', dto.coinIds, []);
+      expect(mockService.confirm).toHaveBeenCalledWith('user-1', dto.coinIds, [], []);
       expect(result).toBe(serviceResult);
     });
 
@@ -142,21 +144,34 @@ describe('CollectionImportController', () => {
 
       await controller.confirm(user, dto);
 
-      expect(mockService.confirm).toHaveBeenCalledWith('user-1', [UUID_A, UUID_B], grades);
+      expect(mockService.confirm).toHaveBeenCalledWith('user-1', [UUID_A, UUID_B], grades, []);
     });
 
     it('passes an explicit empty grades array as an empty array', async () => {
       mockService.confirm.mockResolvedValue({ requested: 1, created: 1, alreadyOwned: 0 });
       const dto = Object.assign(new ConfirmImportDto(), { coinIds: [UUID_A], grades: [] });
       await controller.confirm(user, dto);
-      expect(mockService.confirm).toHaveBeenCalledWith('user-1', [UUID_A], []);
+      expect(mockService.confirm).toHaveBeenCalledWith('user-1', [UUID_A], [], []);
+    });
+
+    it('passes dto.submissions through to the service, also with an empty coinIds list', async () => {
+      mockService.confirm.mockResolvedValue({ requested: 0, created: 0, alreadyOwned: 0 });
+      const submissions = [
+        { line: 2, country: 'France', denomination: '1 Franc', year: 1960, mintMark: '', variety: '' },
+        { line: 3, country: 'Germany', denomination: '1 Mark', year: 1950, mintMark: 'J', variety: '', grade: 'VF' as const },
+      ];
+      const dto = Object.assign(new ConfirmImportDto(), { coinIds: [], submissions });
+
+      await controller.confirm(user, dto);
+
+      expect(mockService.confirm).toHaveBeenCalledWith('user-1', [], [], submissions);
     });
 
     it('uses the userId of the authenticated user, not a value from the body', async () => {
       mockService.confirm.mockResolvedValue({ requested: 1, created: 1, alreadyOwned: 0 });
       const dto = Object.assign(new ConfirmImportDto(), { coinIds: [UUID_A] });
       await controller.confirm({ userId: 'user-77', email: 'c@example.com' }, dto);
-      expect(mockService.confirm).toHaveBeenCalledWith('user-77', dto.coinIds, []);
+      expect(mockService.confirm).toHaveBeenCalledWith('user-77', dto.coinIds, [], []);
     });
 
     it('propagates service errors such as IMPORT_INVALID_GRADES', async () => {

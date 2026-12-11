@@ -3,8 +3,9 @@
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Module: analytics
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Type: AnalyticsEvents['catalog_no_results']
  *                   runs/run_20261202_211025/plan.md § Interface Contract → Analytics: analytics.ts
+ *                   runs/run_20261211_063437/plan.md § AnalyticsEvents['collection_import_confirmed']
  * Covers criteria: #4, #5, #6, #7, #9 (first touch), #13 (from prd.md), and #1 of run_20261123_220432,
- *                  #22 of run_20261202_211025 (user_signed_up carries method)
+ *                  #22 of run_20261202_211025 (user_signed_up carries method), #26 of run_20261211_063437
  *
  * CONTRACT_GAP: none.
  *
@@ -397,6 +398,21 @@ describe('event typing', () => {
       year_to: null,
       name: 'x',
     });
+  });
+
+  it('accepts collection_import_confirmed with counts and country names only (run_20261211_063437)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
+    const { mod, posthog } = await load();
+    await mod.initAnalytics();
+    const counts = { matched: 2, submitted: 3, unmatched: 4, skipped: 1, countries: ['Canada'] };
+
+    mod.track('collection_import_confirmed', counts);
+    // @ts-expect-error file_name is not a property of collection_import_confirmed
+    mod.track('collection_import_confirmed', { ...counts, countries: [], file_name: 'a.csv' });
+    // @ts-expect-error countries is required
+    mod.track('collection_import_confirmed', { matched: 0, submitted: 0, unmatched: 0, skipped: 0 });
+
+    expect(posthog.capture).toHaveBeenNthCalledWith(1, 'collection_import_confirmed', counts);
   });
 });
 

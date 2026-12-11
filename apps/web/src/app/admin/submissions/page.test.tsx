@@ -3,6 +3,7 @@
  * Contract source: runs/run_20261001_224939/plan.md § Interface Contract → Page: AdminSubmissionsPage (CREATE),
  *                  Component: SubmissionReviewItem (CREATE)
  *                  runs/run_20261017_142658/plan.md § Approach §3 (label via getCoinName)
+ *                  runs/run_20261211_063437/plan.md § Interface Contract → Admin web
  * Covers criteria: #16, #17, #18, #19, #20, #24 (from prd.md); #6 (from run_20261017_142658's prd.md)
  *
  * CONTRACT_GAP: none.
@@ -18,6 +19,10 @@
  * run_20261017_142658: only the "list rendering" block changes. The label now holds the getCoinName title
  * and subtitle instead of the formatCoinLabel string, plus the submitted name when it differs from the title.
  * Everything else is unchanged.
+ *
+ * run_20261211_063437: the next/navigation mock gains useSearchParams (the source filter lives in the URL),
+ * fixtures carry submissionSource, and one block covers the From import tag. The source filter and the
+ * import groups are covered in import-groups.test.tsx.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +36,7 @@ const replaceMock = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: replaceMock }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 type Item = Record<string, unknown>;
@@ -49,6 +55,7 @@ function makeItem(overrides: Item = {}): Item {
     rejectionReason: null,
     submitterEmail: 'submitter@example.com',
     possibleDuplicate: null,
+    submissionSource: 'form',
     ...overrides,
   };
 }
@@ -152,7 +159,7 @@ describe('AdminSubmissionsPage', () => {
       expect(screen.getByRole('heading', { name: 'Review submissions' })).toBeInTheDocument();
     });
 
-    it('requests the pending list from /admin/coins', async () => {
+    it('requests the pending list from /admin/coins without a source by default', async () => {
       const fetchMock = installBackend({ items: [makeItem()] });
 
       renderPage();
@@ -161,6 +168,7 @@ describe('AdminSubmissionsPage', () => {
       const [url] = fetchMock.mock.calls[0] as unknown as [string];
       expect(url).toContain('/admin/coins');
       expect(url).toContain('status=pending');
+      expect(url).not.toContain('source=');
     });
 
     it('renders the localized empty state when there are no pending submissions', async () => {
@@ -184,6 +192,7 @@ describe('AdminSubmissionsPage', () => {
       expect(screen.queryByTestId('admin-submissions-list')).not.toBeInTheDocument();
       expect(screen.queryByTestId('admin-submissions-error')).not.toBeInTheDocument();
       expect(screen.queryByTestId('admin-submissions-empty')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('admin-source-filter')).not.toBeInTheDocument();
     });
 
     it('renders the generic error state on a non-403 failure (500), not the forbidden state', async () => {
@@ -323,6 +332,21 @@ describe('AdminSubmissionsPage', () => {
       expect(within(item).queryByTestId('admin-submission-reject-form')).not.toBeInTheDocument();
       expect(within(item).queryByTestId('admin-submission-edit-form')).not.toBeInTheDocument();
       expect(within(item).queryByTestId('admin-submission-error')).not.toBeInTheDocument();
+    });
+
+    it('tags only the submissions that came from an import', async () => {
+      installBackend({
+        items: [
+          makeItem({ id: 'coin-1', submissionSource: 'import' }),
+          makeItem({ id: 'coin-2', year: 1950, submissionSource: 'form' }),
+        ],
+      });
+
+      renderPage();
+
+      const items = await findItems();
+      expect(within(items[0]).getByTestId('admin-submission-from-import')).toHaveTextContent('From import');
+      expect(within(items[1]).queryByTestId('admin-submission-from-import')).not.toBeInTheDocument();
     });
   });
 

@@ -23,7 +23,8 @@ export function usePreviewImport() {
 export function useConfirmImport() {
   const queryClient = useQueryClient();
   return useMutation<ImportConfirmResponse, ApiError, ImportConfirmRequest>({
-    mutationFn: ({ coinIds, grades }) => confirmImport(coinIds, grades ?? []),
+    mutationFn: ({ coinIds, grades, submissions }) =>
+      confirmImport(coinIds, grades ?? [], submissions ?? []),
     onSuccess: (data) => {
       // Ownership is global, so every collection, set and gap view (the dashboard reads
       // ['user-sets', id, 'gaps']) may have changed.
@@ -31,6 +32,8 @@ export function useConfirmImport() {
       queryClient.invalidateQueries({ queryKey: ['user-sets'] });
       queryClient.invalidateQueries({ queryKey: ['public-sets'] });
       queryClient.invalidateQueries({ queryKey: ['canonical-sets'] });
+      // New or reused own submissions show up on My submissions (a catalog query).
+      if (data.submitted > 0) queryClient.invalidateQueries({ queryKey: ['catalog'] });
       if (data.created > 0) track('coins_marked_owned', { via: 'import', count: data.created });
     },
   });

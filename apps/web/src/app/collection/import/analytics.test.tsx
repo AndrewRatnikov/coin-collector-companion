@@ -1,0 +1,199 @@
+/**
+ * Tests for: collection_import_confirmed, sent by CollectionImportPage
+ * Contract source: runs/run_20261211_063437/plan.md § Approach 7 and § Interface Contract
+ * Covers criteria: #26 (from runs/run_20261211_063437/prd.md)
+ *
+ * CONTRACT_GAP: none.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ImportConfirmResponse, ImportPreviewResponse, ImportPreviewRow } from '@coin-collector/shared';
+import CollectionImportPage from '@/app/collection/import/page';
+import { track } from '@/lib/analytics';
+import { ApiError } from '@/lib/api-client';
+import { getStoredToken } from '@/lib/auth-token';
+import { getCatalogFacets } from '@/lib/catalog-api';
+import { confirmImport, previewImport } from '@/lib/collection-import-api';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
+vi.mock('@/lib/analytics', () => ({
+  track: vi.fn(),
+  getFirstTouchChannel: vi.fn(() => 'direct'),
+}));
+
+vi.mock('@/lib/auth-token', () => ({
+  getStoredToken: vi.fn(),
+  setStoredToken: vi.fn(),
+  clearStoredToken: vi.fn(),
+}));
+
+vi.mock('@/lib/collection-import-api', () => ({
+  previewImport: vi.fn(),
+  confirmImport: vi.fn(),
+}));
+
+vi.mock('@/lib/catalog-api', () => ({
+  getCatalog: vi.fn(),
+  getCatalogFacets: vi.fn(),
+}));
+
+const trackMock = vi.mocked(track);
+const previewImportMock = vi.mocked(previewImport);
+const confirmImportMock = vi.mocked(confirmImport);
+
+const MATCHED: ImportPreviewRow = {
+  line: 2,
+  values: ['1950', 'USA', 'Cent', 'secret note'],
+  status: 'matched',
+  reason: null,
+  coin: {
+    id: 'coin-a',
+    country: 'USA',
+    denomination: 'Cent',
+    year: 1950,
+    mintMark: '',
+    variety: '',
+    name: 'USA Cent',
+    owned: false,
+    status: 'approved',
+  },
+  candidates: [],
+  alreadyOwned: false,
+  duplicateOfLine: null,
+  grade: null,
+  parsed: null,
+};
+
+const UNMATCHED: ImportPreviewRow = {
+  line: 3,
+  values: ['1967', 'Canada', '1 Cent', 'bought from Ana'],
+  status: 'unmatched',
+  reason: 'country_not_recognised',
+  coin: null,
+  candidates: [],
+  alreadyOwned: false,
+  duplicateOfLine: null,
+  grade: null,
+  parsed: {
+    country: 'Canada',
+    countryRaw: 'Canada',
+    denomination: '1 Cent',
+    denominationRaw: '1 Cent',
+    year: 1967,
+    mintMark: '',
+    variety: '',
+  },
+};
+
+function previewResponse(rows: ImportPreviewRow[]): ImportPreviewResponse {
+  return {
+    headers: ['Year', 'Country', 'Denomination', 'Notes'],
+    delimiter: ',',
+    mapping: { year: 0, country: 1, denomination: 2 },
+    rows,
+    summary: {
+      total: rows.length,
+      matched: 1,
+      alreadyOwned: 0,
+      duplicateInFile: 0,
+      ambiguous: 0,
+      unmatched: rows.length - 1,
+      invalid: 0,
+      toImport: 1,
+    },
+    warnings: [],
+  };
+}
+
+function confirmResponse(overrides: Partial<ImportConfirmResponse> = {}): ImportConfirmResponse {
+  return { requested: 1, created: 1, alreadyOwned: 0, submitted: 0, ownedExisting: 0, skipped: [], ...overrides };
+}
+
+async function reachPreview(rows: ImportPreviewRow[]) {
+  previewImportMock.mockResolvedValue(previewResponse(rows));
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <CollectionImportPage />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  const file = new File(['Year\n'], 'my-private-file.csv', { type: 'text/csv' });
+  await user.upload(await screen.findByTestId('import-file-input'), file);
+  await user.click(screen.getByTestId('import-upload-submit'));
+  await screen.findByTestId('import-summary');
+  return user;
+}
+
+const importEvents = () => trackMock.mock.calls.filter(([name]) => name === 'collection_import_confirmed');
+
+describe('collection_import_confirmed', () => {
+  beforeEach(() => {
+    trackMock.mockClear();
+    previewImportMock.mockReset();
+    confirmImportMock.mockReset();
+    vi.mocked(getStoredToken).mockReturnValue('tok-abc');
+    vi.mocked(getCatalogFacets).mockResolvedValue({ countries: ['Canada'], denominations: ['1 Cent'] });
+  });
+
+  it('is sent once from the one-step flow, with no countries', async () => {
+    confirmImportMock.mockResolvedValue(confirmResponse());
+    const user = await reachPreview([MATCHED]);
+    expect(importEvents()).toEqual([]);
+
+    await user.click(screen.getByTestId('import-confirm'));
+    await screen.findByTestId('import-result');
+
+    expect(importEvents()).toEqual([
+      ['collection_import_confirmed', { matched: 1, submitted: 0, unmatched: 0, skipped: 0, countries: [] }],
+    ]);
+  });
+
+  it('is sent once from the two-step flow, with counts and chosen country names only', async () => {
+    confirmImportMock.mockResolvedValue(confirmResponse({ submitted: 1 }));
+    const user = await reachPreview([MATCHED, UNMATCHED]);
+    await user.click(screen.getByTestId('import-next'));
+    await user.click(screen.getByTestId('import-own-group-checkbox'));
+
+    await user.click(screen.getByTestId('import-confirm'));
+    await screen.findByTestId('import-result');
+
+    expect(importEvents()).toEqual([
+      ['collection_import_confirmed', { matched: 1, submitted: 1, unmatched: 0, skipped: 0, countries: ['Canada'] }],
+    ]);
+    const sent = JSON.stringify(trackMock.mock.calls);
+    expect(sent).not.toContain('bought from Ana');
+    expect(sent).not.toContain('my-private-file');
+  });
+
+  it('counts the rows left unmatched when nothing was selected', async () => {
+    confirmImportMock.mockResolvedValue(confirmResponse());
+    const user = await reachPreview([MATCHED, UNMATCHED]);
+    await user.click(screen.getByTestId('import-next'));
+
+    await user.click(screen.getByTestId('import-confirm'));
+    await screen.findByTestId('import-result');
+
+    expect(importEvents()).toEqual([
+      ['collection_import_confirmed', { matched: 1, submitted: 0, unmatched: 1, skipped: 0, countries: [] }],
+    ]);
+  });
+
+  it('is not sent when confirm fails', async () => {
+    confirmImportMock.mockRejectedValue(new ApiError(400, 'IMPORT_TOO_MANY_PENDING'));
+    const user = await reachPreview([MATCHED]);
+
+    await user.click(screen.getByTestId('import-confirm'));
+    await screen.findByTestId('import-confirm-error');
+
+    expect(importEvents()).toEqual([]);
+  });
+});

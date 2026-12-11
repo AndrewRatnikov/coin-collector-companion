@@ -1,14 +1,16 @@
 /**
  * Tests for: POST /collection/import/preview and POST /collection/import/confirm (e2e)
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (API endpoints) and § Test notes (E2E)
- * Covers criteria: #1, #2, #3, #4, #5, #6, #9, #10, #11, #22 (from runs/run_20261005_212015/prd.md)
+ *                  and runs/run_20261211_063437/plan.md § Interface Contract (API: endpoints, Test notes)
+ * Covers criteria: #1, #2, #3, #4, #5, #6, #9, #10, #11, #22 (from runs/run_20261005_212015/prd.md);
+ *                  #5, #6, #7 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * Needs a live DATABASE_URL, so it only runs in Verify's `api e2e` step (throwaway DB), like the other
- * *.e2e-spec.ts files. One real user is registered through the real /auth endpoints; approved and pending
- * coins with a unique country are created directly through PrismaService and everything is deleted in
- * afterAll. Throttle budget per app instance: preview 7 calls (limit 10), confirm 4 calls (limit 5),
+ * *.e2e-spec.ts files. One real user is registered through the real /auth endpoints; approved, pending and
+ * rejected coins with a unique country are created directly through PrismaService and everything is deleted in
+ * afterAll. Throttle budget per app instance: preview 7 calls (limit 10), confirm 5 calls (limit 5),
  * register 1 and login 1 (limit 5 each). The 429 checks use their own app instance.
  */
 
@@ -21,6 +23,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 
 const PREVIEW = '/api/v1/collection/import/preview';
 const CONFIRM = '/api/v1/collection/import/confirm';
+
+// What a confirm without submissions adds to the response.
+const NO_SUBMISSIONS = { submitted: 0, ownedExisting: 0, skipped: [] };
 
 async function buildApp(): Promise<NestExpressApplication> {
   const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -48,7 +53,8 @@ describe('Collection import (e2e)', () => {
   let coinA: string; // 1950 D, approved
   let coinB: string; // 1951 S, approved
   let coinC: string; // 1952 (no mint mark), approved, already owned before the import
-  let pendingCoin: string; // 1953, pending
+  let pendingCoin: string; // 1953, the user's own pending submission
+  let strayPendingCoin: string; // 1954, pending, not submitted by this user
   let preexistingOwnedAt: Date;
 
   const auth = () => ({ Authorization: `Bearer ${token}` });
@@ -92,6 +98,22 @@ describe('Collection import (e2e)', () => {
         },
       })
     ).id;
+    strayPendingCoin = (
+      await prisma.coin.create({
+        data: { ...base, year: 1954, mintMark: '', name: 'E2E Import Stray', status: 'pending', submittedAt: new Date() },
+      })
+    ).id;
+    await prisma.coin.create({
+      data: {
+        ...base,
+        year: 1955,
+        mintMark: '',
+        name: 'E2E Import Rejected',
+        status: 'rejected',
+        submittedByUserId: userId,
+        submittedAt: new Date(),
+      },
+    });
 
     const owned = await prisma.ownership.create({ data: { userId, coinId: coinC } });
     preexistingOwnedAt = owned.ownedAt;
@@ -111,7 +133,9 @@ describe('Collection import (e2e)', () => {
         `1951,${country},1 cent,S\n` +
         `1952,${country},Cent,\n` +
         `1953,${country},Cent,\n` +
-        `1999,${country},Cent,\n`,
+        `1999,${country},Cent,\n` +
+        `1954,${country},Cent,\n` +
+        `1955,${country},Cent,\n`,
     );
 
   describe('authentication (criterion #1)', () => {
@@ -130,7 +154,7 @@ describe('Collection import (e2e)', () => {
   });
 
   describe('preview (criteria #2, #22)', () => {
-    it('matches rows, flags the owned coin, ignores the pending coin and writes nothing', async () => {
+    it('matches rows including the own pending coin, never another pending or rejected coin, and writes nothing', async () => {
       const before = await countState();
 
       const res = await request(app.getHttpServer())
@@ -142,24 +166,33 @@ describe('Collection import (e2e)', () => {
       expect(res.body.delimiter).toBe(',');
       expect(res.body.headers).toEqual(['Year', 'Country', 'Denomination', 'Mint Mark']);
       expect(res.body.mapping).toEqual({ year: 0, country: 1, denomination: 2, mintMark: 3 });
-      expect(res.body.rows).toHaveLength(5);
+      expect(res.body.rows).toHaveLength(7);
 
-      const [rowA, rowB, rowC, rowPending, rowUnknown] = res.body.rows;
-      expect(rowA).toMatchObject({ line: 2, status: 'matched', alreadyOwned: false });
-      expect(rowA.coin.id).toBe(coinA);
+      const [rowA, rowB, rowC, rowPending, rowUnknown, rowStray, rowRejected] = res.body.rows;
+      expect(rowA).toMatchObject({ line: 2, status: 'matched', alreadyOwned: false, parsed: null });
+      expect(rowA.coin).toMatchObject({ id: coinA, status: 'approved' });
       expect(rowB).toMatchObject({ line: 3, status: 'matched', alreadyOwned: false });
       expect(rowB.coin.id).toBe(coinB);
       expect(rowC).toMatchObject({ line: 4, status: 'matched', alreadyOwned: true });
       expect(rowC.coin.id).toBe(coinC);
-      expect(rowPending).toMatchObject({ line: 5, status: 'unmatched', reason: 'no_such_coin' });
+      expect(rowPending).toMatchObject({ line: 5, status: 'matched', alreadyOwned: false });
+      expect(rowPending.coin).toMatchObject({ id: pendingCoin, status: 'pending' });
       expect(rowUnknown).toMatchObject({ line: 6, status: 'unmatched', reason: 'no_such_coin' });
+      expect(rowUnknown.parsed).toMatchObject({ countryRaw: country, denominationRaw: 'Cent', year: 1999 });
+      expect(rowStray).toMatchObject({ line: 7, status: 'unmatched', coin: null, candidates: [] });
+      expect(rowRejected).toMatchObject({ line: 8, status: 'unmatched', coin: null, candidates: [] });
       expect(res.body.summary).toMatchObject({
-        total: 5,
-        matched: 3,
+        total: 7,
+        matched: 4,
         alreadyOwned: 1,
-        unmatched: 2,
-        toImport: 2,
+        unmatched: 3,
+        toImport: 3,
       });
+
+      const body = JSON.stringify(res.body);
+      expect(body).not.toContain('submittedByUserId');
+      expect(body).not.toContain('submissionSource');
+      expect(body).not.toContain(strayPendingCoin);
 
       expect(await countState()).toEqual(before);
     });
@@ -210,7 +243,7 @@ describe('Collection import (e2e)', () => {
         .send({ coinIds: [coinA, coinB, coinC, coinA] })
         .expect(200);
 
-      expect(res.body).toEqual({ requested: 3, created: 2, alreadyOwned: 1 });
+      expect(res.body).toEqual({ requested: 3, created: 2, alreadyOwned: 1, ...NO_SUBMISSIONS });
 
       const after = await countState();
       expect(after.ownership).toBe(before.ownership + 2);
@@ -231,16 +264,26 @@ describe('Collection import (e2e)', () => {
         .set(auth())
         .send({ coinIds: [coinA, coinB, coinC] })
         .expect(200);
-      expect(res.body).toEqual({ requested: 3, created: 0, alreadyOwned: 3 });
+      expect(res.body).toEqual({ requested: 3, created: 0, alreadyOwned: 3, ...NO_SUBMISSIONS });
       expect(await countState()).toEqual(before);
     });
 
-    it('rejects a pending coin id with 400 IMPORT_UNKNOWN_COIN and writes nothing, even alongside valid ids', async () => {
-      const before = await countState();
+    it("accepts the user's own pending coin id", async () => {
       const res = await request(app.getHttpServer())
         .post(CONFIRM)
         .set(auth())
         .send({ coinIds: [coinA, pendingCoin] })
+        .expect(200);
+      expect(res.body).toEqual({ requested: 2, created: 1, alreadyOwned: 1, ...NO_SUBMISSIONS });
+      expect(await prisma.ownership.count({ where: { userId, coinId: pendingCoin } })).toBe(1);
+    });
+
+    it("rejects a pending coin that isn't the user's with 400 IMPORT_UNKNOWN_COIN and writes nothing", async () => {
+      const before = await countState();
+      const res = await request(app.getHttpServer())
+        .post(CONFIRM)
+        .set(auth())
+        .send({ coinIds: [coinA, strayPendingCoin] })
         .expect(400);
       expect(res.body.message).toBe('IMPORT_UNKNOWN_COIN');
       expect(await countState()).toEqual(before);
@@ -259,9 +302,9 @@ describe('Collection import (e2e)', () => {
 
       expect(res.body.mapping).toEqual(mapping);
       const matched = res.body.rows.filter((r: { status: string }) => r.status === 'matched');
-      expect(matched).toHaveLength(3);
+      expect(matched).toHaveLength(4);
       expect(matched.every((r: { alreadyOwned: boolean }) => r.alreadyOwned)).toBe(true);
-      expect(res.body.summary).toMatchObject({ matched: 3, alreadyOwned: 3, toImport: 0 });
+      expect(res.body.summary).toMatchObject({ matched: 4, alreadyOwned: 4, toImport: 0 });
     });
   });
 });

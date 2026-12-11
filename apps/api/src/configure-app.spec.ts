@@ -48,6 +48,7 @@ describe('configureApp', () => {
     const app = {
       set: jest.fn(),
       use: jest.fn(),
+      useBodyParser: jest.fn(),
       enableCors: jest.fn(),
       setGlobalPrefix: jest.fn(),
       useGlobalPipes: jest.fn(),
@@ -116,6 +117,14 @@ describe('configureApp', () => {
     expect(app.use).toHaveBeenCalledTimes(2);
     expect(app.use.mock.calls[0][0]).toBeInstanceOf(Function);
     expect(app.use.mock.calls[1][0]).toBeInstanceOf(Function);
+  });
+
+  it('raises the JSON body limit to 1mb, exactly once, so a full import confirm fits', () => {
+    delete process.env.TRUST_PROXY_HOPS;
+    const { app, typed } = makeApp();
+    configureApp(typed);
+    expect(app.useBodyParser).toHaveBeenCalledTimes(1);
+    expect(app.useBodyParser).toHaveBeenCalledWith('json', { limit: '1mb' });
   });
 });
 

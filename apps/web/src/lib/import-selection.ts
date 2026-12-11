@@ -66,6 +66,16 @@ export function countToImport(rows: ImportPreviewRow[], decisions: ImportDecisio
   return uniqueEffectiveCoins(rows, decisions).filter((coin) => !coin.owned).length;
 }
 
+// Coins about to be imported that are the caller's own pending submissions (not owned yet).
+export function countOwnPendingToImport(
+  rows: ImportPreviewRow[],
+  decisions: ImportDecisions,
+): number {
+  return uniqueEffectiveCoins(rows, decisions).filter(
+    (coin) => !coin.owned && coin.status === 'pending',
+  ).length;
+}
+
 export function countSkipped(rows: ImportPreviewRow[], decisions: ImportDecisions): number {
   return rows.filter((row) => effectiveCoin(row, decisions[row.line]) === null).length;
 }
@@ -80,6 +90,7 @@ export function toImportCoinSummary(coin: CatalogCoin): ImportCoinSummary {
     variety: coin.variety,
     name: coin.name,
     owned: false,
+    status: coin.status,
   };
 }
 
@@ -101,6 +112,7 @@ const ERROR_KEYS: Record<ImportErrorCode, MessageKey> = {
   IMPORT_INVALID_MAPPING: 'import.error.invalidMapping',
   IMPORT_UNKNOWN_COIN: 'import.error.unknownCoin',
   IMPORT_INVALID_GRADES: 'import.error.invalidGrades',
+  IMPORT_TOO_MANY_PENDING: 'import.error.tooManyPending',
 };
 
 function isImportErrorCode(message: string): message is ImportErrorCode {

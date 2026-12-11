@@ -62,6 +62,14 @@ export function SubmissionReviewItem({ coin }: SubmissionReviewItemProps) {
           <span data-testid="admin-submission-title" className="font-medium">
             {coinName.title}
           </span>
+          {coin.submissionSource === 'import' && (
+            <span
+              data-testid="admin-submission-from-import"
+              className="w-fit rounded-[2px] border border-[color:var(--color-divider)] px-2 py-[2px] text-[11px] text-[var(--color-neutral-600)]"
+            >
+              {t('admin.fromImport')}
+            </span>
+          )}
           <span data-testid="admin-submission-subtitle" className="text-xs text-neutral-700">
             {coinName.subtitle}
           </span>
