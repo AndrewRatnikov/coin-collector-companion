@@ -11,6 +11,7 @@ paths:
 - **`user.clear()` + `user.type()` on a pre-filled controlled input appends** instead of replacing ("My Wheat CentsRenamed Set"). Use `fireEvent.change(input, { target: { value: 'new' } })` to replace a value wholesale.
 
 - **Don't remove React-hoisted `<meta>`/`<link>` tags in `afterEach` before unmounting.** React 19 hoists `<meta>` rendered by a component (e.g. ThemeProvider's `theme-color`) into `document.head` and removes it on unmount with `parentNode.removeChild`, with no null check. Vitest runs the test file's `afterEach` before RTL's auto-cleanup, so deleting those tags by hand first makes the unmount throw a TypeError. Call `cleanup()` from `@testing-library/react` first in that `afterEach`, or only clear the tags in `beforeEach`.
+- **A `vi.fn` mock's arguments are typed from its implementation.** `vi.fn(() => 'x')` gives `mock.calls` the type `[][]`, so reading `mock.calls[0][0]` fails web typecheck (`TS2493: Tuple type '[]' of length '0' has no element at index '0'`). Adding an unused `_blob` parameter fails lint instead, because `no-unused-vars` doesn't exempt `_` names here. Type the mock explicitly: `vi.fn<(blob: Blob) => string>(() => 'blob:rows')`. This is the vitest version of the jest note in `api.md`.
 - **Source-scanning tests must allow `_` before a CSS function.** Tailwind arbitrary values use `_` for spaces (`shadow-[0_8px_24px_rgba(...)]`), so a lookbehind like `(?<![\w-])rgba\(` misses them, because `\w` includes `_`. Use `(?<![A-Za-z0-9-])` instead (see `app/theme-colors.test.ts`).
 
 ## Component patterns
