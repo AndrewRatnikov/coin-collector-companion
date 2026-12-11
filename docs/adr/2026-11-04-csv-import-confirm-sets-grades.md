@@ -1,6 +1,6 @@
 # CSV import confirm takes an optional grades array and overwrites grades, never clearing one
 
-- **Status:** Accepted
+- **Status:** Superseded by [2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction](2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction.md)
 - **Date:** 2026-11-04
 - **Source:** orchestrator run `run_20261104_064643` (coin grades, phase 4 of 4: CSV import reads grades; "overwrite on import, never wipe" was fixed in the task brief)
 - **Code:** `apps/api/src/collection-import/collection-import.service.ts`, `apps/api/src/collection-import/dto/confirm-import.dto.ts`, `apps/api/src/collection-import/import-grades.ts`, `packages/shared/src/index.ts`, `apps/web/src/lib/import-selection.ts`, `apps/web/src/app/collection/import/page.tsx`
