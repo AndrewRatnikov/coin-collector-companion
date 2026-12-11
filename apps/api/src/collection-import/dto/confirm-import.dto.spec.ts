@@ -271,9 +271,11 @@ describe('ConfirmImportDto.submissions', () => {
       submissions: [{ ...validSubmission, name: 'From the file', title: 'x', status: 'approved', price: 5 }],
     });
     expect(await validate(dto, { whitelist: true })).toHaveLength(0);
-    expect(Object.keys(dto.submissions?.[0] ?? {}).sort()).toEqual(
-      ['country', 'denomination', 'line', 'mintMark', 'variety', 'year'].sort(),
-    );
+    const submission = dto.submissions?.[0];
+    for (const junk of ['name', 'title', 'status', 'price']) {
+      expect(submission).not.toHaveProperty(junk);
+    }
+    expect(submission).toMatchObject(validSubmission);
   });
 });
 

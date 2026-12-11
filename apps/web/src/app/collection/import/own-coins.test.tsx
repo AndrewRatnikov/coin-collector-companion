@@ -2,7 +2,7 @@
  * Tests for: CollectionImportPage step 2 (add unmatched rows as own coins), with UnmatchedGroups,
  *            UnmatchedGroupRows, CatalogValueCombobox, ImportStepper and ImportSelectionBar through the page
  * Contract source: runs/run_20261211_063437/plan.md § Interface Contract and § Approach 8
- * Covers criteria: #13, #14, #15, #16, #17, #18, #19, #20, #21 (from runs/run_20261211_063437/prd.md)
+ * Covers criteria: #13, #14, #15, #16, #17, #18, #19, #20, #21, #24 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -170,6 +170,35 @@ async function chooseNewValue(user: User, groupIndex: number, field: 'country' |
   await user.click(screen.getByTestId(`${testId}-add`));
 }
 
+const denominationOptions = () =>
+  screen.queryAllByTestId('import-own-group-denomination-option').map((el) => el.getAttribute('data-value'));
+
+function captureDownloads() {
+  const blobs: Blob[] = [];
+  const names: string[] = [];
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    writable: true,
+    value: (blob: Blob) => {
+      blobs.push(blob);
+      return 'blob:rows';
+    },
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: () => undefined });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  return { blobs, names, restore: () => click.mockRestore() };
+}
+
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+}
+
 describe('CollectionImportPage step 2', () => {
   beforeEach(() => {
     previewImportMock.mockReset();
@@ -213,6 +242,47 @@ describe('CollectionImportPage step 2', () => {
     await chooseNewValue(user, 1, 'denomination', '1 Cent');
     expect(within(groups()[1]).queryByTestId('import-own-group-hint')).not.toBeInTheDocument();
     expect(groupCheckbox(1)).toBeEnabled();
+  });
+
+  it("lists the denominations of the group's catalog country, and all of them for a new country", async () => {
+    vi.mocked(getCatalogFacets).mockImplementation(async (country?: string) => {
+      if (!country) return { countries: ['USA'], denominations: ['Cent', 'Peso'] };
+      return { countries: ['USA'], denominations: country === 'USA' ? ['Cent'] : [] };
+    });
+    // The first group has a catalog country and no denomination yet, so its input is empty.
+    const user = await reachStep2([MATCHED, unmatched(3, 'U.S.', 'penny', 1961, { country: 'USA' }), NOT_READY]);
+
+    await expand(user, 0);
+    await user.click(within(groups()[0]).getByTestId('import-own-group-denomination'));
+    await waitFor(() => {
+      expect(denominationOptions()).toEqual(['Cent']);
+    });
+    await user.keyboard('{Escape}');
+
+    await expand(user, 1);
+    await chooseNewValue(user, 1, 'country', 'Canada');
+    await user.click(within(groups()[1]).getByTestId('import-own-group-denomination'));
+    await waitFor(() => {
+      expect(denominationOptions()).toEqual(['Cent', 'Peso']);
+    });
+  });
+
+  it('downloads the rows that are not selected from step 2', async () => {
+    const user = await reachStep2();
+    await expand(user, 0);
+    await user.click(rowCheckbox(3));
+    const downloads = captureDownloads();
+
+    await user.click(screen.getByTestId('import-own-download'));
+
+    expect(downloads.names).toEqual(['rows-not-imported.csv']);
+    const text = await readBlob(downloads.blobs[0]);
+    expect(text).toContain('Year,Country,Denomination,Reason');
+    expect(text).not.toContain('1961');
+    expect(text).toContain('1962,U.S.,penny,Not selected');
+    expect(text).toContain('1967,Kanada,1c,Not selected');
+    expect(confirmImportMock).not.toHaveBeenCalled();
+    downloads.restore();
   });
 
   it('selects a group, shows a mixed state after unticking a row, and counts in the bar', async () => {

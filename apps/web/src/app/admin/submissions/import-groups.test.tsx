@@ -80,7 +80,7 @@ function installBackend(options: { groups?: Group[]; groupsStatus?: number; appr
         if (options.approveStatus) return respond(options.approveStatus, { message: 'error' });
         const approved = groups.find((g) => g.country === body.country)?.count ?? 0;
         groups = groups.filter((g) => g.country !== body.country);
-        return respond(200, { approved });
+        return respond(200, { count: approved });
       }
       if (url.includes('/admin/coins/import-groups')) {
         return options.groupsStatus ? respond(options.groupsStatus, { message: 'error' }) : respond(200, groups);
