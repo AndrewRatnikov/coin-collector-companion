@@ -137,11 +137,12 @@ describe('R2 image hosting docs and config', () => {
     }
   });
 
-  it('growth backlog has 2.11 ticked and 2.9 still unticked', () => {
+  it('growth backlog has 2.11 ticked with the image upload still a pending manual pass', () => {
     const lines = read('docs/backlog_growth.md').split('\n');
     const done = lines.find((l) => l.startsWith('- [x] 2.11 '));
     expect(done).toBeDefined();
-    for (const needle of ['upload-images', 'R2', '2.9']) expect(done).toContain(needle);
-    expect(lines.some((l) => l.startsWith('- [ ] 2.9 '))).toBe(true);
+    for (const needle of ['upload-images', 'R2', 'pending manual pass']) expect(done).toContain(needle);
+    // 2.9 (the production import pass) was done on 2026-12-09; the R2 upload is the part still pending.
+    expect(lines.some((l) => l.startsWith('- [x] 2.9 '))).toBe(true);
   });
 });

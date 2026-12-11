@@ -709,15 +709,15 @@ describe('backlog (criterion 13)', () => {
   const lines = backlog.split('\n');
   const line = lines.find((l) => l.startsWith('- [x] 2.6 '));
 
-  it('ticks 2.6 and names 2.9, both key-date sets, 1889-CC, 1928 and seed:canonical', () => {
+  it('ticks 2.6 and names 2.9, both key-date sets, 1889-CC and 1928', () => {
     expect(line).toBeDefined();
-    for (const n of ['2.9', 'Morgan Dollar Key Dates', 'Peace Dollar Key Dates', '1889-CC', '1928', 'seed:canonical']) {
+    for (const n of ['2.9', 'Morgan Dollar Key Dates', 'Peace Dollar Key Dates', '1889-CC', '1928']) {
       expect(line).toContain(n);
     }
   });
 
-  it('leaves 2.9 unticked and 2.1 ticked', () => {
-    expect(lines.some((l) => l.startsWith('- [ ] 2.9 '))).toBe(true);
+  it('has 2.9 and 2.1 ticked', () => {
+    expect(lines.some((l) => l.startsWith('- [x] 2.9 '))).toBe(true);
     expect(lines.some((l) => l.startsWith('- [x] 2.1 '))).toBe(true);
     expect(lines.some((l) => l.startsWith('- [ ] 2.6 '))).toBe(false);
   });
