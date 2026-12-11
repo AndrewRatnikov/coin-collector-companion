@@ -2,8 +2,10 @@
  * Tests for: collection-import-api (previewImport, confirmImport) and the apiFetch FormData change
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Web: collection-import-api.ts)
  *                   and § Web item 1 (api-client.ts: no JSON Content-Type for FormData bodies);
- *                   runs/run_20261104_064643/plan.md § Interface Contract (Web: lib/collection-import-api.ts)
- * Covers criteria: #1, #3, #6, #9 (from runs/run_20261005_212015/prd.md); #8, #10, #11 (from runs/run_20261104_064643/prd.md)
+ *                   runs/run_20261104_064643/plan.md § Interface Contract (Web: lib/collection-import-api.ts);
+ *                   runs/run_20261211_063437/plan.md § Interface Contract (Web: API client and hooks)
+ * Covers criteria: #1, #3, #6, #9 (from runs/run_20261005_212015/prd.md); #8, #10, #11 (from runs/run_20261104_064643/prd.md);
+ *                  #19 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -11,7 +13,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ImportConfirmResponse, ImportPreviewResponse } from '@coin-collector/shared';
+import type { ImportConfirmResponse, ImportConfirmSubmission, ImportPreviewResponse } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
 import { setStoredToken } from '@/lib/auth-token';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
@@ -34,7 +36,23 @@ const PREVIEW_RESPONSE: ImportPreviewResponse = {
   warnings: [],
 };
 
-const CONFIRM_RESPONSE: ImportConfirmResponse = { requested: 2, created: 1, alreadyOwned: 1 };
+const CONFIRM_RESPONSE: ImportConfirmResponse = {
+  requested: 2,
+  created: 1,
+  alreadyOwned: 1,
+  submitted: 0,
+  ownedExisting: 0,
+  skipped: [],
+};
+
+const SUBMISSION: ImportConfirmSubmission = {
+  line: 4,
+  country: 'Canada',
+  denomination: '1 Cent',
+  year: 1967,
+  mintMark: '',
+  variety: '',
+};
 
 function stubFetchResolving(status: number, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -199,6 +217,28 @@ describe('collection-import-api', () => {
       expect(first.body).toBe(JSON.stringify({ coinIds: ['coin-1'] }));
       expect(second.body).toBe(JSON.stringify({ coinIds: ['coin-1'] }));
       expect(JSON.parse(second.body as string)).not.toHaveProperty('grades');
+    });
+
+    it('sends a body without a submissions key when submissions is empty', async () => {
+      const fetchMock = stubFetchResolving(200, CONFIRM_RESPONSE);
+      await confirmImport(['coin-1'], [], []);
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(init.body).toBe(JSON.stringify({ coinIds: ['coin-1'] }));
+    });
+
+    it('adds the submissions when given, with or without matched ids', async () => {
+      const fetchMock = stubFetchResolving(200, CONFIRM_RESPONSE);
+
+      await confirmImport(['coin-1'], [], [SUBMISSION]);
+      await confirmImport([], [], [{ ...SUBMISSION, line: 5, year: 1968, grade: 'VF' }]);
+
+      const [, first] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const [, second] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(JSON.parse(first.body as string)).toEqual({ coinIds: ['coin-1'], submissions: [SUBMISSION] });
+      expect(JSON.parse(second.body as string)).toEqual({
+        coinIds: [],
+        submissions: [{ ...SUBMISSION, line: 5, year: 1968, grade: 'VF' }],
+      });
     });
 
     it('sends { coinIds, grades } when grades are given', async () => {

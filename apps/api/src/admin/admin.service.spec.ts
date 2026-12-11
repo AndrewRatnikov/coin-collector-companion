@@ -1,12 +1,14 @@
 /**
- * Tests for: AdminService (findCoins, reviewCoin)
+ * Tests for: AdminService (findCoins, reviewCoin, findImportGroups, approveImportGroup)
  * Contract source: runs/run_20261001_224939/plan.md § Interface Contract → Service: AdminService (CREATE)
- * Covers criteria: #6, #7, #8, #9, #10, #13, #14, #17 (from prd.md)
+ *                  and runs/run_20261211_063437/plan.md § Interface Contract (AdminService)
+ * Covers criteria: #6, #7, #8, #9, #10, #13, #14, #17 (from prd.md);
+ *                  #3, #16, #17 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
- * PrismaService is mocked entirely (coin.findMany / coin.count / coin.findUnique / coin.update),
- * the exact set listed in the contract's "Prisma calls used (for mocks)". DTO instances are built
+ * PrismaService is mocked entirely (coin.findMany / coin.count / coin.findUnique / coin.update /
+ * coin.groupBy / coin.updateMany). DTO instances are built
  * with `new Dto()` + Object.assign so the class field defaults from the contract apply.
  * P2002 / P2025 errors are real Prisma.PrismaClientKnownRequestError instances (same pattern as
  * catalog.service.spec.ts) so an `instanceof` check in the implementation is exercised faithfully.
@@ -71,6 +73,8 @@ describe('AdminService', () => {
       count: jest.Mock;
       findUnique: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
+      groupBy: jest.Mock;
     };
   };
 
@@ -81,6 +85,8 @@ describe('AdminService', () => {
         count: jest.fn().mockResolvedValue(0),
         findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        groupBy: jest.fn().mockResolvedValue([]),
       },
     };
 
@@ -96,14 +102,43 @@ describe('AdminService', () => {
       await service.findCoins(makeQuery({ status: 'pending' }));
 
       const call = mockPrismaService.coin.findMany.mock.calls[0][0];
-      expect(call.where).toEqual({ status: 'pending' });
+      expect(call.where).toEqual({ status: 'pending', submissionSource: 'form' });
       expect(call.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'asc' }]);
     });
 
     it('honours a different status (rejected), not a hard-coded pending', async () => {
       await service.findCoins(makeQuery({ status: 'rejected' }));
 
-      expect(mockPrismaService.coin.findMany.mock.calls[0][0].where).toEqual({ status: 'rejected' });
+      expect(mockPrismaService.coin.findMany.mock.calls[0][0].where).toEqual({
+        status: 'rejected',
+        submissionSource: 'form',
+      });
+    });
+
+    it('filters by the import source on every status', async () => {
+      await service.findCoins(makeQuery({ status: 'approved', source: 'import' }));
+
+      const where = { status: 'approved', submissionSource: 'import' };
+      expect(mockPrismaService.coin.findMany.mock.calls[0][0].where).toEqual(where);
+      expect(mockPrismaService.coin.count.mock.calls[0][0].where).toEqual(where);
+    });
+
+    it('applies no source filter for source all', async () => {
+      await service.findCoins(makeQuery({ status: 'pending', source: 'all' }));
+
+      expect(mockPrismaService.coin.findMany.mock.calls[0][0].where).toEqual({ status: 'pending' });
+      expect(mockPrismaService.coin.count.mock.calls[0][0].where).toEqual({ status: 'pending' });
+    });
+
+    it('selects submissionSource and returns it on each item', async () => {
+      mockPrismaService.coin.findMany
+        .mockResolvedValueOnce([makeRow({ submissionSource: 'import' })])
+        .mockResolvedValueOnce([]);
+
+      const result = await service.findCoins(makeQuery({ source: 'all' }));
+
+      expect(mockPrismaService.coin.findMany.mock.calls[0][0].select.submissionSource).toBe(true);
+      expect(result.items[0].submissionSource).toBe('import');
     });
 
     it('defaults to status pending, page 1, limit 20 when the DTO is unmodified', async () => {
@@ -344,6 +379,59 @@ describe('AdminService', () => {
       const result = await service.findCoins(makeQuery());
 
       expect(result.items[0].possibleDuplicate).toEqual({ id: 'older', name: 'Older' });
+    });
+  });
+
+  describe('findImportGroups', () => {
+    it('groups pending import coins by exact country and denomination', async () => {
+      await service.findImportGroups();
+
+      expect(mockPrismaService.coin.groupBy).toHaveBeenCalledWith({
+        by: ['country', 'denomination'],
+        where: { status: 'pending', submissionSource: 'import' },
+        _count: { _all: true },
+      });
+    });
+
+    it('sorts by count, largest first, then by "country · denomination" ignoring case', async () => {
+      const row = (country: string, denomination: string, count: number) => ({
+        country,
+        denomination,
+        _count: { _all: count },
+      });
+      mockPrismaService.coin.groupBy.mockResolvedValue([
+        row('germany', '1 Mark', 2),
+        row('France', '1 Franc', 2),
+        row('Italy', '1 Lira', 9),
+        row('Canada', '1 Cent', 2),
+      ]);
+
+      await expect(service.findImportGroups()).resolves.toEqual([
+        { country: 'Italy', denomination: '1 Lira', count: 9 },
+        { country: 'Canada', denomination: '1 Cent', count: 2 },
+        { country: 'France', denomination: '1 Franc', count: 2 },
+        { country: 'germany', denomination: '1 Mark', count: 2 },
+      ]);
+    });
+  });
+
+  describe('approveImportGroup', () => {
+    it('approves only pending import coins with exactly those values and returns the count', async () => {
+      mockPrismaService.coin.updateMany.mockResolvedValue({ count: 7 });
+
+      const result = await service.approveImportGroup({ country: 'Germany', denomination: '1 Mark' });
+
+      expect(mockPrismaService.coin.updateMany).toHaveBeenCalledWith({
+        where: { status: 'pending', submissionSource: 'import', country: 'Germany', denomination: '1 Mark' },
+        data: { status: 'approved', rejectionReason: null },
+      });
+      expect(result).toEqual({ count: 7 });
+    });
+
+    it('returns count 0 when nothing matches', async () => {
+      await expect(service.approveImportGroup({ country: 'Nowhere', denomination: '1 Mark' })).resolves.toEqual({
+        count: 0,
+      });
     });
   });
 

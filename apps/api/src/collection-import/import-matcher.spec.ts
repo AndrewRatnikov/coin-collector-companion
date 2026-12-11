@@ -3,7 +3,9 @@
  *            denominationMatches, matchRows, summarizeRows)
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Module: import-matcher.ts),
  *                   § Matching algorithm (binding), § Normalisation rules (binding)
- * Covers criteria: #14, #15, #16, #17, #18, #19, #20, #21, #22 (catalog snapshot only) from prd.md
+ *                   and runs/run_20261211_063437/plan.md § Approach 4 (coin status, parsed)
+ * Covers criteria: #14, #15, #16, #17, #18, #19, #20, #21, #22 (catalog snapshot only) from prd.md;
+ *                  #5, #6 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -300,6 +302,7 @@ describe('matchRows: contract examples (criteria #18, #20)', () => {
       variety: 'VDB',
       name: id('USA', 'Cent', 1909, 'S', 'VDB'),
       owned: false,
+      status: 'approved',
     });
     expect(row.candidates).toEqual([]);
     expect(row.alreadyOwned).toBe(false);
@@ -786,6 +789,126 @@ describe('matchRows: duplicates and ownership (criteria #5, #21)', () => {
 
   it('returns an empty array for no rows', () => {
     expect(matchRows({ rows: [], mapping: YCD, catalog: CATALOG, ownedCoinIds: new Set() })).toEqual([]);
+  });
+});
+
+describe('matchRows: own pending coins and coin status', () => {
+  const PENDING: CatalogSnapshotCoin = { ...coin('Canada', '1 Cent', 1967), status: 'pending' };
+  const snapshot = [...CATALOG, PENDING];
+
+  it('matches a pending coin of the snapshot and carries its status', () => {
+    const row = matchOne(YCD, ['1967', 'Canada', '1 Cent'], { catalog: snapshot });
+
+    expect(row.status).toBe('matched');
+    expect(row.coin).toMatchObject({ id: PENDING.id, status: 'pending' });
+    expect(row.parsed).toBeNull();
+  });
+
+  it('treats a snapshot coin without a status as approved, on matches and candidates', () => {
+    expect(matchOne(YCDM, ['1950', 'USA', 'Cent', 'D']).coin?.status).toBe('approved');
+
+    const ambiguous = matchOne(YCD, ['1950', 'USA', 'Cent'], {
+      catalog: [...CATALOG.filter((c) => c.year === 1950), { ...coin('USA', 'Cent', 1950, 'W'), status: 'pending' }],
+    });
+    expect(ambiguous.candidates.map((c) => [c.mintMark, c.status])).toEqual([
+      ['', 'approved'],
+      ['D', 'approved'],
+      ['S', 'approved'],
+      ['W', 'pending'],
+    ]);
+    expect(ambiguous.parsed).toBeNull();
+  });
+
+  it('gives parsed null for invalid rows', () => {
+    expect(matchOne(YCD, ['', 'Canada', 'Cent']).parsed).toBeNull();
+    expect(matchOne(YCD, ['1950', '', 'Cent']).parsed).toBeNull();
+  });
+});
+
+describe('matchRows: parsed identity facts of unmatched rows', () => {
+  it('uses the approved catalog spelling for a resolved country and the single matching denomination', () => {
+    const row = matchOne(YCD, ['1960', ' united states ', ' 1 cent ']);
+
+    expect(row.reason).toBe('no_such_coin');
+    expect(row.parsed).toEqual({
+      country: 'USA',
+      countryRaw: 'united states',
+      denomination: 'Cent',
+      denominationRaw: '1 cent',
+      year: 1960,
+      mintMark: '',
+      variety: '',
+    });
+  });
+
+  it('leaves country and denomination null for an unknown country', () => {
+    expect(matchOne(YCD, ['1960', 'Frankreich', '1 Franc']).parsed).toEqual({
+      country: null,
+      countryRaw: 'Frankreich',
+      denomination: null,
+      denominationRaw: '1 Franc',
+      year: 1960,
+      mintMark: '',
+      variety: '',
+    });
+  });
+
+  it('leaves the denomination null when none or several of the country denominations match', () => {
+    expect(matchOne(YCD, ['2010', 'Ukraine', 'Crown']).parsed).toMatchObject({
+      country: 'Ukraine',
+      denomination: null,
+    });
+    expect(matchOne(YCD, ['1999', 'Ukraine', 'kopecks']).parsed).toMatchObject({
+      country: 'Ukraine',
+      denomination: null,
+      denominationRaw: 'kopecks',
+    });
+  });
+
+  it('resolves country and denomination against approved coins only, never pending ones', () => {
+    const catalog: CatalogSnapshotCoin[] = [
+      ...CATALOG,
+      { ...coin('Canada', '1 Cent', 1967), status: 'pending' },
+      { ...coin('USA', 'Dime', 1960), status: 'pending' },
+    ];
+
+    expect(matchOne(YCD, ['1968', 'Canada', '1 Cent'], { catalog }).parsed).toMatchObject({
+      country: null,
+      denomination: null,
+    });
+    expect(matchOne(YCD, ['1961', 'USA', 'Dime'], { catalog }).parsed).toMatchObject({
+      country: 'USA',
+      denomination: null,
+    });
+  });
+
+  it.each([
+    ['denver', 'D'],
+    ['p', 'P'],
+    ['none', ''],
+    ['Xyzzy', 'Xyzzy'],
+    ['', ''],
+  ])('normalises the mint mark cell %j to %j', (cell, expected) => {
+    expect(matchOne(YCDM, ['1960', 'USA', 'Cent', cell]).parsed?.mintMark).toBe(expected);
+  });
+
+  it('takes year and mint mark from a combined column but never its leftover text as variety', () => {
+    expect(matchOne(COMBINED, ['1961-D Lincoln proof', 'USA', 'Cent']).parsed).toMatchObject({
+      year: 1961,
+      mintMark: 'D',
+      variety: '',
+    });
+    const mapping: ImportColumnMapping = { combined: 0, country: 1, denomination: 2, mintMark: 3 };
+    expect(matchOne(mapping, ['1962-S', 'USA', 'Cent', '']).parsed).toMatchObject({ year: 1962, mintMark: 'S' });
+  });
+
+  it.each([
+    ['  Proof  ', 'Proof'],
+    ['none', ''],
+    ['Normal', ''],
+    ['-', ''],
+  ])('reads the mapped variety cell %j as %j', (cell, expected) => {
+    expect(matchOne(YCDMV, ['1960', 'USA', 'Cent', '', cell]).parsed?.variety).toBe(expected);
   });
 });
 

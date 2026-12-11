@@ -2,15 +2,17 @@
  * Tests for: CollectionImportService
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Service: collection-import.service.ts)
  *                   and runs/run_20261104_064643/plan.md § Approach 5 and § Interface Contract (CollectionImportService)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract (CollectionImportService)
  * Covers criteria: #2, #3, #4, #5, #6, #9, #11, #13, #22 (from runs/run_20261005_212015/prd.md);
- *                  #5, #6, #7, #8, #9, #10, #11, #12 (from runs/run_20261104_064643/prd.md)
+ *                  #5, #6, #7, #8, #9, #10, #11, #12 (from runs/run_20261104_064643/prd.md);
+ *                  #5, #7 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * PrismaService is mocked entirely. Every write method the plan lists is provided as a jest.fn() so the
  * tests can prove that preview() calls none of them and confirm() without grades calls only
  * ownership.createMany. For graded confirm, $transaction runs its callback with the same mock as `tx`.
- * No real DB or network.
+ * No real DB or network. Confirm with submissions is covered in collection-import.confirm-submissions.spec.ts.
  *
  * run_20261203_215929: the catalog rows spread NO_COIN_PHOTOS instead of the old image fields.
  */
@@ -19,12 +21,21 @@ import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CollectionImportService, type UploadedCsvFile } from './collection-import.service';
+import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const COIN_1909_S_VDB = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 const COIN_1909_S = '9b2e5c1a-7d4f-4b8e-9a3c-1f2e3d4c5b6a';
 const COIN_1950_D = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const COIN_UNLISTED = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+
+// What a confirm without submissions adds to the response.
+const NONE_SUBMITTED = { submitted: 0, ownedExisting: 0, skipped: [] };
+
+const approvedOrOwnPending = (userId: string) => [
+  { status: 'approved' },
+  { status: 'pending', submittedByUserId: userId },
+];
 
 function catalogRow(
   id: string,
@@ -71,6 +82,7 @@ function makePrismaMock() {
   return {
     coin: {
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       createMany: jest.fn(),
       update: jest.fn(),
@@ -300,8 +312,31 @@ describe('CollectionImportService', () => {
       const file = csvFile('Year,Country,Denomination,Mint\n1950,USA,Cent,D\n');
       const result = await service.preview('user-1', file, undefined);
       expect(Object.keys(result.rows[0].coin ?? {}).sort()).toEqual(
-        ['country', 'denomination', 'id', 'mintMark', 'name', 'owned', 'variety', 'year'].sort(),
+        ['country', 'denomination', 'id', 'mintMark', 'name', 'owned', 'status', 'variety', 'year'].sort(),
       );
+    });
+
+    it("returns the coin status of a match on the user's own pending coin, and parsed facts only for unmatched rows", async () => {
+      prisma.coin.findMany.mockResolvedValue([
+        ...CATALOG_ROWS,
+        { ...catalogRow(COIN_UNLISTED, 1967, '', '', 'Canada', '1 Cent'), status: 'pending' },
+      ]);
+      const file = csvFile('Year,Country,Denomination\n1967,Canada,1 Cent\n1968,Canada,1 Cent\n');
+
+      const result = await service.preview('user-1', file, undefined);
+
+      expect(result.rows[0].coin).toMatchObject({ id: COIN_UNLISTED, status: 'pending' });
+      expect(result.rows[0].parsed).toBeNull();
+      // The pending coin counts for matching only: Canada is not an approved catalog country.
+      expect(result.rows[1].parsed).toEqual({
+        country: null,
+        countryRaw: 'Canada',
+        denomination: null,
+        denominationRaw: '1 Cent',
+        year: 1968,
+        mintMark: '',
+        variety: '',
+      });
     });
   });
 
@@ -390,14 +425,15 @@ describe('CollectionImportService', () => {
   });
 
   describe('preview: reads only (criteria #2, #4, #22)', () => {
-    it('loads only approved coins, with a select, and the requesting user\'s ownership', async () => {
+    it('loads approved coins and the own pending coins, with the catalog select, and the user\'s ownership', async () => {
       const file = csvFile('Year,Country,Denomination\n1950,USA,Cent\n');
       await service.preview('user-42', file, undefined);
 
       expect(prisma.coin.findMany).toHaveBeenCalledTimes(1);
-      expect(prisma.coin.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { status: 'approved' }, select: expect.any(Object) }),
-      );
+      expect(prisma.coin.findMany).toHaveBeenCalledWith({
+        where: { OR: approvedOrOwnPending('user-42') },
+        select: CATALOG_COIN_SELECT,
+      });
       expect(prisma.ownership.findMany).toHaveBeenCalledTimes(1);
       expect(prisma.ownership.findMany).toHaveBeenCalledWith({ where: { userId: 'user-42' }, select: { coinId: true } });
     });
@@ -424,14 +460,14 @@ describe('CollectionImportService', () => {
   });
 
   describe('confirm (criteria #3, #4, #5, #6)', () => {
-    it('validates ids against approved coins, then writes only ownership.createMany with skipDuplicates', async () => {
+    it('validates ids against approved or own pending coins, then writes only ownership.createMany with skipDuplicates', async () => {
       prisma.coin.findMany.mockResolvedValue([{ id: COIN_1909_S_VDB }, { id: COIN_1950_D }]);
       prisma.ownership.createMany.mockResolvedValue({ count: 2 });
 
       const result = await service.confirm('user-1', [COIN_1909_S_VDB, COIN_1950_D]);
 
       expect(prisma.coin.findMany).toHaveBeenCalledWith({
-        where: { id: { in: [COIN_1909_S_VDB, COIN_1950_D] }, status: 'approved' },
+        where: { id: { in: [COIN_1909_S_VDB, COIN_1950_D] }, OR: approvedOrOwnPending('user-1') },
         select: { id: true },
       });
       expect(prisma.ownership.createMany).toHaveBeenCalledTimes(1);
@@ -442,7 +478,7 @@ describe('CollectionImportService', () => {
         ],
         skipDuplicates: true,
       });
-      expect(result).toEqual({ requested: 2, created: 2, alreadyOwned: 0 });
+      expect(result).toEqual({ requested: 2, created: 2, alreadyOwned: 0, ...NONE_SUBMITTED });
       expectNoWritesExcept(prisma, [prisma.ownership.createMany]);
     });
 
@@ -453,7 +489,7 @@ describe('CollectionImportService', () => {
       const result = await service.confirm('user-9', [COIN_1950_D, COIN_1909_S, COIN_1950_D, COIN_1950_D]);
 
       expect(prisma.coin.findMany).toHaveBeenCalledWith({
-        where: { id: { in: [COIN_1950_D, COIN_1909_S] }, status: 'approved' },
+        where: { id: { in: [COIN_1950_D, COIN_1909_S] }, OR: approvedOrOwnPending('user-9') },
         select: { id: true },
       });
       expect(prisma.ownership.createMany).toHaveBeenCalledWith({
@@ -463,21 +499,21 @@ describe('CollectionImportService', () => {
         ],
         skipDuplicates: true,
       });
-      expect(result).toEqual({ requested: 2, created: 2, alreadyOwned: 0 });
+      expect(result).toEqual({ requested: 2, created: 2, alreadyOwned: 0, ...NONE_SUBMITTED });
     });
 
     it('reports alreadyOwned as requested minus created', async () => {
       prisma.coin.findMany.mockResolvedValue([{ id: COIN_1909_S_VDB }, { id: COIN_1909_S }, { id: COIN_1950_D }]);
       prisma.ownership.createMany.mockResolvedValue({ count: 1 });
       const some = await service.confirm('user-1', [COIN_1909_S_VDB, COIN_1909_S, COIN_1950_D]);
-      expect(some).toEqual({ requested: 3, created: 1, alreadyOwned: 2 });
+      expect(some).toEqual({ requested: 3, created: 1, alreadyOwned: 2, ...NONE_SUBMITTED });
 
       prisma.ownership.createMany.mockResolvedValue({ count: 0 });
       const none = await service.confirm('user-1', [COIN_1909_S_VDB, COIN_1909_S, COIN_1950_D]);
-      expect(none).toEqual({ requested: 3, created: 0, alreadyOwned: 3 });
+      expect(none).toEqual({ requested: 3, created: 0, alreadyOwned: 3, ...NONE_SUBMITTED });
     });
 
-    it('rejects with BadRequestException(IMPORT_UNKNOWN_COIN) and writes nothing when an id is not an approved coin', async () => {
+    it('rejects with BadRequestException(IMPORT_UNKNOWN_COIN) and writes nothing when an id is not an allowed coin', async () => {
       prisma.coin.findMany.mockResolvedValue([{ id: COIN_1909_S_VDB }]);
 
       const promise = service.confirm('user-1', [COIN_1909_S_VDB, COIN_1950_D]);
@@ -492,7 +528,7 @@ describe('CollectionImportService', () => {
       prisma.coin.findMany.mockResolvedValue([{ id: COIN_1950_D }]);
       prisma.ownership.createMany.mockResolvedValue({ count: 1 });
       const result = await service.confirm('user-1', [COIN_1950_D, COIN_1950_D]);
-      expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0 });
+      expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0, ...NONE_SUBMITTED });
     });
   });
 
@@ -505,13 +541,31 @@ describe('CollectionImportService', () => {
 
         const result = await service.confirm('user-1', [COIN_1950_D], grades);
 
-        expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0 });
+        expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0, ...NONE_SUBMITTED });
         expect(prisma.ownership.createMany).toHaveBeenCalledWith({
           data: [{ userId: 'user-1', coinId: COIN_1950_D }],
           skipDuplicates: true,
         });
         expect(prisma.$transaction).not.toHaveBeenCalled();
         expect(prisma.ownership.updateMany).not.toHaveBeenCalled();
+        expectNoWritesExcept(prisma, [prisma.ownership.createMany]);
+      },
+    );
+
+    it.each([['omitted', undefined], ['an empty array', [] as never[]]])(
+      'with submissions %s makes no count, lookup, ownership read or lock',
+      async (_label, submissions) => {
+        prisma.coin.findMany.mockResolvedValue([{ id: COIN_1950_D }]);
+        prisma.ownership.createMany.mockResolvedValue({ count: 1 });
+
+        const result = await service.confirm('user-1', [COIN_1950_D], [], submissions);
+
+        expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0, ...NONE_SUBMITTED });
+        expect(prisma.coin.findMany).toHaveBeenCalledTimes(1);
+        expect(prisma.coin.count).not.toHaveBeenCalled();
+        expect(prisma.ownership.findMany).not.toHaveBeenCalled();
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
         expectNoWritesExcept(prisma, [prisma.ownership.createMany]);
       },
     );
@@ -525,7 +579,7 @@ describe('CollectionImportService', () => {
 
       const result = await service.confirm('user-1', [COIN_1950_D], [{ coinId: COIN_1950_D, grade: 'VF' }]);
 
-      expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0 });
+      expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0, ...NONE_SUBMITTED });
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.ownership.createMany).toHaveBeenCalledTimes(1);
       expect(prisma.ownership.createMany).toHaveBeenCalledWith({
@@ -559,7 +613,7 @@ describe('CollectionImportService', () => {
 
       const result = await service.confirm('user-1', [COIN_1950_D], [{ coinId: COIN_1950_D, grade: 'UNC' }]);
 
-      expect(result).toEqual({ requested: 1, created: 0, alreadyOwned: 1 });
+      expect(result).toEqual({ requested: 1, created: 0, alreadyOwned: 1, ...NONE_SUBMITTED });
       expect(prisma.ownership.updateMany).toHaveBeenCalledWith({
         where: { userId: 'user-1', coinId: { in: [COIN_1950_D] } },
         data: { grade: 'UNC' },
@@ -577,7 +631,7 @@ describe('CollectionImportService', () => {
         [{ coinId: COIN_1950_D, grade: 'F' }],
       );
 
-      expect(result).toEqual({ requested: 3, created: 2, alreadyOwned: 1 });
+      expect(result).toEqual({ requested: 3, created: 2, alreadyOwned: 1, ...NONE_SUBMITTED });
     });
 
     it('never writes a grade for coins that were sent without one (blank, unknown or unmapped never wipe)', async () => {
@@ -690,7 +744,7 @@ describe('CollectionImportService', () => {
         [{ coinId: COIN_1950_D, grade: 'AU' }],
       );
 
-      expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0 });
+      expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0, ...NONE_SUBMITTED });
       expect(prisma.ownership.updateMany).toHaveBeenCalledTimes(1);
     });
 
@@ -733,7 +787,7 @@ describe('CollectionImportService', () => {
       expectNoWritesExcept(prisma);
     });
 
-    it('still reports IMPORT_UNKNOWN_COIN and writes nothing when a graded coin is not an approved coin', async () => {
+    it('still reports IMPORT_UNKNOWN_COIN and writes nothing when a graded coin is not an allowed coin', async () => {
       prisma.coin.findMany.mockResolvedValue([{ id: COIN_1909_S }]);
 
       const promise = service.confirm(

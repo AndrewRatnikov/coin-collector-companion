@@ -1,7 +1,8 @@
 /**
  * Tests for: AdminController
  * Contract source: runs/run_20261001_224939/plan.md § Interface Contract → Controller: AdminController (CREATE)
- * Covers criteria: #3, #6, #8, #10 (from prd.md)
+ *                  and runs/run_20261211_063437/plan.md § Interface Contract (AdminController)
+ * Covers criteria: #3, #6, #8, #10 (from prd.md); #17 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -16,6 +17,7 @@ import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { ApproveImportGroupDto } from './dto/approve-import-group.dto';
 import { FindAdminCoinsQueryDto } from './dto/find-admin-coins-query.dto';
 import { ReviewCoinDto } from './dto/review-coin.dto';
 
@@ -24,12 +26,19 @@ const OTHER_COIN_ID = '9b2f1c3e-6a47-4d8e-8f10-2c5d7e9a1b34';
 
 describe('AdminController', () => {
   let controller: AdminController;
-  let mockAdminService: { findCoins: jest.Mock; reviewCoin: jest.Mock };
+  let mockAdminService: {
+    findCoins: jest.Mock;
+    reviewCoin: jest.Mock;
+    findImportGroups: jest.Mock;
+    approveImportGroup: jest.Mock;
+  };
 
   beforeEach(async () => {
     mockAdminService = {
       findCoins: jest.fn(),
       reviewCoin: jest.fn(),
+      findImportGroups: jest.fn(),
+      approveImportGroup: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -73,6 +82,32 @@ describe('AdminController', () => {
       await controller.findCoins(query);
 
       expect(mockAdminService.findCoins).toHaveBeenCalledWith(expect.objectContaining({ status: 'rejected' }));
+    });
+  });
+
+  describe('import groups', () => {
+    it('serves GET coins/import-groups from AdminService.findImportGroups', async () => {
+      const groups = [{ country: 'Germany', denomination: '1 Mark', count: 3 }];
+      mockAdminService.findImportGroups.mockResolvedValue(groups);
+
+      await expect(controller.findImportGroups()).resolves.toBe(groups);
+
+      expect(Reflect.getMetadata('path', AdminController.prototype.findImportGroups)).toBe('coins/import-groups');
+      // RequestMethod.GET === 0
+      expect(Reflect.getMetadata('method', AdminController.prototype.findImportGroups)).toBe(0);
+    });
+
+    it('serves POST coins/approve-group with HTTP 200 and passes the dto through', async () => {
+      const dto = Object.assign(new ApproveImportGroupDto(), { country: 'Germany', denomination: '1 Mark' });
+      mockAdminService.approveImportGroup.mockResolvedValue({ count: 3 });
+
+      await expect(controller.approveImportGroup(dto)).resolves.toEqual({ count: 3 });
+
+      expect(mockAdminService.approveImportGroup).toHaveBeenCalledWith(dto);
+      expect(Reflect.getMetadata('path', AdminController.prototype.approveImportGroup)).toBe('coins/approve-group');
+      // RequestMethod.POST === 1
+      expect(Reflect.getMetadata('method', AdminController.prototype.approveImportGroup)).toBe(1);
+      expect(Reflect.getMetadata('__httpCode__', AdminController.prototype.approveImportGroup)).toBe(200);
     });
   });
 

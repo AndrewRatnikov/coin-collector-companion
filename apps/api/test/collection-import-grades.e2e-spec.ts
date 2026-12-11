@@ -1,7 +1,9 @@
 /**
  * Tests for: POST /collection/import/preview and /confirm with grades (e2e)
  * Contract source: runs/run_20261104_064643/plan.md § Interface Contract (HTTP) and § Notes for the Tester
- * Covers criteria: #2, #4, #5, #6, #7, #8, #9, #10, #11 (from runs/run_20261104_064643/prd.md)
+ *                  and runs/run_20261211_063437/plan.md § Approach 5 (response shape)
+ * Covers criteria: #2, #4, #5, #6, #7, #8, #9, #10, #11 (from runs/run_20261104_064643/prd.md);
+ *                  #7 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -21,6 +23,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 
 const PREVIEW = '/api/v1/collection/import/preview';
 const CONFIRM = '/api/v1/collection/import/confirm';
+
+// What a confirm without submissions adds to the response.
+const NO_SUBMISSIONS = { submitted: 0, ownedExisting: 0, skipped: [] };
 
 async function buildApp(): Promise<NestExpressApplication> {
   const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -138,7 +143,7 @@ describe('Collection import grades (e2e)', () => {
         })
         .expect(200);
 
-      expect(res.body).toEqual({ requested: 3, created: 2, alreadyOwned: 1 });
+      expect(res.body).toEqual({ requested: 3, created: 2, alreadyOwned: 1, ...NO_SUBMISSIONS });
       expect(await gradeOf(coinA)).toBe('VF');
       expect(await gradeOf(coinB)).toBe('UNC');
       // coinC was sent without a grade (blank/unknown in the file): its grade is not wiped
@@ -155,7 +160,7 @@ describe('Collection import grades (e2e)', () => {
         })
         .expect(200);
 
-      expect(res.body).toEqual({ requested: 3, created: 0, alreadyOwned: 3 });
+      expect(res.body).toEqual({ requested: 3, created: 0, alreadyOwned: 3, ...NO_SUBMISSIONS });
       expect(await gradeOf(coinC)).toBe('AU');
       expect(await gradeOf(coinA)).toBe('VF');
       expect(await gradeOf(coinB)).toBe('UNC');
@@ -190,7 +195,7 @@ describe('Collection import grades (e2e)', () => {
         .send({ coinIds: [coinA, coinB, coinC] })
         .expect(200);
 
-      expect(res.body).toEqual({ requested: 3, created: 0, alreadyOwned: 3 });
+      expect(res.body).toEqual({ requested: 3, created: 0, alreadyOwned: 3, ...NO_SUBMISSIONS });
       expect(await countState()).toEqual(before);
       expect(await gradeOf(coinA)).toBe('VF');
       expect(await gradeOf(coinB)).toBe('UNC');

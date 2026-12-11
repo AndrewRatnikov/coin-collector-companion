@@ -3,8 +3,10 @@
  * Contract source: runs/run_20260731_132040/plan.md § Interface Contract → Component: MySubmissionsPage (CREATE)
  *                   runs/run_20261001_224939/plan.md § Interface Contract → Page: MySubmissionsPage (MODIFY)
  *                   runs/run_20261017_142658/plan.md § Approach §3 (link text via getCoinName)
+ *                   runs/run_20261211_063437/plan.md § Approach 9 (From import tag)
  * Covers criteria: #6, #7 (partially — nav link itself covered in site-nav.test.tsx), #8, #9 (from run_20260731_132040's prd.md),
- *                  #22 (from run_20261001_224939's prd.md), #6 (from run_20261017_142658's prd.md)
+ *                  #22 (from run_20261001_224939's prd.md), #6 (from run_20261017_142658's prd.md),
+ *                  #27 (from run_20261211_063437's prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -379,6 +381,32 @@ describe('MySubmissionsPage', () => {
       expect(within(items[3]).getByTestId('my-submissions-rejection-reason')).toHaveTextContent('Third reason');
       expect(within(items[3]).getByTestId('my-submissions-rejection-reason')).not.toHaveTextContent('First reason');
       expect(screen.getAllByTestId('my-submissions-rejection-reason')).toHaveLength(2);
+    });
+  });
+
+  describe('run_20261211_063437 criterion #27: From import tag', () => {
+    it('tags only the submissions that came from an import', async () => {
+      setStoredToken('tok-abc');
+      useMySubmissionsMock.mockReturnValue(
+        queryResult({
+          data: {
+            items: [
+              { ...PENDING_COIN, submissionSource: 'import' },
+              { ...REJECTED_COIN, submissionSource: 'form' },
+              { ...APPROVED_COIN, submissionSource: null },
+            ],
+            page: 1,
+            limit: 20,
+            total: 3,
+          },
+        }),
+      );
+      render(<MySubmissionsPage />);
+
+      const items = await screen.findAllByTestId('my-submissions-item');
+      expect(within(items[0]).getByTestId('my-submissions-from-import')).toHaveTextContent('From import');
+      expect(within(items[1]).queryByTestId('my-submissions-from-import')).not.toBeInTheDocument();
+      expect(within(items[2]).queryByTestId('my-submissions-from-import')).not.toBeInTheDocument();
     });
   });
 });

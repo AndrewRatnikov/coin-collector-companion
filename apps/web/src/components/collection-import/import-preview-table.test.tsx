@@ -1,7 +1,8 @@
 /**
- * Tests for: ImportPreviewTable (grade chip and grade-warning flag)
+ * Tests for: ImportPreviewTable (grade chip, grade-warning flag, own-submission flag, step 2 hint)
  * Contract source: runs/run_20261104_064643/plan.md § Interface Contract (Component: ImportPreviewTable)
- * Covers criteria: #6, #7 (from runs/run_20261104_064643/prd.md)
+ *                   and runs/run_20261211_063437/plan.md § Interface Contract (ImportPreviewTable)
+ * Covers criteria: #6, #7 (from runs/run_20261104_064643/prd.md); #13 (from runs/run_20261211_063437/prd.md)
  *
  * CONTRACT_GAP: none.
  */
@@ -23,6 +24,7 @@ const COIN_A: ImportCoinSummary = {
   variety: '',
   name: 'Coin A',
   owned: false,
+  status: 'approved',
 };
 
 function row(overrides: Partial<ImportPreviewRow> & Pick<ImportPreviewRow, 'line'>): ImportPreviewRow {
@@ -35,8 +37,27 @@ function row(overrides: Partial<ImportPreviewRow> & Pick<ImportPreviewRow, 'line
     alreadyOwned: false,
     duplicateOfLine: null,
     grade: null,
+    parsed: null,
     ...overrides,
   };
+}
+
+function unmatchedRow(line: number): ImportPreviewRow {
+  return row({
+    line,
+    status: 'unmatched',
+    reason: 'no_such_coin',
+    coin: null,
+    parsed: {
+      country: 'USA',
+      countryRaw: 'USA',
+      denomination: 'Cent',
+      denominationRaw: 'Cent',
+      year: 1960,
+      mintMark: '',
+      variety: '',
+    },
+  });
 }
 
 function warning(line: number, value: string): ImportPreviewWarning {
@@ -188,5 +209,63 @@ describe('ImportPreviewTable grade warning flag', () => {
     await waitFor(() => {
       expect(within(rowEl(2)).getByTestId('import-row-grade-warning')).toHaveTextContent('Conservación no reconocida');
     });
+  });
+});
+
+describe('ImportPreviewTable rows not in the catalog', () => {
+  it('replaces the reason with the step 2 hint and keeps Find in catalog and Skip', () => {
+    renderTable([unmatchedRow(2), row({ line: 3, status: 'invalid', reason: 'year_missing', coin: null })]);
+
+    expect(within(rowEl(2)).getByTestId('import-row-status')).toHaveTextContent('Not in catalog');
+    expect(within(rowEl(2)).getByTestId('import-row-add-in-step2')).toHaveTextContent('Add it in step 2');
+    expect(within(rowEl(2)).queryByTestId('import-row-reason')).not.toBeInTheDocument();
+    expect(within(rowEl(2)).getByTestId('import-row-search-toggle')).toBeInTheDocument();
+    expect(within(rowEl(2)).getByTestId('import-row-skip')).toBeInTheDocument();
+    expect(within(rowEl(3)).getByTestId('import-row-reason')).toBeInTheDocument();
+    expect(within(rowEl(3)).queryByTestId('import-row-add-in-step2')).not.toBeInTheDocument();
+  });
+
+  it('drops the hint once the row is skipped or resolved', () => {
+    renderTable([unmatchedRow(2), unmatchedRow(3)], {
+      decisions: { 2: { kind: 'skip' }, 3: { kind: 'pick', coin: COIN_A } },
+    });
+
+    expect(screen.queryByTestId('import-row-add-in-step2')).not.toBeInTheDocument();
+  });
+});
+
+describe('ImportPreviewTable own submission flag', () => {
+  const PENDING: ImportCoinSummary = { ...COIN_A, id: 'coin-pending', status: 'pending' };
+
+  it('flags a matched or picked pending coin, and no approved one', () => {
+    renderTable([row({ line: 2, coin: PENDING }), row({ line: 3 }), unmatchedRow(4)], {
+      decisions: { 4: { kind: 'pick', coin: PENDING } },
+    });
+
+    expect(within(rowEl(2)).getByTestId('import-row-flag-own-submission')).toHaveTextContent(
+      'Your submission, waiting for review',
+    );
+    expect(within(rowEl(4)).getByTestId('import-row-flag-own-submission')).toBeInTheDocument();
+    expect(within(rowEl(3)).queryByTestId('import-row-flag-own-submission')).not.toBeInTheDocument();
+  });
+
+  it('shows no flag on a skipped row and the Spanish text in Spanish', async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'es');
+    render(
+      <I18nProvider>
+        <ImportPreviewTable
+          rows={[row({ line: 2, coin: PENDING }), row({ line: 3, coin: PENDING })]}
+          decisions={{ 3: { kind: 'skip' } }}
+          onDecisionChange={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    await waitFor(() => {
+      expect(within(rowEl(2)).getByTestId('import-row-flag-own-submission')).toHaveTextContent(
+        'Tu envío, pendiente de revisión',
+      );
+    });
+    expect(within(rowEl(3)).queryByTestId('import-row-flag-own-submission')).not.toBeInTheDocument();
   });
 });

@@ -8,6 +8,7 @@
  *                   runs/run_20261019_221037/plan.md § Interface Contract → Service: CatalogService.findAll (API, MODIFY)
  *                   runs/run_20261121_170400/plan.md § Interface Contract → Consumers (findFacets)
  *                   runs/run_20261203_215929/plan.md § Interface Contract → API (CATALOG_COIN_SELECT photo fields)
+ *                   runs/run_20261211_063437/plan.md § Interface Contract → API: catalog.service.ts
  * Covers criteria: #2, #3, #4, #5, #6, #7, #8, #9, #11 (from run_20260719_190933's prd.md),
  *                  #1, #2, #3, #4 (from run_20260725_140648's prd.md),
  *                  #1, #2, #3, #4, #5 (from run_20260731_132040's prd.md),
@@ -15,7 +16,8 @@
  *                  #1, #2, #3, #4, #5 (from run_20261011_105146's prd.md),
  *                  #1, #2, #3, #4, #5 (from run_20261019_221037's prd.md),
  *                  #9 (from run_20261121_170400's prd.md: facets follow face-value order),
- *                  API criterion (from run_20261203_215929's prd.md: the 11 photo keys, none of the old three)
+ *                  API criterion (from run_20261203_215929's prd.md: the 11 photo keys, none of the old three),
+ *                  #3 (from run_20261211_063437's prd.md: submissionSource only on the submitted select)
  *
  * CONTRACT_GAP: none.
  *
@@ -56,6 +58,9 @@
  *
  * run_20261203_215929: new describe block "CATALOG_COIN_SELECT — photo fields". Every other block
  * is carried over unchanged.
+ *
+ * run_20261211_063437: SUBMITTED_COIN_SELECT also carries submissionSource (the one exact
+ * expectation changes on purpose) and CATALOG_COIN_SELECT must not.
  */
 
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -377,8 +382,16 @@ describe('CatalogService', () => {
       expect(CATALOG_COIN_SELECT.id).toBe(true);
     });
 
-    it('exports SUBMITTED_COIN_SELECT as CATALOG_COIN_SELECT plus rejectionReason, still without submittedByUserId', () => {
-      expect(SUBMITTED_COIN_SELECT).toEqual({ ...CATALOG_COIN_SELECT, rejectionReason: true });
+    it('never puts submissionSource on CATALOG_COIN_SELECT', () => {
+      expect(CATALOG_COIN_SELECT).not.toHaveProperty('submissionSource');
+    });
+
+    it('exports SUBMITTED_COIN_SELECT as CATALOG_COIN_SELECT plus rejectionReason and submissionSource, still without submittedByUserId', () => {
+      expect(SUBMITTED_COIN_SELECT).toEqual({
+        ...CATALOG_COIN_SELECT,
+        rejectionReason: true,
+        submissionSource: true,
+      });
       expect(SUBMITTED_COIN_SELECT).not.toHaveProperty('submittedByUserId');
     });
 
