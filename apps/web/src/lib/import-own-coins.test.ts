@@ -420,7 +420,7 @@ describe('rows not imported', () => {
     });
 
     it('clicks an anchor that downloads rows-not-imported.csv', () => {
-      const createObjectURL = vi.fn((_blob: Blob) => 'blob:rows');
+      const createObjectURL = vi.fn(() => 'blob:rows');
       const revokeObjectURL = vi.fn();
       vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }));
       const clicked: Array<{ download: string; href: string }> = [];

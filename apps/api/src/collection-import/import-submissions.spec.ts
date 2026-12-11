@@ -47,7 +47,7 @@ describe('submissionKey', () => {
     ['year', { year: 1961 }],
     ['mint mark case', { mintMark: 'a' }],
     ['variety case', { variety: 'proof' }],
-  ])('differs when the %s differs', (_label, change) => {
+  ] as Array<[string, Partial<ImportConfirmSubmission>]>)('differs when the %s differs', (_label, change) => {
     expect(submissionKey(sub(change))).not.toBe(submissionKey(sub({ variety: change.variety ? 'Proof' : '' })));
   });
 });
