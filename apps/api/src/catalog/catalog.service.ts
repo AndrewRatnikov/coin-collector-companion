@@ -53,7 +53,11 @@ export const CATALOG_COIN_SELECT = {
 
 // Used only on the `submittedByMe` branch of findAll, where every row belongs to the caller,
 // so the submitter (and nobody else) sees why their coin was rejected.
-export const SUBMITTED_COIN_SELECT = { ...CATALOG_COIN_SELECT, rejectionReason: true } satisfies Prisma.CoinSelect;
+export const SUBMITTED_COIN_SELECT = {
+  ...CATALOG_COIN_SELECT,
+  rejectionReason: true,
+  submissionSource: true,
+} satisfies Prisma.CoinSelect;
 
 // Every sort ends on id so pagination is stable.
 const SORT_ORDER: Record<CatalogSort, Prisma.CoinOrderByWithRelationInput[]> = {
