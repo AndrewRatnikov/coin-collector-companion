@@ -21,6 +21,14 @@ export interface AnalyticsEvents {
   };
   /** One successful new-coins panel request on a cloned set (Add all, Add, or Not for this set). */
   set_source_updates_applied: { added: number; dismissed: number; sourceType: 'canonical' | 'user' };
+  /** One successful CSV import confirm: counts and the chosen country names of submitted rows only. */
+  collection_import_confirmed: {
+    matched: number;
+    submitted: number;
+    unmatched: number;
+    skipped: number;
+    countries: string[];
+  };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
