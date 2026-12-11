@@ -136,6 +136,32 @@ const catalog = {
   'admin.rejectConfirm': 'Confirm rejection',
   'admin.saveAndApprove': 'Save and approve',
   'admin.errorConflict': 'This submission was already reviewed, or another coin already has the same details.',
+  'admin.source': 'Source',
+  'admin.sourceForm': 'Form',
+  'admin.sourceImport': 'Import',
+  'admin.sourceAll': 'All',
+  'admin.importGroupsTitle': 'Import groups',
+  'admin.importGroupsIntro':
+    'Pending import coins by country and denomination. Approve all adds every coin in the group to the public catalog; their owners keep them.',
+  'admin.importGroupsColumnGroup': 'Country · Denomination',
+  'admin.importGroupsColumnCount': 'Pending coins',
+  'admin.importGroupsEmpty': 'No import submissions are waiting for review.',
+  'admin.showGroup': 'Show',
+  'admin.showingBelow': 'Showing below',
+  'admin.groupPendingOne': '{group} · 1 pending',
+  'admin.groupPendingOther': '{group} · {count} pending',
+  'admin.approveAll': 'Approve all',
+  'admin.approveGroupTitleOne': 'Approve 1 coin?',
+  'admin.approveGroupTitleOther': 'Approve {count} coins?',
+  'admin.approveGroupBody':
+    'Every pending {group} coin from an import becomes public in the catalog. The collectors who own them keep them.',
+  'admin.approveGroupConfirmOne': 'Approve 1 coin',
+  'admin.approveGroupConfirmOther': 'Approve {count} coins',
+  'admin.approvedOne': 'Approved 1 coin.',
+  'admin.approvedOther': 'Approved {count} coins.',
+  'admin.showMoreGroupsOne': 'Show 1 more group',
+  'admin.showMoreGroupsOther': 'Show {count} more groups',
+  'admin.fromImport': 'From import',
 } satisfies Record<string, string>;
 
 export default catalog;
