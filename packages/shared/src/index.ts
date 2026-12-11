@@ -106,7 +106,15 @@ export type Role = 'user' | 'admin';
 // is never part of CatalogCoin, so it can't leak through public reads.
 export interface SubmittedCoin extends CatalogCoin {
   rejectionReason: string | null;
+  submissionSource: SubmissionSource;
 }
+
+// Where a submitted coin came from: the submit form or the CSV import. Never on public reads.
+export type SubmissionSource = 'form' | 'import';
+export const SUBMISSION_SOURCES: readonly SubmissionSource[] = ['form', 'import'];
+// GET /admin/coins?source=; 'form' is the default.
+export type AdminCoinSource = SubmissionSource | 'all';
+export const ADMIN_COIN_SOURCES: readonly AdminCoinSource[] = ['form', 'import', 'all'];
 
 // GET /catalog list item. `owned` and `inSetsCount` are present only when the caller is
 // signed in (signed-in redesign Phase 8); an anonymous response omits both keys.
@@ -120,6 +128,24 @@ export interface AdminCoin extends CatalogCoin {
   rejectionReason: string | null;
   // null when the submitter account was deleted (FK SetNull)
   submitterEmail: string | null;
+  submissionSource: SubmissionSource;
+}
+
+// GET /admin/coins/import-groups item: pending import coins grouped by exact country and denomination.
+export interface AdminImportGroup {
+  country: string;
+  denomination: string;
+  count: number;
+}
+
+// POST /admin/coins/approve-group
+export interface ApproveImportGroupRequest {
+  country: string;
+  denomination: string;
+}
+
+export interface ApproveImportGroupResponse {
+  count: number; // coins approved
 }
 
 export interface AdminCoinDuplicate {
@@ -567,9 +593,14 @@ export function getCoinName(coin: CoinNameInput): CoinName {
 
 // CSV collection import (POST /collection/import/preview and /confirm). The preview parses and
 // matches an uploaded CSV in memory and writes nothing; only confirm writes: it creates Ownership
-// rows and sets the grades it was sent (never clearing an existing grade).
+// rows, sets the grades it was sent (never clearing an existing grade), and creates the submitted
+// rows as the caller's own pending coins (identity facts only, submissionSource 'import').
 export const IMPORT_MAX_FILE_BYTES = 1_048_576;
 export const IMPORT_MAX_ROWS = 2000;
+// At most this many submissions per confirm.
+export const IMPORT_MAX_SUBMISSIONS = 200;
+// A user may have at most this many pending coins (checked by confirm before any write).
+export const MAX_PENDING_PER_USER = 1000;
 
 export type ImportField =
   | 'year'
@@ -623,7 +654,8 @@ export type ImportErrorCode =
   | 'IMPORT_NO_DATA_ROWS'
   | 'IMPORT_INVALID_MAPPING'
   | 'IMPORT_UNKNOWN_COIN'
-  | 'IMPORT_INVALID_GRADES';
+  | 'IMPORT_INVALID_GRADES'
+  | 'IMPORT_TOO_MANY_PENDING';
 
 export interface ImportCoinSummary {
   id: string;
@@ -634,6 +666,18 @@ export interface ImportCoinSummary {
   variety: string;
   name: string;
   owned: boolean; // the user already owns it
+  status: CoinStatus; // 'pending' only for the caller's own submissions
+}
+
+// Identity facts read from an unmatched row, used to prefill the "add as own coins" step.
+export interface ImportParsedRow {
+  country: string | null; // approved catalog country the raw cell resolves to
+  countryRaw: string;
+  denomination: string | null; // the one approved denomination of `country` the raw cell matches
+  denominationRaw: string;
+  year: number;
+  mintMark: string;
+  variety: string;
 }
 
 export interface ImportPreviewRow {
@@ -646,6 +690,7 @@ export interface ImportPreviewRow {
   alreadyOwned: boolean; // matched && coin.owned
   duplicateOfLine: number | null; // matched rows only: line of the first row with the same coin
   grade: CoinGrade | null; // normalised Grade cell; null when unmapped, empty or not recognised
+  parsed: ImportParsedRow | null; // non-null iff status === 'unmatched'
 }
 
 export interface ImportPreviewSummary {
@@ -681,15 +726,37 @@ export interface ImportConfirmGrade {
   grade: CoinGrade;
 }
 
+// An unmatched row the user adds as their own pending coin (identity facts only).
+export interface ImportConfirmSubmission {
+  line: number;
+  country: string;
+  denomination: string;
+  year: number;
+  mintMark: string;
+  variety: string;
+  grade?: CoinGrade;
+}
+
 export interface ImportConfirmRequest {
-  coinIds: string[];
+  coinIds: string[]; // may be [] only when submissions are sent
   grades?: ImportConfirmGrade[]; // omitted or [] = no grades are written
+  submissions?: ImportConfirmSubmission[]; // at most IMPORT_MAX_SUBMISSIONS; omitted or [] = none
+}
+
+export type ImportSkipReason = 'already_submitted';
+
+export interface ImportSkippedSubmission {
+  line: number;
+  reason: ImportSkipReason;
 }
 
 export interface ImportConfirmResponse {
-  requested: number; // unique ids received
-  created: number; // new Ownership rows
-  alreadyOwned: number; // requested - created
+  requested: number; // unique coinIds received
+  created: number; // new Ownership rows for coinIds
+  alreadyOwned: number; // coins (from coinIds or submissions) the user already owned
+  submitted: number; // submissions now owned as the caller's pending coins
+  ownedExisting: number; // submissions that matched an approved coin, now owned
+  skipped: ImportSkippedSubmission[]; // submissions not added, by line
 }
 
 // CSV export (missing list, collection export)
