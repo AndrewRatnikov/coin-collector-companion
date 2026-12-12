@@ -6,9 +6,10 @@
  * CONTRACT_GAP: none.
  *
  * Needs a live DATABASE_URL, so it only runs in Verify's `api e2e` step (throwaway DB shared with other suites).
- * The rows are isolated with a unique name token passed in `q`. Origin counts are asserted as deltas (before and
- * after inserting) and as "identical with and without q / origin", never as absolute values. Everything created
- * here is deleted in afterAll.
+ * The rows are isolated with a unique name token passed in `q`. Origin counts cover the whole table, which other
+ * suites add to and delete from at the same time, so they are only asserted as "at least the sets this suite has
+ * right now": never as exact values, and never against an earlier reading. Everything created here is deleted in
+ * afterAll.
  */
 
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -45,7 +46,6 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
 
   let userId: string;
   let canonicalId: string;
-  let before: { all: number; checklist: number; collector: number; blank: number };
 
   const names = {
     zebra: `${token} Zebra`,
@@ -81,8 +81,6 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
 
     await request(app.getHttpServer()).post('/api/v1/auth/register').send({ email, password }).expect(201);
     userId = (await prisma.user.findUniqueOrThrow({ where: { email } })).id;
-
-    before = (await list('?limit=1').expect(200)).body.counts;
 
     const base = { country, denomination: 'Cent', variety: '', status: 'approved' as const, mintMark: '' };
     const coins: string[] = [];
@@ -141,7 +139,9 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
     it('ignores a whitespace-only q', async () => {
       const res = await list('?q=%20%20%20&limit=1').expect(200);
 
-      expect(res.body.total).toBe(res.body.counts.all);
+      // No name contains three spaces, so a q that was not trimmed would give 0. Not compared with counts.all:
+      // the two are separate queries, and a parallel suite can write between them.
+      expect(res.body.total).toBeGreaterThanOrEqual(4);
     });
   });
 
@@ -214,34 +214,32 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
   });
 
   describe('counts (criterion #6)', () => {
-    // Other e2e suites run in parallel against the same database, so deltas are lower bounds, not exact.
-    it('grew by at least the sets this suite inserted', async () => {
+    // This suite's sets exist for the whole run: 2 blank, 1 checklist, 1 collector. Whatever parallel suites add or
+    // delete, the table-wide counts can't be lower than that.
+    const expectOwnSetsCounted = (counts: { all: number; checklist: number; collector: number; blank: number }) => {
+      expect(counts.all).toBeGreaterThanOrEqual(4);
+      expect(counts.checklist).toBeGreaterThanOrEqual(1);
+      expect(counts.collector).toBeGreaterThanOrEqual(1);
+      expect(counts.blank).toBeGreaterThanOrEqual(2);
+    };
+
+    it('include at least the sets this suite inserted', async () => {
       const res = await list('?limit=1').expect(200);
 
-      expect(res.body.counts.all - before.all).toBeGreaterThanOrEqual(4);
-      expect(res.body.counts.checklist - before.checklist).toBeGreaterThanOrEqual(1);
-      expect(res.body.counts.collector - before.collector).toBeGreaterThanOrEqual(1);
-      expect(res.body.counts.blank - before.blank).toBeGreaterThanOrEqual(2);
+      expectOwnSetsCounted(res.body.counts);
     });
 
     it('ignore q and origin, while total follows the filter exactly', async () => {
       const searched = await list(`?limit=1&q=${token}`).expect(200);
       const filtered = await list(`?limit=1&q=${token}&origin=blank`).expect(200);
-      // A q that matches nothing: total is 0, but counts must still include every set inserted here.
-      // Counts filtered by q would give 0 here on any database, so these fail for that implementation
-      // and still hold while parallel suites add rows.
       const none = await list(`?limit=1&q=${token}NoSuchSet`).expect(200);
 
-      // Filtered by origin=blank and q, counts still include the checklist and collector sets inserted here.
-      expect(filtered.body.counts.checklist - before.checklist).toBeGreaterThanOrEqual(1);
-      expect(filtered.body.counts.collector - before.collector).toBeGreaterThanOrEqual(1);
-      expect(searched.body.counts.all - before.all).toBeGreaterThanOrEqual(4);
-      expect(none.body.total).toBe(0);
-      expect(none.body.counts.all - before.all).toBeGreaterThanOrEqual(4);
-      expect(none.body.counts.blank - before.blank).toBeGreaterThanOrEqual(2);
-      expect(none.body.counts.checklist - before.checklist).toBeGreaterThanOrEqual(1);
-      expect(none.body.counts.collector - before.collector).toBeGreaterThanOrEqual(1);
+      // Counts filtered by origin=blank would give 0 checklist and 0 collector here, on any database.
+      expectOwnSetsCounted(filtered.body.counts);
+      // This q matches nothing, so counts filtered by q would all be 0, on any database.
+      expectOwnSetsCounted(none.body.counts);
       // total is scoped by the unique token, so it is exact even with parallel suites.
+      expect(none.body.total).toBe(0);
       expect(searched.body.total).toBe(4);
       expect(filtered.body.total).toBe(2);
     });
