@@ -367,6 +367,7 @@ describe('NewSetPage analytics', () => {
       searchParamsValue = new URLSearchParams('cloneFrom=user&cloneFromId=u1');
       const user = userEvent.setup();
       await renderPage();
+      fireEvent.change(nameInput(), { target: { value: 'My copy' } });
 
       await user.click(screen.getByTestId('set-new-submit'));
 
