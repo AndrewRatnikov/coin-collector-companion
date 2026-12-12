@@ -188,9 +188,14 @@ describe('Sheet: bottom side', () => {
   });
 
   it('renders no footer box when none is given', () => {
-    render(<Harness open side="bottom" />);
+    const without = render(<Harness open side="bottom" />);
+    const childrenWithout = screen.getByTestId('sheet-panel').children.length;
+    without.unmount();
 
-    expect(screen.queryByRole('button', { name: 'Use this checklist' })).not.toBeInTheDocument();
+    render(<Harness open side="bottom" withFooter />);
+    const childrenWith = screen.getByTestId('sheet-panel').children.length;
+
+    expect(childrenWith - childrenWithout).toBe(1);
   });
 
   it('closes with Escape, the overlay and the close button, and locks the body scroll while open', async () => {

@@ -527,12 +527,18 @@ describe('criterion 14: page 1 on any change, pager and scroll', () => {
   });
 
   it('counts pages from the filtered total, not from counts.all', async () => {
+    // The blank group has 25 matches (2 pages) while counts.all stays 45 (3 pages).
+    mockPublicList((args) =>
+      args.origin === 'blank'
+        ? ok({ items: ALL_SETS.slice(0, 20), page: 1, limit: 20, total: 25, counts: COUNTS })
+        : ok(serve(args)),
+    );
     const { user } = await openPublic();
 
     await user.click(screen.getByTestId('set-new-public-filter-blank'));
 
-    expect(summaryText()).toHaveTextContent('Showing 1–15 of 15');
-    expect(screen.queryAllByTestId('set-new-public-pagination-page')).toHaveLength(0);
+    expect(summaryText()).toHaveTextContent('Showing 1–20 of 25');
+    expect(screen.getAllByTestId('set-new-public-pagination-page').map((el) => el.textContent)).toEqual(['1', '2']);
   });
 
   it('shows no pager for a single page, as on /sets/public', async () => {
@@ -596,14 +602,14 @@ describe('criterion 14: a page past the end', () => {
 
   it('clamps to a different last page for a different total', async () => {
     mockPublicList((args) =>
-      args.page === 3 ? ok({ items: [], page: 3, limit: 20, total: 21, counts: COUNTS }) : ok(serve(args)),
+      args.page === 3 ? ok({ items: [], page: 3, limit: 20, total: 15, counts: COUNTS }) : ok(serve(args)),
     );
     const { user } = await openPublic();
 
     await goToPage(user, 3);
 
-    // 21 sets are 2 pages, so page 2.
-    expect(lastArgs()).toMatchObject({ page: 2 });
+    // 15 sets are 1 page, so page 1 (neither 2 nor page - 1).
+    expect(lastArgs()).toMatchObject({ page: 1 });
   });
 
   it('does not clamp while the data is placeholder data', async () => {
@@ -959,13 +965,21 @@ describe('criterion 18: the list keeps its state', () => {
     vi.useFakeTimers();
     typeSearch('Public');
     advance(300);
-    fireEvent.click(rowOf('Public Set 01'));
+    expect(lastArgs()).toMatchObject({ q: 'Public', page: 1 });
+    const pageTwo = screen
+      .getAllByTestId('set-new-public-pagination-page')
+      .find((el) => el.textContent === '2');
+    if (!pageTwo) throw new Error('No page button 2');
+    fireEvent.click(pageTwo);
+    expect(lastArgs()).toMatchObject({ q: 'Public', page: 2 });
+    fireEvent.click(rowOf('Public Set 21'));
     expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('set-new-change'));
 
     expect(screen.getByTestId('set-new-public-search')).toHaveValue('Public');
-    expect(lastArgs()).toMatchObject({ q: 'Public', page: 1 });
+    expect(lastArgs()).toMatchObject({ q: 'Public', page: 2 });
+    expect(summaryText()).toHaveTextContent('Showing 21–40 of 45');
   });
 
   it('shows no picked state on return, since a click leaves step 1 at once', async () => {
