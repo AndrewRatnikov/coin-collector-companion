@@ -11,9 +11,7 @@
  * Needs a live DATABASE_URL, so it only runs in Verify's `api e2e` step (throwaway DB).
  * e2e suites share one database in parallel (.claude/rules/api.md): every row here is the suite's own
  * (unique `stamp`, coins under a unique `country`), and only those rows are asserted.
- * No test deletes a set over HTTP mid-run: GET /sets/public origin counts are table-wide, and a mid-run delete
- * of a checklist or collector set made public-sets.e2e-spec.ts's count deltas fail. The deleted-source case
- * uses its own source and keeps every origin count from dropping (see that test).
+ * The deleted-source case uses its own source, so the shared clone and canonical rows are never deleted mid-run.
  * The `it` blocks run in file order and build on each other (one clone, growing source).
  * afterAll deletes user sets before coins: the dismissal FK to Coin is RESTRICT, and the set cascade
  * removes the dismissal rows.
@@ -398,9 +396,7 @@ describe('Set source updates (e2e)', () => {
 
     it('returns source: null once the source set is deleted, and the copy keeps its coins', async () => {
       // A dedicated blank source and its clone, so the shared clone/canonical rows above are never deleted
-      // mid-run. GET /sets/public origin counts are table-wide and other suites read them in parallel
-      // (.claude/rules/api.md): the delete runs in one transaction with a compensating collector set, so
-      // no origin count ever drops (blank: -1 source, +1 clone turned blank; collector: -1 clone, +1 new).
+      // mid-run.
       const deletedSource = await prisma.userSet.create({
         data: {
           userId,
@@ -421,12 +417,7 @@ describe('Set source updates (e2e)', () => {
       const before = await setCoins(orphanId);
       expect(before.map((r) => r.coinId)).toEqual([coinC]);
 
-      await prisma.$transaction([
-        prisma.userSet.create({
-          data: { userId: otherUserId, name: `E2E Source Count Keeper ${stamp}`, clonedFromUserSetId: blankSetId },
-        }),
-        prisma.userSet.delete({ where: { id: deletedSource.id } }),
-      ]);
+      await prisma.userSet.delete({ where: { id: deletedSource.id } });
 
       const res = await getUpdates(orphanId, otherToken).expect(200);
       expect(res.body).toEqual({ source: null, coins: [] });
