@@ -20,9 +20,9 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 - No deeper social layer — no following collectors, no dedicated public profile pages, no comments/likes/activity feeds. (This is not "no sharing": user-created sets themselves are public and cloneable by default in v1 — see Requirement 18 — the cut is about not building social features on top of that, not about sets being private.)
 - No image recognition / scan-to-identify.
 - No user photo uploads. Catalog reference images may be re-hosted in the project's own object storage (Cloudflare R2, free tier), uploaded only by the offline import (`scripts/import-catalog`); user photo uploads remain a non-goal.
-- No per-coin notes (purchase price, provenance) in v1. A coin's condition is recorded only as its optional grade (see below).
-- No duplicate tracking (owning multiple of the same coin).
-- Grading is limited to one optional adjectival grade per owned coin (G, VG, F, VF, XF, AU, UNC, worst to best) and an optional per-set minimum grade that marks lower-graded owned coins as "needs upgrade", never as a gap. No Sheldon 1–70 numbers, no third-party (PCGS/NGC) certification data, no per-set grades and no duplicates; "Proof" is a strike type, not a grade.
+- No inventory records beyond one private note and one total price paid (with its currency) per owned coin (Requirement 13a). No purchase date, seller or provenance fields, no market values and no currency conversion. A coin's condition is recorded only as its optional grade (see below). (Changed 2026-12-12; was "no per-coin notes".)
+- No separate records per copy. How many copies a user has is a number on the owned coin (Requirement 13a); there is no grade, price or note per copy, and no trading of spares. (Changed 2026-12-12; was "no duplicate tracking".)
+- Grading is limited to one optional adjectival grade per owned coin (G, VG, F, VF, XF, AU, UNC, worst to best) and an optional per-set minimum grade that marks lower-graded owned coins as "needs upgrade", never as a gap. No Sheldon 1–70 numbers, no third-party (PCGS/NGC) certification data, no per-set grades and no grade per copy (with several copies, the grade is the best copy's); "Proof" is a strike type, not a grade.
 - No sign-in providers other than email/password and Google (no Apple, GitHub, Facebook or other social logins) for now. Google is the one added provider (2026-12-02); another one needs a PRD change.
 - No premium/paid tier in v1 — noted as a future direction once free-tier infra limits (Neon/Render/Vercel free tiers) are approached, not a v1 requirement. See "v2 / Post-MVP Direction" below for the current thinking, captured now specifically so it isn't lost, not because any of it is scheduled.
 
@@ -64,6 +64,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 **Gap tracking:**
 12. Within any of the user's sets, each coin slot shows an owned/not-owned status, computed from a single ownership record per `(user, coin)` — global to the user, not scoped to a set. The same coin shows the same status in every set it appears in.
 13. Users can toggle a coin's owned status from within any set view; the update is applied globally for that user (per requirement 12), not just within that set — a coin marked owned in one set immediately shows owned everywhere else it appears too.
+13a. An owned coin can carry three optional details: how many copies the user has (1 unless changed), the total paid for all of them with its currency, and a private note. They are private to the owner and never shown to other users or sent to analytics. They never change what counts as owned or missing: completion percentage, gap lists, want lists and "needs upgrade" ignore them. (Added 2026-12-12, not built yet; [design](design/2026-12-12_price-quantity-note.md), `docs/backlog_growth.md` Step 9.)
 14. Each set shows a gap list (coins not yet marked owned) and a completion percentage.
 
 **Catalog & canonical sets:**
@@ -98,7 +99,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 
 - **Soft target:** v1 within a few weeks.
 - **In scope for v1:** everything listed under Requirements above.
-- **Explicitly deferred:** premium tier / monetization (only relevant once free-tier infra limits are approached), theme/subject tagging, a deeper social layer (following, public profiles, comments — not "sharing," which is in v1 by default per Requirement 18), marketplace, image recognition, notes, duplicates, grading.
+- **Explicitly deferred:** premium tier / monetization (only relevant once free-tier infra limits are approached), theme/subject tagging, a deeper social layer (following, public profiles, comments — not "sharing," which is in v1 by default per Requirement 18), marketplace, image recognition. (Grading was added 2026-11-02; copies, price paid and a private note were taken into scope 2026-12-12, Requirement 13a.)
 - **Not eligible for descoping:** canonical sets — the Success Metrics above require a canonical-set-derived set to complete the core loop end-to-end, same as a filter-built set. If Week 1's catalog work runs long, the part to cut first is the seed-authoring *tooling* (import breadth, multiple templates), not canonical sets themselves — fall back to one hardcoded canonical set, which is enough to preserve the clone flow the success metric depends on.
 - **Dependency:** open data sources for the v1 catalog seed — Wikipedia mintage lists / US Mint publications, Wikimedia Commons images — with license/ToS confirmed on day one of the build (see Build Roadmap), not deferred to a buffer week. Numista is an optional future enrichment layer, not a v1 dependency (see Risks below).
 

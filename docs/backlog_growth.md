@@ -15,7 +15,7 @@ The engineering is ahead of the product. The core loop works and is well tested,
 
 ## Decision
 
-Order of work: make production safe (Step 0), fix what a first visitor sees (Step 1), widen the catalog (Step 2), make public pages findable (Step 3), then add the features that bring people back and bring new people in (Steps 4-5) and the ones that keep the gap view accurate and easy to fill (Steps 6-7). Steps 8-10 are parked until the PRD is updated.
+Order of work: make production safe (Step 0), fix what a first visitor sees (Step 1), widen the catalog (Step 2), make public pages findable (Step 3), then add the features that bring people back and bring new people in (Steps 4-5) and the ones that keep the gap view accurate and easy to fill (Steps 6-7). Steps 8 and 10 are parked until the PRD is updated; Step 9 was un-parked on 2026-12-12.
 
 **Open question to settle before Step 2:** the PRD's goal is a portfolio piece and personal tool. If that is still the goal, Steps 0-1 plus a written case study finish the project. Steps 2 onward only make sense if the goal becomes real users. Record the answer in `docs/prd_v2.md` (Goals) before starting Step 2.
 
@@ -25,7 +25,7 @@ Order of work: make production safe (Step 0), fix what a first visitor sees (Ste
 - Step 6 (sets that stay current) adds a stored filter to a set. PRD Requirement 9 only covers building a set from a filter once, so it needs a PRD line.
 - Step 7 (import presets) reads a user's own export file and calls no outside service, but "any Numista dependency" is on the scope firewall, so the Numista preset needs an explicit PRD decision. The other presets don't.
 - Step 8 (type-set slots) changes the data model rule "a set is a list of coins".
-- Step 9 (quantities, notes, purchase price) reverses three PRD non-goals.
+- Step 9 (quantities, notes, purchase price) reverses three PRD non-goals. Done 2026-12-12: the PRD's Non-Goals and Requirement 13a, and system design §3, §4.1, §4.7, §6 and §7.
 - Step 10.1 (theme tags) is on the scope firewall by name.
 
 **Competitor check (2026-11-16):** Steps 4 onward were revised against [docs/competitor-analysis.md](competitor-analysis.md). The test for every feature is the main idea: does it feed coins into the gap view, make the gap view truer to the collector's own goal, or put the gap list in their hands when they need it? Features that fail the test were dropped or demoted (see "Explicitly NOT this scope").
@@ -164,14 +164,14 @@ Type collecting (one example of each design, any year) is a mainstream goal that
 
 **Checkpoint:** a collector can track "one of each" and the gap view counts a slot as filled by any qualifying coin.
 
-## Step 9: Quantities, notes and cost (parked, lowest priority: needs a PRD change)
+## Step 9: Quantities, notes and cost
 
-Demoted after the competitor check. This is inventory-manager territory, well served by other tools, and it does not change what is missing. Build only if users ask.
+Demoted after the competitor check. This is inventory-manager territory, well served by other tools, and it does not change what is missing. **Un-parked 2026-12-12:** Andrew chose to build it so a collector no longer needs a second file for what they paid and how many copies they have. It stays out of the gap view. Design: [docs/design/2026-12-12_price-quantity-note.md](design/2026-12-12_price-quantity-note.md).
 
-- [ ] 9.1 PRD update: remove "no duplicate tracking" and "no per-coin notes" from Non-Goals and define the rules (gap logic stays "owned at least one").
-- [ ] 9.2 Migration: `Ownership.quantity` (default 1), `note`, `pricePaid`, `acquiredAt`. All optional except quantity.
+- [x] 9.1 PRD update: remove "no duplicate tracking" and "no per-coin notes" from Non-Goals and define the rules (gap logic stays "owned at least one"). Done 2026-12-12.
+- [ ] 9.2 Migration: `Ownership.quantity` (default 1), `pricePaid`, its currency, and `note`. All optional except quantity. No `acquiredAt`: "Owned since" stays the only date (decided in the design).
 - [ ] 9.3 API and shared types; `PATCH /collection/:coinId` accepts the new fields.
-- [ ] 9.4 Web: fields on the coin page ownership panel; a "spares" filter on the Collection page.
+- [ ] 9.4 Web: a "Your coin" card under the photo on the coin page; a "spares" filter on the Collection page.
 - [ ] 9.5 CSV import and export carry the new columns and stay round-trip safe (ADR 2026-11-11).
 
 **Checkpoint:** a collector can record what they paid and which coins they have spare.

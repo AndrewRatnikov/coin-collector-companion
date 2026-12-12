@@ -274,7 +274,7 @@ ADRs this changes: 2026-11-02 (grade edits) and 2026-11-03 (the grade's optimist
 
 ## PRD changes needed
 
-These must be made before or with the first implementation step.
+Done 2026-12-12 in the docs below, where the parts not built yet are marked "Planned" or "not built yet". The implementation run only updates those marks.
 
 - **`docs/prd_v2.md`, Non-Goals:**
   - "No per-coin notes (purchase price, provenance) in v1": replace with: "Each owned coin can carry one private note and one total price paid with its currency. No purchase date, seller, provenance fields or market values."
