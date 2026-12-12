@@ -1,18 +1,9 @@
 'use client';
 
-import type { CanonicalSetSummary, PublicSetSummary } from '@coin-collector/shared';
-import { ListSkeleton } from '@/components/ui/list-skeleton';
-import { fill } from '@/lib/fill-template';
+import type { ReactNode } from 'react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { resolveLocalizedText } from '@/lib/i18n/translate-field';
 import type { StartOption } from '@/lib/new-set-entry';
-import {
-  CHIP_CLASS,
-  HEADING_FONT,
-  INPUT_CLASS,
-  PRIMARY_BUTTON_CLASS,
-  SUBHEADING_CLASS,
-} from '@/components/set-new/set-new-shared';
+import { HEADING_FONT, PRIMARY_BUTTON_CLASS } from '@/components/set-new/set-new-shared';
 
 const OPTIONS: StartOption[] = ['canonical', 'public', 'blank'];
 
@@ -29,56 +20,23 @@ export interface SetNewStep1Props {
   notFound: boolean;
   option: StartOption;
   onSelectOption: (next: StartOption) => void;
-  canonicalSetsLoading: boolean;
-  canonicalSetsError: boolean;
-  canonicalSets: CanonicalSetSummary[];
-  publicSetsLoading: boolean;
-  publicSetsError: boolean;
-  filteredPublicSets: PublicSetSummary[];
-  search: string;
-  onSearchChange: (value: string) => void;
-  onPickSource: (id: string | null, pickedName: string) => void;
+  /** Shown for the canonical option. */
+  checklistPicker: ReactNode;
+  /** Shown for the public option. */
+  publicSetPicker: ReactNode;
+  onContinueBlank: () => void;
 }
 
-/** Step 1: the start option cards, then the checklist list, public-set list or blank panel. */
+/** Step 1: the start option cards, then the selected option's picker or the blank panel. */
 export function SetNewStep1({
   notFound,
   option,
   onSelectOption,
-  canonicalSetsLoading,
-  canonicalSetsError,
-  canonicalSets,
-  publicSetsLoading,
-  publicSetsError,
-  filteredPublicSets,
-  search,
-  onSearchChange,
-  onPickSource,
+  checklistPicker,
+  publicSetPicker,
+  onContinueBlank,
 }: SetNewStep1Props) {
-  const { t, locale } = useTranslation();
-
-  function renderSourcesState(isLoading: boolean, isError: boolean) {
-    if (isLoading) {
-      return (
-        <div data-testid="set-new-sources-loading">
-          <ListSkeleton />
-        </div>
-      );
-    }
-    if (isError) {
-      return (
-        <p data-testid="set-new-sources-error" className="text-sm text-danger">
-          {t('common.somethingWentWrong')}
-        </p>
-      );
-    }
-    return null;
-  }
-
-  const sourceCardClass =
-    'flex h-full w-full flex-col items-start gap-2 rounded-[var(--radius-lg)] border border-neutral-300 bg-card p-[18px] text-left transition hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-200';
-  const sourceGridClass =
-    'grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]';
+  const { t } = useTranslation();
 
   return (
     <section data-testid="set-new-step-1" className="flex flex-col gap-5">
@@ -135,87 +93,9 @@ export function SetNewStep1({
         })}
       </div>
 
-      {option === 'canonical' && (
-        <div className="flex flex-col gap-3">
-          <h3 className={SUBHEADING_CLASS}>{t('setNew.chooseChecklist')}</h3>
-          {renderSourcesState(canonicalSetsLoading, canonicalSetsError) ?? (
-            <ul data-testid="set-new-canonical-list" className={sourceGridClass}>
-              {canonicalSets.map((set) => {
-                const resolvedName = resolveLocalizedText(set.name, locale);
-                return (
-                  <li key={set.id}>
-                    <button
-                      type="button"
-                      data-testid="set-new-canonical-card"
-                      onClick={() => onPickSource(set.id, resolvedName)}
-                      className={sourceCardClass}
-                    >
-                      <span
-                        className={`${HEADING_FONT} text-[22px] font-semibold leading-tight`}
-                      >
-                        {resolvedName}
-                      </span>
-                      {set.description !== null && (
-                        <span className="line-clamp-2 text-[13px] text-neutral-800">
-                          {set.description}
-                        </span>
-                      )}
-                      {typeof set.coinCount === 'number' && (
-                        <span className={CHIP_CLASS}>
-                          {fill(t('setNew.coinsChip'), { count: set.coinCount })}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
+      {option === 'canonical' && checklistPicker}
 
-      {option === 'public' && (
-        <div className="flex flex-col gap-3">
-          <h3 className={SUBHEADING_CLASS}>{t('setNew.chooseCollectorSet')}</h3>
-          <input
-            type="search"
-            data-testid="set-new-public-search"
-            aria-label={t('setNew.searchPublicLabel')}
-            placeholder={t('setNew.searchPublicPlaceholder')}
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className={`h-[42px] w-full max-w-[480px] ${INPUT_CLASS}`}
-          />
-          {renderSourcesState(publicSetsLoading, publicSetsError) ?? (
-            <ul data-testid="set-new-public-list" className={sourceGridClass}>
-              {filteredPublicSets.map((set) => {
-                const resolvedName = resolveLocalizedText(set.name, locale);
-                return (
-                  <li key={set.id}>
-                    <button
-                      type="button"
-                      data-testid="set-new-public-card"
-                      onClick={() => onPickSource(set.id, resolvedName)}
-                      className={sourceCardClass}
-                    >
-                      <span
-                        className={`${HEADING_FONT} text-[22px] font-semibold leading-tight`}
-                      >
-                        {resolvedName}
-                      </span>
-                      {typeof set.coinCount === 'number' && (
-                        <span className={CHIP_CLASS}>
-                          {fill(t('setNew.coinsChip'), { count: set.coinCount })}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
+      {option === 'public' && publicSetPicker}
 
       {option === 'blank' && (
         <div
@@ -226,7 +106,7 @@ export function SetNewStep1({
           <button
             type="button"
             data-testid="set-new-continue"
-            onClick={() => onPickSource(null, '')}
+            onClick={onContinueBlank}
             className={`min-h-11 ${PRIMARY_BUTTON_CLASS}`}
           >
             {t('setNew.continue')}

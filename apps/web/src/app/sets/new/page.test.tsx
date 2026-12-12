@@ -4,8 +4,10 @@
  *                   runs/run_20261017_142658/plan.md § Approach §3 (preview title and subtitle via getCoinName)
  *                   runs/run_20261128_165203/plan.md § Approach §2 (brand name "Coin Companion")
  *                   runs/run_20261203_215929/plan.md § Approach §6 (step 2 thumbnail: CoinDisc with the shown side)
+ *                   runs/run_20261212_092734/plan.md § Approach §6, § Notes for the Tester
  * Covers criteria: #1-#16, #22 (from runs/run_20261013_062900/prd.md);
- *                  #6 (from runs/run_20261128_165203/prd.md)
+ *                  #6 (from runs/run_20261128_165203/prd.md);
+ *                  #5, #13-#16, #20 (from runs/run_20261212_092734/prd.md)
  *
  * This file replaces the previous picker/pending-list tests (run_20260728_071525), which tested the
  * create-then-patch design that D1 of the new plan removes. `set-new-page`, `set-new-name-input`,
@@ -21,6 +23,13 @@
  *
  * run_20261203_215929: baseCoin spreads NO_COIN_PHOTOS. The "image disc" test now gives the coin a per-side photo
  * instead of the removed imageUrl: the row shows the shown side's photo (the reverse photo when the obverse has none).
+ *
+ * run_20261212_092734: the card grids are gone. A checklist is now picked by clicking its row
+ * (set-new-checklist-row) and then "Use this checklist" (set-new-checklist-preview-use); a collector's set is
+ * one click on set-new-public-row. The helpers pickChecklist/pickPublic replace findCardByText. Deleted: the
+ * tests that only covered the card grid, the client-side search and the limit-100 call. The usePublicSets mock
+ * carries counts and limit 20 and returns the same object on every call. The step 2 tests are unchanged apart
+ * from the helper. New: a failing public source clears only the public pick.
  *
  * CONTRACT_GAP: none.
  *
@@ -154,7 +163,15 @@ const PUBLIC_ITEMS = [
   },
 ];
 
-const PUBLIC_SETS_PAGE = { items: PUBLIC_ITEMS, page: 1, limit: 100, total: 2 };
+// The response object is created once and returned on every call, as the real hook's cache does:
+// counts are adjusted during render, so a new counts object per call would loop.
+const PUBLIC_SETS_PAGE = {
+  items: PUBLIC_ITEMS,
+  page: 1,
+  limit: 20,
+  total: 2,
+  counts: { all: 2, checklist: 0, collector: 0, blank: 2 },
+};
 
 const PUBLIC_DETAIL_U1 = {
   id: 'u1',
@@ -240,10 +257,22 @@ async function renderPage() {
   await waitFor(() => expect(screen.getByTestId('set-new-page')).toBeInTheDocument());
 }
 
-function findCardByText(testId: string, text: string) {
-  const match = screen.getAllByTestId(testId).find((el) => el.textContent?.includes(text));
-  if (!match) throw new Error(`No ${testId} containing "${text}"`);
+function rowByName(rowTestId: string, nameTestId: string, name: string) {
+  const match = screen
+    .getAllByTestId(rowTestId)
+    .find((row) => within(row).getByTestId(nameTestId).textContent === name);
+  if (!match) throw new Error(`No ${rowTestId} named "${name}"`);
   return match;
+}
+
+const checklistRow = (name: string) =>
+  rowByName('set-new-checklist-row', 'set-new-checklist-row-name', name);
+const publicRow = (name: string) => rowByName('set-new-public-row', 'set-new-public-row-name', name);
+
+/** A checklist is picked by clicking its row, then "Use this checklist" in the preview. */
+async function pickChecklist(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(checklistRow(name));
+  await user.click(screen.getByTestId('set-new-checklist-preview-use'));
 }
 
 const nameInput = () => screen.getByTestId<HTMLInputElement>('set-new-name-input');
@@ -317,6 +346,15 @@ describe('NewSetPage', () => {
       ]) {
         expect(screen.queryByTestId(id)).not.toBeInTheDocument();
       }
+    });
+
+    it('asserts the source card test ids of the removed card grids are gone, for both options', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      expect(screen.queryByTestId('set-new-canonical-card')).not.toBeInTheDocument();
+      await user.click(screen.getByTestId('set-new-option-public'));
+      expect(screen.queryByTestId('set-new-public-card')).not.toBeInTheDocument();
     });
   });
 
@@ -430,31 +468,34 @@ describe('NewSetPage', () => {
     });
   });
 
-  describe('criterion 7: curated checklist cards', () => {
-    it('shows the heading and a card per canonical set with name, description and a coinCount chip', async () => {
+  describe('criterion 7: curated checklist list', () => {
+    it('shows the heading and a row per canonical set with name, description and coin count', async () => {
       await renderPage();
 
       expect(screen.getByText('Choose a checklist')).toBeInTheDocument();
       expect(screen.getByTestId('set-new-canonical-list')).toBeInTheDocument();
-      expect(screen.getAllByTestId('set-new-canonical-card')).toHaveLength(2);
+      expect(screen.getAllByTestId('set-new-checklist-row')).toHaveLength(2);
 
-      const first = findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents');
-      expect(first).toHaveTextContent('Every wheat cent from 1909 to 1958');
-      expect(first).toHaveTextContent('12 coins');
-      const second = findCardByText('set-new-canonical-card', 'Lincoln Wheat Cent Key Dates');
-      expect(second).toHaveTextContent('2 coins');
-      expect(second).not.toHaveTextContent('12 coins');
+      const first = checklistRow('Lincoln Wheat Cents');
+      expect(within(first).getByTestId('set-new-checklist-row-description')).toHaveTextContent(
+        'Every wheat cent from 1909 to 1958',
+      );
+      expect(within(first).getByTestId('set-new-checklist-row-count')).toHaveTextContent('12 coins');
+      const second = checklistRow('Lincoln Wheat Cent Key Dates');
+      expect(within(second).getByTestId('set-new-checklist-row-count')).toHaveTextContent('2 coins');
+      expect(within(second).queryByTestId('set-new-checklist-row-description')).not.toBeInTheDocument();
     });
 
-    it('shows a skeleton wrapper while the list loads and no cards', async () => {
+    it('shows a skeleton wrapper while the list loads and no rows', async () => {
       useCanonicalSetsMock.mockReturnValue({ data: undefined, isLoading: true, isError: false } as never);
       await renderPage();
 
       expect(screen.getByTestId('set-new-sources-loading')).toBeInTheDocument();
       expect(screen.queryByTestId('set-new-canonical-list')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-new-checklist-row')).not.toBeInTheDocument();
     });
 
-    it('shows an error line when the list fails and no cards', async () => {
+    it('shows an error line when the list fails and no rows', async () => {
       useCanonicalSetsMock.mockReturnValue(ERRORED as never);
       await renderPage();
 
@@ -463,17 +504,29 @@ describe('NewSetPage', () => {
       expect(screen.queryByTestId('set-new-sources-loading')).not.toBeInTheDocument();
     });
 
-    it('clicking a card moves to step 2 with that source, requesting its detail by id', async () => {
+    it('clicking a row previews it and stays on step 1, requesting its detail by id', async () => {
       mockCanonicalDetails({ c2: loaded(CANONICAL_DETAIL_C2) });
       const user = userEvent.setup();
       await renderPage();
 
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cent Key Dates'));
+      await user.click(checklistRow('Lincoln Wheat Cent Key Dates'));
+
+      expect(screen.getByTestId('set-new-step-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('set-new-step-2')).not.toBeInTheDocument();
+      expect(screen.getByTestId('set-new-checklist-preview-name')).toHaveTextContent('Lincoln Wheat Cent Key Dates');
+      expect(useCanonicalSetMock.mock.calls.some((call) => call[0] === 'c2')).toBe(true);
+    });
+
+    it('Use this checklist moves to step 2 with that source', async () => {
+      mockCanonicalDetails({ c2: loaded(CANONICAL_DETAIL_C2) });
+      const user = userEvent.setup();
+      await renderPage();
+
+      await pickChecklist(user, 'Lincoln Wheat Cent Key Dates');
 
       expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
       expect(screen.queryByTestId('set-new-step-1')).not.toBeInTheDocument();
       expect(screen.getByTestId('set-new-source-name')).toHaveTextContent('Lincoln Wheat Cent Key Dates');
-      expect(useCanonicalSetMock.mock.calls.some((call) => call[0] === 'c2')).toBe(true);
     });
   });
 
@@ -485,73 +538,48 @@ describe('NewSetPage', () => {
       return user;
     }
 
-    it('shows the heading, the search input, and a card per public set with its coinCount chip', async () => {
+    it('shows the heading, the search input, and a row per public set with its coin count', async () => {
       await openPublic();
 
       expect(screen.getByText("Choose a collector's set")).toBeInTheDocument();
       expect(screen.getByTestId('set-new-public-search')).toBeInTheDocument();
       expect(screen.queryByTestId('set-new-canonical-list')).not.toBeInTheDocument();
-      expect(screen.getAllByTestId('set-new-public-card')).toHaveLength(2);
-      expect(findCardByText('set-new-public-card', "Bob's Set")).toHaveTextContent('42 coins');
-      expect(findCardByText('set-new-public-card', 'Euro Collection')).toHaveTextContent('7 coins');
+      expect(screen.getAllByTestId('set-new-public-row')).toHaveLength(2);
+      expect(within(publicRow("Bob's Set")).getByTestId('set-new-public-row-count')).toHaveTextContent('42 coins');
+      expect(within(publicRow('Euro Collection')).getByTestId('set-new-public-row-count')).toHaveTextContent('7 coins');
     });
 
-    it('filters the loaded list by name, case-insensitively, on the client', async () => {
-      const user = await openPublic();
-
-      await user.type(screen.getByTestId('set-new-public-search'), 'BOB');
-
-      const cards = screen.getAllByTestId('set-new-public-card');
-      expect(cards).toHaveLength(1);
-      expect(cards[0]).toHaveTextContent("Bob's Set");
-    });
-
-    it('a different search term gives a different result, and no match gives no cards', async () => {
-      const user = await openPublic();
-
-      await user.type(screen.getByTestId('set-new-public-search'), 'euro');
-      expect(screen.getAllByTestId('set-new-public-card')).toHaveLength(1);
-      expect(screen.getByTestId('set-new-public-card')).toHaveTextContent('Euro Collection');
-
-      await user.clear(screen.getByTestId('set-new-public-search'));
-      await user.type(screen.getByTestId('set-new-public-search'), 'zzz-no-match');
-      expect(screen.queryByTestId('set-new-public-card')).not.toBeInTheDocument();
-    });
-
-    it('ignores surrounding whitespace in the search term', async () => {
-      const user = await openPublic();
-
-      await user.type(screen.getByTestId('set-new-public-search'), '  bob  ');
-
-      expect(screen.getAllByTestId('set-new-public-card')).toHaveLength(1);
-    });
-
-    it('always calls usePublicSets with page 1 and limit 100, however the search changes', async () => {
-      const user = await openPublic();
-      await user.type(screen.getByTestId('set-new-public-search'), 'bob');
+    it('asks the server for 20 per page with no search, never for the first 100', async () => {
+      await openPublic();
 
       expect(usePublicSetsMock).toHaveBeenCalled();
-      expect(usePublicSetsMock.mock.calls.every((call) => call[0]?.page === 1 && call[0]?.limit === 100)).toBe(true);
+      expect(usePublicSetsMock.mock.calls.every((call) => call[0]?.limit === 20)).toBe(true);
+      expect(usePublicSetsMock.mock.calls.some((call) => call[0]?.limit === 100)).toBe(false);
+      expect(usePublicSetsMock.mock.calls.at(-1)?.[0]).toMatchObject({ page: 1, limit: 20 });
     });
 
-    it('shows the loading wrapper and the error line for the public list', async () => {
+    it('shows the loading wrapper for the public list', async () => {
       usePublicSetsMock.mockReturnValue({ data: undefined, isLoading: true, isError: false } as never);
       await openPublic();
+
       expect(screen.getByTestId('set-new-sources-loading')).toBeInTheDocument();
+      expect(screen.queryByTestId('set-new-public-row')).not.toBeInTheDocument();
     });
 
-    it('shows the error line when the public list fails', async () => {
+    it('shows the error line when the public list fails before any counts are known', async () => {
       usePublicSetsMock.mockReturnValue(ERRORED as never);
       await openPublic();
+
       expect(screen.getByTestId('set-new-sources-error')).toBeInTheDocument();
       expect(screen.queryByTestId('set-new-public-list')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-new-public-toolbar')).not.toBeInTheDocument();
     });
 
-    it('clicking a card moves to step 2 with the public eyebrow and copy-safety description', async () => {
+    it('clicking a row goes straight to step 2 with the public eyebrow and copy-safety description', async () => {
       mockPublicDetails({ u1: loaded(PUBLIC_DETAIL_U1) });
       const user = await openPublic();
 
-      await user.click(findCardByText('set-new-public-card', "Bob's Set"));
+      await user.click(publicRow("Bob's Set"));
 
       expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
       expect(screen.getByTestId('set-new-source-eyebrow')).toHaveTextContent("Copying a collector's set");
@@ -560,6 +588,20 @@ describe('NewSetPage', () => {
       );
       expect(screen.getByTestId('set-new-source-name')).toHaveTextContent("Bob's Set");
       expect(usePublicSetMock.mock.calls.some((call) => call[0] === 'u1')).toBe(true);
+    });
+
+    it('never shows a picked state on a public row', async () => {
+      const user = await openPublic();
+
+      for (const row of screen.getAllByTestId('set-new-public-row')) {
+        expect(row).not.toHaveAttribute('aria-pressed');
+      }
+      await user.click(publicRow("Bob's Set"));
+      await user.click(screen.getByTestId('set-new-change'));
+
+      for (const row of screen.getAllByTestId('set-new-public-row')) {
+        expect(row).not.toHaveAttribute('aria-pressed');
+      }
     });
   });
 
@@ -680,6 +722,19 @@ describe('NewSetPage', () => {
       expect(screen.getByTestId('set-new-option-canonical')).toHaveAttribute('aria-checked', 'true');
     });
 
+    it('shows nothing picked after a failing canonical source', async () => {
+      searchParamsValue = new URLSearchParams('cloneFrom=canonical&cloneFromId=missing-id');
+      mockCanonicalDetails({ 'missing-id': ERRORED });
+      await renderPage();
+
+      await waitFor(() => expect(screen.getByTestId('set-new-not-found')).toBeInTheDocument());
+      expect(screen.getByTestId('set-new-checklist-preview-empty')).toBeInTheDocument();
+      expect(screen.queryByTestId('set-new-checklist-preview-use')).not.toBeInTheDocument();
+      for (const row of screen.getAllByTestId('set-new-checklist-row')) {
+        expect(row).toHaveAttribute('aria-pressed', 'false');
+      }
+    });
+
     it('falls back with the public option selected for a failing cloneFrom=user id', async () => {
       searchParamsValue = new URLSearchParams('cloneFrom=user&cloneFromId=missing-id');
       mockPublicDetails({ 'missing-id': ERRORED });
@@ -709,18 +764,35 @@ describe('NewSetPage', () => {
       expect(screen.getByTestId('set-new-option-public')).toHaveAttribute('aria-checked', 'true');
     });
 
-    it('clears the note when another source is picked and the cancel link then goes to the dashboard', async () => {
+    it('clears the note as soon as a checklist row is clicked, before step 2, and the cancel link then goes to the dashboard', async () => {
       searchParamsValue = new URLSearchParams('cloneFrom=canonical&cloneFromId=missing-id');
       mockCanonicalDetails({ 'missing-id': ERRORED, c1: loaded(CANONICAL_DETAIL_C1) });
       const user = userEvent.setup();
       await renderPage();
       await waitFor(() => expect(screen.getByTestId('set-new-not-found')).toBeInTheDocument());
 
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await user.click(checklistRow('Lincoln Wheat Cents'));
+
+      expect(screen.getByTestId('set-new-step-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('set-new-not-found')).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('set-new-checklist-preview-use'));
 
       expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
       expect(screen.queryByTestId('set-new-not-found')).not.toBeInTheDocument();
       expect(screen.getByTestId('set-new-cancel')).toHaveAttribute('href', '/dashboard');
+    });
+
+    it('clears the note when a collector set row is clicked', async () => {
+      searchParamsValue = new URLSearchParams('cloneFrom=user');
+      const user = userEvent.setup();
+      await renderPage();
+      expect(screen.getByTestId('set-new-not-found')).toBeInTheDocument();
+
+      await user.click(publicRow("Bob's Set"));
+
+      expect(screen.queryByTestId('set-new-not-found')).not.toBeInTheDocument();
+      expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
     });
 
     it('clears the note when the user switches option and presses Continue', async () => {
@@ -735,6 +807,23 @@ describe('NewSetPage', () => {
       expect(screen.queryByTestId('set-new-not-found')).not.toBeInTheDocument();
       expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
     });
+
+    it('a failing public source clears only the public pick: the checklist pick is kept', async () => {
+      mockCanonicalDetails({ c1: loaded(CANONICAL_DETAIL_C1) });
+      mockPublicDetails({ u1: ERRORED });
+      const user = userEvent.setup();
+      await renderPage();
+      await user.click(checklistRow('Lincoln Wheat Cents'));
+      await user.click(screen.getByTestId('set-new-option-public'));
+
+      await user.click(publicRow("Bob's Set"));
+
+      await waitFor(() => expect(screen.getByTestId('set-new-not-found')).toBeInTheDocument());
+      expect(screen.getByTestId('set-new-step-1')).toBeInTheDocument();
+      await user.click(screen.getByTestId('set-new-option-canonical'));
+      expect(checklistRow('Lincoln Wheat Cents')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('set-new-checklist-preview-name')).toHaveTextContent('Lincoln Wheat Cents');
+    });
   });
 
   describe('criterion 10: step 2 source card and Change', () => {
@@ -742,7 +831,7 @@ describe('NewSetPage', () => {
       mockCanonicalDetails({ c1: loaded(CANONICAL_DETAIL_C1) });
       const user = userEvent.setup();
       await renderPage();
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
 
       const card = screen.getByTestId('set-new-source-card');
       expect(within(card).getByTestId('set-new-source-eyebrow')).toHaveTextContent('Curated checklist');
@@ -757,7 +846,7 @@ describe('NewSetPage', () => {
       mockCanonicalDetails({ c2: loaded(CANONICAL_DETAIL_C2) });
       const user = userEvent.setup();
       await renderPage();
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cent Key Dates'));
+      await pickChecklist(user, 'Lincoln Wheat Cent Key Dates');
 
       expect(screen.queryByTestId('set-new-source-description')).not.toBeInTheDocument();
     });
@@ -1056,7 +1145,7 @@ describe('NewSetPage', () => {
       const user = userEvent.setup();
       await renderPage();
 
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
 
       expect(screen.getByTestId('set-new-submit')).toHaveTextContent('Create set with 12 coins');
     });
@@ -1066,9 +1155,19 @@ describe('NewSetPage', () => {
       const user = userEvent.setup();
       await renderPage();
 
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
 
       expect(screen.getByTestId('set-new-submit')).toHaveTextContent('Create set with 1 coins');
+    });
+
+    it('does not use the list coinCount for a public set: the label stays "Create set" until the detail answers', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      await user.click(screen.getByTestId('set-new-option-public'));
+
+      await user.click(publicRow("Bob's Set"));
+
+      expect(screen.getByTestId('set-new-submit')).toHaveTextContent(/^Create set$/);
     });
 
     it('pre-fills the name from the picked source the first time, and follows a second pick while untouched', async () => {
@@ -1076,11 +1175,11 @@ describe('NewSetPage', () => {
       const user = userEvent.setup();
       await renderPage();
 
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
       expect(nameInput().value).toBe('Lincoln Wheat Cents');
 
       await user.click(screen.getByTestId('set-new-change'));
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cent Key Dates'));
+      await pickChecklist(user, 'Lincoln Wheat Cent Key Dates');
       expect(nameInput().value).toBe('Lincoln Wheat Cent Key Dates');
     });
 
@@ -1088,11 +1187,11 @@ describe('NewSetPage', () => {
       mockCanonicalDetails({ c1: loaded(CANONICAL_DETAIL_C1), c2: loaded(CANONICAL_DETAIL_C2) });
       const user = userEvent.setup();
       await renderPage();
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
 
       fireEvent.change(nameInput(), { target: { value: 'My typed name' } });
       await user.click(screen.getByTestId('set-new-change'));
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cent Key Dates'));
+      await pickChecklist(user, 'Lincoln Wheat Cent Key Dates');
 
       expect(nameInput().value).toBe('My typed name');
     });
@@ -1101,11 +1200,11 @@ describe('NewSetPage', () => {
       mockCanonicalDetails({ c1: loaded(CANONICAL_DETAIL_C1) });
       const user = userEvent.setup();
       await renderPage();
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
       fireEvent.change(nameInput(), { target: { value: 'Edited' } });
 
       await user.click(screen.getByTestId('set-new-change'));
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
 
       expect(nameInput().value).toBe('Edited');
     });
@@ -1119,6 +1218,23 @@ describe('NewSetPage', () => {
       await user.type(nameInput(), 'Fresh');
 
       expect(nameInput().value).toBe('Fresh');
+    });
+
+    it('empties an untouched pre-filled name when Start empty continues after a pick, and keeps the pick', async () => {
+      mockCanonicalDetails({ c1: loaded(CANONICAL_DETAIL_C1) });
+      const user = userEvent.setup();
+      await renderPage();
+      await pickChecklist(user, 'Lincoln Wheat Cents');
+      expect(nameInput().value).toBe('Lincoln Wheat Cents');
+
+      await user.click(screen.getByTestId('set-new-change'));
+      await user.click(screen.getByTestId('set-new-option-blank'));
+      await user.click(screen.getByTestId('set-new-continue'));
+
+      expect(nameInput().value).toBe('');
+      await user.click(screen.getByTestId('set-new-change'));
+      await user.click(screen.getByTestId('set-new-option-canonical'));
+      expect(checklistRow('Lincoln Wheat Cents')).toHaveAttribute('aria-pressed', 'true');
     });
   });
 
@@ -1144,7 +1260,7 @@ describe('NewSetPage', () => {
       const user = userEvent.setup();
       await renderPage();
 
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
 
       expect(screen.getByTestId('set-new-cancel')).toHaveAttribute('href', '/dashboard');
     });
@@ -1188,6 +1304,23 @@ describe('NewSetPage', () => {
       expect(usePatchSetCoinsMock).not.toHaveBeenCalled();
     });
 
+    it('canonical via the list: the picked checklist, not the first row, is the one cloned', async () => {
+      mockCanonicalDetails({ c2: loaded(CANONICAL_DETAIL_C2) });
+      const createMock = makeMutationMock({ resolvedValue: NEW_SET });
+      useCreateSetMock.mockReturnValue(createMock as never);
+      const user = userEvent.setup();
+      await renderPage();
+      await pickChecklist(user, 'Lincoln Wheat Cent Key Dates');
+
+      await user.click(screen.getByTestId('set-new-submit'));
+
+      await waitFor(() => expect(createMock.mutate).toHaveBeenCalledTimes(1));
+      expect(createMock.mutate.mock.calls[0][0]).toEqual({
+        name: 'Lincoln Wheat Cent Key Dates',
+        cloneFrom: { type: 'canonical', id: 'c2' },
+      });
+    });
+
     it('public: sends cloneFrom type "user" with the picked id', async () => {
       mockPublicDetails({ u1: loaded(PUBLIC_DETAIL_U1) });
       const createMock = makeMutationMock({ resolvedValue: NEW_SET });
@@ -1195,7 +1328,7 @@ describe('NewSetPage', () => {
       const user = userEvent.setup();
       await renderPage();
       await user.click(screen.getByTestId('set-new-option-public'));
-      await user.click(findCardByText('set-new-public-card', "Bob's Set"));
+      await user.click(publicRow("Bob's Set"));
       fireEvent.change(nameInput(), { target: { value: "My copy of Bob's" } });
 
       await user.click(screen.getByTestId('set-new-submit'));
