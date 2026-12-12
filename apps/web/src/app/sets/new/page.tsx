@@ -6,12 +6,17 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { CreateSetRequestBody } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { ChecklistPicker } from '@/components/set-new/checklist-picker';
+import type { PickedChecklist } from '@/components/set-new/checklist-preview';
+import { PublicSetPicker, type PickedPublicSet } from '@/components/set-new/public-set-picker';
 import { HEADING_FONT, type SourceDetail } from '@/components/set-new/set-new-shared';
 import { SetNewStep1 } from '@/components/set-new/set-new-step-1';
 import { SetNewStep2 } from '@/components/set-new/set-new-step-2';
 import { SetNewStepper } from '@/components/set-new/set-new-stepper';
-import { useCanonicalSet, useCanonicalSets } from '@/lib/hooks/use-canonical-sets';
-import { usePublicSet, usePublicSets } from '@/lib/hooks/use-public-sets';
+import { useCanonicalSet } from '@/lib/hooks/use-canonical-sets';
+import { useChecklistList } from '@/lib/hooks/use-checklist-list';
+import { usePublicSet } from '@/lib/hooks/use-public-sets';
+import { usePublicSetsList } from '@/lib/hooks/use-public-sets-list';
 import { useCreateSet } from '@/lib/hooks/use-user-sets';
 import { buildCoinPreview, formatYearRange, summarizeSourceCoins } from '@/lib/new-set-preview';
 import { readEntry, type EntryParams, type Step, type StartOption } from '@/lib/new-set-entry';
@@ -19,8 +24,6 @@ import { fill } from '@/lib/fill-template';
 import { track } from '@/lib/analytics';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
-
-const PUBLIC_LIST_FILTERS = { page: 1, limit: 100 };
 
 function NewSetForm() {
   const router = useRouter();
@@ -34,38 +37,45 @@ function NewSetForm() {
 
   const [step, setStep] = useState<Step>(entryHasId ? 2 : 1);
   const [option, setOption] = useState<StartOption>(entryOption);
-  const [sourceId, setSourceId] = useState<string | null>(entryHasId ? entry.cloneFromId : null);
-  // The option `sourceId` was picked under, so switching option cards on step 1 never asks
-  // the other kind's detail endpoint for an id that belongs to a different table.
-  const [sourceOption, setSourceOption] = useState<StartOption>(entryOption);
+  // Two separate picks: clicking a collector's set keeps the checklist pick, and neither id is
+  // ever sent to the other kind's detail endpoint.
+  const [pickedChecklistId, setPickedChecklistId] = useState<string | null>(
+    entryHasId && entry.cloneFrom === 'canonical' ? entry.cloneFromId : null,
+  );
+  // The clicked row, since its set may not be on the loaded page. The name is '' after a clone link.
+  const [publicSource, setPublicSource] = useState<PickedPublicSet | null>(
+    entryHasId && entry.cloneFrom === 'user'
+      ? { id: entry.cloneFromId, name: '', coinCount: null }
+      : null,
+  );
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   const [prefilledKey, setPrefilledKey] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(entry.cloneFrom !== null && !entryHasId);
   const [entryFailed, setEntryFailed] = useState(entry.cloneFrom !== null && !entryHasId);
-  const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const activeSourceId = sourceOption === option && sourceId ? sourceId : '';
+  // The lists' state lives here so that it survives option switches and step 2.
+  const checklists = useChecklistList();
+  const publicSets = usePublicSetsList();
 
-  const canonicalSetsQuery = useCanonicalSets();
-  const publicSetsQuery = usePublicSets(PUBLIC_LIST_FILTERS);
+  const activeSourceId =
+    option === 'canonical'
+      ? (pickedChecklistId ?? '')
+      : option === 'public'
+        ? (publicSource?.id ?? '')
+        : '';
+
+  // One request and cache entry for the step 1 preview and for step 2.
   const canonicalDetailQuery = useCanonicalSet(option === 'canonical' ? activeSourceId : '');
-  const publicDetailQuery = usePublicSet(option === 'public' ? activeSourceId : '');
+  // Collector sets have no preview, so nothing is requested before step 2.
+  const publicDetailQuery = usePublicSet(option === 'public' && step === 2 ? activeSourceId : '');
   const createSet = useCreateSet();
-
-  const canonicalSets = canonicalSetsQuery.data ?? [];
-  const publicSets = publicSetsQuery.data?.items ?? [];
 
   const canonicalSummary =
     option === 'canonical' && activeSourceId
-      ? canonicalSets.find((set) => set.id === activeSourceId)
+      ? checklists.all.find((set) => set.id === activeSourceId)
       : undefined;
-  const publicSummary =
-    option === 'public' && activeSourceId
-      ? publicSets.find((set) => set.id === activeSourceId)
-      : undefined;
-  const summary = canonicalSummary ?? publicSummary;
 
   const detailQuery =
     option === 'canonical'
@@ -91,19 +101,22 @@ function NewSetForm() {
   if (sourceFailed) {
     if (activeSourceId === entry.cloneFromId) setEntryFailed(true);
     setStep(1);
-    setSourceId(null);
+    if (option === 'canonical') setPickedChecklistId(null);
+    else setPublicSource(null);
     setNotFound(true);
   }
 
-  const sourceName = summary
-    ? resolveLocalizedText(summary.name, locale)
-    : detail
-      ? resolveLocalizedText(detail.name, locale)
-      : '';
+  const rawSourceName =
+    option === 'canonical'
+      ? (canonicalSummary ?? detail)?.name
+      : option === 'public'
+        ? (detail?.name ?? publicSource?.name)
+        : undefined;
+  const sourceName = rawSourceName ? resolveLocalizedText(rawSourceName, locale) : '';
 
-  // Pre-fill the name once per source as soon as its name is known (covers the URL entry,
-  // where the name arrives with the list or the detail), unless the user has typed.
-  const sourceKey = `${option}:${activeSourceId}`;
+  // Pre-fill the name as soon as the source's name is known (from the list, the clicked row or the
+  // detail), and again when the detail brings a different name, unless the user has typed.
+  const sourceKey = `${option}:${activeSourceId}:${sourceName}`;
   if (
     !sourceFailed &&
     step === 2 &&
@@ -121,14 +134,24 @@ function NewSetForm() {
     setOption(next);
   }
 
-  function pickSource(id: string | null, pickedName: string) {
-    setSourceId(id);
-    setSourceOption(option);
-    setStep(2);
+  /** Previews the checklist: stays on step 1. */
+  function pickChecklist(id: string) {
+    setPickedChecklistId(id);
     setNotFound(false);
+  }
+
+  function pickPublicSet(source: PickedPublicSet) {
+    setPublicSource(source);
+    setNotFound(false);
+    setStep(2);
+  }
+
+  function continueBlank() {
+    setNotFound(false);
+    setStep(2);
     if (!nameTouched) {
-      setName(pickedName);
-      setPrefilledKey(`${option}:${id ?? ''}`);
+      setName('');
+      setPrefilledKey(null);
     }
   }
 
@@ -146,8 +169,10 @@ function NewSetForm() {
           };
 
     const submittedOption = option;
+    const listCoinCount =
+      submittedOption === 'canonical' ? canonicalSummary?.coinCount : publicSource?.coinCount;
     const sourceCoinCount =
-      submittedOption === 'blank' ? 0 : detail ? detail.coins.length : (summary?.coinCount ?? 0);
+      submittedOption === 'blank' ? 0 : detail ? detail.coins.length : (listCoinCount ?? 0);
 
     createSet.mutate(body, {
       onSuccess: (set) => {
@@ -174,31 +199,36 @@ function NewSetForm() {
         ? `/sets/canonical/${encodeURIComponent(entry.cloneFromId)}`
         : `/sets/public/${encodeURIComponent(entry.cloneFromId)}`;
 
-  const coinCount = detail ? detail.coins.length : summary?.coinCount;
+  // A collector's set shows no count until its detail answers.
+  const coinCount = detail ? detail.coins.length : canonicalSummary?.coinCount;
   const submitLabel = createSet.isPending
     ? t('setNew.submitting')
     : option === 'blank' || typeof coinCount !== 'number'
       ? t('setNew.submit')
       : fill(t('setNew.submitWithCount'), { count: coinCount });
 
-  const searchTerm = search.trim().toLowerCase();
-  const filteredPublicSets = searchTerm
-    ? publicSets.filter((set) =>
-        resolveLocalizedText(set.name, locale).toLowerCase().includes(searchTerm),
-      )
-    : publicSets;
-
   const coinSummary = detail ? summarizeSourceCoins(detail.coins) : null;
   const yearRange = coinSummary ? formatYearRange(coinSummary.minYear, coinSummary.maxYear) : '';
   const preview = detail ? buildCoinPreview(detail.coins) : null;
   const sourceDescription =
     option === 'canonical'
-      ? summary && 'description' in summary
-        ? summary.description
+      ? canonicalSummary
+        ? canonicalSummary.description
         : (detail?.description ?? null)
       : option === 'public'
         ? t('setNew.publicSourceDescription')
         : t('setNew.blankSourceDescription');
+
+  const pickedDescription = (canonicalSummary ?? canonicalDetailQuery.data)?.description;
+  const pickedChecklist: PickedChecklist | null =
+    option === 'canonical' && activeSourceId
+      ? {
+          id: activeSourceId,
+          name: sourceName,
+          description: pickedDescription ? resolveLocalizedText(pickedDescription, locale) : null,
+          coinCount: canonicalSummary?.coinCount ?? canonicalDetailQuery.data?.coins.length ?? null,
+        }
+      : null;
 
   return (
     <main
@@ -224,15 +254,19 @@ function NewSetForm() {
           notFound={notFound}
           option={option}
           onSelectOption={selectOption}
-          canonicalSetsLoading={canonicalSetsQuery.isLoading}
-          canonicalSetsError={canonicalSetsQuery.isError}
-          canonicalSets={canonicalSets}
-          publicSetsLoading={publicSetsQuery.isLoading}
-          publicSetsError={publicSetsQuery.isError}
-          filteredPublicSets={filteredPublicSets}
-          search={search}
-          onSearchChange={setSearch}
-          onPickSource={pickSource}
+          checklistPicker={
+            <ChecklistPicker
+              list={checklists}
+              picked={pickedChecklist}
+              detail={canonicalDetailQuery.data}
+              previewFailed={canonicalDetailQuery.isError && !canonicalDetailQuery.data}
+              onPick={pickChecklist}
+              onRetryPreview={() => void canonicalDetailQuery.refetch()}
+              onUse={() => setStep(2)}
+            />
+          }
+          publicSetPicker={<PublicSetPicker list={publicSets} onPick={pickPublicSet} />}
+          onContinueBlank={continueBlank}
         />
       ) : (
         <SetNewStep2
