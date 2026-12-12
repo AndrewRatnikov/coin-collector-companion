@@ -114,6 +114,8 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-11](2026-12-11-coin-submission-source-and-admin-group-approval.md) | `Coin.submissionSource` separates form from import submissions, and admins approve pending import coins by exact country and denomination | Accepted |
 | [2026-12-11](2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction.md) | Import confirm takes optional `submissions` and creates pending coins and ownership in one transaction under a per-user lock | Accepted |
 | [2026-12-11](2026-12-11-import-preview-matches-own-pending-coins.md) | The import preview matches approved coins plus the caller's own pending coins, and prefills `parsed` from approved coins only | Accepted |
+| [2026-12-12](2026-12-12-new-set-source-list-state-lives-in-page-level-hooks.md) | The `/sets/new` step 1 list state lives in two page-level hooks called by the route component | Accepted |
+| [2026-12-12](2026-12-12-sheet-gets-a-bottom-side-with-focus-handling.md) | `Sheet` gets an opt-in `bottom` side that manages focus, and the right side is unchanged | Accepted |
 
 ## Where else decisions live
 
