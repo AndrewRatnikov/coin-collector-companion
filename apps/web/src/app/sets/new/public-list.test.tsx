@@ -170,16 +170,6 @@ const PUBLIC_DETAIL_21 = {
   ],
 };
 
-const NEW_SET = {
-  id: 'new-set-1',
-  userId: 'user-1',
-  name: 'My New Set',
-  clonedFromCanonicalId: null,
-  clonedFromUserSetId: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
 const IDLE = { data: undefined, isLoading: false, isError: false };
 const ERRORED = { data: undefined, isLoading: false, isError: true, isPlaceholderData: false };
 

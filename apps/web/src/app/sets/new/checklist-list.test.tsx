@@ -161,16 +161,6 @@ const PUBLIC_RESPONSE = {
   counts: { all: 2, checklist: 0, collector: 0, blank: 2 },
 };
 
-const NEW_SET = {
-  id: 'new-set-1',
-  userId: 'user-1',
-  name: 'My New Set',
-  clonedFromCanonicalId: null,
-  clonedFromUserSetId: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
 const IDLE = { data: undefined, isLoading: false, isError: false };
 const LOADING = { data: undefined, isLoading: true, isError: false };
 
