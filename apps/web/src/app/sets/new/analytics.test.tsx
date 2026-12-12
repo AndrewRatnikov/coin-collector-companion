@@ -1,8 +1,15 @@
 /**
  * Tests for: NewSetPage analytics (set_created, set_cloned)
  * Contract source: runs/run_20261120_225014/plan.md § Interface Contract → Call sites
- * Covers criteria: #10 (from prd.md)
+ *                   runs/run_20261212_092734/plan.md § Approach §6 (pick flow), § Notes for the Tester
+ * Covers criteria: #10 (from run_20261120_225014's prd.md);
+ *                  #13 (from run_20261212_092734's prd.md: previewing sends no event, existing events unchanged)
  * Fixture-only change (run_20261203_215929): baseCoin spreads NO_COIN_PHOTOS.
+ *
+ * run_20261212_092734: the card clicks are replaced by the new pick flow (a checklist is "click the row, then
+ * Use this checklist"; a collector's set is one row click). The usePublicSets mock now carries counts and
+ * limit 20. New blocks: previewing sends no event (desktop list, phone sheet), and the public fallback count
+ * comes from the clicked row (publicSource.coinCount) when the detail has not loaded.
  *
  * CONTRACT_GAP: none.
  *
@@ -11,8 +18,8 @@
  * 'filter' and 'manual' are never emitted by this flow (plan D4), so only 'blank' is asserted.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import NewSetPage from '@/app/sets/new/page';
@@ -57,6 +64,8 @@ const useCanonicalSetsMock = vi.mocked(useCanonicalSets);
 const useCanonicalSetMock = vi.mocked(useCanonicalSet);
 const usePublicSetsMock = vi.mocked(usePublicSets);
 const usePublicSetMock = vi.mocked(usePublicSet);
+
+const PHONE_QUERY = '(max-width: 899px)';
 
 const baseCoin = {
   country: 'USA',
@@ -124,6 +133,14 @@ const PUBLIC_ITEMS = [
   },
 ];
 
+const PUBLIC_SETS_PAGE = {
+  items: PUBLIC_ITEMS,
+  page: 1,
+  limit: 20,
+  total: 1,
+  counts: { all: 1, checklist: 0, collector: 0, blank: 1 },
+};
+
 const PUBLIC_DETAIL_U1 = {
   id: 'u1',
   userId: 'user-2',
@@ -181,10 +198,38 @@ async function renderPage() {
   await waitFor(() => expect(screen.getByTestId('set-new-page')).toBeInTheDocument());
 }
 
-function findCardByText(testId: string, text: string) {
-  const match = screen.getAllByTestId(testId).find((el) => el.textContent?.includes(text));
-  if (!match) throw new Error(`No ${testId} containing "${text}"`);
+function rowByName(rowTestId: string, nameTestId: string, name: string) {
+  const match = screen
+    .getAllByTestId(rowTestId)
+    .find((row) => within(row).getByTestId(nameTestId).textContent === name);
+  if (!match) throw new Error(`No ${rowTestId} named "${name}"`);
   return match;
+}
+
+/** A checklist is picked by clicking its row, then "Use this checklist" in the preview. */
+async function pickChecklist(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(rowByName('set-new-checklist-row', 'set-new-checklist-row-name', name));
+  await user.click(screen.getByTestId('set-new-checklist-preview-use'));
+}
+
+/** A collector's set is one click on its row. */
+async function pickPublic(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByTestId('set-new-option-public'));
+  await user.click(rowByName('set-new-public-row', 'set-new-public-row-name', name));
+}
+
+function installPhoneMatchMedia() {
+  const matchMedia = vi.fn((query: string) => ({
+    matches: query === PHONE_QUERY,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: () => true,
+  }));
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: matchMedia });
 }
 
 const nameInput = () => screen.getByTestId<HTMLInputElement>('set-new-name-input');
@@ -205,9 +250,13 @@ describe('NewSetPage analytics', () => {
 
     useCanonicalSetsMock.mockReturnValue(loaded(CANONICAL_SETS) as never);
     useCanonicalSetMock.mockReturnValue(IDLE as never);
-    usePublicSetsMock.mockReturnValue(loaded({ items: PUBLIC_ITEMS, page: 1, limit: 100, total: 1 }) as never);
+    usePublicSetsMock.mockReturnValue(loaded(PUBLIC_SETS_PAGE) as never);
     usePublicSetMock.mockReturnValue(IDLE as never);
     useCreateSetMock.mockReturnValue(makeMutationMock({ resolvedValue: NEW_SET }) as never);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
   });
 
   describe('blank set', () => {
@@ -265,7 +314,7 @@ describe('NewSetPage analytics', () => {
     it('falls back to the list coinCount when the detail has not loaded (12 for c1)', async () => {
       const user = userEvent.setup();
       await renderPage();
-      await user.click(findCardByText('set-new-canonical-card', 'Lincoln Wheat Cents'));
+      await pickChecklist(user, 'Lincoln Wheat Cents');
       fireEvent.change(nameInput(), { target: { value: 'Copy' } });
 
       await user.click(screen.getByTestId('set-new-submit'));
@@ -293,14 +342,36 @@ describe('NewSetPage analytics', () => {
       mockPublicDetails({ u1: loaded(PUBLIC_DETAIL_U1) });
       const user = userEvent.setup();
       await renderPage();
-      await user.click(screen.getByTestId('set-new-option-public'));
-      await user.click(findCardByText('set-new-public-card', "Bob's Set"));
+      await pickPublic(user, "Bob's Set");
       fireEvent.change(nameInput(), { target: { value: 'My copy' } });
 
       await user.click(screen.getByTestId('set-new-submit'));
 
       await waitFor(() => expect(trackMock).toHaveBeenCalledTimes(1));
       expect(trackMock).toHaveBeenCalledWith('set_cloned', { source: 'public', coin_count: 3 });
+    });
+
+    it("falls back to the clicked row's coinCount (42) when the detail has not loaded", async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      await pickPublic(user, "Bob's Set");
+      fireEvent.change(nameInput(), { target: { value: 'My copy' } });
+
+      await user.click(screen.getByTestId('set-new-submit'));
+
+      await waitFor(() => expect(trackMock).toHaveBeenCalledTimes(1));
+      expect(trackMock).toHaveBeenCalledWith('set_cloned', { source: 'public', coin_count: 42 });
+    });
+
+    it('reports 0 when entered from a clone link and the detail has not loaded', async () => {
+      searchParamsValue = new URLSearchParams('cloneFrom=user&cloneFromId=u1');
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByTestId('set-new-submit'));
+
+      await waitFor(() => expect(trackMock).toHaveBeenCalledTimes(1));
+      expect(trackMock).toHaveBeenCalledWith('set_cloned', { source: 'public', coin_count: 0 });
     });
 
     it('tracks the same event when entered from a cloneFrom=user link', async () => {
@@ -325,6 +396,57 @@ describe('NewSetPage analytics', () => {
       await user.click(screen.getByTestId('set-new-submit'));
 
       expect(await screen.findByTestId('set-new-error')).toBeInTheDocument();
+      expect(trackMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('criterion 13: previewing sends no event', () => {
+    it('picking a checklist row to preview it sends nothing, and neither does Use this checklist', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(rowByName('set-new-checklist-row', 'set-new-checklist-row-name', 'Lincoln Wheat Cents'));
+      expect(screen.getByTestId('set-new-checklist-preview-name')).toHaveTextContent('Lincoln Wheat Cents');
+      expect(trackMock).not.toHaveBeenCalled();
+
+      await user.click(screen.getByTestId('set-new-checklist-preview-use'));
+      expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
+      expect(trackMock).not.toHaveBeenCalled();
+    });
+
+    it('searching, filtering, sorting and switching options send nothing', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      fireEvent.change(screen.getByTestId('set-new-checklist-search'), { target: { value: 'wheat' } });
+      await user.click(screen.getByTestId('set-new-checklist-filter-small'));
+      await user.selectOptions(screen.getByTestId('set-new-checklist-sort'), 'most-coins');
+      await user.click(screen.getByTestId('set-new-option-public'));
+      await user.click(screen.getByTestId('set-new-option-canonical'));
+
+      expect(trackMock).not.toHaveBeenCalled();
+    });
+
+    it('opening and closing the phone sheet sends nothing', async () => {
+      installPhoneMatchMedia();
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(rowByName('set-new-checklist-row', 'set-new-checklist-row-name', 'Lincoln Wheat Cents'));
+      expect(await screen.findByTestId('sheet')).toBeInTheDocument();
+      await user.click(screen.getByTestId('sheet-close'));
+
+      expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
+      expect(trackMock).not.toHaveBeenCalled();
+    });
+
+    it('clicking a collector set row sends nothing until the set is created', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await pickPublic(user, "Bob's Set");
+
+      expect(screen.getByTestId('set-new-step-2')).toBeInTheDocument();
       expect(trackMock).not.toHaveBeenCalled();
     });
   });
