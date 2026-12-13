@@ -19,6 +19,7 @@ import {
   VARIETY_NONE_PLACEHOLDERS,
 } from './import-aliases';
 import type { ParsedCsvRow } from './csv-parser';
+import { hasDetailColumns, rowDetails } from './import-details';
 import { rowGrade } from './import-grades';
 
 // Pure normalisation and matching of parsed CSV rows against a catalog snapshot. No I/O: the
@@ -435,11 +436,14 @@ export function matchRows(input: MatchRowsInput): ImportPreviewRow[] {
     input.catalog.filter((coin) => (coin.status ?? 'approved') === 'approved'),
   );
   const firstLineByCoin = new Map<string, number>();
+  // The `details` key is present only when one of the four detail columns is mapped.
+  const withDetails = hasDetailColumns(input.mapping);
 
   return input.rows.map((row): ImportPreviewRow => {
     const outcome = matchRow(row.values, input.mapping, index);
     const values = [...row.values];
     const grade = rowGrade(row.values, input.mapping);
+    const details = withDetails ? { details: rowDetails(row.values, input.mapping) } : {};
 
     if (outcome.status === 'matched') {
       const coin = summarize(outcome.coin, input.ownedCoinIds);
@@ -456,6 +460,7 @@ export function matchRows(input: MatchRowsInput): ImportPreviewRow[] {
         duplicateOfLine: firstLine ?? null,
         grade,
         parsed: null,
+        ...details,
       };
     }
 
@@ -479,6 +484,7 @@ export function matchRows(input: MatchRowsInput): ImportPreviewRow[] {
         outcome.status === 'unmatched'
           ? parseUnmatchedRow(row.values, input.mapping, approvedIndex)
           : null,
+      ...details,
     };
   });
 }

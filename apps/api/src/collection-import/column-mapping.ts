@@ -11,6 +11,20 @@ export const HEADER_SYNONYMS: Record<ImportField, readonly string[]> = {
   variety: ['variety', 'variant', 'var'],
   combined: ['coin', 'description', 'title', 'name', 'item'],
   grade: ['grade', 'condition', 'estado', 'conservacion'],
+  // R32. "Price" and "Moneda" alone stay unmapped ("moneda" also means coin).
+  copies: ['quantity', 'qty', 'copies', 'count', 'cantidad', 'ejemplares'],
+  totalPaid: [
+    'price paid',
+    'total paid',
+    'paid',
+    'cost',
+    'purchase price',
+    'precio pagado',
+    'total pagado',
+    'coste',
+  ],
+  currency: ['currency', 'moneda de pago', 'divisa'],
+  note: ['notes', 'note', 'comments', 'notas', 'nota', 'comentarios'],
 };
 
 // Case- and accent-insensitive: "Conservación" and "CONSERVACION" both become "conservacion".

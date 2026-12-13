@@ -48,9 +48,33 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
     .filter((entry) => entry !== '');
 }
 
+const IMPORT_CONFIRM_PATH = '/api/v1/collection/import/confirm';
+const IMPORT_CONFIRM_JSON_LIMIT = '5mb';
+const JSON_MEDIA_TYPE = /^application\/(?:[\w.!#$%&'*^`|~-]+\+)?json$/i;
+
+interface BodyParserRequest {
+  originalUrl?: string;
+  url?: string;
+  headers: Record<string, string | string[] | undefined>;
+}
+
+/** True only for a JSON body sent to the import confirm path (query string ignored). */
+function isImportConfirmJson(req: unknown): boolean {
+  const { originalUrl, url, headers } = req as BodyParserRequest;
+  const path = (originalUrl ?? url ?? '').split('?')[0];
+  if (path !== IMPORT_CONFIRM_PATH) {
+    return false;
+  }
+  const contentType = headers['content-type'];
+  if (typeof contentType !== 'string') {
+    return false;
+  }
+  return JSON_MEDIA_TYPE.test(contentType.split(';')[0].trim());
+}
+
 /**
  * Shared app setup used by main.ts and the e2e tests: trust proxy, security headers (helmet),
- * cookie parsing (signed cookies verified with JWT_SECRET), credentialed CORS, a 1 MB JSON body limit, the api/v1 prefix and the validation pipe.
+ * cookie parsing (signed cookies verified with JWT_SECRET), credentialed CORS, a 1 MB JSON body limit (5 MB for the import confirm only), the api/v1 prefix and the validation pipe.
  */
 export function configureApp(app: NestExpressApplication): void {
   const raw = process.env.TRUST_PROXY_HOPS;
@@ -74,8 +98,11 @@ export function configureApp(app: NestExpressApplication): void {
     credentials: true,
   });
 
-  // Express's default 100 kB JSON limit rejects a full import confirm (2,000 ids with grades plus
-  // up to 200 submissions). Registered before init, so Nest skips its own default JSON parser.
+  // The import confirm (2,000 ids with grades and details, plus up to 200 submissions) may send
+  // up to 5 MB of JSON; every other route keeps 1 MB, since bodies are parsed before
+  // authentication. body-parser skips a request whose body the first parser already read.
+  // Registered before init, so Nest skips its own default JSON parser.
+  app.useBodyParser('json', { limit: IMPORT_CONFIRM_JSON_LIMIT, type: isImportConfirmJson });
   app.useBodyParser('json', { limit: '1mb' });
 
   app.setGlobalPrefix('api/v1');

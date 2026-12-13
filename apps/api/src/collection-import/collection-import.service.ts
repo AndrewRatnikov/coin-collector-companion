@@ -11,9 +11,11 @@ import {
   IMPORT_MAX_ROWS,
   MAX_PENDING_PER_USER,
   type CoinGrade,
+  type ImportConfirmDetails,
   type ImportConfirmGrade,
   type ImportConfirmResponse,
   type ImportConfirmSubmission,
+  type ImportDetailValues,
   type ImportPreviewResponse,
   type ImportSkippedSubmission,
 } from '@coin-collector/shared';
@@ -22,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
 import { parseMappingField, suggestMapping } from './column-mapping';
 import { CsvImportError, decodeCsvBuffer, parseCsv } from './csv-parser';
+import { collectDetailWarnings } from './import-details';
 import { collectGradeWarnings } from './import-grades';
 import { matchRows, summarizeRows } from './import-matcher';
 import { collapseSubmissions, resolveSubmission } from './import-submissions';
@@ -33,6 +36,54 @@ function approvedOrOwnPending(userId: string): Prisma.CoinWhereInput[] {
 }
 
 const NONE_SUBMITTED = { submitted: 0, ownedExisting: 0, skipped: [] };
+
+// A transaction that writes details (or submissions) may take longer than Prisma's 5 s default.
+const LONG_TRANSACTION = { timeout: 20_000 };
+
+type TransactionClient = Prisma.TransactionClient;
+
+// One coin's detail values as written; null = leave the stored value.
+interface DetailRow {
+  coinId: string;
+  quantity: number | null;
+  pricePaid: string | null;
+  currency: string | null;
+  note: string | null;
+}
+
+const present = <T>(value: T | null | undefined): value is T => value !== undefined && value !== null;
+
+// A price and its currency are one value: both or neither (null counts as absent).
+function priceIsPaired(values: ImportDetailValues): boolean {
+  return present(values.pricePaid) === present(values.currency);
+}
+
+// Field by field, a value already in `row` wins over one from `values` (price with its currency).
+function fillDetailRow(row: DetailRow, values: ImportDetailValues): void {
+  if (row.quantity === null && present(values.quantity)) row.quantity = values.quantity;
+  if (row.pricePaid === null && present(values.pricePaid) && present(values.currency)) {
+    row.pricePaid = values.pricePaid;
+    row.currency = values.currency;
+  }
+  if (row.note === null && present(values.note) && values.note !== '') row.note = values.note;
+}
+
+function emptyDetailRow(coinId: string): DetailRow {
+  return { coinId, quantity: null, pricePaid: null, currency: null, note: null };
+}
+
+function hasAnyDetail(row: DetailRow): boolean {
+  return row.quantity !== null || row.pricePaid !== null || row.note !== null;
+}
+
+// All coins' details in ONE statement: thousands of separate updates would exceed the
+// transaction timeout. Values travel as one JSON parameter, never inside the SQL text. Absent
+// values keep the stored ones (overwrite, never clear); a currency only changes with its price.
+async function writeDetails(tx: TransactionClient, userId: string, rows: readonly DetailRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  const json = JSON.stringify(rows);
+  await tx.$executeRaw`UPDATE "Ownership" AS o SET "quantity" = COALESCE(v."quantity", o."quantity"), "pricePaid" = COALESCE(v."pricePaid", o."pricePaid"), "currency" = CASE WHEN v."pricePaid" IS NULL THEN o."currency" ELSE v."currency" END, "note" = COALESCE(v."note", o."note") FROM jsonb_to_recordset(${json}::jsonb) AS v("coinId" text, "quantity" int, "pricePaid" numeric(12,2), "currency" text, "note" text) WHERE o."userId" = ${userId} AND o."coinId" = v."coinId"`;
+}
 
 // The subset of a multer memory-storage file this service needs (@types/multer isn't installed).
 export interface UploadedCsvFile {
@@ -93,18 +144,24 @@ export class CollectionImportService {
       mapping,
       rows,
       summary: summarizeRows(rows),
-      warnings: collectGradeWarnings(parsed.rows, mapping),
+      warnings: [
+        ...collectGradeWarnings(parsed.rows, mapping),
+        ...collectDetailWarnings(parsed.rows, mapping),
+      ],
     };
   }
 
   // The import's only write: Ownership rows for approved (or the caller's own pending) coins,
   // idempotent via skipDuplicates, then the grades it was sent. Coins without an entry in `grades`
-  // keep their current grade. With `submissions`, see confirmWithSubmissions.
+  // keep their current grade. `details` sets copies, price with currency and note per coin
+  // (absent values are left as stored; nothing is ever cleared). With `submissions`, see
+  // confirmWithSubmissions.
   async confirm(
     userId: string,
     coinIds: string[],
     grades: ImportConfirmGrade[] = [],
     submissions: ImportConfirmSubmission[] = [],
+    details: ImportConfirmDetails[] = [],
   ): Promise<ImportConfirmResponse> {
     const unique = [...new Set(coinIds)];
 
@@ -118,8 +175,20 @@ export class CollectionImportService {
       gradedIds.add(coinId);
     }
 
+    // Same for details, and a price always comes with its currency. Checked before any query.
+    const detailIds = new Set<string>();
+    for (const entry of details) {
+      if (!requestedIds.has(entry.coinId) || detailIds.has(entry.coinId) || !priceIsPaired(entry)) {
+        throw new BadRequestException('IMPORT_INVALID_DETAILS');
+      }
+      detailIds.add(entry.coinId);
+    }
+    if (!submissions.every(priceIsPaired)) {
+      throw new BadRequestException('IMPORT_INVALID_DETAILS');
+    }
+
     if (submissions.length > 0) {
-      return this.confirmWithSubmissions(userId, unique, grades, submissions);
+      return this.confirmWithSubmissions(userId, unique, grades, submissions, details);
     }
 
     const found = await this.prisma.coin.findMany({
@@ -131,8 +200,15 @@ export class CollectionImportService {
     }
 
     const data = unique.map((coinId) => ({ userId, coinId }));
+    const detailRows = details
+      .map((entry) => {
+        const row = emptyDetailRow(entry.coinId);
+        fillDetailRow(row, entry);
+        return row;
+      })
+      .filter(hasAnyDetail);
 
-    if (grades.length === 0) {
+    if (grades.length === 0 && detailRows.length === 0) {
       const { count } = await this.prisma.ownership.createMany({ data, skipDuplicates: true });
       return {
         requested: unique.length,
@@ -142,7 +218,7 @@ export class CollectionImportService {
       };
     }
 
-    const count = await this.prisma.$transaction(async (tx) => {
+    const write = async (tx: TransactionClient): Promise<number> => {
       const created = await tx.ownership.createMany({ data, skipDuplicates: true });
       // One updateMany per grade (at most COIN_GRADES.length), only for the coins sent with it.
       for (const grade of COIN_GRADES) {
@@ -154,8 +230,13 @@ export class CollectionImportService {
           });
         }
       }
+      await writeDetails(tx, userId, detailRows);
       return created.count;
-    });
+    };
+    const count =
+      detailRows.length > 0
+        ? await this.prisma.$transaction(write, LONG_TRANSACTION)
+        : await this.prisma.$transaction(write);
 
     return {
       requested: unique.length,
@@ -173,6 +254,7 @@ export class CollectionImportService {
     unique: string[],
     grades: ImportConfirmGrade[],
     submissions: ImportConfirmSubmission[],
+    details: ImportConfirmDetails[],
   ): Promise<ImportConfirmResponse> {
     const kept = collapseSubmissions(submissions);
 
@@ -221,7 +303,11 @@ export class CollectionImportService {
           const createdIds = new Set<string>();
           const approvedIds = new Set<string>();
           const skipped: ImportSkippedSubmission[] = [];
-          const coinBySubmission: Array<{ coinId: string; grade: CoinGrade | undefined }> = [];
+          const coinBySubmission: Array<{
+            coinId: string;
+            grade: CoinGrade | undefined;
+            sub: ImportConfirmSubmission;
+          }> = [];
 
           for (const sub of kept) {
             const resolution = resolveSubmission(sub, existing, userId);
@@ -251,7 +337,7 @@ export class CollectionImportService {
                 submissionSource: 'import',
               });
             }
-            coinBySubmission.push({ coinId, grade: sub.grade });
+            coinBySubmission.push({ coinId, grade: sub.grade, sub });
           }
 
           // The cap counts only coins this request creates; checked before any write.
@@ -308,6 +394,21 @@ export class CollectionImportService {
             }
           }
 
+          // A `details` entry wins field by field; then the submissions, first line first. The
+          // values go on the caller's ownership row only, never on the coin.
+          const detailByCoin = new Map<string, DetailRow>();
+          const rowFor = (coinId: string): DetailRow => {
+            let row = detailByCoin.get(coinId);
+            if (row === undefined) {
+              row = emptyDetailRow(coinId);
+              detailByCoin.set(coinId, row);
+            }
+            return row;
+          };
+          for (const entry of details) fillDetailRow(rowFor(entry.coinId), entry);
+          for (const { coinId, sub } of coinBySubmission) fillDetailRow(rowFor(coinId), sub);
+          await writeDetails(tx, userId, [...detailByCoin.values()].filter(hasAnyDetail));
+
           const notOwned = (id: string): boolean => !ownedBefore.has(id);
           return {
             requested: unique.length,
@@ -321,7 +422,7 @@ export class CollectionImportService {
             skipped,
           };
         },
-        { timeout: 20_000 },
+        LONG_TRANSACTION,
       );
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

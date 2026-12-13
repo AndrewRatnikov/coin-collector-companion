@@ -20,9 +20,19 @@ import {
   COIN_GRADES,
   IMPORT_MAX_ROWS,
   IMPORT_MAX_SUBMISSIONS,
+  MAX_COPIES,
+  NOTE_MAX_LENGTH,
+  OWNERSHIP_CURRENCIES,
   sanitizeIdentityField,
   type CoinGrade,
+  type OwnershipCurrency,
 } from '@coin-collector/shared';
+import {
+  IsOwnershipCurrency,
+  IsOwnershipNote,
+  IsOwnershipPrice,
+  IsOwnershipQuantity,
+} from '../../collection/dto/ownership-details.validators';
 
 const MAX_YEAR = new Date().getFullYear() + 1; // computed once at module load, as in CreateCoinDto
 
@@ -58,9 +68,36 @@ export class ImportConfirmGradeDto {
   grade!: CoinGrade;
 }
 
-// An unmatched row added as the caller's own pending coin. Identity facts only: the global
-// ValidationPipe's whitelist strips every other property.
-export class ImportConfirmSubmissionDto {
+// Optional detail values for one coin or submission. Null or a blank note counts as absent:
+// the import never clears a stored value. Price and currency go together (checked by the service).
+export class ImportDetailValuesDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_COPIES, example: 2, description: 'Number of copies owned' })
+  @IsOwnershipQuantity({ nullIsAbsent: true })
+  quantity?: number;
+
+  @ApiPropertyOptional({ example: '1450.00', description: 'Total paid for all copies, 2 decimals; needs currency' })
+  @IsOwnershipPrice()
+  pricePaid?: string;
+
+  @ApiPropertyOptional({ enum: [...OWNERSHIP_CURRENCIES], example: 'EUR', description: 'Sent exactly with pricePaid' })
+  @IsOwnershipCurrency()
+  currency?: OwnershipCurrency;
+
+  @ApiPropertyOptional({ maxLength: NOTE_MAX_LENGTH, description: 'Private note; a blank note is ignored' })
+  @IsOwnershipNote({ nullIsAbsent: true })
+  note?: string;
+}
+
+export class ImportConfirmDetailsDto extends ImportDetailValuesDto {
+  @ApiProperty({ example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' })
+  @IsUUID('4')
+  coinId!: string;
+}
+
+// An unmatched row added as the caller's own pending coin. Identity facts, plus optional details
+// for the caller's ownership row (never stored on the coin): the global ValidationPipe's whitelist
+// strips every other property.
+export class ImportConfirmSubmissionDto extends ImportDetailValuesDto {
   @ApiProperty({ example: 12, description: 'The row line in the uploaded file' })
   @IsInt()
   @Min(1)
@@ -141,4 +178,18 @@ export class ConfirmImportDto {
   @ValidateNested({ each: true })
   @Type(() => ImportConfirmSubmissionDto)
   submissions?: ImportConfirmSubmissionDto[];
+
+  // Only coins with a valid copies, price or note value are sent; absent values are left as stored.
+  @ApiProperty({
+    type: [ImportConfirmDetailsDto],
+    required: false,
+    maxItems: IMPORT_MAX_ROWS,
+    description: 'Copies, total paid with its currency, and note to set on the confirmed coins; each coinId must be one of coinIds, once',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(IMPORT_MAX_ROWS)
+  @ValidateNested({ each: true })
+  @Type(() => ImportConfirmDetailsDto)
+  details?: ImportConfirmDetailsDto[];
 }

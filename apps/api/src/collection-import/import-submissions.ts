@@ -36,19 +36,42 @@ export function submissionKey(s: KeyFields): string {
   ].join('\u0000');
 }
 
-// One submission per key: the lowest line wins (with its grade). Returned in line order.
+// One submission per key: the lowest line wins (with its grade). For each of quantity, price with
+// its currency, and note, the first line (ascending) of that key that has a value wins. Returned
+// in line order; the input is not mutated.
 export function collapseSubmissions(
   subs: readonly ImportConfirmSubmission[],
 ): ImportConfirmSubmission[] {
-  const seen = new Set<string>();
-  const kept: ImportConfirmSubmission[] = [];
+  const groups = new Map<string, ImportConfirmSubmission[]>();
   for (const sub of [...subs].sort((a, b) => a.line - b.line)) {
     const key = submissionKey(sub);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    kept.push(sub);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [sub]);
+    else group.push(sub);
   }
-  return kept;
+  return [...groups.values()].map(mergeGroup);
+}
+
+const hasValue = <T>(value: T | null | undefined): value is T => value !== undefined && value !== null;
+
+function mergeGroup(group: readonly ImportConfirmSubmission[]): ImportConfirmSubmission {
+  const [first] = group;
+  if (group.length === 1) return first;
+  const result: ImportConfirmSubmission = { ...first };
+  delete result.quantity;
+  delete result.pricePaid;
+  delete result.currency;
+  delete result.note;
+  const quantity = group.find((sub) => hasValue(sub.quantity))?.quantity;
+  if (hasValue(quantity)) result.quantity = quantity;
+  const priced = group.find((sub) => hasValue(sub.pricePaid));
+  if (priced !== undefined) {
+    result.pricePaid = priced.pricePaid;
+    if (hasValue(priced.currency)) result.currency = priced.currency;
+  }
+  const note = group.find((sub) => hasValue(sub.note))?.note;
+  if (hasValue(note)) result.note = note;
+  return result;
 }
 
 // Approved coin with the key → reuse it; else the caller's own pending coin → reuse it; else any
