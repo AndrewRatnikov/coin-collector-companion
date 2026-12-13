@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma, UserSet } from '../generated/prisma/client';
-import { DEFAULT_PUBLIC_SET_SORT, getCoinName, meetsMinGrade } from '@coin-collector/shared';
+import { DEFAULT_PUBLIC_SET_SORT, getCoinName, hasOwnershipDetails, meetsMinGrade } from '@coin-collector/shared';
 import type {
   CanonicalSetDetail,
   CanonicalSetSummary,
@@ -79,13 +79,39 @@ function compareSuggestions(a: SuggestedCanonicalSet, b: SuggestedCanonicalSet):
   return a.id < b.id ? -1 : 1;
 }
 
+/** What an owned slot of GET /sets/:id/gaps says about the details: the number of copies and
+ *  whether there is any detail. Price, currency and note themselves never leave the service. */
+export interface GapSlotDetails {
+  quantity: number;
+  hasDetails: boolean;
+}
+
 /** One gap-view slot before counting: its own id/position, the coin exactly as it is returned,
- *  and the caller's Ownership row for that coin (null when the caller doesn't own it). */
+ *  and the caller's Ownership row for that coin (null when the caller doesn't own it). `details`
+ *  is set only by GET /sets/:id/gaps; the canonical gap view leaves it out. */
 export interface GapSlotSource {
   id: string;
   position: number;
   coin: CatalogCoin;
-  ownership: { grade: CoinGrade | null } | null;
+  ownership: { grade: CoinGrade | null; details?: GapSlotDetails } | null;
+}
+
+/** The Ownership columns GET /sets/:id/gaps reads. Mocked rows may lack the newer ones. */
+interface GapOwnershipRow {
+  grade?: CoinGrade | null;
+  quantity?: number | null;
+  pricePaid?: unknown;
+  note?: string | null;
+}
+
+function gapOwnershipWithDetails(row: GapOwnershipRow): NonNullable<GapSlotSource['ownership']> {
+  const quantity = row.quantity ?? 1;
+  const pricePaid = row.pricePaid === null || row.pricePaid === undefined ? null : String(row.pricePaid);
+  const note = row.note ?? null;
+  return {
+    grade: row.grade ?? null,
+    details: { quantity, hasDetails: hasOwnershipDetails({ quantity, pricePaid, note }) },
+  };
 }
 
 /** Shared slot/count/percent rules for every gap view (GET /sets/:id/gaps and
@@ -107,6 +133,10 @@ export function buildGapView(
       owned,
       grade,
       ...(minGrade !== null ? { needsUpgrade: owned && !meetsMinGrade(grade, minGrade) } : {}),
+      // Owned slots of GET /sets/:id/gaps only.
+      ...(src.ownership?.details
+        ? { quantity: src.ownership.details.quantity, hasDetails: src.ownership.details.hasDetails }
+        : {}),
     };
   });
   // Grades never affect the counts or completion.
@@ -526,7 +556,11 @@ export class SetsService {
             coin: {
               select: {
                 ...CATALOG_COIN_SELECT,
-                ownerships: { where: { userId: callerId }, select: { grade: true } },
+                // pricePaid and note only decide hasDetails; they are never returned.
+                ownerships: {
+                  where: { userId: callerId },
+                  select: { grade: true, quantity: true, pricePaid: true, note: true },
+                },
               },
             },
           },
@@ -544,7 +578,7 @@ export class SetsService {
         id,
         position,
         coin,
-        ownership: ownerships[0] ?? null,
+        ownership: ownerships[0] ? gapOwnershipWithDetails(ownerships[0]) : null,
       })),
     );
   }
