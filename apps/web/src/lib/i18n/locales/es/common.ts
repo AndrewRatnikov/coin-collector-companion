@@ -79,6 +79,8 @@ const common: Record<keyof typeof enCommon, string> = {
   'ui.coin.select': 'Seleccionar {coin}',
   'ui.coin.showObverseOf': 'Mostrar anverso de {coin}',
   'ui.coin.showReverseOf': 'Mostrar reverso de {coin}',
+  'ui.coin.copies': '{n} ejemplares',
+  'ui.coin.hasNote': 'Tiene una nota',
   'ui.toggle.markOwned': 'Marcar {coin} como en posesión',
   'ui.toggle.markMissing': 'Marcar {coin} como faltante',
   'ui.toggle.saving': 'Guardando {coin}',
@@ -103,6 +105,13 @@ const common: Record<keyof typeof enCommon, string> = {
   'ui.setCard.complete': 'Completa',
   'ui.toast.undo': 'Deshacer',
   'ui.toast.dismiss': 'Cerrar',
+  'ui.removeDetails.title': '¿Quitar {title}?',
+  'ui.removeDetails.body': 'También se borran los ejemplares, el precio y la nota que guardaste para esta moneda.',
+  'ui.removeDetails.confirm': 'Quitar',
+  'ui.removeDetails.bulkTitle': '¿Marcar {n} monedas como faltantes?',
+  'ui.removeDetails.bulkTitleOne': '¿Marcar 1 moneda como faltante?',
+  'ui.removeDetails.bulkBody': 'Monedas con ejemplares, precio o nota guardados: {n}. Esos detalles también se borran.',
+  'ui.removeDetails.bulkConfirm': 'Marcar faltantes',
   // not found (components/ui/not-found-content): unknown URLs and missing coins, sets, checklists
   'notFound.pageTitle': 'Página no encontrada',
   'notFound.pageBody':
