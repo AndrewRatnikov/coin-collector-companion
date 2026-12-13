@@ -4,9 +4,11 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   IMPORT_FIELDS,
+  OWNERSHIP_CURRENCIES,
   isImportMappingComplete,
   type ImportColumnMapping,
   type ImportField,
+  type OwnershipCurrency,
 } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
@@ -16,6 +18,10 @@ export interface ImportMappingFormProps {
   mapping: ImportColumnMapping;
   onApply: (mapping: ImportColumnMapping) => void;
   disabled?: boolean;
+  /** "Prices with no currency are in": shown only with both props and an applied totalPaid column. */
+  defaultCurrency?: OwnershipCurrency;
+  /** Acts at once, without Apply mapping. */
+  onDefaultCurrencyChange?: (currency: OwnershipCurrency) => void;
 }
 
 const FIELD_SLUGS: Record<ImportField, string> = {
@@ -26,6 +32,10 @@ const FIELD_SLUGS: Record<ImportField, string> = {
   variety: 'variety',
   combined: 'combined',
   grade: 'grade',
+  copies: 'copies',
+  totalPaid: 'total-paid',
+  currency: 'currency',
+  note: 'note',
 };
 
 const FIELD_LABELS: Record<ImportField, MessageKey> = {
@@ -36,6 +46,10 @@ const FIELD_LABELS: Record<ImportField, MessageKey> = {
   variety: 'import.field.variety',
   combined: 'import.field.combined',
   grade: 'import.field.grade',
+  copies: 'import.field.copies',
+  totalPaid: 'import.field.totalPaid',
+  currency: 'import.field.currency',
+  note: 'import.field.note',
 };
 
 // The draft starts from `mapping`; the page remounts this form (via `key`) for every new
@@ -45,10 +59,14 @@ export function ImportMappingForm({
   mapping,
   onApply,
   disabled = false,
+  defaultCurrency,
+  onDefaultCurrencyChange,
 }: ImportMappingFormProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<ImportColumnMapping>(() => ({ ...mapping }));
   const complete = isImportMappingComplete(draft);
+  const showDefaultCurrency =
+    defaultCurrency !== undefined && onDefaultCurrencyChange !== undefined && mapping.totalPaid !== undefined;
 
   function handleChange(field: ImportField, value: string) {
     setDraft((current) => {
@@ -111,6 +129,29 @@ export function ImportMappingForm({
           );
         })}
       </div>
+      {showDefaultCurrency && (
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="import-default-currency"
+            className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-neutral-600)]"
+          >
+            {t('import.defaultCurrency')}
+          </label>
+          <select
+            id="import-default-currency"
+            data-testid="import-default-currency"
+            value={defaultCurrency}
+            onChange={(e) => onDefaultCurrencyChange?.(e.target.value as OwnershipCurrency)}
+            className="w-fit rounded-[var(--radius-sm)] border border-[var(--color-divider)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-200)]"
+          >
+            {OWNERSHIP_CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {!complete && (
         <p
           data-testid="import-mapping-required-hint"

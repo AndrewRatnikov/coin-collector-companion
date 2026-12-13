@@ -113,6 +113,8 @@ const ERROR_KEYS: Record<ImportErrorCode, MessageKey> = {
   IMPORT_UNKNOWN_COIN: 'import.error.unknownCoin',
   IMPORT_INVALID_GRADES: 'import.error.invalidGrades',
   IMPORT_TOO_MANY_PENDING: 'import.error.tooManyPending',
+  // No copy of its own: the page never sends invalid details.
+  IMPORT_INVALID_DETAILS: 'common.somethingWentWrong',
 };
 
 function isImportErrorCode(message: string): message is ImportErrorCode {

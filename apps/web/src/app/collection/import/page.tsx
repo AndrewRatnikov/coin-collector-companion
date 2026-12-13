@@ -11,8 +11,10 @@ import {
   type ImportConfirmResponse,
   type ImportConfirmSubmission,
   type ImportPreviewResponse,
+  type OwnershipCurrency,
 } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { ImportDetailWarnings } from '@/components/collection-import/import-detail-warnings';
 import { ImportMappingForm } from '@/components/collection-import/import-mapping-form';
 import { ImportPreviewTable } from '@/components/collection-import/import-preview-table';
 import { ImportSelectionBar } from '@/components/collection-import/import-selection-bar';
@@ -22,7 +24,17 @@ import { UnmatchedGroups } from '@/components/collection-import/unmatched-groups
 import { Skeleton } from '@/components/ui/skeleton';
 import { track } from '@/lib/analytics';
 import { fill } from '@/lib/fill-template';
+import { useCollection } from '@/lib/hooks/use-collection';
 import { useConfirmImport, usePreviewImport } from '@/lib/hooks/use-collection-import';
+import {
+  changedOwnedCoinIds,
+  confirmDetails,
+  countDetailsToSet,
+  countGradesToSet,
+  fileValuesByCoin,
+  storedValuesOf,
+} from '@/lib/import-details';
+import { defaultCurrency, readLastCurrency } from '@/lib/last-currency';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
@@ -90,6 +102,15 @@ function CollectionImportFlow() {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const previewMutation = usePreviewImport();
   const confirmMutation = useConfirmImport();
+  // The file's values are compared with the collection in the browser (R36); null while it
+  // loads or when it can't be loaded.
+  const { data: collection } = useCollection();
+  const stored = storedValuesOf(collection);
+  // "Prices with no currency are in": the user's choice, else R6's default.
+  const [chosenCurrency, setChosenCurrency] = useState<OwnershipCurrency | null>(null);
+  const fallbackCurrency = chosenCurrency ?? defaultCurrency(collection, readLastCurrency());
+  // Owned coins the file changed, counted when Confirm was pressed; null when there was nothing to compare with.
+  const [changedAtConfirm, setChangedAtConfirm] = useState<number | null>(null);
 
   const [step, setStep] = useState<Step>('upload');
   const [file, setFile] = useState<File | null>(null);
@@ -145,11 +166,32 @@ function CollectionImportFlow() {
   const atCap = selectedCount >= IMPORT_MAX_SUBMISSIONS;
   const hasStep2 = step2Rows.length > 0;
   const toImport = countToImport(rows, decisions);
-  const gradesToSet = selectedGrades(rows, decisions).length;
+  const fileValues = fileValuesByCoin(rows, decisions, fallbackCurrency);
+  const gradesToSet = countGradesToSet(fileValues, stored);
+  const detailsToSet = countDetailsToSet(fileValues, stored);
+  const mapping = preview?.mapping;
+  const detailsMapped =
+    mapping !== undefined &&
+    (mapping.copies !== undefined ||
+      mapping.totalPaid !== undefined ||
+      mapping.currency !== undefined ||
+      mapping.note !== undefined);
+  const changedOwned = changedOwnedCoinIds(fileValues, stored);
+  // The notice and the "Will change" marks need the collection, and a detail column.
+  const willChangeIds: ReadonlySet<string> = stored !== null && detailsMapped ? changedOwned : new Set();
+  const willChangeCount = willChangeIds.size;
   const ownPendingToImport = countOwnPendingToImport(rows, decisions);
-  const allOwned = preview !== null && isAllAlreadyOwned(preview, decisions);
+  const allOwned =
+    preview !== null && isAllAlreadyOwned(preview, decisions, stored === null ? null : gradesToSet + detailsToSet);
+  const detailWarnings = (preview?.warnings ?? []).filter((warning) => warning.code !== 'grade_not_recognised');
+  const gradeWarnings = (preview?.warnings ?? []).filter((warning) => warning.code === 'grade_not_recognised');
   const fileHasUnmatched = rows.some((row) => row.status === 'unmatched');
   const confirming = confirmMutation.isPending;
+  // Something to import or change; without the collection, at least one coin to send.
+  const hasSomethingToSend =
+    stored === null
+      ? selectedCoinIds(rows, decisions).length > 0
+      : toImport > 0 || gradesToSet > 0 || detailsToSet > 0;
 
   function resetChoices() {
     setDecisions({});
@@ -287,15 +329,21 @@ function CollectionImportFlow() {
         setSelected((current) => new Set([...current].filter((line) => !failed.has(line))));
         return;
       }
-      submissions = buildSubmissions(groups, choices, rowEdits, activeSelected);
+      submissions = buildSubmissions(groups, choices, rowEdits, activeSelected, fallbackCurrency);
     }
 
     const coinIds = selectedCoinIds(rows, decisions);
     const grades = selectedGrades(rows, decisions);
+    const details = confirmDetails(fileValues);
+    const changedNow = stored === null ? null : changedOwned.size;
     try {
-      const response = await confirmMutation.mutateAsync(
-        submissions.length > 0 ? { coinIds, grades, submissions } : { coinIds, grades },
-      );
+      const response = await confirmMutation.mutateAsync({
+        coinIds,
+        grades,
+        ...(submissions.length > 0 ? { submissions } : {}),
+        ...(details.length > 0 ? { details } : {}),
+      });
+      setChangedAtConfirm(changedNow);
       setResult(response);
       setSentSubmissions(submissions);
       setStep('done');
@@ -328,6 +376,7 @@ function CollectionImportFlow() {
     setResult(null);
     setSentSubmissions([]);
     setUploadError(null);
+    setChangedAtConfirm(null);
   }
 
   function downloadRows(notImported: NotImportedRow[]) {
@@ -518,6 +567,8 @@ function CollectionImportFlow() {
             mapping={preview.mapping}
             onApply={handleApplyMapping}
             disabled={previewMutation.isPending}
+            defaultCurrency={fallbackCurrency}
+            onDefaultCurrencyChange={setChosenCurrency}
           />
           {repreviewLoadingElement}
           {uploadErrorElement}
@@ -646,7 +697,26 @@ function CollectionImportFlow() {
                     </dd>
                   </div>
                 )}
+                {detailsMapped && (
+                  <div className="flex flex-col">
+                    <dt className={labelClassName}>{t('import.summary.details')}</dt>
+                    <dd data-testid="import-summary-details" className="text-[22px] tabular-nums">
+                      {detailsToSet}
+                    </dd>
+                  </div>
+                )}
               </dl>
+              {willChangeCount > 0 && (
+                <p
+                  data-testid="import-will-change"
+                  role="status"
+                  className="rounded-[var(--radius-sm)] border border-accent-200 bg-accent-100 px-3 py-2 text-sm text-accent-700"
+                >
+                  {fill(t(plural(willChangeCount, 'import.willChangeOne', 'import.willChangeOther')), {
+                    count: formatCount(willChangeCount),
+                  })}
+                </p>
+              )}
               {!fileHasUnmatched && (
                 <p
                   data-testid="import-none-unmatched"
@@ -658,7 +728,8 @@ function CollectionImportFlow() {
             </>
           )}
 
-          <ImportWarnings warnings={preview.warnings} />
+          <ImportWarnings warnings={gradeWarnings} />
+          <ImportDetailWarnings warnings={detailWarnings} />
 
           <ImportPreviewTable
             key={`table-${previewVersion}`}
@@ -666,6 +737,8 @@ function CollectionImportFlow() {
             decisions={decisions}
             onDecisionChange={handleDecisionChange}
             warnings={preview.warnings}
+            fallbackCurrency={fallbackCurrency}
+            willChangeCoinIds={willChangeIds}
           />
           {pendingCapLink}
 
@@ -701,7 +774,7 @@ function CollectionImportFlow() {
                   {t('import.next')}
                 </button>
               ) : (
-                confirmButton(toImport > 0 || gradesToSet > 0)
+                confirmButton(hasSomethingToSend)
               )}
             </ImportSelectionBar>
           )}
@@ -802,7 +875,7 @@ function CollectionImportFlow() {
             >
               {t('import.back')}
             </button>
-            {confirmButton(toImport > 0 || gradesToSet > 0 || selectedCount > 0)}
+            {confirmButton(hasSomethingToSend || selectedCount > 0)}
           </ImportSelectionBar>
         </section>
       )}
@@ -846,9 +919,19 @@ function CollectionImportFlow() {
                 <dd data-testid="import-result-already-owned" className="text-[22px] tabular-nums">
                   {formatCount(doneCounts.alreadyOwned)}
                 </dd>
-                <dd className={`hidden md:block ${tileHintClassName}`}>
-                  {t('import.result.alreadyOwnedHint')}
-                </dd>
+                {changedAtConfirm === 0 && (
+                  <dd
+                    data-testid="import-result-already-owned-hint"
+                    className={`hidden md:block ${tileHintClassName}`}
+                  >
+                    {t('import.result.alreadyOwnedHint')}
+                  </dd>
+                )}
+                {changedAtConfirm !== null && changedAtConfirm > 0 && (
+                  <dd data-testid="import-result-updated-hint" className={tileHintClassName}>
+                    {fill(t('import.result.updatedHint'), { count: formatCount(changedAtConfirm) })}
+                  </dd>
+                )}
               </div>
               <div className="flex flex-col gap-0.5">
                 <dt className={labelClassName}>{t('import.result.skippedOthers')}</dt>

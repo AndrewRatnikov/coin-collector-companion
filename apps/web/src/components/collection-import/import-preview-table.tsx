@@ -5,9 +5,12 @@ import type {
   ImportCoinSummary,
   ImportPreviewRow,
   ImportPreviewWarning,
+  OwnershipCurrency,
 } from '@coin-collector/shared';
 import { CoinSearchPicker } from '@/components/collection-import/coin-search-picker';
 import { GradeChip } from '@/components/ui/grade-chip';
+import { NoteMark } from '@/components/ui/note-mark';
+import { formatCopies, formatMoney } from '@/lib/money';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
 import {
@@ -22,7 +25,14 @@ export interface ImportPreviewTableProps {
   decisions: ImportDecisions;
   onDecisionChange: (line: number, decision: RowDecision) => void;
   warnings?: ImportPreviewWarning[];
+  /** The currency of a price the file names none for (the "Prices with no currency are in" select). */
+  fallbackCurrency?: OwnershipCurrency;
+  /** Coins already owned whose stored values the file changes: their rows say "Will change". */
+  willChangeCoinIds?: ReadonlySet<string>;
 }
+
+const FLAG_CLASSNAME =
+  'rounded-[2px] bg-[var(--color-neutral-100)] px-2 py-[2px] text-[11px] uppercase tracking-[0.1em]';
 
 const AUTO: RowDecision = { kind: 'auto' };
 
@@ -54,13 +64,20 @@ function ImportPreviewRowItem({
   decision,
   onDecisionChange,
   hasGradeWarning,
+  detailWarnings,
+  fallbackCurrency,
+  willChange,
 }: {
   row: ImportPreviewRow;
   decision: RowDecision;
   onDecisionChange: (line: number, decision: RowDecision) => void;
   hasGradeWarning: boolean;
+  detailWarnings: ImportPreviewWarning[];
+  fallbackCurrency: OwnershipCurrency;
+  willChange: (coinId: string) => boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const details = row.details;
   const [searching, setSearching] = useState(false);
   const coin = effectiveCoin(row, decision);
   const isAuto = decision.kind === 'auto';
@@ -127,6 +144,11 @@ function ImportPreviewRowItem({
             {t(`import.reason.${row.reason}` as MessageKey)}
           </span>
         )}
+        {coin && willChange(coin.id) && (
+          <span data-testid="import-row-flag-will-change" className={FLAG_CLASSNAME}>
+            {t('import.flag.willChange')}
+          </span>
+        )}
         {coin?.owned && (
           <span
             data-testid="import-row-flag-owned"
@@ -152,6 +174,22 @@ function ImportPreviewRowItem({
             {t('import.flag.gradeNotRecognised')}
           </span>
         )}
+        {details?.quantity != null && (
+          <span data-testid="import-row-copies" className="text-[var(--color-neutral-600)] tabular-nums">
+            ×{formatCopies(details.quantity, locale)}
+          </span>
+        )}
+        {details?.pricePaid != null && (
+          <span data-testid="import-row-price" className="tabular-nums">
+            {formatMoney(details.pricePaid, details.currency ?? fallbackCurrency, locale)}
+          </span>
+        )}
+        {details?.note != null && <NoteMark testId="import-row-note" />}
+        {detailWarnings.map((warning, index) => (
+          <span key={`${warning.code}-${index}`} data-testid="import-row-detail-warning" className={FLAG_CLASSNAME}>
+            {t(`import.warning.${warning.code}` as MessageKey)}
+          </span>
+        ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -223,8 +261,13 @@ export function ImportPreviewTable({
   decisions,
   onDecisionChange,
   warnings = [],
+  fallbackCurrency = 'USD',
+  willChangeCoinIds,
 }: ImportPreviewTableProps) {
-  const warnedLines = new Set(warnings.map((warning) => warning.line));
+  const warnedLines = new Set(
+    warnings.filter((warning) => warning.code === 'grade_not_recognised').map((warning) => warning.line),
+  );
+  const willChange = (coinId: string) => willChangeCoinIds?.has(coinId) === true;
   return (
     <ul
       data-testid="import-preview-table"
@@ -237,6 +280,11 @@ export function ImportPreviewTable({
           decision={decisions[row.line] ?? AUTO}
           onDecisionChange={onDecisionChange}
           hasGradeWarning={warnedLines.has(row.line)}
+          detailWarnings={warnings.filter(
+            (warning) => warning.line === row.line && warning.code !== 'grade_not_recognised',
+          )}
+          fallbackCurrency={fallbackCurrency}
+          willChange={willChange}
         />
       ))}
     </ul>
