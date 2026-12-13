@@ -169,10 +169,10 @@ Type collecting (one example of each design, any year) is a mainstream goal that
 Demoted after the competitor check. This is inventory-manager territory, well served by other tools, and it does not change what is missing. **Un-parked 2026-12-12:** Andrew chose to build it so a collector no longer needs a second file for what they paid and how many copies they have. It stays out of the gap view. Design: [docs/design/2026-12-12_price-quantity-note.md](design/2026-12-12_price-quantity-note.md).
 
 - [x] 9.1 PRD update: remove "no duplicate tracking" and "no per-coin notes" from Non-Goals and define the rules (gap logic stays "owned at least one"). Done 2026-12-12.
-- [ ] 9.2 Migration: `Ownership.quantity` (default 1), `pricePaid`, its currency, and `note`. All optional except quantity. No `acquiredAt`: "Owned since" stays the only date (decided in the design).
-- [ ] 9.3 API and shared types; `PATCH /collection/:coinId` accepts the new fields.
-- [ ] 9.4 Web: a "Your coin" card under the photo on the coin page; a "spares" filter on the Collection page.
-- [ ] 9.5 CSV import and export carry the new columns and stay round-trip safe (ADR 2026-11-11).
+- [x] 9.2 Migration: `Ownership.quantity` (default 1), `pricePaid`, its currency, and `note`. All optional except quantity. No `acquiredAt`: "Owned since" stays the only date (decided in the design). Done 2026-12-12 (`20261212230000_add_ownership_details`).
+- [x] 9.3 API and shared types; `PATCH /collection/:coinId` accepts the new fields. Done 2026-12-12.
+- [x] 9.4 Web: a "Your coin" card under the photo on the coin page; a "spares" filter on the Collection page. Done 2026-12-12.
+- [x] 9.5 CSV import and export carry the new columns and stay round-trip safe (ADR 2026-11-11). Done 2026-12-12.
 
 **Checkpoint:** a collector can record what they paid and which coins they have spare.
 

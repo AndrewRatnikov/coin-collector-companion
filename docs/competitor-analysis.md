@@ -42,7 +42,7 @@ Coin Collector Companion answers one question: **what am I still missing from a 
 | Sets that stay current when the catalogue grows | **Add** (new Step 6) | A filter-built set is a snapshot today. New issues and newly imported coins should be offered to the sets whose filter they match, or the gap view goes stale |
 | Import presets for other tools' exports | **Keep, widen** (Step 7) | Lowers switching cost; feeds coins straight into the gap view |
 | Type-set slots: a slot filled by any one of several coins | **Add as parked** (Step 8) | Type collecting is a mainstream goal, and a Numista member describes wanting "any one of twenty". Needs a data-model change, so it waits for a PRD decision |
-| Quantities, notes, purchase price | **Demote** (Step 9) | Inventory-manager territory, well served elsewhere, and it does not change what is missing. Taken up anyway on 2026-12-12 ([design](design/2026-12-12_price-quantity-note.md)): it removes the spreadsheet collectors keep next to their checklist, and the gap view ignores it |
+| Quantities, notes, purchase price | **Demote** (Step 9) | Inventory-manager territory, well served elsewhere, and it does not change what is missing. Taken up anyway on 2026-12-12 ([design](design/2026-12-12_price-quantity-note.md)): it removes the spreadsheet collectors keep next to their checklist, and the gap view ignores it. Built 2026-12-12 |
 | Own-coin photos | **Drop from the backlog** | Inventory feature with storage and moderation cost; outside the main idea |
 | Swap matching, marketplace | **Stay out** | Network-effect products; PRD non-goals |
 | Photo identification, valuation | **Stay out** | Crowded, needs data this project cannot license today |
