@@ -10,7 +10,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { OwnershipValues } from '@coin-collector/shared';
 import { YourCoinCard, type YourCoinCardProps } from '@/components/catalog/your-coin-card';
@@ -538,7 +538,9 @@ describe('YourCoinCard: editing on desktop', () => {
         rerender(<YourCoinCard {...props} saving />);
         expect(screen.queryByTestId('server-waking-notice')).not.toBeInTheDocument();
 
-        await vi.advanceTimersByTimeAsync(3100);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(3100);
+        });
 
         expect(screen.getByTestId('server-waking-notice')).toBeInTheDocument();
       } finally {
