@@ -364,9 +364,7 @@ describe('Sheet: suspended (run_20261212_220243, a dialog is open on top)', () =
     render(
       <>
         <Harness open side="bottom" withFooter suspended />
-        <button type="button" data-testid="on-top">
-          dialog button
-        </button>
+        <button type="button">dialog button</button>
       </>,
     );
     screen.getByRole('button', { name: 'Use this checklist' }).focus();

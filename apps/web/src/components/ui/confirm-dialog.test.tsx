@@ -232,9 +232,7 @@ describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)',
     const onCancel = vi.fn();
     render(
       <>
-        <button type="button" data-testid="outside">
-          outside
-        </button>
+        <button type="button">outside</button>
         <ConfirmDialog
           open
           title="T"
@@ -251,7 +249,7 @@ describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)',
 
     for (let i = 0; i < 5; i += 1) {
       await user.tab();
-      expect(screen.getByTestId('outside')).not.toHaveFocus();
+      expect(screen.getByRole('button', { name: 'outside' })).not.toHaveFocus();
     }
   });
 
@@ -259,9 +257,7 @@ describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)',
     function Harness({ open }: { open: boolean }) {
       return (
         <>
-          <button type="button" data-testid="opener">
-            open
-          </button>
+          <button type="button">open</button>
           <ConfirmDialog
             open={open}
             title="T"
@@ -277,14 +273,14 @@ describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)',
       );
     }
     const { rerender } = render(<Harness open={false} />);
-    screen.getByTestId('opener').focus();
-    expect(screen.getByTestId('opener')).toHaveFocus();
+    screen.getByRole('button', { name: 'open' }).focus();
+    expect(screen.getByRole('button', { name: 'open' })).toHaveFocus();
 
     rerender(<Harness open />);
     expect(screen.getByTestId('confirm-dialog-cancel')).toHaveFocus();
 
     rerender(<Harness open={false} />);
-    expect(screen.getByTestId('opener')).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'open' })).toHaveFocus();
   });
 
   it('does not throw when the element that had focus was removed while open', () => {
@@ -292,9 +288,7 @@ describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)',
       return (
         <>
           {showOpener && (
-            <button type="button" data-testid="opener">
-              open
-            </button>
+            <button type="button">open</button>
           )}
           <ConfirmDialog
             open={open}
@@ -311,11 +305,11 @@ describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)',
       );
     }
     const { rerender } = render(<Harness open={false} showOpener />);
-    screen.getByTestId('opener').focus();
+    screen.getByRole('button', { name: 'open' }).focus();
     rerender(<Harness open showOpener />);
     rerender(<Harness open showOpener={false} />);
 
     expect(() => rerender(<Harness open={false} showOpener={false} />)).not.toThrow();
-    expect(screen.queryByTestId('opener')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'open' })).not.toBeInTheDocument();
   });
 });
