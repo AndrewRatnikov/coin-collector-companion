@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - scripts/*
+  - playground
 
 allowBuilds:
   '@parcel/watcher': false
