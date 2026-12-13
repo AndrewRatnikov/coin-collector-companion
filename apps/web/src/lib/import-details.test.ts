@@ -44,7 +44,7 @@ const NO_DETAILS: ImportRowDetails = { quantity: null, pricePaid: null, currency
 function row(
   line: number,
   coinId: string | null,
-  over: Partial<ImportPreviewRow> & { details?: Partial<ImportRowDetails> } = {},
+  over: Omit<Partial<ImportPreviewRow>, 'details'> & { details?: Partial<ImportRowDetails> } = {},
 ): ImportPreviewRow {
   const { details, ...rest } = over;
   return {

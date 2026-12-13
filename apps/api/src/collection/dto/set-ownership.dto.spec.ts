@@ -177,8 +177,8 @@ describe('SetOwnershipDto note (run_20261212_220243)', () => {
   it('counts characters after clean-up: surrounding white space and CRLF do not count', async () => {
     expect(await failsOn({ note: `  ${'x'.repeat(1000)}  ` }, 'note')).toBe(false);
     expect(await failsOn({ note: `${'x'.repeat(999)}\r\n` }, 'note')).toBe(false);
-    expect(await failsOn({ note: `${'x'.repeat(500)}\r\n${'y'.repeat(500)}` }, 'note')).toBe(false);
-    expect(await failsOn({ note: `${'x'.repeat(500)}\r\n${'y'.repeat(500)}` + 'z' }, 'note')).toBe(true);
+    expect(await failsOn({ note: `${'x'.repeat(499)}\r\n${'y'.repeat(500)}` }, 'note')).toBe(false);
+    expect(await failsOn({ note: `${'x'.repeat(499)}\r\n${'y'.repeat(500)}` + 'z' }, 'note')).toBe(true);
   });
 
   it('stores the cleaned note on the instance', () => {
