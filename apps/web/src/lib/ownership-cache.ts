@@ -1,8 +1,9 @@
-// Pure patchers behind the optimistic ownership toggle (useSetOwnership). Each one returns a
-// new value when something changes and the same reference when nothing does; none mutates
-// its input. The settle-time invalidation still refetches the real server state.
+// Pure patchers behind the optimistic ownership toggle (useSetOwnership) and the details save
+// (useSaveCoinDetails). Each one returns a new value when something changes and the same
+// reference when nothing does; none mutates its input. The settle-time invalidation still refetches the real server state.
 
 import {
+  hasOwnershipDetails,
   meetsMinGrade,
   type CatalogCoin,
   type CatalogListItem,
@@ -10,6 +11,7 @@ import {
   type GapSlot,
   type GapViewResponse,
   type OwnershipItem,
+  type OwnershipValues,
   type PaginatedResponse,
 } from '@coin-collector/shared';
 import type { CatalogFilters } from '@/lib/catalog-api';
@@ -35,16 +37,25 @@ function withUpgradeCount(gaps: GapViewResponse): GapViewResponse {
   return { ...gaps, upgradeCount: gaps.slots.filter((slot) => slot.needsUpgrade === true).length };
 }
 
+/** A slot that becomes un-owned: no grade, and no `quantity` / `hasDetails` keys. */
+function unownedSlot(slot: GapSlot): GapSlot {
+  const next: GapSlot = { ...slot, owned: false, grade: null };
+  delete next.quantity;
+  delete next.hasDetails;
+  return next;
+}
+
 /**
  * Sets `owned` on every slot holding the coin and recounts the set's progress. A slot that
- * becomes un-owned also loses its grade (the API deletes the row and its grade).
+ * becomes un-owned also loses its grade, copies and details flag (the API deletes the row).
+ * A newly owned slot gets no new keys: readers default them.
  */
 export function applyOwnershipToGaps(gaps: GapViewResponse, coinId: string, owned: boolean): GapViewResponse {
   let changed = false;
   const slots = gaps.slots.map((slot) => {
     if (slot.coin.id !== coinId || slot.owned === owned) return slot;
     changed = true;
-    return withNeedsUpgrade(owned ? { ...slot, owned } : { ...slot, owned, grade: null }, gaps.minGrade);
+    return withNeedsUpgrade(owned ? { ...slot, owned } : unownedSlot(slot), gaps.minGrade);
   });
   if (!changed) return gaps;
 
@@ -58,30 +69,51 @@ export function applyOwnershipToGaps(gaps: GapViewResponse, coinId: string, owne
 }
 
 /**
- * Sets `grade` on every owned slot holding the coin. Counts and completion never change;
+ * Sets `grade`, `quantity` and `hasDetails` on every owned slot holding the coin. The price,
+ * currency and note never go into a slot. Counts and completion never change;
  * `needsUpgrade` / `upgradeCount` are recomputed only when the set has a minGrade.
  */
-export function applyGradeToGaps(gaps: GapViewResponse, coinId: string, grade: CoinGrade | null): GapViewResponse {
+export function applyValuesToGaps(gaps: GapViewResponse, coinId: string, values: OwnershipValues): GapViewResponse {
+  const { grade, quantity } = values;
+  const hasDetails = hasOwnershipDetails(values);
   let changed = false;
   const slots = gaps.slots.map((slot) => {
-    if (slot.coin.id !== coinId || !slot.owned || slot.grade === grade) return slot;
+    if (slot.coin.id !== coinId || !slot.owned) return slot;
+    if (slot.grade === grade && slot.quantity === quantity && slot.hasDetails === hasDetails) return slot;
     changed = true;
-    return withNeedsUpgrade({ ...slot, grade }, gaps.minGrade);
+    return withNeedsUpgrade({ ...slot, grade, quantity, hasDetails }, gaps.minGrade);
   });
   if (!changed) return gaps;
   return withUpgradeCount({ ...gaps, slots });
 }
 
-/** Sets `grade` on the coin's collection item; same reference when unlisted or unchanged. */
-export function applyGradeToCollection(
+/** Sets every value on the coin's collection item; same reference when unlisted or unchanged. */
+export function applyValuesToCollection(
   items: OwnershipItem[],
   coinId: string,
-  grade: CoinGrade | null,
+  values: OwnershipValues,
 ): OwnershipItem[] {
   const index = items.findIndex((item) => item.coinId === coinId);
-  if (index === -1 || items[index].grade === grade) return items;
+  if (index === -1) return items;
+  const item = items[index];
+  if (
+    item.grade === values.grade &&
+    item.quantity === values.quantity &&
+    item.pricePaid === values.pricePaid &&
+    item.currency === values.currency &&
+    item.note === values.note
+  ) {
+    return items;
+  }
   const next = items.slice();
-  next[index] = { ...items[index], grade };
+  next[index] = {
+    ...item,
+    grade: values.grade,
+    quantity: values.quantity,
+    pricePaid: values.pricePaid,
+    currency: values.currency,
+    note: values.note,
+  };
   return next;
 }
 

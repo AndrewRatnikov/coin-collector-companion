@@ -1,7 +1,7 @@
 import type {
   BulkSetOwnershipResponse,
-  CoinGrade,
   OwnershipItem,
+  OwnershipPatch,
   SetOwnershipResponse,
 } from '@coin-collector/shared';
 import { apiFetch } from './api-client';
@@ -22,17 +22,17 @@ export async function getCollection(filters: CollectionFilters = {}): Promise<Ow
 }
 
 /**
- * `grade` undefined sends exactly `{ owned }` (ownership toggles never send a grade key);
- * otherwise `{ owned, grade }`, with `null` kept to clear the grade.
+ * Without a patch sends exactly `{ owned }` (ownership toggles never send a value key);
+ * otherwise `{ owned, ...patch }`, with `null` kept to clear a value.
  */
 export async function setOwnership(
   coinId: string,
   owned: boolean,
-  grade?: CoinGrade | null,
+  patch?: OwnershipPatch,
 ): Promise<SetOwnershipResponse> {
   return apiFetch<SetOwnershipResponse>(`/collection/${coinId}`, {
     method: 'PATCH',
-    body: JSON.stringify(grade === undefined ? { owned } : { owned, grade }),
+    body: JSON.stringify(patch === undefined ? { owned } : { owned, ...patch }),
   });
 }
 
