@@ -425,16 +425,138 @@ export interface ApplySetSourceUpdatesRequest {
   dismiss?: string[];
 }
 
+// Ownership details: copies, total price paid with its currency, and a private note.
+export const OWNERSHIP_CURRENCIES = ['USD', 'EUR', 'GBP', 'UAH', 'CAD', 'AUD', 'CHF', 'MXN', 'PLN', 'SEK'] as const;
+export type OwnershipCurrency = (typeof OWNERSHIP_CURRENCIES)[number];
+export const MAX_COPIES = 9999;
+export const NOTE_MAX_LENGTH = 1000;
+/** A price on the wire: '0.00' to '99999999.99', always 2 decimals, no leading zeros. */
+export const PRICE_PATTERN = /^(?:0|[1-9]\d{0,7})\.\d{2}$/;
+
+export interface OwnershipValues {
+  grade: CoinGrade | null;
+  quantity: number;
+  pricePaid: string | null; // total for all copies
+  currency: OwnershipCurrency | null; // set exactly when pricePaid is set
+  note: string | null;
+}
+
+/** Absent = keep; null clears (quantity can't be null). */
+export interface OwnershipPatch {
+  grade?: CoinGrade | null;
+  quantity?: number;
+  pricePaid?: string | null;
+  currency?: OwnershipCurrency | null;
+  note?: string | null;
+}
+
+/** R2: quantity > 1, or a price (0 counts), or a note. A grade alone is not details. */
+export function hasOwnershipDetails(v: Pick<OwnershipValues, 'quantity' | 'pricePaid' | 'note'>): boolean {
+  return v.quantity > 1 || v.pricePaid !== null || (v.note !== null && v.note !== '');
+}
+
+/** R8: CRLF and CR become LF, then trim. Also drops NUL and unpaired surrogates. Returns '' for an empty note. */
+export function cleanOwnershipNote(text: string): string {
+  let kept = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code === 0) {
+      continue;
+    }
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        kept += text[i] + text[i + 1];
+        i += 1;
+      }
+      continue;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) {
+      continue;
+    }
+    kept += text[i];
+  }
+  return kept.replace(/\r\n?/g, '\n').trim();
+}
+
+export type ParsedAmount = { kind: 'amount'; value: string } | { kind: 'invalid' } | { kind: 'tooLarge' };
+
+const AMOUNT_MAX_INTEGER_DIGITS = 8;
+
+function amountFrom(integerDigits: string, fractionDigits: string): ParsedAmount {
+  const integer = integerDigits.replace(/^0+/, '') || '0';
+  if (integer.length > AMOUNT_MAX_INTEGER_DIGITS) {
+    return { kind: 'tooLarge' };
+  }
+  return { kind: 'amount', value: `${integer}.${fractionDigits.padEnd(2, '0')}` };
+}
+
+function escapeMark(mark: string): string {
+  return mark === '.' ? '\\.' : mark;
+}
+
+/** First group of 1 to 3 digits not starting with 0, then 3-digit groups separated by `mark`. */
+function groupedDigits(text: string, mark: string, minGroups: number): string | null {
+  const m = escapeMark(mark);
+  const pattern = new RegExp(`^[1-9]\\d{0,2}(?:${m}\\d{3}){${minGroups},}$`);
+  return pattern.test(text) ? text.split(mark).join('') : null;
+}
+
+/** R13: reads an amount typed with either decimal mark and optional thousands separators. */
+export function parseAmount(text: string): ParsedAmount {
+  const compact = text.replace(/\s/g, '');
+  if (compact === '' || !/^[\d.,]+$/.test(compact)) {
+    return { kind: 'invalid' };
+  }
+  const hasComma = compact.includes(',');
+  const hasPoint = compact.includes('.');
+
+  if (hasComma && hasPoint) {
+    const decimalMark = compact.lastIndexOf(',') > compact.lastIndexOf('.') ? ',' : '.';
+    const thousandsMark = decimalMark === ',' ? '.' : ',';
+    const parts = compact.split(decimalMark);
+    if (parts.length !== 2 || !/^\d{1,2}$/.test(parts[1])) {
+      return { kind: 'invalid' };
+    }
+    const integer = groupedDigits(parts[0], thousandsMark, 1);
+    return integer === null ? { kind: 'invalid' } : amountFrom(integer, parts[1]);
+  }
+
+  if (hasComma || hasPoint) {
+    const mark = hasComma ? ',' : '.';
+    const parts = compact.split(mark);
+    if (parts.length === 2) {
+      const [before, after] = parts;
+      if (/^\d{1,2}$/.test(after)) {
+        return amountFrom(before, after);
+      }
+      if (after.length === 3) {
+        const integer = groupedDigits(compact, mark, 1);
+        return integer === null ? { kind: 'invalid' } : amountFrom(integer, '');
+      }
+      return { kind: 'invalid' };
+    }
+    const integer = groupedDigits(compact, mark, 2);
+    return integer === null ? { kind: 'invalid' } : amountFrom(integer, '');
+  }
+
+  return amountFrom(compact, '');
+}
+
 export interface OwnershipItem {
   coinId: string;
   coin: CatalogCoin;
   ownedAt: Date;
   grade: CoinGrade | null;
+  // Optional (D2): an older API may not send them. Read through the web's ownershipValuesOf.
+  quantity?: number;
+  pricePaid?: string | null;
+  currency?: OwnershipCurrency | null;
+  note?: string | null;
 }
 
-export interface SetOwnershipRequest {
-  owned: boolean;
-  grade?: CoinGrade | null; // omit = keep the current grade; null = clear; ignored when owned is false
+export interface SetOwnershipRequest extends OwnershipPatch {
+  owned: boolean; // with owned false the patch is ignored
 }
 
 export interface SetOwnershipResponse {
@@ -442,6 +564,17 @@ export interface SetOwnershipResponse {
   owned: boolean;
   ownedAt: Date | null;
   grade: CoinGrade | null; // always null when owned is false
+  // Only when owned is true.
+  quantity?: number;
+  pricePaid?: string | null;
+  currency?: OwnershipCurrency | null;
+  note?: string | null;
+  removed?: OwnershipValues | null; // only when owned is false: the deleted values, null when no row existed
+}
+
+/** A deleted ownership row's values (bulk removal). */
+export interface RemovedOwnership extends OwnershipValues {
+  coinId: string;
 }
 
 /** Body of `PATCH /collection`: set the same owned state for many coins in one request. */
@@ -454,6 +587,7 @@ export interface BulkSetOwnershipRequest {
 export interface BulkSetOwnershipResponse {
   coinIds: string[];
   owned: boolean;
+  removed?: RemovedOwnership[]; // only when owned is false: the deleted rows' values
 }
 
 // Grade fields in the gap view: `grade` (per slot) and `minGrade` (per response) are always
@@ -467,6 +601,9 @@ export interface GapSlot {
   owned: boolean;
   grade: CoinGrade | null; // the caller's grade; null when not owned or ungraded
   needsUpgrade?: boolean; // only when the set has a minGrade: owned && !meetsMinGrade(grade, minGrade)
+  // GET /sets/:id/gaps only, owned slots only. Price, currency and note are never sent here.
+  quantity?: number;
+  hasDetails?: boolean;
 }
 
 export interface GapViewResponse {
@@ -595,7 +732,7 @@ export function getCoinName(coin: CoinNameInput): CoinName {
 // matches an uploaded CSV in memory and writes nothing; only confirm writes: it creates Ownership
 // rows, sets the grades it was sent (never clearing an existing grade), and creates the submitted
 // rows as the caller's own pending coins (identity facts only, submissionSource 'import').
-export const IMPORT_MAX_FILE_BYTES = 1_048_576;
+export const IMPORT_MAX_FILE_BYTES = 5_242_880;
 export const IMPORT_MAX_ROWS = 2000;
 // At most this many submissions per confirm.
 export const IMPORT_MAX_SUBMISSIONS = 200;
@@ -609,7 +746,11 @@ export type ImportField =
   | 'mintMark'
   | 'variety'
   | 'combined'
-  | 'grade';
+  | 'grade'
+  | 'copies'
+  | 'totalPaid'
+  | 'currency'
+  | 'note';
 export const IMPORT_FIELDS: readonly ImportField[] = [
   'year',
   'country',
@@ -618,6 +759,10 @@ export const IMPORT_FIELDS: readonly ImportField[] = [
   'variety',
   'combined',
   'grade',
+  'copies',
+  'totalPaid',
+  'currency',
+  'note',
 ];
 // Field -> 0-based column index. Unmapped fields are absent.
 export type ImportColumnMapping = Partial<Record<ImportField, number>>;
@@ -655,7 +800,8 @@ export type ImportErrorCode =
   | 'IMPORT_INVALID_MAPPING'
   | 'IMPORT_UNKNOWN_COIN'
   | 'IMPORT_INVALID_GRADES'
-  | 'IMPORT_TOO_MANY_PENDING';
+  | 'IMPORT_TOO_MANY_PENDING'
+  | 'IMPORT_INVALID_DETAILS';
 
 export interface ImportCoinSummary {
   id: string;
@@ -691,6 +837,15 @@ export interface ImportPreviewRow {
   duplicateOfLine: number | null; // matched rows only: line of the first row with the same coin
   grade: CoinGrade | null; // normalised Grade cell; null when unmapped, empty or not recognised
   parsed: ImportParsedRow | null; // non-null iff status === 'unmatched'
+  details?: ImportRowDetails; // present only when one of the four detail columns is mapped
+}
+
+// The copies, total paid, currency and note cells of a row; null when blank or not recognised.
+export interface ImportRowDetails {
+  quantity: number | null;
+  pricePaid: string | null;
+  currency: OwnershipCurrency | null; // null with a price = the file names none; the web applies its select
+  note: string | null;
 }
 
 export interface ImportPreviewSummary {
@@ -713,7 +868,12 @@ export interface ImportPreviewResponse {
   warnings: ImportPreviewWarning[]; // preview-only; [] when none or when grade is unmapped
 }
 
-export type ImportWarningCode = 'grade_not_recognised';
+export type ImportWarningCode =
+  | 'grade_not_recognised'
+  | 'copies_not_recognised'
+  | 'price_not_recognised'
+  | 'currency_not_recognised'
+  | 'note_too_long';
 
 export interface ImportPreviewWarning {
   line: number; // the row's line
@@ -726,8 +886,20 @@ export interface ImportConfirmGrade {
   grade: CoinGrade;
 }
 
-// An unmatched row the user adds as their own pending coin (identity facts only).
-export interface ImportConfirmSubmission {
+// Detail values written by the import confirm. Absent = leave as stored; nothing is ever cleared.
+export interface ImportDetailValues {
+  quantity?: number;
+  pricePaid?: string; // always with currency
+  currency?: OwnershipCurrency;
+  note?: string;
+}
+
+export interface ImportConfirmDetails extends ImportDetailValues {
+  coinId: string;
+}
+
+// An unmatched row the user adds as their own pending coin (identity facts only, plus details).
+export interface ImportConfirmSubmission extends ImportDetailValues {
   line: number;
   country: string;
   denomination: string;
@@ -741,6 +913,7 @@ export interface ImportConfirmRequest {
   coinIds: string[]; // may be [] only when submissions are sent
   grades?: ImportConfirmGrade[]; // omitted or [] = no grades are written
   submissions?: ImportConfirmSubmission[]; // at most IMPORT_MAX_SUBMISSIONS; omitted or [] = none
+  details?: ImportConfirmDetails[]; // one per coinId at most; omitted or [] = none
 }
 
 export type ImportSkipReason = 'already_submitted';
@@ -798,12 +971,16 @@ export function formatLocalDate(date: Date): string {
 
 // No "Name" column: the import maps name/coin/title/description/item to its combined field.
 export const COLLECTION_CSV_HEADER =
-  'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since';
+  'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since,Quantity,Price paid,Currency,Notes';
 
 export interface CollectionCsvItem {
   coin: Pick<CatalogCoin, 'country' | 'denomination' | 'year' | 'mintMark' | 'variety' | 'name' | 'isKeyDate' | 'mintage'>;
   grade: CoinGrade | null;
   ownedAt: Date | string; // GET /collection sends an ISO string over JSON; OwnershipItem types it as Date
+  quantity?: number;
+  pricePaid?: string | null;
+  currency?: OwnershipCurrency | null;
+  note?: string | null;
 }
 
 function compareCodeUnits(a: string, b: string): number {
@@ -823,7 +1000,7 @@ function compareCollectionCsvItems(a: CollectionCsvItem, b: CollectionCsvItem): 
 
 /** The whole collection as CSV that the CSV import reads back with no manual mapping. Pure; never mutates `items`. */
 export function buildCollectionCsv(items: readonly CollectionCsvItem[]): string {
-  const rows = [...items].sort(compareCollectionCsvItems).map(({ coin, grade, ownedAt }) =>
+  const rows = [...items].sort(compareCollectionCsvItems).map(({ coin, grade, ownedAt, quantity, pricePaid, currency, note }) =>
     csvRow([
       coin.country,
       coin.denomination,
@@ -835,6 +1012,10 @@ export function buildCollectionCsv(items: readonly CollectionCsvItem[]): string 
       coin.isKeyDate ? 'yes' : 'no',
       coin.mintage === null ? '' : String(coin.mintage),
       formatLocalDate(new Date(ownedAt)),
+      String(quantity ?? 1),
+      pricePaid ?? '',
+      pricePaid === null || pricePaid === undefined ? '' : (currency ?? ''),
+      note ?? '',
     ]),
   );
   return csvDocument([COLLECTION_CSV_HEADER, ...rows]);
