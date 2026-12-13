@@ -10,6 +10,7 @@ import { getShownSide } from '@/lib/coin-sides';
 import { StatusToggle } from '@/components/ui/status-toggle';
 import { CoinRowMenu } from '@/components/sets/coin-row-menu';
 import { GradeChip } from '@/components/ui/grade-chip';
+import { CopiesBadge } from '@/components/ui/copies-badge';
 import { UpgradeBadge } from '@/components/ui/upgrade-badge';
 
 export interface SetCoinListProps {
@@ -90,6 +91,9 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
                   </Link>
                   {!visitor && slot.owned && slot.grade !== null && (
                     <GradeChip grade={slot.grade} testId="set-coin-row-grade" className="relative z-[3]" />
+                  )}
+                  {!visitor && slot.owned && (
+                    <CopiesBadge copies={slot.quantity ?? 1} testId="set-coin-row-copies" className="relative z-[3]" />
                   )}
                   {upgrade && <UpgradeBadge testId="set-coin-row-upgrade" className="relative z-[3]" />}
                 </div>

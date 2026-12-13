@@ -45,6 +45,7 @@ export function SetAlbum({
             coin={slot.coin}
             owned={slot.owned}
             grade={slot.grade}
+            copies={slot.quantity ?? 1}
             needsUpgrade={slot.needsUpgrade === true}
             status={visitor ? 'idle' : statusFor(slot.coin.id)}
             visitor={visitor}

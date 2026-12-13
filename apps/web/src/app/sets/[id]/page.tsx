@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCoinName } from '@coin-collector/shared';
-import type { CoinGrade, GapSlot } from '@coin-collector/shared';
+import type { BulkSetOwnershipResponse, CoinGrade, GapSlot, OwnershipPatch } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { NotFoundContent } from '@/components/ui/not-found-content';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -16,7 +16,9 @@ import {
   useUpdateSetMinGrade,
   useUserSets,
 } from '@/lib/hooks/use-user-sets';
-import { useBulkSetOwnership, useSetOwnership } from '@/lib/hooks/use-collection';
+import { useBulkSetOwnership, useSetOwnership, type RestoreEntry } from '@/lib/hooks/use-collection';
+import { restorePatch } from '@/lib/coin-details';
+import { RemoveDetailsDialog, type RemoveDetailsRequest } from '@/components/ui/remove-details-dialog';
 import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { downloadMissingCsv } from '@/lib/missing-list';
 import { track } from '@/lib/analytics';
@@ -87,10 +89,28 @@ function SetEditor({ id }: { id: string }) {
     return slot ? getCoinName(slot.coin).title : '';
   }
 
+  // Values whose restore failed (R26): that coin's Retry repeats the restore, not a toggle.
+  const failedRestoresRef = useRef(new Map<string, OwnershipPatch>());
+
+  // The confirm before removing coins with details (R24), with what to do on confirm.
+  const [removeRequest, setRemoveRequest] = useState<{
+    request: RemoveDetailsRequest;
+    onConfirm: () => void;
+  } | null>(null);
+  // Read by the select-mode Escape listener: while the dialog is open, Escape only closes it.
+  const removeDialogOpenRef = useRef(false);
+  useEffect(() => {
+    removeDialogOpenRef.current = removeRequest !== null;
+  }, [removeRequest]);
+
   const ownershipMutation = useSetOwnership({
-    onSettled: (error, { coinId, owned, coin }) => {
+    onSettled: (error, { coinId, owned, coin, restore }) => {
       markPending([coinId], false);
       const title = coin ? getCoinName(coin).title : titleFor(coinId);
+      if (restore && owned) {
+        if (error) failedRestoresRef.current.set(coinId, restore);
+        else failedRestoresRef.current.delete(coinId);
+      }
       if (error) {
         markFailed([coinId], true);
         setLiveMessage(fill(t('setPage.liveFailed'), { title }));
@@ -100,8 +120,15 @@ function SetEditor({ id }: { id: string }) {
     },
   });
   const bulkMutation = useBulkSetOwnership({
-    onSettled: (error, { coinIds }) => {
+    onSettled: (error, { coinIds, restore }, data) => {
       markPending(coinIds, false);
+      // A restore that failed leaves the coin owned but marked failed; its Retry repeats it.
+      const failedRestoreIds = error ? (restore ?? []).map((entry) => entry.coinId) : (data?.failedRestoreIds ?? []);
+      for (const entry of restore ?? []) {
+        if (failedRestoreIds.includes(entry.coinId)) failedRestoresRef.current.set(entry.coinId, entry.patch);
+        else failedRestoresRef.current.delete(entry.coinId);
+      }
+      if (!error && failedRestoreIds.length > 0) markFailed(failedRestoreIds, true);
       if (error) {
         markFailed(coinIds, true);
         setLiveMessage(
@@ -154,6 +181,8 @@ function SetEditor({ id }: { id: string }) {
     if (!selectMode) return undefined;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      // Cancelling the remove dialog with Escape must not also end select mode (R24).
+      if (removeDialogOpenRef.current) return;
       setSelectMode(false);
       setSelected(new Set());
     }
@@ -170,16 +199,40 @@ function SetEditor({ id }: { id: string }) {
   function handleToggle(slot: GapSlot) {
     const coinId = slot.coin.id;
     if (pendingRef.current.has(coinId)) return;
-    markPending([coinId], true);
-    markFailed([coinId], false);
-    ownershipMutation.mutate({ coinId, owned: !slot.owned, coin: slot.coin });
+
+    // Retry after a failed restore (or a failed re-own that carried one): repeat it, no dialog.
+    const pendingRestore = failedRestoresRef.current.get(coinId);
+    if (pendingRestore && failedCoinIds.has(coinId)) {
+      markPending([coinId], true);
+      markFailed([coinId], false);
+      ownershipMutation.mutate({ coinId, owned: true, coin: slot.coin, restore: pendingRestore });
+      return;
+    }
+
+    const send = () => {
+      if (pendingRef.current.has(coinId)) return;
+      markPending([coinId], true);
+      markFailed([coinId], false);
+      ownershipMutation.mutate({ coinId, owned: !slot.owned, coin: slot.coin });
+    };
+    if (slot.owned && slot.hasDetails === true) {
+      setRemoveRequest({ request: { kind: 'one', title: getCoinName(slot.coin).title }, onConfirm: send });
+      return;
+    }
+    send();
   }
 
-  function runBulk(coinIds: string[], owned: boolean, onSuccess?: () => void) {
+  function runBulk(
+    coinIds: string[],
+    owned: boolean,
+    onSuccess?: (data: BulkSetOwnershipResponse) => void,
+    restore?: RestoreEntry[],
+  ) {
     if (coinIds.length === 0) return;
     markPending(coinIds, true);
     markFailed(coinIds, false);
-    bulkMutation.mutate({ coinIds, owned }, onSuccess ? { onSuccess } : undefined);
+    const variables = restore && restore.length > 0 ? { coinIds, owned, restore } : { coinIds, owned };
+    bulkMutation.mutate(variables, onSuccess ? { onSuccess } : undefined);
   }
 
   function markAllOwned(coinIds: string[], message: string) {
@@ -224,6 +277,23 @@ function SetEditor({ id }: { id: string }) {
   function handleMarkSelected(owned: boolean) {
     const ids = [...selected];
     if (ids.length === 0) return;
+    if (!owned) {
+      // One dialog for the whole action when a selected coin that is owned now has details.
+      const slotsById = new Map((gaps?.slots ?? []).map((slot) => [slot.coin.id, slot]));
+      const ownedNow = ids.filter((coinId) => slotsById.get(coinId)?.owned === true);
+      const withDetails = ownedNow.filter((coinId) => slotsById.get(coinId)?.hasDetails === true).length;
+      if (withDetails > 0) {
+        setRemoveRequest({
+          request: { kind: 'many', coins: ownedNow.length, withDetails },
+          onConfirm: () => markSelected(ids, false),
+        });
+        return;
+      }
+    }
+    markSelected(ids, owned);
+  }
+
+  function markSelected(ids: string[], owned: boolean) {
     const ownedBefore = new Map((gaps?.slots ?? []).map((slot) => [slot.coin.id, slot.owned]));
     const changed = ids.filter((coinId) => ownedBefore.get(coinId) !== owned);
     leaveSelectMode();
@@ -235,11 +305,21 @@ function SetEditor({ id }: { id: string }) {
       message =
         ids.length === 1 ? t('setPage.toastMarkedMissingOne') : fill(t('setPage.toastMarkedMissing'), { n: ids.length });
     }
-    runBulk(ids, owned, () => {
+    runBulk(ids, owned, (data) => {
+      // Undo of Mark missing re-owns the coins, then restores the values of those that had any (R26).
+      const changedIds = new Set(changed);
+      const restore: RestoreEntry[] = [];
+      if (!owned) {
+        for (const removedValues of data?.removed ?? []) {
+          if (!changedIds.has(removedValues.coinId)) continue;
+          const patch = restorePatch(removedValues);
+          if (patch) restore.push({ coinId: removedValues.coinId, patch });
+        }
+      }
       toast.show({
         message,
         onUndo: () => {
-          if (changed.length > 0) runBulk(changed, !owned);
+          if (changed.length > 0) runBulk(changed, !owned, undefined, restore);
         },
       });
     });
@@ -520,6 +600,17 @@ function SetEditor({ id }: { id: string }) {
         totalCount={gaps.totalCount}
         onConfirm={handleDelete}
         onCancel={() => setDeleteConfirmOpen(false)}
+      />
+
+      <RemoveDetailsDialog
+        request={removeRequest?.request ?? null}
+        onConfirm={() => {
+          const confirm = removeRequest?.onConfirm;
+          removeDialogOpenRef.current = false;
+          setRemoveRequest(null);
+          confirm?.();
+        }}
+        onCancel={() => setRemoveRequest(null)}
       />
     </main>
   );
