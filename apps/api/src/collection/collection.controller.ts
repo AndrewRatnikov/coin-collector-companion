@@ -1,5 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type {
   BulkSetOwnershipResponse,
   OwnershipItem,
@@ -30,7 +36,10 @@ export class CollectionController {
 
   @Patch()
   @ApiOperation({ summary: 'Set owned status for many coins in one request (idempotent)' })
-  @ApiOkResponse({ description: 'The de-duplicated coin ids and the owned state applied' })
+  @ApiOkResponse({
+    description:
+      'The de-duplicated coin ids and the owned state applied; when owned is false, `removed` holds the deleted values',
+  })
   setOwnershipBulk(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: BulkSetOwnershipDto,
@@ -39,13 +48,29 @@ export class CollectionController {
   }
 
   @Patch(':coinId')
-  @ApiOperation({ summary: 'Set owned status for a coin (idempotent)' })
-  @ApiOkResponse({ description: 'The resulting ownership state' })
+  @ApiOperation({
+    summary:
+      'Set owned status for a coin (idempotent), and its grade, copies, total paid with currency and private note',
+  })
+  @ApiOkResponse({
+    description:
+      'The resulting ownership state with its values; when owned is false, `removed` holds the deleted values (null when the coin was not owned)',
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed, or a price without a currency (or the reverse) that the stored row cannot complete; nothing written',
+  })
   setOwnership(
     @CurrentUser() user: AuthenticatedUser,
     @Param('coinId', ParseUUIDPipe) coinId: string,
     @Body() dto: SetOwnershipDto,
   ): Promise<SetOwnershipResponse> {
-    return this.collectionService.setOwnership(user.userId, coinId, dto.owned, dto.grade);
+    return this.collectionService.setOwnership(user.userId, coinId, dto.owned, {
+      grade: dto.grade,
+      quantity: dto.quantity,
+      pricePaid: dto.pricePaid,
+      currency: dto.currency,
+      note: dto.note,
+    });
   }
 }

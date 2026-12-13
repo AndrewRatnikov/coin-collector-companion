@@ -249,11 +249,19 @@ model UserSetDismissedCoin {
 }
 
 model Ownership {
-  userId  String
-  coinId  String
-  ownedAt DateTime @default(now())
-  // Optional, at most one per row; written by PATCH /collection/:coinId and by CSV import confirm (only for rows with a recognised grade).
-  grade   CoinGrade?
+  userId    String
+  coinId    String
+  ownedAt   DateTime   @default(now())
+  // Optional, at most one per row (with several copies, the best copy's grade); written by PATCH /collection/:coinId and by CSV import confirm (only for rows with a recognised grade).
+  grade     CoinGrade?
+  // Number of copies owned, 1 to 9999. Owned/missing is still "a row exists".
+  quantity  Int        @default(1)
+  // Total paid for all copies. Set exactly when currency is set; the service enforces this (no CHECK constraint, so a violation never logs the private note).
+  pricePaid Decimal?   @db.Decimal(12, 2)
+  // One of OWNERSHIP_CURRENCIES in @coin-collector/shared.
+  currency  String?
+  // Private note, at most 1,000 characters; only ever returned to its owner.
+  note      String?
 
   user User @relation(fields: [userId], references: [id])
   coin Coin @relation(fields: [coinId], references: [id])
