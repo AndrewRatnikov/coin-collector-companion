@@ -7,7 +7,6 @@ const grades: Record<keyof typeof enGrades, string> = {
   'grade.label': 'Conservación',
   'grade.notSet': 'Sin indicar',
   'grade.optionLabel': '{short} · {name}',
-  'grade.saveFailed': 'No se pudo guardar la conservación. Se ha restaurado la anterior.',
   'grade.short.G': 'RC',
   'grade.short.VG': 'BC-',
   'grade.short.F': 'BC',
