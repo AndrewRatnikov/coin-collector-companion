@@ -2,12 +2,15 @@
  * Tests for: route 404 page of /catalog/[coinId] and CoinNotFoundView
  * Contract source: runs/run_20261127_133045/plan.md § Interface Contract → Route 404,
  *                  Component: CoinNotFoundView (CREATE)
+ *                  runs/run_20261212_220243/plan.md § Interface Contract → Page: CoinDetailView (hook mock)
  * Covers criteria: #4, #4a (from prd.md)
  *
  * The signed-in submitter flow: the server always 404s a non-approved coin, so the segment's
  * not-found view, after mount with a stored token, renders the existing client coin view for the
  * path's id. The data hooks are mocked at the module level, as in page.test.tsx next to this file.
  * Fixture-only change (run_20261203_215929): PENDING_COIN spreads NO_COIN_PHOTOS.
+ * run_20261212_220243: the only change is the hook mock: `useSetGrade` is replaced by `useSaveCoinDetails`; no
+ * assertion changes.
  *
  * CONTRACT_GAPs: none
  */
@@ -21,7 +24,7 @@ import type { CatalogCoin } from '@coin-collector/shared';
 import CoinNotFound from '@/app/catalog/[coinId]/not-found';
 import { ApiError } from '@/lib/api-client';
 import { useCoin } from '@/lib/hooks/use-catalog';
-import { useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-collection';
+import { useCollection, useSaveCoinDetails, useSetOwnership } from '@/lib/hooks/use-collection';
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { clearStoredToken, setStoredToken } from '@/lib/auth-token';
@@ -39,7 +42,7 @@ vi.mock('@/lib/hooks/use-catalog', () => ({
 vi.mock('@/lib/hooks/use-collection', () => ({
   useCollection: vi.fn(),
   useSetOwnership: vi.fn(),
-  useSetGrade: vi.fn(),
+  useSaveCoinDetails: vi.fn(),
 }));
 
 vi.mock('@/lib/hooks/use-user-sets', () => ({
@@ -54,7 +57,7 @@ vi.mock('@/lib/user-sets-api', () => ({
 const useCoinMock = vi.mocked(useCoin);
 const useCollectionMock = vi.mocked(useCollection);
 const useSetOwnershipMock = vi.mocked(useSetOwnership);
-const useSetGradeMock = vi.mocked(useSetGrade);
+const useSaveCoinDetailsMock = vi.mocked(useSaveCoinDetails);
 const useUserSetsMock = vi.mocked(useUserSets);
 const useAddCoinsToSetMock = vi.mocked(useAddCoinsToSet);
 const getSetGapsMock = vi.mocked(getSetGaps);
@@ -101,7 +104,7 @@ beforeEach(() => {
     useCoinMock,
     useCollectionMock,
     useSetOwnershipMock,
-    useSetGradeMock,
+    useSaveCoinDetailsMock,
     useUserSetsMock,
     useAddCoinsToSetMock,
     getSetGapsMock,
@@ -116,11 +119,10 @@ beforeEach(() => {
     isPending: false,
     failedCoinIds: new Set<string>(),
   } as unknown as ReturnType<typeof useSetOwnership>);
-  useSetGradeMock.mockReturnValue({
-    mutate: vi.fn(),
+  useSaveCoinDetailsMock.mockReturnValue({
+    mutateAsync: vi.fn(),
     isPending: false,
-    failedCoinIds: new Set<string>(),
-  } as unknown as ReturnType<typeof useSetGrade>);
+  } as unknown as ReturnType<typeof useSaveCoinDetails>);
   useUserSetsMock.mockReturnValue({ data: [], isLoading: false, isError: false } as unknown as ReturnType<
     typeof useUserSets
   >);

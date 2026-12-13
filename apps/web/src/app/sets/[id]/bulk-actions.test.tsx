@@ -2,7 +2,10 @@
  * Tests for: SetEditorPage bulk actions: Mark all + undo, Select mode, Remove + undo, Add to another set
  * Contract source: runs/run_20261017_210503/plan.md § Interface Contract → Page: SetEditorPage (MODIFY),
  *                  § Behaviour the tests pin
- * Covers criteria: #6, #8, #9, #10 (web side: one bulk mutate call), #12, #14 (mobile ⋯ items)
+ *                  and runs/run_20261212_220243/plan.md § Page: /sets/[id], § Component: RemoveDetailsDialog,
+ *                  § Web lib: collection API and hooks (BulkSetOwnershipResult), § Component: CoinCard
+ * Covers criteria: #6, #8, #9, #10 (web side: one bulk mutate call), #12, #14 (mobile ⋯ items);
+ *                  R20, R24, R25, R26, R27 (from runs/run_20261212_220243/prd.md)
  *
  * run_20261103_192441: the page now imports useUpdateSetMinGrade, so the use-user-sets mock lists it and
  * beforeEach gives it a default return. Nothing else changes here.
@@ -12,9 +15,13 @@
  * run_20261207_224401: the page now mounts SetSourceUpdatesPanel for an owned clone (this fixture), which needs a
  * QueryClientProvider, so the panel is stubbed with one vi.mock line. Nothing else changes here.
  *
+ * run_20261212_220243: the hooks' onSettled gets a third argument (the bulk result), so settleBulk and
+ * settleSingle can pass it; succeed() can pass the response data. New describe blocks at the end: the confirm
+ * before removing coins with details, Undo that restores, Retry after a failed restore, and ×N.
+ *
  * Mutation hooks are mocked as `mutate(variables, options)`. The page shows its toast from the call's
  * `options.onSuccess`, and updates pending / failed / live state from the hook-level `onSettled(error,
- * variables)` it passes to useSetOwnership / useBulkSetOwnership. Both are captured here and fired by hand
+ * variables, data)` it passes to useSetOwnership / useBulkSetOwnership. Both are captured here and fired by hand
  * (`succeed()`, `settleBulk()`). The real UndoToastProvider is mounted by the page, so toasts are read from
  * the DOM and Undo is clicked.
  *
@@ -27,7 +34,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NO_COIN_PHOTOS } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type RemovedOwnership } from '@coin-collector/shared';
 import SetEditorPage from '@/app/sets/[id]/page';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import {
@@ -42,6 +49,7 @@ import {
 import {
   useBulkSetOwnership,
   useSetOwnership,
+  type BulkSetOwnershipResult,
   type UseBulkSetOwnershipOptions,
   type UseSetOwnershipOptions,
 } from '@/lib/hooks/use-collection';
@@ -149,6 +157,20 @@ const GAPS = {
   ],
 };
 
+// Coin A is owned with 3 copies and details; coin B is owned with nothing recorded (1 copy, a price of 0 is not
+// here, so hasDetails is false); C and D are missing and carry neither key.
+const GAPS_DETAILS = {
+  ...GAPS,
+  ownedCount: 2,
+  completionPercent: 50,
+  slots: [
+    { id: 'usc-d', position: 3, coin: COIN_D, owned: false },
+    { id: 'usc-a', position: 0, coin: COIN_A, owned: true, quantity: 3, hasDetails: true },
+    { id: 'usc-c', position: 2, coin: COIN_C, owned: false },
+    { id: 'usc-b', position: 1, coin: COIN_B, owned: true, quantity: 1, hasDetails: false },
+  ],
+};
+
 const MY_SETS = [
   {
     id: 'set-1',
@@ -178,7 +200,11 @@ interface Harness {
   patch: Mutate;
   addToSet: Mutate;
   settleSingle: (coinId: string, error?: ApiError | null) => void;
-  settleBulk: (variables: { coinIds: string[]; owned: boolean }, error?: ApiError | null) => void;
+  settleBulk: (
+    variables: { coinIds: string[]; owned: boolean },
+    error?: ApiError | null,
+    data?: BulkSetOwnershipResult,
+  ) => void;
 }
 
 function installMocks(): Harness {
@@ -212,20 +238,20 @@ function installMocks(): Harness {
         singleOptions.onSettled?.(error, call[0]);
       });
     },
-    settleBulk(variables, error = null) {
+    settleBulk(variables, error = null, data) {
       act(() => {
-        bulkOptions.onSettled?.(error, variables);
+        bulkOptions.onSettled?.(error, variables, data);
       });
     },
   };
 }
 
 /** Fires the per-call onSuccess the page passed to mutate(), the way TanStack Query would. */
-function succeed(mutate: Mutate, callIndex = 0) {
+function succeed(mutate: Mutate, callIndex = 0, data: unknown = {}) {
   const options = mutate.mock.calls[callIndex]?.[1] as { onSuccess?: (data: unknown) => void } | undefined;
   if (!options?.onSuccess) throw new Error('mutate() was called without an onSuccess option');
   act(() => {
-    options.onSuccess?.({});
+    options.onSuccess?.(data);
   });
 }
 
@@ -781,6 +807,355 @@ describe('SetEditorPage: bulk actions', () => {
 
       expect(screen.getByTestId('coin-row-menu-no-sets')).toBeInTheDocument();
       expect(screen.queryByTestId('coin-row-menu-set-item')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('R24: confirm before removing coins with details', () => {
+    beforeEach(() => {
+      useSetGapsMock.mockReturnValue(queryResult({ data: GAPS_DETAILS }));
+    });
+
+    async function enterSelect() {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+      await user.click(screen.getByTestId('set-editor-select-toggle'));
+      return user;
+    }
+
+    it('a single toggle of an owned coin with details asks first, and sends nothing until Remove is confirmed', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+
+      await user.click(within(cardByCoin('coin-a')).getByTestId('status-toggle'));
+
+      expect(screen.getByTestId('remove-details-panel')).toHaveTextContent(
+        'The copies, price and note you saved for this coin are deleted too.',
+      );
+      expect(h.single).not.toHaveBeenCalled();
+
+      await user.click(screen.getByTestId('remove-details-confirm'));
+
+      expect(h.single).toHaveBeenCalledTimes(1);
+      expect(h.single.mock.calls[0][0]).toEqual(expect.objectContaining({ coinId: 'coin-a', owned: false }));
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+    });
+
+    it('Cancel on the single dialog changes nothing', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('status-toggle'));
+
+      await user.click(screen.getByTestId('remove-details-cancel'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(h.single).not.toHaveBeenCalled();
+      expect(h.bulk).not.toHaveBeenCalled();
+      expect(cardByCoin('coin-a')).toHaveAttribute('data-status', 'idle');
+    });
+
+    it('a single toggle of an owned coin without details is still one tap, with no dialog', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+
+      await user.click(within(cardByCoin('coin-b')).getByTestId('status-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(h.single).toHaveBeenCalledTimes(1);
+      expect(h.single.mock.calls[0][0]).toEqual(expect.objectContaining({ coinId: 'coin-b', owned: false }));
+    });
+
+    it('marking a missing coin owned never asks', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+
+      await user.click(within(cardByCoin('coin-c')).getByTestId('status-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(h.single.mock.calls[0][0]).toEqual(expect.objectContaining({ coinId: 'coin-c', owned: true }));
+    });
+
+    it('Mark missing with a selected owned coin with details opens one dialog counting the owned coins and the ones with details', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-select')); // owned, details
+      await user.click(within(cardByCoin('coin-b')).getByTestId('coin-card-select')); // owned, no details
+      await user.click(within(cardByCoin('coin-c')).getByTestId('coin-card-select')); // missing: not counted
+
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+
+      const panel = screen.getByTestId('remove-details-panel');
+      expect(panel).toHaveTextContent('Mark 2 coins as missing?');
+      expect(panel).toHaveTextContent('Coins with saved copies, a price or a note: 1.');
+      expect(h.bulk).not.toHaveBeenCalled();
+    });
+
+    it('uses the one-coin title when only one selected coin is owned now', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-select'));
+      await user.click(within(cardByCoin('coin-c')).getByTestId('coin-card-select'));
+
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+
+      expect(screen.getByTestId('remove-details-panel')).toHaveTextContent('Mark 1 coin as missing?');
+    });
+
+    it('Cancel keeps select mode and the selection, and sends nothing', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-select'));
+      await user.click(within(cardByCoin('coin-c')).getByTestId('coin-card-select'));
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+
+      await user.click(screen.getByTestId('remove-details-cancel'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(screen.getByTestId('selection-bar')).toBeInTheDocument();
+      expect(screen.getByTestId('selection-bar-count')).toHaveTextContent('2 selected');
+      expect(cardByCoin('coin-a')).toHaveAttribute('data-selected', 'true');
+      expect(h.bulk).not.toHaveBeenCalled();
+    });
+
+    it('Escape while the dialog is open closes only the dialog, not select mode (R24)', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-select'));
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(screen.getByTestId('selection-bar')).toBeInTheDocument();
+      expect(screen.getByTestId('set-editor-select-toggle')).toHaveAttribute('aria-pressed', 'true');
+      expect(h.bulk).not.toHaveBeenCalled();
+    });
+
+    it('confirming sends one bulk request with all selected ids and leaves select mode', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-select'));
+      await user.click(within(cardByCoin('coin-b')).getByTestId('coin-card-select'));
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+
+      await user.click(screen.getByTestId('remove-details-confirm'));
+
+      expect(h.bulk).toHaveBeenCalledTimes(1);
+      expect(h.bulk.mock.calls[0][0]).toEqual({ coinIds: ['coin-a', 'coin-b'], owned: false });
+      expect(screen.queryByTestId('selection-bar')).not.toBeInTheDocument();
+    });
+
+    it('Mark missing without any details among the selected owned coins sends at once, with no dialog', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-b')).getByTestId('coin-card-select')); // owned, no details
+      await user.click(within(cardByCoin('coin-c')).getByTestId('coin-card-select')); // missing
+
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(h.bulk).toHaveBeenCalledTimes(1);
+      expect(h.bulk.mock.calls[0][0]).toEqual({ coinIds: ['coin-b', 'coin-c'], owned: false });
+    });
+
+    it('Mark owned never asks, even with a coin with details selected (R27)', async () => {
+      const user = await enterSelect();
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-select'));
+      await user.click(within(cardByCoin('coin-c')).getByTestId('coin-card-select'));
+
+      await user.click(screen.getByTestId('selection-bar-mark-owned'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(h.bulk).toHaveBeenCalledTimes(1);
+      expect(h.bulk.mock.calls[0][0]).toEqual({ coinIds: ['coin-a', 'coin-c'], owned: true });
+      expect('restore' in (h.bulk.mock.calls[0][0] as object)).toBe(false);
+    });
+  });
+
+  describe('R25 and R26: Undo of Mark missing restores the values', () => {
+    const REMOVED_A: RemovedOwnership = {
+      coinId: 'coin-a',
+      grade: 'VF',
+      quantity: 3,
+      pricePaid: '45.50',
+      currency: 'EUR',
+      note: 'from the fair',
+    };
+    const REMOVED_B: RemovedOwnership = {
+      coinId: 'coin-b',
+      grade: null,
+      quantity: 1,
+      pricePaid: null,
+      currency: null,
+      note: null,
+    };
+
+    beforeEach(() => {
+      useSetGapsMock.mockReturnValue(queryResult({ data: GAPS_DETAILS }));
+    });
+
+    async function markMissing(coinIds: string[], removed: RemovedOwnership[]) {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+      await user.click(screen.getByTestId('set-editor-select-toggle'));
+      for (const id of coinIds) {
+        await user.click(within(cardByCoin(id)).getByTestId('coin-card-select'));
+      }
+      await user.click(screen.getByTestId('selection-bar-mark-missing'));
+      if (screen.queryByTestId('remove-details-confirm')) {
+        await user.click(screen.getByTestId('remove-details-confirm'));
+      }
+      succeed(h.bulk, 0, { coinIds, owned: false, removed });
+      return user;
+    }
+
+    it('sends one bulk request that re-owns the coins and carries each removed coin’s values', async () => {
+      const user = await markMissing(['coin-a'], [REMOVED_A]);
+
+      await user.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(h.bulk).toHaveBeenCalledTimes(2);
+      expect(h.bulk.mock.calls[1][0]).toEqual({
+        coinIds: ['coin-a'],
+        owned: true,
+        restore: [
+          {
+            coinId: 'coin-a',
+            patch: { grade: 'VF', quantity: 3, pricePaid: '45.50', currency: 'EUR', note: 'from the fair' },
+          },
+        ],
+      });
+    });
+
+    it('leaves out the entries of coins that had only default values', async () => {
+      const user = await markMissing(['coin-a', 'coin-b'], [REMOVED_A, REMOVED_B]);
+
+      await user.click(screen.getByTestId('undo-toast-undo'));
+
+      const variables = h.bulk.mock.calls[1][0] as { coinIds: string[]; restore?: { coinId: string }[] };
+      expect(variables.coinIds).toEqual(['coin-a', 'coin-b']);
+      expect(variables.restore?.map((entry) => entry.coinId)).toEqual(['coin-a']);
+    });
+
+    it('has no restore key when nothing removed had values', async () => {
+      const user = await markMissing(['coin-b'], [REMOVED_B]);
+
+      await user.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(h.bulk.mock.calls[1][0]).toEqual({ coinIds: ['coin-b'], owned: true });
+      expect('restore' in (h.bulk.mock.calls[1][0] as object)).toBe(false);
+    });
+
+    it('restores a coin whose only value is a grade', async () => {
+      const gradeOnly: RemovedOwnership = { ...REMOVED_B, coinId: 'coin-b', grade: 'XF' };
+      const user = await markMissing(['coin-b'], [gradeOnly]);
+
+      await user.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(h.bulk.mock.calls[1][0]).toEqual({
+        coinIds: ['coin-b'],
+        owned: true,
+        restore: [{ coinId: 'coin-b', patch: { grade: 'XF' } }],
+      });
+    });
+
+    it('Retry on a coin whose restore failed repeats the restore with one single request, with no dialog', async () => {
+      const user = await markMissing(['coin-a'], [REMOVED_A]);
+      await user.click(screen.getByTestId('undo-toast-undo'));
+      const undoVariables = h.bulk.mock.calls[1][0] as { coinIds: string[]; owned: boolean };
+
+      h.settleBulk(undoVariables, null, { coinIds: ['coin-a'], owned: true, failedRestoreIds: ['coin-a'] });
+
+      expect(cardByCoin('coin-a')).toHaveAttribute('data-status', 'failed');
+      await user.click(within(cardByCoin('coin-a')).getByTestId('coin-card-retry'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(h.single).toHaveBeenCalledTimes(1);
+      expect(h.single.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          coinId: 'coin-a',
+          owned: true,
+          restore: { grade: 'VF', quantity: 3, pricePaid: '45.50', currency: 'EUR', note: 'from the fair' },
+        }),
+      );
+    });
+
+    it('a coin that failed with no restore is still retried the way it was before', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+      await user.click(within(cardByCoin('coin-c')).getByTestId('status-toggle'));
+      h.settleSingle('coin-c', new ApiError(500, 'Internal server error'));
+
+      await user.click(within(cardByCoin('coin-c')).getByTestId('coin-card-retry'));
+
+      expect(h.single).toHaveBeenCalledTimes(2);
+      expect('restore' in (h.single.mock.calls[1][0] as object)).toBe(false);
+    });
+  });
+
+  describe('R20: ×N on owned coins', () => {
+    beforeEach(() => {
+      useSetGapsMock.mockReturnValue(queryResult({ data: GAPS_DETAILS }));
+    });
+
+    it('shows ×3 on the owned album card with 3 copies, and nothing on one copy or a missing coin', async () => {
+      renderPage();
+      await waitForGroups();
+
+      expect(within(cardByCoin('coin-a')).getByTestId('coin-card-copies')).toHaveTextContent('×3');
+      expect(within(cardByCoin('coin-b')).queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+      expect(within(cardByCoin('coin-c')).queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+    });
+
+    it('shows the number the slot carries, not a fixed one', async () => {
+      const slots = GAPS_DETAILS.slots.map((slot) =>
+        slot.id === 'usc-b' ? { ...slot, quantity: 12, hasDetails: true } : slot,
+      );
+      useSetGapsMock.mockReturnValue(queryResult({ data: { ...GAPS_DETAILS, slots } }));
+      renderPage();
+      await waitForGroups();
+
+      expect(within(cardByCoin('coin-b')).getByTestId('coin-card-copies')).toHaveTextContent('×12');
+      expect(within(cardByCoin('coin-a')).getByTestId('coin-card-copies')).toHaveTextContent('×3');
+    });
+
+    it('shows no badge for a slot without a quantity key (an API without the new fields)', async () => {
+      useSetGapsMock.mockReturnValue(queryResult({ data: GAPS }));
+      renderPage();
+      await waitForGroups();
+
+      expect(screen.queryAllByTestId('coin-card-copies')).toHaveLength(0);
+    });
+
+    it('never shows a note mark or a price on the set page', async () => {
+      renderPage();
+      await waitForGroups();
+
+      expect(screen.queryAllByTestId('coin-card-note')).toHaveLength(0);
+      expect(document.body.textContent).not.toMatch(/45\.50|EUR/);
+    });
+
+    it('keeps ×N on the cards in select mode', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitForGroups();
+
+      await user.click(screen.getByTestId('set-editor-select-toggle'));
+
+      expect(within(cardByCoin('coin-a')).getByTestId('coin-card-copies')).toHaveTextContent('×3');
+    });
+
+    it('shows ×N after the grade chip on the owned list row, and only there', async () => {
+      window.history.replaceState(null, '', '/sets/set-1?view=list');
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getAllByTestId('set-coin-row')).toHaveLength(4);
+      });
+
+      expect(within(rowByCoin('coin-a')).getByTestId('set-coin-row-copies')).toHaveTextContent('×3');
+      expect(within(rowByCoin('coin-b')).queryByTestId('set-coin-row-copies')).not.toBeInTheDocument();
+      expect(within(rowByCoin('coin-c')).queryByTestId('set-coin-row-copies')).not.toBeInTheDocument();
     });
   });
 });

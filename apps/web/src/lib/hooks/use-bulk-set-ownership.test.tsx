@@ -1,7 +1,9 @@
 /**
  * Tests for: useBulkSetOwnership
  * Contract source: runs/run_20261017_210503/plan.md § Interface Contract → Hook: useBulkSetOwnership
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: collection API and hooks
  * Covers criteria: #6, #8, #10 (from prd.md): one request, optimistic patch for every id, rollback
+ *                  #16 (from run_20261212_220243's prd.md): Undo of a bulk removal re-owns all coins, then restores
  *
  * A real QueryClient is seeded with setQueryData, and only the network wrapper
  * (@/lib/collection-api) is mocked. Requests are deferred promises so the tests can look at the
@@ -9,6 +11,12 @@
  * Fixture-only change (run_20261102_194108): OwnershipItem literals and gap slots gain `grade: null`,
  * gap views gain `minGrade: null`.
  * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
+ *
+ * run_20261212_220243: `onSettled` receives the result as a third argument, so the two onSettled assertions read
+ * the first two arguments from mock.calls; a new block covers `restore`: after the bulk request the hook sends
+ * `setOwnership(coinId, true, patch)` for each entry IN SEQUENCE, a failed one does not stop the rest, its id goes
+ * into `data.failedRestoreIds` and the hook's `failedCoinIds`, the mutation itself succeeds, and there is one
+ * invalidation at the end.
  *
  * CONTRACT_GAPS: none
  */
@@ -329,8 +337,9 @@ describe('useBulkSetOwnership: settle', () => {
     expect(catalogCall?.predicate?.({ queryKey: ['catalog', { hideOwned: false }] })).toBe(false);
   });
 
-  it('calls the onSettled option with null and the variables after success', async () => {
-    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1', 'coin-2'], owned: true });
+  it('calls the onSettled option with null, the variables and the result after success', async () => {
+    const response = { coinIds: ['coin-1', 'coin-2'], owned: true };
+    setOwnershipBulkMock.mockResolvedValue(response);
     const onSettled = vi.fn();
     const { wrapper } = makeWrapper();
 
@@ -340,9 +349,11 @@ describe('useBulkSetOwnership: settle', () => {
     });
 
     await waitFor(() => {
-      expect(onSettled).toHaveBeenCalledWith(null, { coinIds: ['coin-1', 'coin-2'], owned: true });
+      expect(onSettled).toHaveBeenCalledTimes(1);
     });
-    expect(onSettled).toHaveBeenCalledTimes(1);
+    expect(onSettled.mock.calls[0][0]).toBeNull();
+    expect(onSettled.mock.calls[0][1]).toEqual({ coinIds: ['coin-1', 'coin-2'], owned: true });
+    expect(onSettled.mock.calls[0][2]).toMatchObject(response);
   });
 
   it('starts with an empty failedCoinIds set', () => {
@@ -390,7 +401,7 @@ describe('useBulkSetOwnership: rollback on error', () => {
     expect(result.current.failedCoinIds.has('coin-3')).toBe(false);
   });
 
-  it('calls the onSettled option with the error and the variables', async () => {
+  it('calls the onSettled option with the error, the variables and no result', async () => {
     const request = deferred<never>();
     setOwnershipBulkMock.mockReturnValue(request.promise);
     const onSettled = vi.fn();
@@ -405,8 +416,11 @@ describe('useBulkSetOwnership: rollback on error', () => {
     request.reject(error);
 
     await waitFor(() => {
-      expect(onSettled).toHaveBeenCalledWith(error, { coinIds: ['coin-1'], owned: false });
+      expect(onSettled).toHaveBeenCalledTimes(1);
     });
+    expect(onSettled.mock.calls[0][0]).toBe(error);
+    expect(onSettled.mock.calls[0][1]).toEqual({ coinIds: ['coin-1'], owned: false });
+    expect(onSettled.mock.calls[0][2]).toBeUndefined();
   });
 
   it('clears the failed marks for the ids when they are mutated again', async () => {
@@ -430,5 +444,144 @@ describe('useBulkSetOwnership: rollback on error', () => {
 
     second.resolve({ coinIds: ['coin-1', 'coin-2'], owned: true } as never);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  });
+});
+
+describe('useBulkSetOwnership: restore (run_20261212_220243, criterion #16)', () => {
+  beforeEach(() => {
+    getCollectionMock.mockReset();
+    setOwnershipMock.mockReset();
+    setOwnershipBulkMock.mockReset();
+  });
+
+  const RESTORE = [
+    { coinId: 'coin-1', patch: { grade: 'VF' as const, quantity: 3 } },
+    { coinId: 'coin-2', patch: { pricePaid: '5.00', currency: 'EUR' as const } },
+    { coinId: 'coin-3', patch: { note: 'n' } },
+  ];
+  const ok = (coinId: string) => ({ coinId, owned: true, ownedAt: new Date(), grade: null }) as never;
+
+  it('re-owns all coins first, then sends the single-coin PATCHes one after another', async () => {
+    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1', 'coin-2', 'coin-3'], owned: true });
+    const log: string[] = [];
+    const gates = [deferred<never>(), deferred<never>(), deferred<never>()];
+    setOwnershipMock.mockImplementation(((coinId: string) => {
+      log.push(`start ${coinId}`);
+      return gates[Number(coinId.slice(-1)) - 1].promise;
+    }) as never);
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useBulkSetOwnership(), { wrapper });
+
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1', 'coin-2', 'coin-3'], owned: true, restore: RESTORE });
+    });
+
+    await waitFor(() => expect(log).toEqual(['start coin-1']));
+    expect(setOwnershipBulkMock).toHaveBeenCalledTimes(1);
+    expect(setOwnershipBulkMock).toHaveBeenCalledWith(['coin-1', 'coin-2', 'coin-3'], true);
+    expect(setOwnershipBulkMock.mock.invocationCallOrder[0]).toBeLessThan(setOwnershipMock.mock.invocationCallOrder[0]);
+
+    gates[0].resolve(ok('coin-1'));
+    await waitFor(() => expect(log).toEqual(['start coin-1', 'start coin-2']));
+    gates[1].resolve(ok('coin-2'));
+    await waitFor(() => expect(log).toEqual(['start coin-1', 'start coin-2', 'start coin-3']));
+    gates[2].resolve(ok('coin-3'));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(setOwnershipMock.mock.calls).toEqual([
+      ['coin-1', true, { grade: 'VF', quantity: 3 }],
+      ['coin-2', true, { pricePaid: '5.00', currency: 'EUR' }],
+      ['coin-3', true, { note: 'n' }],
+    ]);
+  });
+
+  it('a failed restore does not stop the rest; its id goes into failedRestoreIds and failedCoinIds, and the mutation succeeds', async () => {
+    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1', 'coin-2', 'coin-3'], owned: true });
+    setOwnershipMock
+      .mockResolvedValueOnce(ok('coin-1'))
+      .mockRejectedValueOnce(new ApiError(429, 'Too many requests'))
+      .mockResolvedValueOnce(ok('coin-3'));
+    const onSettled = vi.fn();
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useBulkSetOwnership({ onSettled }), { wrapper });
+
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1', 'coin-2', 'coin-3'], owned: true, restore: RESTORE });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(setOwnershipMock).toHaveBeenCalledTimes(3);
+    expect(result.current.data?.failedRestoreIds).toEqual(['coin-2']);
+    await waitFor(() => expect(result.current.failedCoinIds.has('coin-2')).toBe(true));
+    expect(result.current.failedCoinIds.has('coin-1')).toBe(false);
+    expect(result.current.failedCoinIds.has('coin-3')).toBe(false);
+    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
+    expect(onSettled.mock.calls[0][0]).toBeNull();
+    expect((onSettled.mock.calls[0][2] as { failedRestoreIds?: string[] }).failedRestoreIds).toEqual(['coin-2']);
+  });
+
+  it('has no failedRestoreIds when every restore works, and a different failure gives a different list', async () => {
+    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1', 'coin-2'], owned: true });
+    setOwnershipMock.mockResolvedValueOnce(ok('coin-1')).mockResolvedValueOnce(ok('coin-2'));
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useBulkSetOwnership(), { wrapper });
+
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1', 'coin-2'], owned: true, restore: RESTORE.slice(0, 2) });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.failedRestoreIds ?? []).toEqual([]);
+
+    setOwnershipMock.mockReset();
+    setOwnershipMock.mockRejectedValueOnce(new ApiError(500, 'x')).mockResolvedValueOnce(ok('coin-2'));
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1', 'coin-2'], owned: true, restore: RESTORE.slice(0, 2) });
+    });
+    await waitFor(() => expect(result.current.data?.failedRestoreIds).toEqual(['coin-1']));
+  });
+
+  it('refetches once at the end, not after each restore', async () => {
+    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1', 'coin-2', 'coin-3'], owned: true });
+    setOwnershipMock.mockResolvedValue(ok('coin-1'));
+    const { queryClient, wrapper } = makeWrapper();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useBulkSetOwnership(), { wrapper });
+
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1', 'coin-2', 'coin-3'], owned: true, restore: RESTORE });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    const keys = invalidateSpy.mock.calls.map(([f]) => (f as { queryKey: unknown[] }).queryKey[0]);
+    expect(keys.filter((k) => k === 'user-sets')).toHaveLength(1);
+    expect(keys.filter((k) => k === 'collection')).toHaveLength(1);
+  });
+
+  it('without restore it sends no single-coin request', async () => {
+    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1'], owned: true });
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useBulkSetOwnership(), { wrapper });
+
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1'], owned: true });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(setOwnershipMock).not.toHaveBeenCalled();
+  });
+
+  it('the removal response carries the deleted values, which reach onSettled', async () => {
+    const removed = [{ coinId: 'coin-1', grade: 'F', quantity: 2, pricePaid: null, currency: null, note: null }];
+    setOwnershipBulkMock.mockResolvedValue({ coinIds: ['coin-1'], owned: false, removed } as never);
+    const onSettled = vi.fn();
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useBulkSetOwnership({ onSettled }), { wrapper });
+
+    act(() => {
+      result.current.mutate({ coinIds: ['coin-1'], owned: false });
+    });
+    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
+
+    expect((onSettled.mock.calls[0][2] as { removed: unknown }).removed).toEqual(removed);
   });
 });

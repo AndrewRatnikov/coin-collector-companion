@@ -3,16 +3,20 @@
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (DTOs)
  *                   and runs/run_20261104_064643/plan.md § Approach 6
  *                   and runs/run_20261211_063437/plan.md § Approach 5 (DTO)
+ *                   and runs/run_20261212_220243/plan.md § Interface Contract (API: POST /collection/import/confirm)
  * Covers criteria: #6 (ids validated), #9 (confirm at most IMPORT_MAX_ROWS ids) (from run_20261005_212015 prd.md);
  *                  #11 (grades validated against COIN_GRADES) (from run_20261104_064643 prd.md);
- *                  #8, #9 (from run_20261211_063437 prd.md)
+ *                  #8, #9 (from run_20261211_063437 prd.md); #23 (from run_20261212_220243 prd.md)
+ *
+ * run_20261212_220243: new blocks for `details` (at most 2,000 entries) and for the four optional detail
+ * fields on a submission. All earlier tests are unchanged.
  *
  * CONTRACT_GAP: none.
  *
  * Exercises the real class-validator decorators; fixtures use real UUID v4 values.
  */
 
-import { COIN_GRADES, IMPORT_MAX_ROWS, IMPORT_MAX_SUBMISSIONS } from '@coin-collector/shared';
+import { COIN_GRADES, IMPORT_MAX_ROWS, IMPORT_MAX_SUBMISSIONS, OWNERSHIP_CURRENCIES } from '@coin-collector/shared';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ConfirmImportDto, ImportConfirmGradeDto, ImportConfirmSubmissionDto } from './confirm-import.dto';
@@ -161,6 +165,77 @@ describe('ConfirmImportDto', () => {
       expect(over.some((e) => e.property === 'grades')).toBe(true);
     });
   });
+
+  describe('details (run_20261212_220243)', () => {
+    const hasDetailsError = (errors: Array<{ property: string }>) => errors.some((e) => e.property === 'details');
+
+    it('passes without details and with an empty list (a web version without the new fields)', async () => {
+      expect(await validateConfirm({ coinIds: [UUID_A] })).toHaveLength(0);
+      expect(await validateConfirm({ coinIds: [UUID_A], details: [] })).toHaveLength(0);
+    });
+
+    it('passes with entries carrying any of the four optional values', async () => {
+      expect(
+        await validateConfirm({
+          coinIds: [UUID_A, UUID_B],
+          details: [
+            { coinId: UUID_A, quantity: 3 },
+            { coinId: UUID_B, pricePaid: '1450.00', currency: 'EUR', note: 'fair' },
+          ],
+        }),
+      ).toHaveLength(0);
+      expect(await validateConfirm({ coinIds: [UUID_A], details: [{ coinId: UUID_A }] })).toHaveLength(0);
+    });
+
+    it('builds nested instances', () => {
+      const dto = plainToInstance(ConfirmImportDto, { coinIds: [UUID_A], details: [{ coinId: UUID_A, quantity: 2 }] });
+      expect(dto.details?.[0]).toMatchObject({ coinId: UUID_A, quantity: 2 });
+      expect(dto.details?.[0].constructor.name).not.toBe('Object');
+    });
+
+    it.each([
+      ['a coinId that is not a UUID v4', { coinId: 'nope', quantity: 2 }],
+      ['a missing coinId', { quantity: 2 }],
+      ['quantity 0', { coinId: UUID_A, quantity: 0 }],
+      ['quantity 10000', { coinId: UUID_A, quantity: 10000 }],
+      ['a fractional quantity', { coinId: UUID_A, quantity: 1.5 }],
+      ['a price with one decimal', { coinId: UUID_A, pricePaid: '5.5', currency: 'USD' }],
+      ['a price above the maximum', { coinId: UUID_A, pricePaid: '100000000.00', currency: 'USD' }],
+      ['a numeric price', { coinId: UUID_A, pricePaid: 5, currency: 'USD' }],
+      ['a currency outside the list', { coinId: UUID_A, pricePaid: '5.00', currency: 'RUB' }],
+      ['a note over 1000 characters', { coinId: UUID_A, note: 'x'.repeat(1001) }],
+    ])('rejects %s', async (_label, entry) => {
+      expect(hasDetailsError(await validateConfirm({ coinIds: [UUID_A], details: [entry] }))).toBe(true);
+    });
+
+    it.each([...OWNERSHIP_CURRENCIES])('accepts the currency %s', async (currency) => {
+      expect(
+        await validateConfirm({ coinIds: [UUID_A], details: [{ coinId: UUID_A, pricePaid: '1.00', currency }] }),
+      ).toHaveLength(0);
+    });
+
+    it('accepts a note of exactly 1000 characters', async () => {
+      expect(
+        await validateConfirm({ coinIds: [UUID_A], details: [{ coinId: UUID_A, note: 'x'.repeat(1000) }] }),
+      ).toHaveLength(0);
+    });
+
+    it('treats a null or blank note as absent, so nothing is cleared', async () => {
+      expect(await validateConfirm({ coinIds: [UUID_A], details: [{ coinId: UUID_A, note: null }] })).toHaveLength(0);
+      expect(await validateConfirm({ coinIds: [UUID_A], details: [{ coinId: UUID_A, note: '   ' }] })).toHaveLength(0);
+    });
+
+    it('accepts 2,000 entries and rejects 2,001', async () => {
+      const ids = Array.from({ length: 2001 }, (_, i) => uuidV4(i));
+      const entries = ids.map((coinId) => ({ coinId, quantity: 2 }));
+      expect(await validateConfirm({ coinIds: ids.slice(0, 2000), details: entries.slice(0, 2000) })).toHaveLength(0);
+      expect(hasDetailsError(await validateConfirm({ coinIds: ids.slice(0, 2000), details: entries }))).toBe(true);
+    });
+
+    it('rejects details that is not an array', async () => {
+      expect(hasDetailsError(await validateConfirm({ coinIds: [UUID_A], details: { coinId: UUID_A } }))).toBe(true);
+    });
+  });
 });
 
 // ── submissions (run_20261211_063437) ────────────────────────────────────────
@@ -276,6 +351,31 @@ describe('ConfirmImportDto.submissions', () => {
       expect(submission).not.toHaveProperty(junk);
     }
     expect(submission).toMatchObject(validSubmission);
+  });
+
+  describe('detail fields (run_20261212_220243)', () => {
+    it('accepts quantity, price with currency and note, and keeps them through whitelisting', async () => {
+      const dto = plainToInstance(ConfirmImportDto, {
+        coinIds: [],
+        submissions: [{ ...validSubmission, quantity: 4, pricePaid: '12.50', currency: 'GBP', note: 'gift' }],
+      });
+      expect(await validate(dto, { whitelist: true })).toHaveLength(0);
+      expect(dto.submissions?.[0]).toMatchObject({ quantity: 4, pricePaid: '12.50', currency: 'GBP', note: 'gift' });
+    });
+
+    it.each([
+      ['quantity 0', { quantity: 0 }],
+      ['quantity 10000', { quantity: 10000 }],
+      ['a price with three decimals', { pricePaid: '1.234', currency: 'USD' }],
+      ['an unlisted currency', { pricePaid: '1.00', currency: 'RUB' }],
+      ['a note over 1000 characters', { note: 'x'.repeat(1001) }],
+    ])('rejects %s', async (_label, overrides) => {
+      expect(hasSubmissionError(await validateSubmission(overrides))).toBe(true);
+    });
+
+    it('treats a null note as absent', async () => {
+      expect(await validateSubmission({ note: null })).toHaveLength(0);
+    });
   });
 });
 

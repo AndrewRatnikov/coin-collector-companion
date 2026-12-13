@@ -1,3 +1,15 @@
+/**
+ * Tests for: configureApp, parseTrustProxyHops, parseCorsOrigins
+ * Contract source: plan.md (run_20261212_220243) § Interface Contract → API: body limits (configure-app.ts)
+ * Covers criteria: #23 (from prd.md): the confirm request accepts up to 5 MB, every other route keeps 1 MB.
+ *
+ * Only the body-limit test changed: useBodyParser is now called twice, in this order:
+ * ('json', { limit: '5mb', type: fn }) for the import confirm path only, then ('json', { limit: '1mb' }).
+ * All other tests are the existing ones, unchanged.
+ *
+ * CONTRACT_GAP: none.
+ */
+
 import { Logger, ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -119,12 +131,124 @@ describe('configureApp', () => {
     expect(app.use.mock.calls[1][0]).toBeInstanceOf(Function);
   });
 
-  it('raises the JSON body limit to 1mb, exactly once, so a full import confirm fits', () => {
+  describe('JSON body limits (run_20261212_220243, criterion #23)', () => {
+    type TypeFn = (req: unknown) => boolean;
+
+    const fakeReq = (path: string, contentType: string | undefined) => {
+      const headers: Record<string, string> = contentType === undefined ? {} : { 'content-type': contentType };
+      const isJson = contentType !== undefined && /^application\/(.+\+)?json/i.test(contentType);
+      return {
+        url: path,
+        originalUrl: path,
+        path: path.split('?')[0],
+        method: 'POST',
+        headers,
+        is: (type: string) => (type === 'json' || type === 'application/json' ? (isJson ? 'json' : false) : false),
+      };
+    };
+
+    const configure = () => {
+      delete process.env.TRUST_PROXY_HOPS;
+      const made = makeApp();
+      configureApp(made.typed);
+      return made.app;
+    };
+
+    it('registers the 5mb confirm-only parser first and the 1mb parser second, exactly twice', () => {
+      const app = configure();
+      expect(app.useBodyParser).toHaveBeenCalledTimes(2);
+      expect(app.useBodyParser.mock.calls[0][0]).toBe('json');
+      expect(app.useBodyParser.mock.calls[0][1]).toEqual({ limit: '5mb', type: expect.any(Function) });
+      expect(app.useBodyParser.mock.calls[1]).toEqual(['json', { limit: '1mb' }]);
+    });
+
+    it('the 5mb parser accepts only a JSON request to the import confirm path', () => {
+      const app = configure();
+      const type = app.useBodyParser.mock.calls[0][1].type as TypeFn;
+
+      expect(type(fakeReq('/api/v1/collection/import/confirm', 'application/json'))).toBe(true);
+      expect(type(fakeReq('/api/v1/collection/import/confirm', 'application/json; charset=utf-8'))).toBe(true);
+    });
+
+    it('ignores a query string on the confirm path', () => {
+      const app = configure();
+      const type = app.useBodyParser.mock.calls[0][1].type as TypeFn;
+
+      expect(type(fakeReq('/api/v1/collection/import/confirm?x=1', 'application/json'))).toBe(true);
+    });
+
+    it.each([
+      '/api/v1/collection/import/preview',
+      '/api/v1/collection/import',
+      '/api/v1/collection',
+      '/api/v1/auth/login',
+      '/api/v1/collection/import/confirm/extra',
+      '/api/v1/sets',
+    ])('the 5mb parser does not take %s', (path) => {
+      const app = configure();
+      const type = app.useBodyParser.mock.calls[0][1].type as TypeFn;
+
+      expect(type(fakeReq(path, 'application/json'))).toBe(false);
+    });
+
+    it('the 5mb parser does not take a non-JSON body on the confirm path', () => {
+      const app = configure();
+      const type = app.useBodyParser.mock.calls[0][1].type as TypeFn;
+
+      expect(type(fakeReq('/api/v1/collection/import/confirm', 'text/plain'))).toBe(false);
+      expect(type(fakeReq('/api/v1/collection/import/confirm', undefined))).toBe(false);
+    });
+  });
+});
+
+describe('configureApp body limits over HTTP', () => {
+  const original = process.env.TRUST_PROXY_HOPS;
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
     delete process.env.TRUST_PROXY_HOPS;
-    const { app, typed } = makeApp();
-    configureApp(typed);
-    expect(app.useBodyParser).toHaveBeenCalledTimes(1);
-    expect(app.useBodyParser).toHaveBeenCalledWith('json', { limit: '1mb' });
+    const moduleRef = await Test.createTestingModule({ controllers: [HealthController] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    if (original === undefined) {
+      delete process.env.TRUST_PROXY_HOPS;
+    } else {
+      process.env.TRUST_PROXY_HOPS = original;
+    }
+  });
+
+  const bigJson = (bytes: number) => JSON.stringify({ filler: 'x'.repeat(bytes) });
+
+  it('rejects a 2 MB JSON body on another route with 413 (limit stays 1 MB)', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('Content-Type', 'application/json')
+      .send(bigJson(2 * 1024 * 1024));
+
+    expect(res.status).toBe(413);
+  });
+
+  it('does not answer 413 for a 2 MB JSON body on the import confirm path (it reaches routing)', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/collection/import/confirm')
+      .set('Content-Type', 'application/json')
+      .send(bigJson(2 * 1024 * 1024));
+
+    expect(res.status).not.toBe(413);
+  });
+
+  it('rejects a 6 MB JSON body on the import confirm path with 413', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/collection/import/confirm')
+      .set('Content-Type', 'application/json')
+      .send(bigJson(6 * 1024 * 1024));
+
+    expect(res.status).toBe(413);
   });
 });
 

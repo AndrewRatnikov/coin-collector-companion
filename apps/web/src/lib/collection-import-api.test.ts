@@ -4,12 +4,15 @@
  *                   and § Web item 1 (api-client.ts: no JSON Content-Type for FormData bodies);
  *                   runs/run_20261104_064643/plan.md § Interface Contract (Web: lib/collection-import-api.ts);
  *                   runs/run_20261211_063437/plan.md § Interface Contract (Web: API client and hooks)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: import comparison
  * Covers criteria: #1, #3, #6, #9 (from runs/run_20261005_212015/prd.md); #8, #10, #11 (from runs/run_20261104_064643/prd.md);
- *                  #19 (from runs/run_20261211_063437/prd.md)
+ *                  #19 (from runs/run_20261211_063437/prd.md); #23 (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * fetch is stubbed with vi.stubGlobal (see vitest.setup.ts); no network.
+ * run_20261212_220243: `confirmImport(coinIds, grades = [], submissions = [], details = [])` adds `details` to the
+ * body only when it is not empty; the detail mapping fields travel in the mapping JSON.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -127,6 +130,22 @@ describe('collection-import-api', () => {
       expect(JSON.parse(raw as string)).toEqual({ year: 2, country: 0, denomination: 1, grade: 4 });
     });
 
+    it('sends the four detail columns in the mapping JSON', async () => {
+      const fetchMock = stubFetchResolving(200, PREVIEW_RESPONSE);
+      await previewImport(csvFile(), { year: 2, country: 0, denomination: 1, copies: 3, totalPaid: 4, currency: 5, note: 6 });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const raw = (init.body as FormData).get('mapping');
+      expect(JSON.parse(raw as string)).toEqual({
+        year: 2,
+        country: 0,
+        denomination: 1,
+        copies: 3,
+        totalPaid: 4,
+        currency: 5,
+        note: 6,
+      });
+    });
+
     it('returns rows with their grade and the warnings list from the server', async () => {
       const withGrades: ImportPreviewResponse = {
         ...PREVIEW_RESPONSE,
@@ -135,6 +154,16 @@ describe('collection-import-api', () => {
       stubFetchResolving(200, withGrades);
       const result = await previewImport(csvFile());
       expect(result.warnings).toEqual([{ line: 4, code: 'grade_not_recognised', value: 'AG' }]);
+    });
+
+    it('returns the detail warnings and the row details as the server sent them', async () => {
+      const withDetails: ImportPreviewResponse = {
+        ...PREVIEW_RESPONSE,
+        warnings: [{ line: 3, code: 'price_not_recognised', value: 'zł 5' }],
+      };
+      stubFetchResolving(200, withDetails);
+      const result = await previewImport(csvFile());
+      expect(result.warnings).toEqual([{ line: 3, code: 'price_not_recognised', value: 'zł 5' }]);
     });
 
     it('does not set a Content-Type header (the browser must add the multipart boundary)', async () => {
@@ -292,6 +321,80 @@ describe('collection-import-api', () => {
       const error = await confirmImport(['coin-1'], [{ coinId: 'coin-9', grade: 'F' }]).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ApiError);
       expect((error as ApiError).message).toBe('IMPORT_INVALID_GRADES');
+    });
+
+    describe('details (run_20261212_220243)', () => {
+      it('sends a body without a details key when details is omitted or empty', async () => {
+        const fetchMock = stubFetchResolving(200, CONFIRM_RESPONSE);
+        await confirmImport(['coin-1']);
+        await confirmImport(['coin-1'], [], [], []);
+        const [, first] = fetchMock.mock.calls[0] as [string, RequestInit];
+        const [, second] = fetchMock.mock.calls[1] as [string, RequestInit];
+        expect(first.body).toBe(JSON.stringify({ coinIds: ['coin-1'] }));
+        expect(second.body).toBe(JSON.stringify({ coinIds: ['coin-1'] }));
+        expect(JSON.parse(second.body as string)).not.toHaveProperty('details');
+      });
+
+      it('adds the details when given', async () => {
+        const fetchMock = stubFetchResolving(200, CONFIRM_RESPONSE);
+
+        await confirmImport(
+          ['coin-1', 'coin-2'],
+          [],
+          [],
+          [
+            { coinId: 'coin-1', quantity: 3 },
+            { coinId: 'coin-2', pricePaid: '1450.00', currency: 'EUR', note: 'fair' },
+          ],
+        );
+
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(url.endsWith('/collection/import/confirm')).toBe(true);
+        expect(JSON.parse(init.body as string)).toEqual({
+          coinIds: ['coin-1', 'coin-2'],
+          details: [
+            { coinId: 'coin-1', quantity: 3 },
+            { coinId: 'coin-2', pricePaid: '1450.00', currency: 'EUR', note: 'fair' },
+          ],
+        });
+      });
+
+      it('sends exactly the details it is given (different details, different payloads)', async () => {
+        const fetchMock = stubFetchResolving(200, CONFIRM_RESPONSE);
+
+        await confirmImport(['coin-9'], [], [], [{ coinId: 'coin-9', quantity: 1 }]);
+
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(JSON.parse(init.body as string).details).toEqual([{ coinId: 'coin-9', quantity: 1 }]);
+      });
+
+      it('sends grades, submissions and details together', async () => {
+        const fetchMock = stubFetchResolving(200, CONFIRM_RESPONSE);
+
+        await confirmImport(
+          ['coin-1'],
+          [{ coinId: 'coin-1', grade: 'F' }],
+          [SUBMISSION],
+          [{ coinId: 'coin-1', note: 'n' }],
+        );
+
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(JSON.parse(init.body as string)).toEqual({
+          coinIds: ['coin-1'],
+          grades: [{ coinId: 'coin-1', grade: 'F' }],
+          submissions: [SUBMISSION],
+          details: [{ coinId: 'coin-1', note: 'n' }],
+        });
+      });
+
+      it('rejects with an ApiError for IMPORT_INVALID_DETAILS', async () => {
+        stubFetchResolving(400, { message: 'IMPORT_INVALID_DETAILS' });
+        const error = await confirmImport(['coin-1'], [], [], [{ coinId: 'coin-9', quantity: 2 }]).catch(
+          (e: unknown) => e,
+        );
+        expect(error).toBeInstanceOf(ApiError);
+        expect((error as ApiError).message).toBe('IMPORT_INVALID_DETAILS');
+      });
     });
   });
 });

@@ -2,12 +2,19 @@
  * Tests for: lib/import-own-coins (grouping, prefill, value folding, year check, selection with the cap,
  *            submissions, rows not imported and their CSV, done counts, analytics payload, formatting)
  * Contract source: runs/run_20261211_063437/plan.md § Interface Contract (Web: lib/import-own-coins.ts)
- * Covers criteria: #14, #15, #16, #17, #18, #19, #21, #22, #26 (from runs/run_20261211_063437/prd.md)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: import comparison (import-own-coins.ts)
+ * Covers criteria: #14, #15, #16, #17, #18, #19, #21, #22, #26 (from runs/run_20261211_063437/prd.md);
+ *                  #23 (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * Pure functions; the only DOM use is downloadNotImportedCsv, with URL.createObjectURL and the anchor
  * click stubbed.
+ *
+ * run_20261212_220243: `isAllAlreadyOwned(preview, decisions, changeCount)` takes the number of grades plus details to
+ * set (null when the collection is unknown): not 0, null included, is false; the old `selectedGrades` check is gone,
+ * so a graded row no longer blocks on its own. `buildSubmissions(..., fallbackCurrency = 'USD')` adds the row's non-null
+ * quantity, price with currency, and note.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +27,7 @@ import type {
   ImportParsedRow,
   ImportPreviewResponse,
   ImportPreviewRow,
+  ImportRowDetails,
 } from '@coin-collector/shared';
 import {
   GROUPS_PAGE_SIZE,
@@ -66,7 +74,12 @@ function parsed(overrides: Partial<ImportParsedRow> = {}): ImportParsedRow {
   };
 }
 
-function unmatched(line: number, facts: Partial<ImportParsedRow> = {}, grade: CoinGrade | null = null): ImportPreviewRow {
+function unmatched(
+  line: number,
+  facts: Partial<ImportParsedRow> = {},
+  grade: CoinGrade | null = null,
+  details?: Partial<ImportRowDetails>,
+): ImportPreviewRow {
   const p = parsed(facts);
   return {
     line,
@@ -79,6 +92,9 @@ function unmatched(line: number, facts: Partial<ImportParsedRow> = {}, grade: Co
     duplicateOfLine: null,
     grade,
     parsed: p,
+    ...(details === undefined
+      ? {}
+      : { details: { quantity: null, pricePaid: null, currency: null, note: null, ...details } }),
   };
 }
 
@@ -345,6 +361,49 @@ describe('buildSubmissions', () => {
     expect(buildSubmissions(groups, choices, {}, new Set([2, 99])).map((s) => s.line)).toEqual([2]);
     expect(buildSubmissions(groups, choices, {}, new Set())).toEqual([]);
   });
+
+  describe('details (run_20261212_220243)', () => {
+    const detailGroups = groupUnmatchedRows([
+      unmatched(2, { countryRaw: 'Mex', denominationRaw: 'Peso' }, null, {
+        quantity: 3,
+        pricePaid: '12.50',
+        currency: 'EUR',
+        note: 'fair',
+      }),
+      unmatched(3, { countryRaw: 'Mex', denominationRaw: 'Peso', year: 1971 }, null, {
+        quantity: 1,
+        pricePaid: '5.00',
+        currency: null,
+      }),
+      unmatched(4, { countryRaw: 'Mex', denominationRaw: 'Peso', year: 1972 }),
+    ]);
+    const detailChoices = { [groupKey('Mex', 'Peso')]: { country: 'Mexico', denomination: '1 Peso' } };
+
+    it('adds the non-null quantity, price with currency, and note of the row', () => {
+      const [first] = buildSubmissions(detailGroups, detailChoices, {}, new Set([2]));
+
+      expect(first).toMatchObject({ quantity: 3, pricePaid: '12.50', currency: 'EUR', note: 'fair' });
+    });
+
+    it('gives a price without a currency the fallback currency, USD by default', () => {
+      const byDefault = buildSubmissions(detailGroups, detailChoices, {}, new Set([3]));
+      const withFallback = buildSubmissions(detailGroups, detailChoices, {}, new Set([3]), 'GBP');
+
+      expect(byDefault[0]).toMatchObject({ pricePaid: '5.00', currency: 'USD' });
+      expect(withFallback[0]).toMatchObject({ pricePaid: '5.00', currency: 'GBP' });
+    });
+
+    it('sends one copy too, and leaves out null values and rows without details', () => {
+      const [withOne, plain] = buildSubmissions(detailGroups, detailChoices, {}, new Set([3, 4]));
+
+      expect(withOne.quantity).toBe(1);
+      expect(withOne).not.toHaveProperty('note');
+      expect(plain).not.toHaveProperty('quantity');
+      expect(plain).not.toHaveProperty('pricePaid');
+      expect(plain).not.toHaveProperty('currency');
+      expect(plain).not.toHaveProperty('note');
+    });
+  });
 });
 
 describe('rows not imported', () => {
@@ -508,6 +567,19 @@ describe('buildImportConfirmedEvent', () => {
     });
     expect(none).toEqual({ matched: 1, submitted: 0, unmatched: 1, skipped: 0, countries: [] });
   });
+
+  it('never carries copies, prices or notes into the event (criterion 6: no new analytics properties)', () => {
+    const event = buildImportConfirmedEvent({
+      rows: [unmatched(2)],
+      decisions: {},
+      coinIds: ['x'],
+      submissions: [{ ...submission(2, 'Peru'), quantity: 3, pricePaid: '9.00', currency: 'EUR', note: 'secret' }],
+      response: response({ submitted: 1 }),
+    });
+
+    expect(Object.keys(event).sort()).toEqual(['countries', 'matched', 'skipped', 'submitted', 'unmatched']);
+    expect(JSON.stringify(event)).not.toContain('secret');
+  });
 });
 
 describe('formatImportCount', () => {
@@ -541,16 +613,26 @@ describe('isAllAlreadyOwned', () => {
     };
   }
 
-  it('is true when every usable row is already owned, invalid rows aside', () => {
-    expect(isAllAlreadyOwned(preview([owned], 1), {})).toBe(true);
-    expect(isAllAlreadyOwned(preview([owned, other(3, 'invalid')], 1), {})).toBe(true);
+  it('is true when every usable row is already owned and nothing would change, invalid rows aside', () => {
+    expect(isAllAlreadyOwned(preview([owned], 1), {}, 0)).toBe(true);
+    expect(isAllAlreadyOwned(preview([owned, other(3, 'invalid')], 1), {}, 0)).toBe(true);
+  });
+
+  it('a grade equal to the stored one no longer blocks: the change count decides', () => {
+    expect(isAllAlreadyOwned(preview([{ ...owned, grade: 'VF' }], 1), {}, 0)).toBe(true);
+    expect(isAllAlreadyOwned(preview([{ ...owned, grade: 'VF' }], 1), {}, 1)).toBe(false);
+  });
+
+  it('is false for any change count other than 0, and for null (nothing to compare with)', () => {
+    expect(isAllAlreadyOwned(preview([owned], 1), {}, 1)).toBe(false);
+    expect(isAllAlreadyOwned(preview([owned], 1), {}, 12)).toBe(false);
+    expect(isAllAlreadyOwned(preview([owned], 1), {}, null)).toBe(false);
   });
 
   it('is false while anything can still be done', () => {
-    expect(isAllAlreadyOwned(preview([owned, other(3, 'matched')], 1), {})).toBe(false);
-    expect(isAllAlreadyOwned(preview([owned, unmatched(3)], 1), {})).toBe(false);
-    expect(isAllAlreadyOwned(preview([owned, other(3, 'ambiguous')], 1), {})).toBe(false);
-    expect(isAllAlreadyOwned(preview([{ ...owned, grade: 'VF' }], 1), {})).toBe(false);
-    expect(isAllAlreadyOwned(preview([other(3, 'invalid')], 0), {})).toBe(false);
+    expect(isAllAlreadyOwned(preview([owned, other(3, 'matched')], 1), {}, 0)).toBe(false);
+    expect(isAllAlreadyOwned(preview([owned, unmatched(3)], 1), {}, 0)).toBe(false);
+    expect(isAllAlreadyOwned(preview([owned, other(3, 'ambiguous')], 1), {}, 0)).toBe(false);
+    expect(isAllAlreadyOwned(preview([other(3, 'invalid')], 0), {}, 0)).toBe(false);
   });
 });

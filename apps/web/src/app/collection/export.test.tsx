@@ -1,10 +1,14 @@
 /**
  * Tests for: CollectionPage Export CSV button
  * Contract source: runs/run_20261111_204530/plan.md § Interface Contract → Page: CollectionPage (modified)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Export (R30)
  * Covers criteria: #2, #3, #7, #8 (from prd.md); #4-#6 are covered by collection-export.test.ts
+ *                  #20 (from run_20261212_220243's prd.md): the header and the details columns
  * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  *
  * The real download helper runs; URL.createObjectURL is stubbed and the Blob is read back.
+ * run_20261212_220243: the header has four more columns and every row four more cells (Quantity is always written,
+ * 1 included); one test exports a coin with copies, a price and a note from the cached collection.
  *
  * CONTRACT_GAPs: none
  */
@@ -35,7 +39,8 @@ const useCollectionMock = vi.mocked(useCollection);
 const useSetOwnershipMock = vi.mocked(useSetOwnership);
 const getCollectionMock = vi.mocked(getCollection);
 
-const HEADER = 'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since';
+const HEADER =
+  'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since,Quantity,Price paid,Currency,Notes';
 const ERROR_TEXT = 'Could not create the export file. Please try again.';
 
 const createObjectURL = vi.fn();
@@ -81,8 +86,8 @@ const DONETSK: CatalogCoin = {
 const ODESA: CatalogCoin = { ...DONETSK, id: 'odesa', year: 2026, variety: 'Odesa Oblast' };
 const VDB: CatalogCoin = { ...BASE, id: 'vdb', mintMark: 'S', variety: 'VDB', isKeyDate: true };
 
-function own(coin: CatalogCoin): OwnershipItem {
-  return { coinId: coin.id, coin, ownedAt: new Date(2026, 0, 2, 12), grade: null };
+function own(coin: CatalogCoin, extra: Partial<OwnershipItem> = {}): OwnershipItem {
+  return { coinId: coin.id, coin, ownedAt: new Date(2026, 0, 2, 12), grade: null, ...extra };
 }
 
 const ITEMS = [own(BASE), own(DONETSK), own(VDB), own(ODESA)];
@@ -196,11 +201,32 @@ describe('Export CSV click', () => {
     const lines = await lastExportLines();
     expect(lines[0]).toBe(HEADER);
     expect(lines).toHaveLength(1 + ITEMS.length);
-    expect(lines).toContain('USA,1 Cent,1909,,,,Lincoln Wheat Cent,no,,2026-01-02');
-    expect(lines).toContain('Ukraine,10 Hryvnias,2026,,Odesa Oblast,,Ukraine Commemorative 10 Hryvnias,no,,2026-01-02');
+    expect(lines).toContain('USA,1 Cent,1909,,,,Lincoln Wheat Cent,no,,2026-01-02,1,,,');
+    expect(lines).toContain(
+      'Ukraine,10 Hryvnias,2026,,Odesa Oblast,,Ukraine Commemorative 10 Hryvnias,no,,2026-01-02,1,,,',
+    );
     expect(clicked).toHaveLength(1);
     expect(clicked[0].download).toMatch(/^coin-collection-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(screen.queryByTestId('collection-export-error')).not.toBeInTheDocument();
+  });
+
+  it('exports the copies, price, currency and note of the owned coins', async () => {
+    const user = userEvent.setup();
+    useCollectionMock.mockReturnValue(
+      queryResult({
+        data: [
+          own(BASE, { quantity: 3, pricePaid: '1450.00', currency: 'EUR', note: 'from a fair' }),
+          own(VDB, { quantity: 1, pricePaid: '0.00', currency: 'USD', note: null }),
+        ],
+      }),
+    );
+    await renderPage();
+
+    await user.click(screen.getByTestId('collection-export-button'));
+
+    const lines = await lastExportLines();
+    expect(lines).toContain('USA,1 Cent,1909,,,,Lincoln Wheat Cent,no,,2026-01-02,3,1450.00,EUR,from a fair');
+    expect(lines).toContain('USA,1 Cent,1909,S,VDB,,Lincoln Wheat Cent,yes,,2026-01-02,1,0.00,USD,');
   });
 
   it('exports all rows even when a search filter reduces what the page shows', async () => {
@@ -232,6 +258,20 @@ describe('Export CSV click', () => {
 
     const lines = await lastExportLines();
     expect(lines).toHaveLength(1 + ITEMS.length);
+  });
+
+  it('exports all rows when the Spares filter is on, spares and not', async () => {
+    const user = userEvent.setup();
+    useCollectionMock.mockReturnValue(
+      queryResult({ data: [own(BASE, { quantity: 4 }), own(DONETSK), own(VDB), own(ODESA)] }),
+    );
+    await renderPage();
+
+    await user.click(screen.getByTestId('collection-spares-chip'));
+    await user.click(screen.getByTestId('collection-export-button'));
+
+    const lines = await lastExportLines();
+    expect(lines).toHaveLength(1 + 4);
   });
 });
 

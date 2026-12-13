@@ -3,8 +3,12 @@
  * Contract source: runs/run_20260721_171115/plan.md § Interface Contract → Module: collection-api.ts (CREATE)
  * Extended by: runs/run_20261017_210503/plan.md § Interface Contract → Web API client
  * Extended by: runs/run_20261102_220909/plan.md § Interface Contract → Function: setOwnership (MODIFY)
- * Covers criteria: #6 (run_20260721_171115); #10 (run_20261017_210503); #3 (run_20261102_220909)
+ * Extended by: runs/run_20261212_220243/plan.md § Interface Contract → Web lib: collection API and hooks
+ * Covers criteria: #6 (run_20260721_171115); #10 (run_20261017_210503); #3 (run_20261102_220909); #3, #14 (run_20261212_220243)
  * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
+ *
+ * run_20261212_220243: setOwnership takes a patch object (OwnershipPatch) instead of a grade; the grade tests
+ * pass `{ grade }` and a new block covers the other fields.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -110,8 +114,8 @@ describe('collection-api', () => {
     });
   });
 
-  describe('run_20261102_220909 criterion 3: setOwnership grade argument', () => {
-    it('sends exactly { owned } with no grade key when grade is undefined', async () => {
+  describe('run_20261102_220909 criterion 3: setOwnership grade in the patch', () => {
+    it('sends exactly { owned } with no grade key when there is no patch', async () => {
       const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
       await setOwnership('coin-1', true);
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -121,7 +125,7 @@ describe('collection-api', () => {
 
     it('sends { owned, grade } for a grade', async () => {
       const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
-      await setOwnership('coin-1', true, 'VF');
+      await setOwnership('coin-1', true, { grade: 'VF' });
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       expect(url.endsWith('/collection/coin-1')).toBe(true);
       expect(init.method).toBe('PATCH');
@@ -130,18 +134,61 @@ describe('collection-api', () => {
 
     it('sends a different grade code for a different argument', async () => {
       const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
-      await setOwnership('coin-1', true, 'UNC');
+      await setOwnership('coin-1', true, { grade: 'UNC' });
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       expect(JSON.parse(init.body as string)).toEqual({ owned: true, grade: 'UNC' });
     });
 
     it('keeps an explicit null grade in the body', async () => {
       const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
-      await setOwnership('coin-1', true, null);
+      await setOwnership('coin-1', true, { grade: null });
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       const body = JSON.parse(init.body as string) as Record<string, unknown>;
       expect(body).toEqual({ owned: true, grade: null });
       expect('grade' in body).toBe(true);
+    });
+  });
+
+  describe('run_20261212_220243: setOwnership patch with the other fields', () => {
+    it('sends every field of the patch next to owned', async () => {
+      const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
+      await setOwnership('coin-1', true, {
+        grade: 'F',
+        quantity: 3,
+        pricePaid: '1450.00',
+        currency: 'EUR',
+        note: 'fair',
+      });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string)).toEqual({
+        owned: true,
+        grade: 'F',
+        quantity: 3,
+        pricePaid: '1450.00',
+        currency: 'EUR',
+        note: 'fair',
+      });
+    });
+
+    it('sends only the keys in the patch', async () => {
+      const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
+      await setOwnership('coin-1', true, { quantity: 2 });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string)).toEqual({ owned: true, quantity: 2 });
+    });
+
+    it('keeps nulls for price, currency and note', async () => {
+      const fetchMock = stubFetchResolving(200, { coinId: 'coin-1', owned: true, ownedAt: null });
+      await setOwnership('coin-1', true, { pricePaid: null, currency: null, note: null });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const body = JSON.parse(init.body as string) as Record<string, unknown>;
+      expect(body).toEqual({ owned: true, pricePaid: null, currency: null, note: null });
+    });
+
+    it('returns the removed values from a removal response', async () => {
+      const removed = { grade: 'F', quantity: 2, pricePaid: '3.00', currency: 'USD', note: null };
+      stubFetchResolving(200, { coinId: 'coin-1', owned: false, ownedAt: null, grade: null, removed });
+      await expect(setOwnership('coin-1', false)).resolves.toMatchObject({ removed });
     });
   });
 

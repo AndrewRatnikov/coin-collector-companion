@@ -1,8 +1,9 @@
 /**
  * Tests for: Sheet
  * Contract source: runs/run_20261212_092734/plan.md § Approach §1, § Interface Contract → Component: Sheet
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Component: ConfirmDialog, Sheet
  * Covers criteria: #10 (focus and dialog behaviour of the bottom sheet), #22 (the right side is unchanged)
- *                  (from runs/run_20261212_092734/prd.md)
+ *                  (from runs/run_20261212_092734/prd.md); #11, #15 (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -11,12 +12,15 @@
  * row, a close button first in DOM order, a pinned `footer`, and focus handling: focus moves to the close
  * button on open, Tab wraps inside the panel, and focus returns to the element that had it when the sheet closes.
  * Fixtures use roles and text only, because the contract lists no test ids for sheet content.
+ *
+ * run_20261212_220243: new props `suspended` (Escape and the Tab trap do nothing while a dialog is open on top) and
+ * `closeDisabled` (× is disabled, scrim and Escape do nothing); both default false. `trapTab` is exported.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Sheet } from '@/components/ui/sheet';
+import { Sheet, trapTab } from '@/components/ui/sheet';
 
 interface HarnessProps {
   open: boolean;
@@ -24,9 +28,19 @@ interface HarnessProps {
   onClose?: () => void;
   withTrigger?: boolean;
   withFooter?: boolean;
+  suspended?: boolean;
+  closeDisabled?: boolean;
 }
 
-function Harness({ open, side, onClose = () => {}, withTrigger = true, withFooter = false }: HarnessProps) {
+function Harness({
+  open,
+  side,
+  onClose = () => {},
+  withTrigger = true,
+  withFooter = false,
+  suspended,
+  closeDisabled,
+}: HarnessProps) {
   return (
     <>
       {withTrigger && <button type="button">Trigger</button>}
@@ -35,6 +49,8 @@ function Harness({ open, side, onClose = () => {}, withTrigger = true, withFoote
         onClose={onClose}
         title="Morgan Dollars"
         side={side}
+        suspended={suspended}
+        closeDisabled={closeDisabled}
         footer={withFooter ? <button type="button">Use this checklist</button> : undefined}
       >
         <button type="button">Inside one</button>
@@ -326,5 +342,109 @@ describe('Sheet: bottom side', () => {
 
       expect(screen.getByTestId('sheet-close')).toHaveFocus();
     });
+  });
+});
+
+describe('Sheet: suspended (run_20261212_220243, a dialog is open on top)', () => {
+  it('Escape does nothing while suspended, and works again afterwards', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const view = render(<Harness open side="bottom" onClose={onClose} suspended />);
+
+    await user.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+
+    view.rerender(<Harness open side="bottom" onClose={onClose} suspended={false} />);
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Tab trap does nothing while suspended: Tab from the last focusable does not wrap to the close button', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Harness open side="bottom" withFooter suspended />
+        <button type="button" data-testid="on-top">
+          dialog button
+        </button>
+      </>,
+    );
+    screen.getByRole('button', { name: 'Use this checklist' }).focus();
+
+    await user.tab();
+
+    expect(screen.getByTestId('sheet-close')).not.toHaveFocus();
+  });
+
+  it('defaults to not suspended', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Harness open side="bottom" onClose={onClose} />);
+
+    await user.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not stop the focus return when the sheet finally closes', () => {
+    const view = render(<Harness open={false} side="bottom" suspended />);
+    trigger().focus();
+    view.rerender(<Harness open side="bottom" suspended />);
+
+    view.rerender(<Harness open={false} side="bottom" suspended />);
+
+    expect(trigger()).toHaveFocus();
+  });
+});
+
+describe('Sheet: closeDisabled (run_20261212_220243, a save is running)', () => {
+  it('disables the close button', () => {
+    render(<Harness open side="bottom" closeDisabled />);
+    expect(screen.getByTestId('sheet-close')).toBeDisabled();
+  });
+
+  it('the close button is enabled by default', () => {
+    render(<Harness open side="bottom" />);
+    expect(screen.getByTestId('sheet-close')).toBeEnabled();
+  });
+
+  it('scrim, Escape and the close button do nothing', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Harness open side="bottom" onClose={onClose} closeDisabled />);
+
+    await user.click(screen.getByTestId('sheet-overlay'));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByTestId('sheet-close'));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes again once enabled', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const view = render(<Harness open side="bottom" onClose={onClose} closeDisabled />);
+    view.rerender(<Harness open side="bottom" onClose={onClose} closeDisabled={false} />);
+
+    await user.click(screen.getByTestId('sheet-overlay'));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('also holds on the right side', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Harness open onClose={onClose} closeDisabled />);
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByTestId('sheet-overlay'));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('trapTab export', () => {
+  it('is exported as a function', () => {
+    expect(typeof trapTab).toBe('function');
   });
 });

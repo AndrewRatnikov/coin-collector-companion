@@ -4,12 +4,17 @@
  * Extended by: runs/run_20261019_073415/plan.md § Interface Contract → Component: CoinCard (MODIFY, additive)
  *              runs/run_20261103_192441/plan.md § Interface Contract → Component: CoinCard (MODIFY)
  *              runs/run_20261203_215929/plan.md § Interface Contract → Component: CoinCard (changed)
+ *              runs/run_20261212_220243/plan.md § Interface Contract → Component: CoinCard
  * Covers criteria: #8, #16 (from prd.md): owned, missing, pending, failed, key date, selected, visitor
  *                  run_20261019_073415: #8, #10 (toggleLabel, missingStatusLabel)
  *                  run_20261103_192441: #5, #6, #10 (needsUpgrade state)
  *                  run_20261203_215929: #8, #9, #15 (pair in the well, swap, select mode)
+ *                  run_20261212_220243: #17 (×N badge and note mark in the well)
  *
  * The pending status text waits 150ms (useDelayedPending), so that block uses fake timers.
+ * run_20261212_220243: new props `copies` (default 1) and `hasNote` (default false); when owned and not a visitor the
+ * card shows `coin-card-copies` then `coin-card-note` in the well, also in select mode. A new block at the end covers
+ * them; all earlier tests are unchanged.
  *
  * CONTRACT_GAPS: none
  */
@@ -711,5 +716,74 @@ describe('CoinCard: pending status text', () => {
     });
 
     expect(screen.getByTestId('coin-card-status')).toHaveTextContent(/^In collection$/);
+  });
+});
+
+describe('CoinCard: copies and note mark (run_20261212_220243, criterion 17)', () => {
+  it('shows ×N in the well of an owned coin with more than one copy', () => {
+    renderCard({ owned: true, copies: 3 });
+    const badge = within(screen.getByTestId('coin-card-well')).getByTestId('coin-card-copies');
+
+    expect(badge).toHaveTextContent('×3');
+    expect(badge).toHaveAttribute('aria-label', '3 copies');
+  });
+
+  it('shows the full number', () => {
+    renderCard({ owned: true, copies: 9999 });
+    expect(screen.getByTestId('coin-card-copies')).toHaveTextContent('×9,999');
+  });
+
+  it.each([undefined, 1])('shows no ×N for %s copies', (copies) => {
+    renderCard({ owned: true, copies });
+    expect(screen.queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+  });
+
+  it('shows the note mark in the well only with hasNote', () => {
+    const { unmount } = renderCard({ owned: true, hasNote: true });
+    const mark = within(screen.getByTestId('coin-card-well')).getByTestId('coin-card-note');
+    expect(mark).toHaveAttribute('aria-label', 'Has a note');
+    unmount();
+
+    renderCard({ owned: true });
+    expect(screen.queryByTestId('coin-card-note')).not.toBeInTheDocument();
+  });
+
+  it('puts the ×N badge before the note mark', () => {
+    renderCard({ owned: true, copies: 2, hasNote: true });
+    const copies = screen.getByTestId('coin-card-copies');
+    const note = screen.getByTestId('coin-card-note');
+
+    expect(copies.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows neither for a missing coin, even when given values', () => {
+    renderCard({ owned: false, copies: 5, hasNote: true });
+    expect(screen.queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-note')).not.toBeInTheDocument();
+  });
+
+  it('shows neither for a visitor', () => {
+    renderCard({ owned: true, visitor: true, copies: 5, hasNote: true });
+    expect(screen.queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-note')).not.toBeInTheDocument();
+  });
+
+  it('keeps them in select mode', () => {
+    renderCard({ owned: true, selectMode: true, copies: 4, hasNote: true });
+    expect(screen.getByTestId('coin-card-copies')).toHaveTextContent('×4');
+    expect(screen.getByTestId('coin-card-note')).toBeInTheDocument();
+  });
+
+  it('never blocks the card link or the select button', () => {
+    const { onSelect, unmount } = renderCard({ owned: true, selectMode: true, copies: 4, hasNote: true });
+    fireEvent.click(screen.getByTestId('coin-card-copies'));
+    fireEvent.click(screen.getByTestId('coin-card-select'));
+    expect(onSelect).toHaveBeenCalled();
+    unmount();
+
+    renderCard({ owned: true, copies: 4, hasNote: true });
+    expect(screen.getByTestId('coin-card-copies').className).toContain('pointer-events-none');
+    expect(screen.getByTestId('coin-card-note').className).toContain('pointer-events-none');
+    expect(screen.getByTestId('coin-card-link')).toBeInTheDocument();
   });
 });

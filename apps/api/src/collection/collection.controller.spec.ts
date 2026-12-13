@@ -3,19 +3,18 @@
  * Contract source: runs/run_20260720_142942/plan.md § Interface Contract (Controller: CollectionController)
  * Extended by: runs/run_20261017_210503/plan.md § Interface Contract (API: PATCH /collection)
  *              runs/run_20261102_194108/plan.md § Interface Contract (API: PATCH /collection/:coinId)
- * Covers criteria: #1, #7 (run_20260720_142942); #10 (run_20261017_210503); #5 (run_20261102_194108)
+ *              runs/run_20261212_220243/plan.md § Interface Contract (API: PATCH /collection/:coinId)
+ * Covers criteria: #1, #7 (run_20260720_142942); #10 (run_20261017_210503); #5 (run_20261102_194108);
+ *                  #3 (run_20261212_220243)
  *
  * CONTRACT_GAP: none.
  *
  * CollectionService is mocked entirely — this file only proves the controller delegates to
  * the service unchanged, passes `user.userId` (never a raw user object) as the first service
- * arg on every handler, and that no handler carries @Public() metadata (all require
- * auth per the Interface Contract). It does not re-test upsert/deleteMany/filter logic, which
- * belongs to collection.service.spec.ts. No real network/DB call anywhere in this file.
+ * arg on every handler, and that no handler carries @Public() metadata.
  *
- * setOwnership is always called with FOUR arguments (userId, coinId, owned, grade): jest's
- * toHaveBeenCalledWith('u', id, true) fails against a call of (..., true, undefined), so an
- * absent grade is asserted as an explicit trailing `undefined`.
+ * run_20261212_220243: setOwnership is always called with FOUR arguments (userId, coinId, owned, changes);
+ * `changes` is { grade, quantity, pricePaid, currency, note } taken from the dto, absent ones undefined.
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
@@ -27,6 +26,14 @@ import { BulkSetOwnershipDto } from './dto/bulk-set-ownership.dto';
 import { FindCollectionQueryDto } from './dto/find-collection-query.dto';
 import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
+
+const NO_CHANGES = {
+  grade: undefined,
+  quantity: undefined,
+  pricePaid: undefined,
+  currency: undefined,
+  note: undefined,
+};
 
 describe('CollectionController', () => {
   let controller: CollectionController;
@@ -103,12 +110,7 @@ describe('CollectionController', () => {
 
       const result = await controller.setOwnership(user, coinId, dto);
 
-      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith(
-        'user-1',
-        coinId,
-        true,
-        undefined,
-      );
+      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith('user-1', coinId, true, NO_CHANGES);
       expect(result).toBe(serviceResult);
     });
 
@@ -120,16 +122,11 @@ describe('CollectionController', () => {
 
       const result = await controller.setOwnership(user, coinId, dto);
 
-      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith(
-        'user-1',
-        coinId,
-        false,
-        undefined,
-      );
+      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith('user-1', coinId, false, NO_CHANGES);
       expect(result).toBe(serviceResult);
     });
 
-    it('passes dto.grade through as the fourth argument', async () => {
+    it('passes dto.grade through inside the changes object', async () => {
       const coinId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
       const dto = Object.assign(new SetOwnershipDto(), { owned: true, grade: 'VF' as const });
       const serviceResult = { coinId, owned: true, ownedAt: new Date(), grade: 'VF' };
@@ -137,25 +134,23 @@ describe('CollectionController', () => {
 
       const result = await controller.setOwnership(user, coinId, dto);
 
-      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith('user-1', coinId, true, 'VF');
+      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith('user-1', coinId, true, {
+        ...NO_CHANGES,
+        grade: 'VF',
+      });
       expect(result).toBe(serviceResult);
     });
 
     it('passes an explicit null grade through as null, not undefined', async () => {
       const coinId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
       const dto = Object.assign(new SetOwnershipDto(), { owned: true, grade: null });
-      mockCollectionService.setOwnership.mockResolvedValue({
-        coinId,
-        owned: true,
-        ownedAt: new Date(),
-        grade: null,
-      });
+      mockCollectionService.setOwnership.mockResolvedValue({ coinId, owned: true, ownedAt: new Date(), grade: null });
 
       await controller.setOwnership(user, coinId, dto);
 
       const args = mockCollectionService.setOwnership.mock.calls[0] as unknown[];
       expect(args).toHaveLength(4);
-      expect(args[3]).toBeNull();
+      expect((args[3] as { grade: unknown }).grade).toBeNull();
     });
 
     it('passes a different grade value when the dto carries a different one', async () => {
@@ -173,8 +168,50 @@ describe('CollectionController', () => {
         Object.assign(new SetOwnershipDto(), { owned: true, grade: 'G' as const }),
       );
 
-      expect(mockCollectionService.setOwnership).toHaveBeenNthCalledWith(1, 'user-1', coinId, true, 'UNC');
-      expect(mockCollectionService.setOwnership).toHaveBeenNthCalledWith(2, 'user-1', coinId, true, 'G');
+      expect(mockCollectionService.setOwnership).toHaveBeenNthCalledWith(1, 'user-1', coinId, true, {
+        ...NO_CHANGES,
+        grade: 'UNC',
+      });
+      expect(mockCollectionService.setOwnership).toHaveBeenNthCalledWith(2, 'user-1', coinId, true, {
+        ...NO_CHANGES,
+        grade: 'G',
+      });
+    });
+
+    it('passes quantity, pricePaid, currency and note from the dto', async () => {
+      const coinId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+      mockCollectionService.setOwnership.mockResolvedValue({});
+      const dto = Object.assign(new SetOwnershipDto(), {
+        owned: true,
+        quantity: 3,
+        pricePaid: '1450.00',
+        currency: 'EUR' as const,
+        note: 'fair',
+      });
+
+      await controller.setOwnership(user, coinId, dto);
+
+      expect(mockCollectionService.setOwnership).toHaveBeenCalledWith('user-1', coinId, true, {
+        grade: undefined,
+        quantity: 3,
+        pricePaid: '1450.00',
+        currency: 'EUR',
+        note: 'fair',
+      });
+    });
+
+    it('keeps nulls as null so the service can clear the price and the note', async () => {
+      const coinId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+      mockCollectionService.setOwnership.mockResolvedValue({});
+      const dto = Object.assign(new SetOwnershipDto(), { owned: true, pricePaid: null, note: null });
+
+      await controller.setOwnership(user, coinId, dto);
+
+      const changes = mockCollectionService.setOwnership.mock.calls[0][3] as Record<string, unknown>;
+      expect(changes.pricePaid).toBeNull();
+      expect(changes.note).toBeNull();
+      expect(changes.currency).toBeUndefined();
+      expect(changes.quantity).toBeUndefined();
     });
   });
 
@@ -190,21 +227,23 @@ describe('CollectionController', () => {
       const result = await controller.setOwnershipBulk(user, dto);
 
       expect(mockCollectionService.setOwnershipBulk).toHaveBeenCalledTimes(1);
-      expect(mockCollectionService.setOwnershipBulk).toHaveBeenCalledWith(
-        'user-1',
-        [idA, idB],
-        true,
-      );
+      expect(mockCollectionService.setOwnershipBulk).toHaveBeenCalledWith('user-1', [idA, idB], true);
       expect(result).toBe(serviceResult);
     });
 
-    it('passes owned: false through unchanged', async () => {
+    it('passes owned: false through unchanged, and the removed values come back as the service gave them', async () => {
       const dto = Object.assign(new BulkSetOwnershipDto(), { coinIds: [idB], owned: false });
-      mockCollectionService.setOwnershipBulk.mockResolvedValue({ coinIds: [idB], owned: false });
+      const serviceResult = {
+        coinIds: [idB],
+        owned: false,
+        removed: [{ coinId: idB, grade: null, quantity: 2, pricePaid: null, currency: null, note: null }],
+      };
+      mockCollectionService.setOwnershipBulk.mockResolvedValue(serviceResult);
 
-      await controller.setOwnershipBulk(user, dto);
+      const result = await controller.setOwnershipBulk(user, dto);
 
       expect(mockCollectionService.setOwnershipBulk).toHaveBeenCalledWith('user-1', [idB], false);
+      expect(result).toBe(serviceResult);
     });
   });
 });

@@ -1,7 +1,11 @@
 /**
  * Tests for: lib/grades (grade label helpers) and the grade.* i18n keys
  * Contract source: runs/run_20261102_220909/plan.md § Interface Contract → Module: grades (labels), i18n keys
- * Covers criteria: #9, #10
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Copy (removed keys)
+ * Covers criteria: #9, #10; #24 (from run_20261212_220243's prd.md: the removed keys are gone)
+ *
+ * run_20261212_220243: `grade.saveFailed`, `coinDetail.liveGradeSaved` and `coinDetail.liveGradeFailed` are removed,
+ * so they leave the key list and the copy assertions, and a new test asserts they are gone from both locales.
  *
  * CONTRACT_GAPS: none
  */
@@ -9,7 +13,11 @@
 import { describe, expect, it } from 'vitest';
 import { COIN_GRADES, type CoinGrade } from '@coin-collector/shared';
 import en, { type MessageKey } from '@/lib/i18n/locales/en';
+import enCatalog from '@/lib/i18n/locales/en/catalog';
+import enGrades from '@/lib/i18n/locales/en/grades';
 import es from '@/lib/i18n/locales/es';
+import esCatalog from '@/lib/i18n/locales/es/catalog';
+import esGrades from '@/lib/i18n/locales/es/grades';
 import {
   GRADE_NAME_KEYS,
   GRADE_SHORT_KEYS,
@@ -119,9 +127,6 @@ describe('grade.* dictionary entries (en and es)', () => {
     'grade.label',
     'grade.notSet',
     'grade.optionLabel',
-    'grade.saveFailed',
-    'coinDetail.liveGradeSaved',
-    'coinDetail.liveGradeFailed',
     ...COIN_GRADES.map((g) => `grade.short.${g}` as MessageKey),
     ...COIN_GRADES.map((g) => `grade.name.${g}` as MessageKey),
   ];
@@ -138,18 +143,32 @@ describe('grade.* dictionary entries (en and es)', () => {
     expect(es['grade.label']).toBe('Conservación');
     expect(en['grade.notSet']).toBe('Not set');
     expect(es['grade.notSet']).toBe('Sin indicar');
-    expect(en['grade.saveFailed']).toBe('Couldn’t save the grade. It was changed back.');
-    expect(es['grade.saveFailed']).toBe('No se pudo guardar la conservación. Se ha restaurado la anterior.');
-  });
-
-  it('keeps the {title} placeholder in the live messages', () => {
-    expect(en['coinDetail.liveGradeSaved']).toBe('Grade saved for {title}.');
-    expect(en['coinDetail.liveGradeFailed']).toBe('Couldn’t save the grade for {title}.');
-    expect(es['coinDetail.liveGradeSaved']).toBe('Conservación guardada para {title}.');
-    expect(es['coinDetail.liveGradeFailed']).toBe('No se pudo guardar la conservación de {title}.');
   });
 
   it('has the same key set in en and es', () => {
     expect(Object.keys(es).sort()).toEqual(Object.keys(en).sort());
+  });
+});
+
+describe('removed keys (run_20261212_220243, criterion #24)', () => {
+  const REMOVED = ['grade.saveFailed', 'coinDetail.liveGradeSaved', 'coinDetail.liveGradeFailed'];
+
+  it.each(REMOVED)('%s is gone from both merged dictionaries', (key) => {
+    expect((en as Record<string, string>)[key]).toBeUndefined();
+    expect((es as Record<string, string>)[key]).toBeUndefined();
+  });
+
+  it('is gone from the area files too', () => {
+    expect(Object.keys(enGrades)).not.toContain('grade.saveFailed');
+    expect(Object.keys(esGrades)).not.toContain('grade.saveFailed');
+    expect(Object.keys(enCatalog)).not.toContain('coinDetail.liveGradeSaved');
+    expect(Object.keys(esCatalog)).not.toContain('coinDetail.liveGradeSaved');
+    expect(Object.keys(enCatalog)).not.toContain('coinDetail.liveGradeFailed');
+    expect(Object.keys(esCatalog)).not.toContain('coinDetail.liveGradeFailed');
+  });
+
+  it('the new live message replaces them, with its {title} placeholder', () => {
+    expect(en['coinDetail.liveDetailsSaved']).toBe('Details saved for {title}.');
+    expect(es['coinDetail.liveDetailsSaved']).toBe('Detalles guardados para {title}.');
   });
 });

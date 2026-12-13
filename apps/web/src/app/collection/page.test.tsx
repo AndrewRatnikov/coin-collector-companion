@@ -2,18 +2,22 @@
  * Tests for: CollectionPage (Phase 6 redesign: grouped collection, live filters, Cards/Rows, un-own with Undo)
  * Contract source: runs/run_20261019_073415/plan.md § Interface Contract → Page: CollectionPage,
  *                  Component: CollectionFilterBar, Component: CollectionSubgroupSection, Component: CollectionEmpty
+ *                  and runs/run_20261212_220243/plan.md § Page: /collection, § Web lib: collection view,
+ *                  § Component: RemoveDetailsDialog, § Component: CollectionFilterBar
  * Earlier contracts kept: runs/run_20260721_171115 (auth gating, loading, error, empty),
  *                         runs/run_20261017_142658 (name block via getCoinName)
  * Covers criteria: #1-#12 and #14 (from prd.md). #13 (mobile layout) is CSS-only and is covered by the
  * render targets, apart from the Years toggle DOM checked below.
+ * Also R20, R21, R22, R23, R24, R25 (from runs/run_20261212_220243/prd.md): totals line, Spares, badges,
+ * confirm before removing, and Undo that restores the values from the toast and from the "Removed" card.
  *
  * The old form-based tests are gone on purpose: the free-text country/year form, the Search button, the text
  * import link and the flat list (collection-filter-form, collection-filter-country, collection-filter-year,
  * collection-filter-submit, collection-import-link, collection-list, collection-item) no longer exist.
  *
  * The ownership hook is mocked, so nothing patches the cache. Optimistic removal is simulated by returning
- * `data` without the coin from useCollection and re-rendering; the hook-level onSettled is captured and
- * called by the test.
+ * `data` without the coin from useCollection and re-rendering; the hook-level onSettled (error, variables,
+ * data) is captured and called by the test.
  * Fixture-only change (run_20261102_194108): the OwnershipItem factory `own()` gains `grade: null`.
  * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  *
@@ -23,7 +27,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NO_COIN_PHOTOS, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
+import {
+  NO_COIN_PHOTOS,
+  type CatalogCoin,
+  type OwnershipItem,
+  type SetOwnershipResponse,
+} from '@coin-collector/shared';
 import CollectionPage from '@/app/collection/page';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -59,9 +68,9 @@ function setData(items: OwnershipItem[]) {
   useCollectionMock.mockReturnValue(queryResult({ data: items }));
 }
 
-function settle(error: ApiError | null, variables: SetOwnershipVariables) {
+function settle(error: ApiError | null, variables: SetOwnershipVariables, data?: SetOwnershipResponse) {
   act(() => {
-    ownershipOptions?.onSettled?.(error, variables);
+    ownershipOptions?.onSettled?.(error, variables, data);
   });
 }
 
@@ -117,6 +126,10 @@ const VDB: CatalogCoin = { ...BASE, id: 'vdb', mintMark: 'S', variety: 'VDB', is
 
 function own(coin: CatalogCoin): OwnershipItem {
   return { coinId: coin.id, coin, ownedAt: new Date('2026-01-02T00:00:00.000Z'), grade: null };
+}
+
+function ownWith(coin: CatalogCoin, values: Partial<OwnershipItem>): OwnershipItem {
+  return { ...own(coin), ...values };
 }
 
 // Subgroups in page order: Ukraine/We Are Strong (2025, 2026), USA/Lincoln Wheat Cent (1909, 1909-S).
@@ -1000,6 +1013,628 @@ describe('CollectionPage', () => {
 
       expect(cardIds()).toEqual(['cent-1909', 'vdb']);
       expect(chipCount(chip('USA'))).toBe('2');
+    });
+  });
+
+  // ---- run_20261212_220243: copies, total paid and a private note ----
+
+  const DONETSK_DETAILS = ownWith(DONETSK, {
+    grade: 'VF',
+    quantity: 3,
+    pricePaid: '1000.50',
+    currency: 'USD',
+    note: 'bought at the fair',
+  });
+  const ODESA_DETAILS = ownWith(ODESA, { quantity: 2, pricePaid: '95.00', currency: 'EUR', note: null });
+  const CENT_PRICED = ownWith(CENT, { quantity: 1, pricePaid: '639.00', currency: 'USD' });
+  const WITH_DETAILS = [CENT_PRICED, DONETSK_DETAILS, own(VDB), ODESA_DETAILS];
+
+  describe('R21: the totals line', () => {
+    it('shows copies and one sum per currency, joined as a list, ordered by the number of priced coins', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+
+      const totals = screen.getByTestId('collection-totals');
+      expect(totals).toHaveTextContent(/^7 copies · \$1,639\.50 and €95\.00 paid$/);
+    });
+
+    it('orders the currencies by the number of coins priced in them, not by their sums', async () => {
+      setData([
+        ownWith(DONETSK, { quantity: 2, pricePaid: '10.00', currency: 'EUR' }),
+        ownWith(ODESA, { pricePaid: '5.50', currency: 'EUR' }),
+        ownWith(CENT, { pricePaid: '300.25', currency: 'USD' }),
+        own(VDB),
+      ]);
+      await renderPage();
+
+      expect(screen.getByTestId('collection-totals')).toHaveTextContent(/^5 copies · €15\.50 and \$300\.25 paid$/);
+    });
+
+    it('is not rendered when no coin has details', async () => {
+      setData(SMALL);
+      await renderPage();
+
+      expect(screen.queryByTestId('collection-totals')).not.toBeInTheDocument();
+    });
+
+    it('is not rendered when the only detail is a note (both parts are hidden)', async () => {
+      setData([ownWith(CENT, { note: 'from my uncle' }), own(VDB)]);
+      await renderPage();
+
+      expect(screen.queryByTestId('collection-totals')).not.toBeInTheDocument();
+    });
+
+    it('hides the copies part when every coin has one copy', async () => {
+      setData([ownWith(CENT, { pricePaid: '20.00', currency: 'USD' }), own(VDB)]);
+      await renderPage();
+
+      const totals = screen.getByTestId('collection-totals');
+      expect(totals).toHaveTextContent(/^\$20\.00 paid$/);
+      expect(totals.textContent).not.toMatch(/cop/);
+    });
+
+    it('hides the paid part when no coin has a price', async () => {
+      setData([ownWith(CENT, { quantity: 4 }), own(VDB)]);
+      await renderPage();
+
+      const totals = screen.getByTestId('collection-totals');
+      expect(totals).toHaveTextContent(/^5 copies$/);
+      expect(totals.textContent).not.toMatch(/paid/);
+    });
+
+    it('reads "2 copies" for one coin with 2 copies', async () => {
+      setData([ownWith(CENT, { quantity: 2 })]);
+      await renderPage();
+
+      expect(screen.getByTestId('collection-totals')).toHaveTextContent(/^2 copies$/);
+    });
+
+    it('shows a price of 0 as paid', async () => {
+      setData([ownWith(CENT, { pricePaid: '0.00', currency: 'USD' }), own(VDB)]);
+      await renderPage();
+
+      expect(screen.getByTestId('collection-totals')).toHaveTextContent(/^\$0\.00 paid$/);
+    });
+
+    it('covers the whole collection whatever the filters say', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+
+      search('odesa');
+      fireEvent.click(chip('Ukraine'));
+      setYears('2026', '');
+
+      expect(cardIds()).toEqual(['odesa']);
+      expect(screen.getByTestId('collection-totals')).toHaveTextContent(/^7 copies · \$1,639\.50 and €95\.00 paid$/);
+    });
+
+    it('is not rendered before the data has loaded', async () => {
+      useCollectionMock.mockReturnValue(queryResult({ isLoading: true }));
+      await renderPage();
+
+      expect(screen.queryByTestId('collection-totals')).not.toBeInTheDocument();
+    });
+
+    it('ignores a coin removed on this page', async () => {
+      setData(WITH_DETAILS);
+      const { rerender } = await renderPage();
+      expect(screen.getByTestId('collection-totals')).toHaveTextContent(/^7 copies/);
+
+      // Odesa (2 copies, €95.00) goes: the whole line changes with it.
+      fireEvent.click(within(card('odesa')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      setData(without(WITH_DETAILS, 'odesa'));
+      rerender(<CollectionPage />);
+      settle(null, { coinId: 'odesa', owned: false, coin: ODESA });
+
+      expect(card('odesa')).toHaveAttribute('data-state', 'missing');
+      const totals = screen.getByTestId('collection-totals');
+      expect(totals).toHaveTextContent(/^5 copies · \$1,639\.50 paid$/);
+      expect(totals.textContent).not.toContain('€');
+    });
+  });
+
+  describe('R22: the Spares filter', () => {
+    const WITH_SPARES = [
+      own(CENT),
+      ownWith(K25, { quantity: 2 }),
+      ownWith(DONETSK, { quantity: 3 }),
+      own(VDB),
+      own(K10),
+      own(ODESA),
+    ];
+
+    it('is hidden when the collection has no spares', async () => {
+      setData(LARGE);
+      await renderPage();
+
+      expect(screen.queryByTestId('collection-spares-chip')).not.toBeInTheDocument();
+    });
+
+    it('shows with the number of spares, and is not pressed', async () => {
+      setData(WITH_SPARES);
+      await renderPage();
+
+      const spares = screen.getByTestId('collection-spares-chip');
+      expect(spares).toHaveAttribute('aria-pressed', 'false');
+      expect(spares).toHaveTextContent('Spares');
+      expect(within(spares).getByTestId('collection-spares-chip-count')).toHaveTextContent(/^2$/);
+    });
+
+    it('a coin with exactly 1 copy is not a spare', async () => {
+      setData([ownWith(CENT, { quantity: 1 }), ownWith(VDB, { quantity: 2 })]);
+      await renderPage();
+
+      expect(within(screen.getByTestId('collection-spares-chip')).getByTestId('collection-spares-chip-count')).toHaveTextContent(
+        /^1$/,
+      );
+    });
+
+    it('shows only coins with 2 or more copies when pressed, and presses the chip', async () => {
+      setData(WITH_SPARES);
+      await renderPage();
+
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+
+      expect(screen.getByTestId('collection-spares-chip')).toHaveAttribute('aria-pressed', 'true');
+      expect(cardIds()).toEqual(['donetsk', 'k25']);
+      expect(screen.getByTestId('collection-shown-status')).toHaveTextContent(/^2 coins shown$/);
+    });
+
+    it('combines with the other filters: a coin must match all of them', async () => {
+      setData([
+        ownWith(K25, { quantity: 2 }),
+        ownWith(DONETSK, { quantity: 3 }),
+        ownWith(CENT, { quantity: 2 }),
+        own(VDB),
+      ]);
+      await renderPage();
+
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+      expect(cardIds()).toEqual(['donetsk', 'k25', 'cent-1909']);
+
+      fireEvent.click(chip('USA'));
+
+      expect(cardIds()).toEqual(['cent-1909']);
+    });
+
+    it('counts only spares that match every other filter, and makes the country counts respect Spares', async () => {
+      setData(WITH_SPARES);
+      await renderPage();
+
+      search('kopiyok');
+      expect(
+        within(screen.getByTestId('collection-spares-chip')).getByTestId('collection-spares-chip-count'),
+      ).toHaveTextContent(/^1$/);
+
+      search('');
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+
+      expect(chipCount(chip('Ukraine'))).toBe('2');
+      expect(chipCount(chip('USA'))).toBe('0');
+      expect(chipCount(screen.getByTestId('collection-country-chip-all'))).toBe('2');
+    });
+
+    it('counts as an active filter: Clear appears and turns it off', async () => {
+      setData(WITH_SPARES);
+      await renderPage();
+      expect(screen.queryByTestId('collection-filter-clear')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+      expect(screen.getByTestId('collection-filter-clear')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('collection-filter-clear'));
+
+      expect(screen.getByTestId('collection-spares-chip')).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByTestId('collection-filter-clear')).not.toBeInTheDocument();
+      expect(cardIds()).toEqual(['donetsk', 'odesa', 'k10', 'k25']);
+    });
+
+    it('with no matches shows the existing "No coins match" panel', async () => {
+      setData(WITH_SPARES);
+      await renderPage();
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+
+      search('lincoln');
+
+      expect(screen.getByTestId('collection-no-results')).toBeInTheDocument();
+    });
+
+    it('is not kept on reload (a new page starts with it off)', async () => {
+      setData(WITH_SPARES);
+      const first = await renderPage();
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+      first.unmount();
+
+      await renderPage();
+
+      expect(screen.getByTestId('collection-spares-chip')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('search does not look in notes (R23)', async () => {
+      setData([ownWith(CENT, { note: 'zxqvbn provenance' }), own(VDB)]);
+      await renderPage();
+
+      search('zxqvbn');
+
+      expect(screen.getByTestId('collection-no-results')).toBeInTheDocument();
+    });
+  });
+
+  describe('R20: ×N and the note mark', () => {
+    it('shows ×N and the note mark in the well of an owned card, only for the coins that have them', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+
+      expect(within(card('donetsk')).getByTestId('coin-card-copies')).toHaveTextContent('×3');
+      expect(within(card('donetsk')).getByTestId('coin-card-note')).toBeInTheDocument();
+      expect(within(card('odesa')).getByTestId('coin-card-copies')).toHaveTextContent('×2');
+      expect(within(card('odesa')).queryByTestId('coin-card-note')).not.toBeInTheDocument();
+      expect(within(card('cent-1909')).queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+      expect(within(card('vdb')).queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+    });
+
+    it('shows ×N and the note mark after the grade chip on rows', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+      fireEvent.click(screen.getByTestId('collection-layout-rows'));
+
+      expect(within(row('donetsk')).getByTestId('collection-row-copies')).toHaveTextContent('×3');
+      expect(within(row('donetsk')).getByTestId('collection-row-note')).toBeInTheDocument();
+      expect(within(row('odesa')).getByTestId('collection-row-copies')).toHaveTextContent('×2');
+      expect(within(row('odesa')).queryByTestId('collection-row-note')).not.toBeInTheDocument();
+      expect(within(row('vdb')).queryByTestId('collection-row-copies')).not.toBeInTheDocument();
+    });
+
+    it('never shows a price or the text of a note on this page', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+      fireEvent.click(screen.getByTestId('collection-layout-rows'));
+
+      const text = screen.getByTestId('collection-results').textContent ?? '';
+      expect(text).not.toContain('bought at the fair');
+      expect(text).not.toMatch(/1,?000\.50|95\.00|639\.00/);
+    });
+
+    it('shows none of them on a coin removed on this page', async () => {
+      setData(WITH_DETAILS);
+      const { rerender } = await renderPage();
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      setData(without(WITH_DETAILS, 'donetsk'));
+      rerender(<CollectionPage />);
+      settle(null, { coinId: 'donetsk', owned: false, coin: DONETSK });
+
+      const removed = card('donetsk');
+      expect(removed).toHaveAttribute('data-state', 'missing');
+      expect(within(removed).queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+      expect(within(removed).queryByTestId('coin-card-note')).not.toBeInTheDocument();
+      expect(within(removed).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+    });
+
+    it('keeps a removed coin under Spares until the user leaves the page', async () => {
+      setData(WITH_DETAILS);
+      const { rerender } = await renderPage();
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      setData(without(WITH_DETAILS, 'donetsk'));
+      rerender(<CollectionPage />);
+      settle(null, { coinId: 'donetsk', owned: false, coin: DONETSK });
+
+      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+
+      expect(cardIds()).toEqual(['donetsk', 'odesa']);
+    });
+  });
+
+  describe('R24: confirm before removing a coin with details', () => {
+    it('a card with details asks first, and sends nothing before Remove is confirmed', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+
+      const panel = screen.getByTestId('remove-details-panel');
+      expect(panel).toHaveTextContent('The copies, price and note you saved for this coin are deleted too.');
+      expect(mutateMock).not.toHaveBeenCalled();
+      expect(card('donetsk')).toHaveAttribute('data-status', 'idle');
+
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'donetsk', owned: false, coin: DONETSK_DETAILS.coin });
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(card('donetsk')).toHaveAttribute('data-status', 'pending');
+    });
+
+    it('never shows the amount or the note in the dialog', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+
+      const text = screen.getByTestId('remove-details-panel').textContent ?? '';
+      expect(text).not.toContain('bought at the fair');
+      expect(text).not.toMatch(/1,?000\.50/);
+    });
+
+    it('Cancel changes nothing', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+
+      fireEvent.click(screen.getByTestId('remove-details-cancel'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+      expect(card('donetsk')).toHaveAttribute('data-status', 'idle');
+      expect(card('donetsk')).toHaveAttribute('data-state', 'owned');
+    });
+
+    it('a row with details asks first too', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+      fireEvent.click(screen.getByTestId('collection-layout-rows'));
+
+      fireEvent.click(within(row('odesa')).getByTestId('status-toggle'));
+
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'odesa', owned: false, coin: ODESA });
+    });
+
+    it('a coin with only a grade is removed in one tap (a grade alone is not details)', async () => {
+      setData([ownWith(CENT, { grade: 'VF' }), own(VDB)]);
+      await renderPage();
+
+      fireEvent.click(within(card('cent-1909')).getByTestId('status-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('a coin with a price of 0 asks first (0 counts as a price)', async () => {
+      setData([ownWith(CENT, { pricePaid: '0.00', currency: 'USD' }), own(VDB)]);
+      await renderPage();
+
+      fireEvent.click(within(card('cent-1909')).getByTestId('status-toggle'));
+
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+    });
+
+    it('a coin with only a note asks first', async () => {
+      setData([ownWith(CENT, { note: 'a note' }), own(VDB)]);
+      await renderPage();
+
+      fireEvent.click(within(card('cent-1909')).getByTestId('status-toggle'));
+
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+    });
+
+    it('a coin without details is removed at once, with no dialog', async () => {
+      setData(WITH_DETAILS);
+      await renderPage();
+
+      fireEvent.click(within(card('vdb')).getByTestId('status-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'vdb', owned: false, coin: VDB });
+    });
+
+    it('adding a removed coin back never asks', async () => {
+      setData(WITH_DETAILS);
+      const { rerender } = await renderPage();
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      setData(without(WITH_DETAILS, 'donetsk'));
+      rerender(<CollectionPage />);
+      settle(null, { coinId: 'donetsk', owned: false, coin: DONETSK });
+      mutateMock.mockClear();
+
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('R25: Undo restores the values, from the toast and from the "Removed" card', () => {
+    const DONETSK_RESTORE = {
+      grade: 'VF',
+      quantity: 3,
+      pricePaid: '1000.50',
+      currency: 'USD',
+      note: 'bought at the fair',
+    };
+
+    async function removeDonetsk(data?: SetOwnershipResponse, items = WITH_DETAILS) {
+      setData(items);
+      const utils = await renderPage();
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+      if (screen.queryByTestId('remove-details-confirm')) {
+        fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      }
+      setData(without(items, 'donetsk'));
+      utils.rerender(<CollectionPage />);
+      settle(null, { coinId: 'donetsk', owned: false, coin: DONETSK }, data);
+      mutateMock.mockClear();
+      return utils;
+    }
+
+    const removalResponse = (removed: SetOwnershipResponse['removed']): SetOwnershipResponse => ({
+      coinId: 'donetsk',
+      owned: false,
+      ownedAt: null,
+      grade: null,
+      removed,
+    });
+
+    it('the toast Undo sends one re-own request that carries the server’s removed values', async () => {
+      await removeDonetsk(removalResponse({ ...DONETSK_RESTORE, grade: 'VF' } as never));
+
+      fireEvent.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({
+        coinId: 'donetsk',
+        owned: true,
+        coin: DONETSK,
+        restore: DONETSK_RESTORE,
+      });
+    });
+
+    it('the toggle on the "Removed" card does the same, also after the toast has gone', async () => {
+      await removeDonetsk(removalResponse({ ...DONETSK_RESTORE, grade: 'VF' } as never));
+      fireEvent.click(screen.getByTestId('undo-toast-dismiss'));
+      expect(screen.queryByTestId('undo-toast')).not.toBeInTheDocument();
+
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({
+        coinId: 'donetsk',
+        owned: true,
+        coin: DONETSK,
+        restore: DONETSK_RESTORE,
+      });
+    });
+
+    it('the toggle on a "Removed" row restores the values too', async () => {
+      setData(WITH_DETAILS);
+      const utils = await renderPage();
+      fireEvent.click(screen.getByTestId('collection-layout-rows'));
+      fireEvent.click(within(row('odesa')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      setData(without(WITH_DETAILS, 'odesa'));
+      utils.rerender(<CollectionPage />);
+      settle(
+        null,
+        { coinId: 'odesa', owned: false, coin: ODESA },
+        removalResponse({ grade: null, quantity: 2, pricePaid: '95.00', currency: 'EUR', note: null }),
+      );
+      mutateMock.mockClear();
+
+      fireEvent.click(within(row('odesa')).getByTestId('status-toggle'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({
+        coinId: 'odesa',
+        owned: true,
+        coin: ODESA,
+        restore: { quantity: 2, pricePaid: '95.00', currency: 'EUR' },
+      });
+    });
+
+    it('falls back to the values of the cached item when the answer carries none', async () => {
+      await removeDonetsk(undefined);
+
+      fireEvent.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(mutateMock).toHaveBeenCalledWith({
+        coinId: 'donetsk',
+        owned: true,
+        coin: DONETSK,
+        restore: DONETSK_RESTORE,
+      });
+    });
+
+    it('prefers the server’s values over the cached ones', async () => {
+      await removeDonetsk(
+        removalResponse({ grade: 'XF', quantity: 5, pricePaid: '7.00', currency: 'GBP', note: 'server note' }),
+      );
+
+      fireEvent.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(mutateMock).toHaveBeenCalledWith({
+        coinId: 'donetsk',
+        owned: true,
+        coin: DONETSK,
+        restore: { grade: 'XF', quantity: 5, pricePaid: '7.00', currency: 'GBP', note: 'server note' },
+      });
+    });
+
+    it('has no restore key when the removed coin had only default values', async () => {
+      setData(SMALL);
+      const utils = await renderPage();
+      fireEvent.click(within(card('vdb')).getByTestId('status-toggle'));
+      setData(without(SMALL, 'vdb'));
+      utils.rerender(<CollectionPage />);
+      settle(
+        null,
+        { coinId: 'vdb', owned: false, coin: VDB },
+        removalResponse({ grade: null, quantity: 1, pricePaid: null, currency: null, note: null }),
+      );
+      mutateMock.mockClear();
+
+      fireEvent.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect('restore' in (mutateMock.mock.calls[0][0] as object)).toBe(false);
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'vdb', owned: true, coin: VDB });
+    });
+
+    it('restores a coin that had only a grade', async () => {
+      setData(SMALL);
+      const utils = await renderPage();
+      fireEvent.click(within(card('vdb')).getByTestId('status-toggle'));
+      setData(without(SMALL, 'vdb'));
+      utils.rerender(<CollectionPage />);
+      settle(
+        null,
+        { coinId: 'vdb', owned: false, coin: VDB },
+        removalResponse({ grade: 'AU', quantity: 1, pricePaid: null, currency: null, note: null }),
+      );
+      mutateMock.mockClear();
+
+      fireEvent.click(screen.getByTestId('undo-toast-undo'));
+
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'vdb', owned: true, coin: VDB, restore: { grade: 'AU' } });
+    });
+
+    it('when a coin is removed a second time its entry is replaced, so Undo restores the newer values', async () => {
+      const utils = await removeDonetsk(removalResponse({ ...DONETSK_RESTORE, grade: 'VF' } as never));
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+      // Back in the collection, now with other values.
+      const changed = ownWith(DONETSK, { grade: null, quantity: 9, pricePaid: '1.00', currency: 'CHF', note: null });
+      setData([CENT_PRICED, changed, own(VDB), ODESA_DETAILS]);
+      utils.rerender(<CollectionPage />);
+      settle(null, { coinId: 'donetsk', owned: true, coin: DONETSK });
+      mutateMock.mockClear();
+
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      setData([CENT_PRICED, own(VDB), ODESA_DETAILS]);
+      utils.rerender(<CollectionPage />);
+      settle(
+        null,
+        { coinId: 'donetsk', owned: false, coin: DONETSK },
+        removalResponse({ grade: null, quantity: 9, pricePaid: '1.00', currency: 'CHF', note: null }),
+      );
+      mutateMock.mockClear();
+
+      fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({
+        coinId: 'donetsk',
+        owned: true,
+        coin: DONETSK,
+        restore: { quantity: 9, pricePaid: '1.00', currency: 'CHF' },
+      });
+    });
+
+    it('shows the values again once the coin is back (×N returns on the card)', async () => {
+      const utils = await removeDonetsk(removalResponse({ ...DONETSK_RESTORE, grade: 'VF' } as never));
+      fireEvent.click(screen.getByTestId('undo-toast-undo'));
+      setData(WITH_DETAILS);
+      utils.rerender(<CollectionPage />);
+      settle(null, { coinId: 'donetsk', owned: true, coin: DONETSK });
+
+      expect(card('donetsk')).toHaveAttribute('data-state', 'owned');
+      expect(within(card('donetsk')).getByTestId('coin-card-copies')).toHaveTextContent('×3');
+      expect(within(card('donetsk')).getByTestId('coin-card-note')).toBeInTheDocument();
     });
   });
 });

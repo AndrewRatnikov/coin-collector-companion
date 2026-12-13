@@ -2,12 +2,14 @@
  * Tests for: CollectionImportPage step 2 (add unmatched rows as own coins), with UnmatchedGroups,
  *            UnmatchedGroupRows, CatalogValueCombobox, ImportStepper and ImportSelectionBar through the page
  * Contract source: runs/run_20261211_063437/plan.md § Interface Contract and § Approach 8
- * Covers criteria: #13, #14, #15, #16, #17, #18, #19, #20, #21, #24 (from runs/run_20261211_063437/prd.md)
+ *                  and runs/run_20261212_220243/plan.md § Interface Contract (import-own-coins.ts buildSubmissions, Page: /collection/import)
+ * Covers criteria: #13, #14, #15, #16, #17, #18, #19, #20, #21, #24 (from runs/run_20261211_063437/prd.md);
+ *                  R38, own coins carry copies, price and note (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * jsdom has no matchMedia, so the phone list renders: the comboboxes are inside an expanded group.
- * Mocks: collection-import-api, catalog-api (getCatalog, getCatalogFacets), auth-token, next/navigation.
+ * Mocks: collection-import-api, collection-api (getCollection), catalog-api (getCatalog, getCatalogFacets), auth-token, next/navigation.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,11 +22,13 @@ import {
   type ImportConfirmResponse,
   type ImportPreviewResponse,
   type ImportPreviewRow,
+  type ImportRowDetails,
 } from '@coin-collector/shared';
 import CollectionImportPage from '@/app/collection/import/page';
 import { ApiError } from '@/lib/api-client';
 import { getStoredToken } from '@/lib/auth-token';
 import { getCatalogFacets } from '@/lib/catalog-api';
+import { getCollection } from '@/lib/collection-api';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
 
 vi.mock('next/navigation', () => ({
@@ -42,6 +46,10 @@ vi.mock('@/lib/collection-import-api', () => ({
   confirmImport: vi.fn(),
 }));
 
+vi.mock('@/lib/collection-api', () => ({
+  getCollection: vi.fn(),
+}));
+
 vi.mock('@/lib/catalog-api', () => ({
   getCatalog: vi.fn(),
   getCatalogFacets: vi.fn(),
@@ -57,6 +65,7 @@ function unmatched(
   year: number,
   prefill: { country?: string; denomination?: string } = {},
   grade: CoinGrade | null = null,
+  details?: ImportRowDetails,
 ): ImportPreviewRow {
   return {
     line,
@@ -77,6 +86,7 @@ function unmatched(
       mintMark: '',
       variety: '',
     },
+    ...(details ? { details } : {}),
   };
 }
 
@@ -109,11 +119,11 @@ const READY_1 = unmatched(3, 'U.S.', 'penny', 1961, USA_PREFILL, 'VF');
 const READY_2 = unmatched(4, 'U.S.', 'penny', 1962, USA_PREFILL);
 const NOT_READY = unmatched(5, 'Kanada', '1c', 1967);
 
-function previewResponse(rows: ImportPreviewRow[]): ImportPreviewResponse {
+function previewResponse(rows: ImportPreviewRow[], mapping: ImportPreviewResponse['mapping'] = { year: 0, country: 1, denomination: 2 }): ImportPreviewResponse {
   return {
     headers: ['Year', 'Country', 'Denomination'],
     delimiter: ',',
-    mapping: { year: 0, country: 1, denomination: 2 },
+    mapping,
     rows,
     summary: {
       total: rows.length,
@@ -135,8 +145,11 @@ function confirmResponse(overrides: Partial<ImportConfirmResponse> = {}): Import
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function reachStep2(rows: ImportPreviewRow[] = [MATCHED, READY_1, READY_2, NOT_READY]): Promise<User> {
-  previewImportMock.mockResolvedValue(previewResponse(rows));
+async function reachStep2(
+  rows: ImportPreviewRow[] = [MATCHED, READY_1, READY_2, NOT_READY],
+  options: { mapping?: ImportPreviewResponse['mapping']; onStep1?: (user: User) => Promise<void> } = {},
+): Promise<User> {
+  previewImportMock.mockResolvedValue(previewResponse(rows, options.mapping));
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -149,6 +162,8 @@ async function reachStep2(rows: ImportPreviewRow[] = [MATCHED, READY_1, READY_2,
   const file = new File(['Year,Country,Denomination\n'], 'c.csv', { type: 'text/csv' });
   await user.upload(await screen.findByTestId('import-file-input'), file);
   await user.click(screen.getByTestId('import-upload-submit'));
+  await screen.findByTestId('import-next');
+  if (options.onStep1) await options.onStep1(user);
   await user.click(await screen.findByTestId('import-next'));
   await screen.findByTestId('import-own-step');
   return user;
@@ -207,6 +222,8 @@ describe('CollectionImportPage step 2', () => {
     vi.mocked(getStoredToken).mockReturnValue('tok-abc');
     vi.mocked(getCatalogFacets).mockReset();
     vi.mocked(getCatalogFacets).mockResolvedValue({ countries: ['USA'], denominations: ['Cent'] });
+    vi.mocked(getCollection).mockReset();
+    vi.mocked(getCollection).mockResolvedValue([]);
   });
 
   it('shows the heading, the groups and nothing selected', async () => {
@@ -335,6 +352,75 @@ describe('CollectionImportPage step 2', () => {
     expect(submissions).toStrictEqual([
       { line: 3, country: 'USA', denomination: 'Cent', year: 1961, mintMark: '', variety: '', grade: 'VF' },
       { line: 4, country: 'USA', denomination: 'Cent', year: 1963, mintMark: 'D', variety: 'Proof' },
+    ]);
+  });
+
+  it('carries the copies, price with its currency and note of a selected row on its submission (R38)', async () => {
+    const withDetails = unmatched(3, 'U.S.', 'penny', 1961, USA_PREFILL, null, {
+      quantity: 3,
+      pricePaid: '45.50',
+      currency: 'GBP',
+      note: 'from my grandfather',
+    });
+    const plain = unmatched(4, 'U.S.', 'penny', 1962, USA_PREFILL);
+    const user = await reachStep2([MATCHED, withDetails, plain], {
+      mapping: { year: 0, country: 1, denomination: 2, copies: 3, totalPaid: 4, note: 5 },
+    });
+    await user.click(groupCheckbox(0));
+
+    await user.click(screen.getByTestId('import-confirm'));
+
+    await waitFor(() => {
+      expect(confirmImportMock).toHaveBeenCalledTimes(1);
+    });
+    const submissions = confirmImportMock.mock.calls[0][2];
+    expect(submissions).toStrictEqual([
+      {
+        line: 3,
+        country: 'USA',
+        denomination: 'Cent',
+        year: 1961,
+        mintMark: '',
+        variety: '',
+        quantity: 3,
+        pricePaid: '45.50',
+        currency: 'GBP',
+        note: 'from my grandfather',
+      },
+      { line: 4, country: 'USA', denomination: 'Cent', year: 1962, mintMark: '', variety: '' },
+    ]);
+  });
+
+  it('gives a price with no currency the "Prices with no currency are in" select, and keeps a price that names its own', async () => {
+    const noCurrency = unmatched(3, 'U.S.', 'penny', 1961, USA_PREFILL, null, {
+      quantity: null,
+      pricePaid: '10.00',
+      currency: null,
+      note: null,
+    });
+    const ownCurrency = unmatched(4, 'U.S.', 'penny', 1962, USA_PREFILL, null, {
+      quantity: null,
+      pricePaid: '20.00',
+      currency: 'CHF',
+      note: null,
+    });
+    const user = await reachStep2([MATCHED, noCurrency, ownCurrency], {
+      mapping: { year: 0, country: 1, denomination: 2, totalPaid: 3 },
+      onStep1: async (u) => {
+        await u.selectOptions(screen.getByTestId('import-default-currency'), 'EUR');
+      },
+    });
+    await user.click(groupCheckbox(0));
+
+    await user.click(screen.getByTestId('import-confirm'));
+
+    await waitFor(() => {
+      expect(confirmImportMock).toHaveBeenCalledTimes(1);
+    });
+    const submissions = confirmImportMock.mock.calls[0][2];
+    expect(submissions?.map((s) => [s.line, s.pricePaid, s.currency])).toEqual([
+      [3, '10.00', 'EUR'],
+      [4, '20.00', 'CHF'],
     ]);
   });
 

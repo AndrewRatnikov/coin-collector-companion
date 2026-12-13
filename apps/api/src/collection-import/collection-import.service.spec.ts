@@ -3,18 +3,22 @@
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Service: collection-import.service.ts)
  *                   and runs/run_20261104_064643/plan.md § Approach 5 and § Interface Contract (CollectionImportService)
  *                   and runs/run_20261211_063437/plan.md § Interface Contract (CollectionImportService)
+ *                   and runs/run_20261212_220243/plan.md § Interface Contract (API: import cells)
  * Covers criteria: #2, #3, #4, #5, #6, #9, #11, #13, #22 (from runs/run_20261005_212015/prd.md);
  *                  #5, #6, #7, #8, #9, #10, #11, #12 (from runs/run_20261104_064643/prd.md);
- *                  #5, #7 (from runs/run_20261211_063437/prd.md)
+ *                  #5, #7 (from runs/run_20261211_063437/prd.md); #21, #22 (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * PrismaService is mocked entirely. Every write method the plan lists is provided as a jest.fn() so the
  * tests can prove that preview() calls none of them and confirm() without grades calls only
  * ownership.createMany. For graded confirm, $transaction runs its callback with the same mock as `tx`.
- * No real DB or network. Confirm with submissions is covered in collection-import.confirm-submissions.spec.ts.
+ * No real DB or network. Confirm with submissions is covered in collection-import.confirm-submissions.spec.ts;
+ * confirm with details in collection-import.confirm-details.spec.ts.
  *
  * run_20261203_215929: the catalog rows spread NO_COIN_PHOTOS instead of the old image fields.
+ * run_20261212_220243: a "Notes" header is now mapped to the note field, so the suggested mapping in the first
+ * preview-result test gains note: 5. A new block covers preview rows' `details` and the detail warnings.
  */
 
 import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
@@ -202,6 +206,12 @@ describe('CollectionImportService', () => {
       expect(result.rows).toHaveLength(1);
     });
 
+    it('the file limit is 5 MB (5,242,880 bytes)', async () => {
+      expect(IMPORT_MAX_FILE_BYTES).toBe(5_242_880);
+      const justOver = csvFile('Year,Country,Denomination\n1950,USA,Cent\n', { size: 1_048_577 });
+      await expect(service.preview('user-1', justOver, undefined)).resolves.toBeDefined();
+    });
+
     it.each([
       ['an empty file', Buffer.alloc(0), 'IMPORT_EMPTY'],
       ['a binary file (NUL bytes)', Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x01]), 'IMPORT_NOT_CSV'],
@@ -258,7 +268,7 @@ describe('CollectionImportService', () => {
 
       expect(result.headers).toEqual(['Year', 'Country', 'Denomination', 'Mint Mark', 'Variety', 'Notes']);
       expect(result.delimiter).toBe(',');
-      expect(result.mapping).toEqual({ year: 0, country: 1, denomination: 2, mintMark: 3, variety: 4 });
+      expect(result.mapping).toEqual({ year: 0, country: 1, denomination: 2, mintMark: 3, variety: 4, note: 5 });
       expect(result.rows).toHaveLength(3);
       expect(result.rows.map((r) => r.line)).toEqual([2, 3, 4]);
       expect(result.rows.map((r) => r.status)).toEqual(['matched', 'matched', 'unmatched']);
@@ -337,6 +347,77 @@ describe('CollectionImportService', () => {
         mintMark: '',
         variety: '',
       });
+    });
+  });
+
+  describe('preview: details (run_20261212_220243, criteria #21, #22)', () => {
+    const header = 'Year,Country,Denomination,Mint Mark,Quantity,Price paid,Currency,Notes\n';
+
+    it('returns the values read from each row, and maps all four columns without manual help', async () => {
+      const file = csvFile(
+        header + '1950,USA,Cent,D,3,"1,450.50",eur,"two\nlines"\n' + '1909,USA,Cent,S,,,,\n',
+      );
+      const result = await service.preview('user-1', file, undefined);
+
+      expect(result.mapping).toMatchObject({ copies: 4, totalPaid: 5, currency: 6, note: 7 });
+      expect(result.rows[0].details).toEqual({
+        quantity: 3,
+        pricePaid: '1450.50',
+        currency: 'EUR',
+        note: 'two\nlines',
+      });
+      expect(result.rows[1].details).toEqual({ quantity: null, pricePaid: null, currency: null, note: null });
+      expect(result.warnings).toEqual([]);
+    });
+
+    it('reads a different row differently', async () => {
+      const file = csvFile(header + '1950,USA,Cent,D,7,€9,,hi\n' + '1909,USA,Cent,S,2,$4,,\n');
+      const result = await service.preview('user-1', file, undefined);
+
+      expect(result.rows[0].details).toMatchObject({ quantity: 7, pricePaid: '9.00', currency: 'EUR', note: 'hi' });
+      expect(result.rows[1].details).toMatchObject({ quantity: 2, pricePaid: '4.00', currency: 'USD', note: null });
+    });
+
+    it('has no details key when none of the four columns is mapped', async () => {
+      const file = csvFile('Year,Country,Denomination\n1950,USA,Cent\n');
+      const result = await service.preview('user-1', file, undefined);
+
+      expect(result.rows[0]).not.toHaveProperty('details');
+    });
+
+    it('has the details key as soon as one of the four columns is mapped', async () => {
+      const mapping = JSON.stringify({ year: 0, country: 1, denomination: 2, note: 3 });
+      const result = await service.preview('user-1', csvFile('a,b,c,d\n1950,USA,Cent,hello\n'), mapping);
+
+      expect(result.rows[0].details).toEqual({ quantity: null, pricePaid: null, currency: null, note: 'hello' });
+    });
+
+    it('lists unreadable cells as warnings after the grade ones, and keeps the row status', async () => {
+      const file = csvFile(
+        'Year,Country,Denomination,Mint Mark,Grade,Quantity,Price paid,Notes\n' +
+          '1950,USA,Cent,D,shiny,two,zł 5,ok\n' +
+          '1909,USA,Cent,S,VF,1,5,' +
+          'x'.repeat(1001) +
+          '\n',
+      );
+      const result = await service.preview('user-1', file, undefined);
+
+      expect(result.rows.map((r) => r.status)).toEqual(['matched', 'matched']);
+      expect(result.warnings).toEqual([
+        { line: 2, code: 'grade_not_recognised', value: 'shiny' },
+        { line: 2, code: 'copies_not_recognised', value: 'two' },
+        { line: 2, code: 'price_not_recognised', value: 'zł 5' },
+        { line: 3, code: 'note_too_long', value: '' },
+      ]);
+      expect(result.rows[0].details).toMatchObject({ quantity: null, pricePaid: null });
+      expect(result.rows[1].details?.note).toBeNull();
+    });
+
+    it('never returns stored values: the preview reads no ownership columns beyond coinId', async () => {
+      prisma.ownership.findMany.mockResolvedValue([{ coinId: COIN_1950_D }]);
+      await service.preview('user-1', csvFile(header + '1950,USA,Cent,D,2,5,USD,n\n'), undefined);
+
+      expect(prisma.ownership.findMany).toHaveBeenCalledWith({ where: { userId: 'user-1' }, select: { coinId: true } });
     });
   });
 
@@ -564,6 +645,21 @@ describe('CollectionImportService', () => {
         expect(prisma.coin.findMany).toHaveBeenCalledTimes(1);
         expect(prisma.coin.count).not.toHaveBeenCalled();
         expect(prisma.ownership.findMany).not.toHaveBeenCalled();
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expectNoWritesExcept(prisma, [prisma.ownership.createMany]);
+      },
+    );
+
+    it.each([['omitted', undefined], ['an empty array', [] as never[]]])(
+      'with details %s the database calls are exactly the old ones (no raw statement, no transaction)',
+      async (_label, details) => {
+        prisma.coin.findMany.mockResolvedValue([{ id: COIN_1950_D }]);
+        prisma.ownership.createMany.mockResolvedValue({ count: 1 });
+
+        const result = await service.confirm('user-1', [COIN_1950_D], [], [], details);
+
+        expect(result).toEqual({ requested: 1, created: 1, alreadyOwned: 0, ...NONE_SUBMITTED });
         expect(prisma.$executeRaw).not.toHaveBeenCalled();
         expect(prisma.$transaction).not.toHaveBeenCalled();
         expectNoWritesExcept(prisma, [prisma.ownership.createMany]);

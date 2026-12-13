@@ -12,6 +12,7 @@
  *                   Approach §2 (the exact Prisma calls of findAllPublic)
  *                   runs/run_20261207_224401/plan.md § Interface Contract (API: SetsService — getSourceUpdates,
  *                   applySourceUpdates, patchCoins dismissals) and Approach §3 (the exact Prisma calls)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract (API: GET /sets/:id/gaps)
  * Covers criteria: #1, #3, #4, #5, #6, #7, #8, #9, #10 (from runs/run_20260719_200109/prd.md)
  *                   #1, #2 [validated in dto spec, not here], #3, #4, #5, #6, #7, #8, #9, #10,
  *                   #11, #12, #17 (from runs/run_20260720_070901/prd.md)
@@ -28,6 +29,9 @@
  *                   q, origin, sort orders, in-memory name_asc, counts)
  *                   #6, #7, #8, #9, #10, #11, #12, #13, #14, #16 (from runs/run_20261207_224401/prd.md — set
  *                   sync: new-coins query, apply, patchCoins dismissals)
+ *                   #26, R2, R3, R28 (from runs/run_20261212_220243/prd.md — the gap view carries quantity and
+ *                   hasDetails on owned slots only, never a price, currency or note; the canonical gaps query and
+ *                   response stay as they were)
  *
  * CONTRACT_GAP: none.
  *
@@ -61,6 +65,11 @@
  * the end cover getSourceUpdates, applySourceUpdates and the patchCoins dismissal writes. With mocked
  * Prisma, "a removed / dismissed / other user's pending coin is not offered" is proven by the exact
  * `where` shape (anti-joins + status OR); the e2e suite proves it against a real database.
+ *
+ * run_20261212_220243: the two assertions on the `ownerships` select of GET /sets/:id/gaps change from
+ * `{ grade: true }` to `{ grade: true, quantity: true, pricePaid: true, note: true }`. A new block after the
+ * grade block covers `quantity` and `hasDetails` on owned slots, and that a slot never carries price, currency
+ * or note. Another block pins that getCanonicalGaps keeps `select: { grade: true }` and its response.
  */
 
 import { isDeepStrictEqual } from 'node:util';
@@ -1639,7 +1648,10 @@ describe('SetsService', () => {
               coin: {
                 select: {
                   ...CATALOG_COIN_SELECT,
-                  ownerships: { where: { userId: 'user-1' }, select: { grade: true } },
+                  ownerships: {
+                    where: { userId: 'user-1' },
+                    select: { grade: true, quantity: true, pricePaid: true, note: true },
+                  },
                 },
               },
             },
@@ -1714,6 +1726,7 @@ describe('SetsService', () => {
 
       const result = await service.getGaps('user-1', uuidC);
 
+      // A mocked row without the new columns reads as 1 copy and no details.
       expect(result.slots).toEqual([
         {
           id: 'usc-1',
@@ -1721,6 +1734,8 @@ describe('SetsService', () => {
           coin: { id: 'coin-a' },
           owned: true,
           grade: null,
+          quantity: 1,
+          hasDetails: false,
         },
         { id: 'usc-2', position: 2, coin: { id: 'coin-b' }, owned: false, grade: null },
       ]);
@@ -1927,13 +1942,200 @@ describe('SetsService', () => {
               coin: {
                 select: {
                   ...CATALOG_COIN_SELECT,
-                  ownerships: { where: { userId: 'user-9' }, select: { grade: true } },
+                  ownerships: {
+                    where: { userId: 'user-9' },
+                    select: { grade: true, quantity: true, pricePaid: true, note: true },
+                  },
                 },
               },
             },
           },
         },
       });
+    });
+  });
+
+  describe('getGaps — quantity and hasDetails (criterion #26, R2, R3, R28 from run_20261212_220243/prd.md)', () => {
+    type OwnershipRow = Record<string, unknown>;
+
+    function detailFor(...ownerships: (OwnershipRow[] | null)[]) {
+      return {
+        id: uuidC,
+        userId: 'someone-else',
+        minGrade: null,
+        coins: ownerships.map((rows, index) => ({
+          id: `usc-${index + 1}`,
+          position: index + 1,
+          coin: { id: `coin-${index + 1}`, ownerships: rows ?? [] },
+        })),
+      };
+    }
+
+    const row = (values: OwnershipRow) => [
+      { grade: null, quantity: 1, pricePaid: null, note: null, ...values },
+    ];
+
+    it('gives an owned slot its number of copies and hasDetails true when there are 2 or more copies', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor(row({ quantity: 3 })));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0].owned).toBe(true);
+      expect(result.slots[0].quantity).toBe(3);
+      expect(result.slots[0].hasDetails).toBe(true);
+    });
+
+    it('follows the stored quantity (a different row gives a different number)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(
+        detailFor(row({ quantity: 2 }), row({ quantity: 9999 })),
+      );
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots.map((s) => s.quantity)).toEqual([2, 9999]);
+    });
+
+    it('has hasDetails false for one copy, no price and no note', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor(row({})));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0].quantity).toBe(1);
+      expect(result.slots[0].hasDetails).toBe(false);
+    });
+
+    it('a grade alone is not details', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor(row({ grade: 'XF' })));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0].grade).toBe('XF');
+      expect(result.slots[0].hasDetails).toBe(false);
+    });
+
+    it('a price of 0 counts as a price, so hasDetails is true', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor(row({ pricePaid: '0.00' })));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0].quantity).toBe(1);
+      expect(result.slots[0].hasDetails).toBe(true);
+    });
+
+    it('a note alone makes hasDetails true', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor(row({ note: 'from my uncle' })));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0].hasDetails).toBe(true);
+    });
+
+    it('gives a missing slot neither key', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor(row({ quantity: 4 }), null));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0]).toHaveProperty('quantity', 4);
+      expect(result.slots[1].owned).toBe(false);
+      expect(result.slots[1]).not.toHaveProperty('quantity');
+      expect(result.slots[1]).not.toHaveProperty('hasDetails');
+    });
+
+    it('never returns a price, a currency or a note, only quantity and hasDetails', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(
+        detailFor(
+          row({ quantity: 2, pricePaid: '1450.00', currency: 'EUR', note: 'secret provenance note', grade: 'VF' }),
+        ),
+      );
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      const slot = result.slots[0];
+      expect(Object.keys(slot).sort()).toEqual(
+        ['coin', 'grade', 'hasDetails', 'id', 'owned', 'position', 'quantity'].sort(),
+      );
+      expect(slot).not.toHaveProperty('pricePaid');
+      expect(slot).not.toHaveProperty('currency');
+      expect(slot).not.toHaveProperty('note');
+      const body = JSON.stringify(result);
+      expect(body).not.toContain('secret provenance note');
+      expect(body).not.toContain('1450');
+      expect(body).not.toContain('EUR');
+    });
+
+    it('reads a mocked row without the new columns as 1 copy and no details', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue(detailFor([{ grade: 'F' }]));
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.slots[0].quantity).toBe(1);
+      expect(result.slots[0].hasDetails).toBe(false);
+    });
+
+    it('does not change ownedCount, totalCount, completionPercent or the upgrade fields (R3)', async () => {
+      mockPrismaService.userSet.findUnique.mockResolvedValue({
+        ...detailFor(row({ quantity: 5, grade: 'F' }), row({ quantity: 1, grade: 'XF' }), null, null),
+        minGrade: 'VF',
+      });
+
+      const result = await service.getGaps('user-1', uuidC);
+
+      expect(result.ownedCount).toBe(2);
+      expect(result.totalCount).toBe(4);
+      expect(result.completionPercent).toBe(50);
+      expect(result.slots.map((s) => s.needsUpgrade)).toEqual([true, false, false, false]);
+      expect(result.upgradeCount).toBe(1);
+    });
+  });
+
+  describe('getCanonicalGaps — unchanged by copies, price and note (criterion #26 from run_20261212_220243/prd.md)', () => {
+    const CHECKLIST_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+
+    it('keeps ownerships select { grade: true }, filtered to the caller', async () => {
+      mockPrismaService.canonicalSet.findUnique.mockResolvedValue({ id: CHECKLIST_ID, coins: [] });
+
+      await service.getCanonicalGaps('user-1', CHECKLIST_ID);
+
+      expect(mockPrismaService.canonicalSet.findUnique).toHaveBeenCalledWith({
+        where: { id: CHECKLIST_ID },
+        select: {
+          id: true,
+          coins: {
+            orderBy: { position: 'asc' },
+            select: {
+              id: true,
+              position: true,
+              coin: {
+                select: {
+                  ...CATALOG_COIN_SELECT,
+                  ownerships: { where: { userId: 'user-1' }, select: { grade: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+    });
+
+    it('returns slots with only the old keys: no quantity and no hasDetails, owned or not', async () => {
+      mockPrismaService.canonicalSet.findUnique.mockResolvedValue({
+        id: CHECKLIST_ID,
+        coins: [
+          { id: 'csc-1', position: 1, coin: { id: 'coin-a', ownerships: [{ grade: 'XF' }] } },
+          { id: 'csc-2', position: 2, coin: { id: 'coin-b', ownerships: [] } },
+        ],
+      });
+
+      const result = await service.getCanonicalGaps('user-1', CHECKLIST_ID);
+
+      expect(result.slots).toEqual([
+        { id: 'csc-1', position: 1, coin: { id: 'coin-a' }, owned: true, grade: 'XF' },
+        { id: 'csc-2', position: 2, coin: { id: 'coin-b' }, owned: false, grade: null },
+      ]);
+      for (const slot of result.slots) {
+        expect(slot).not.toHaveProperty('quantity');
+        expect(slot).not.toHaveProperty('hasDetails');
+      }
     });
   });
 
