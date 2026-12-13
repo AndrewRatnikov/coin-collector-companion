@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { trapTab } from './sheet';
 
 export type ConfirmDialogVariant = 'default' | 'danger';
 
@@ -15,7 +16,13 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   testIdPrefix?: string;
   variant?: ConfirmDialogVariant;
+  /**
+   * Opt-in focus handling (default false): on open focuses the cancel button, keeps Tab inside
+   * the dialog, and on close returns focus to the element that had it, if it is still there.
+   */
+  manageFocus?: boolean;
 }
+
 
 // A small centered confirmation dialog (overlay + panel, Escape/overlay-click to
 // cancel) for destructive actions — distinct from Sheet (which slides in from the
@@ -34,7 +41,28 @@ export function ConfirmDialog({
   onCancel,
   testIdPrefix = 'confirm-dialog',
   variant = 'default',
+  manageFocus = false,
 }: ConfirmDialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open || !manageFocus) return;
+
+    const previous = document.activeElement;
+    cancelRef.current?.focus({ preventScroll: true });
+
+    function handleTab(event: KeyboardEvent) {
+      if (event.key === 'Tab' && panelRef.current) trapTab(event, panelRef.current);
+    }
+
+    document.addEventListener('keydown', handleTab);
+    return () => {
+      document.removeEventListener('keydown', handleTab);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [open, manageFocus]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -65,6 +93,7 @@ export function ConfirmDialog({
         className="absolute inset-0 bg-scrim"
       />
       <div
+        ref={panelRef}
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
@@ -96,6 +125,7 @@ export function ConfirmDialog({
         <div className="flex justify-end gap-3">
           <button
             type="button"
+            ref={cancelRef}
             data-testid={`${testIdPrefix}-cancel`}
             onClick={onCancel}
             className={
