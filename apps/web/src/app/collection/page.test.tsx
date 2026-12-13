@@ -1315,15 +1315,57 @@ describe('CollectionPage', () => {
     it('keeps a removed coin under Spares until the user leaves the page', async () => {
       setData(WITH_DETAILS);
       const { rerender } = await renderPage();
+      expect(
+        within(screen.getByTestId('collection-spares-chip')).getByTestId('collection-spares-chip-count'),
+      ).toHaveTextContent(/^2$/);
+
       fireEvent.click(within(card('donetsk')).getByTestId('status-toggle'));
       fireEvent.click(screen.getByTestId('remove-details-confirm'));
       setData(without(WITH_DETAILS, 'donetsk'));
       rerender(<CollectionPage />);
       settle(null, { coinId: 'donetsk', owned: false, coin: DONETSK });
 
-      fireEvent.click(screen.getByTestId('collection-spares-chip'));
+      // R22/criterion 19: the removed Donetsk (3 copies before removal) still counts as a spare, so the
+      // count stays at 2 (Donetsk and Odesa), not 1 as it would from the owned items alone.
+      const spares = screen.getByTestId('collection-spares-chip');
+      expect(within(spares).getByTestId('collection-spares-chip-count')).toHaveTextContent(/^2$/);
+
+      fireEvent.click(spares);
 
       expect(cardIds()).toEqual(['donetsk', 'odesa']);
+      expect(card('donetsk')).toHaveAttribute('data-state', 'missing');
+      expect(card('odesa')).toHaveAttribute('data-state', 'owned');
+    });
+
+    it('removing the only spare keeps the chip, with its count, and lists that coin as Removed under it', async () => {
+      const items = [ownWith(K25, { quantity: 2 }), own(VDB)];
+      setData(items);
+      const { rerender } = await renderPage();
+      expect(
+        within(screen.getByTestId('collection-spares-chip')).getByTestId('collection-spares-chip-count'),
+      ).toHaveTextContent(/^1$/);
+
+      // K25 has 2 copies, so it has details: removing it goes through the dialog.
+      fireEvent.click(within(card('k25')).getByTestId('status-toggle'));
+      fireEvent.click(screen.getByTestId('remove-details-confirm'));
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'k25', owned: false, coin: K25 });
+      setData(without(items, 'k25'));
+      rerender(<CollectionPage />);
+      settle(null, { coinId: 'k25', owned: false, coin: K25 });
+
+      // No owned coin is a spare any more, but the removed K25 still is: the chip must not vanish.
+      const spares = screen.getByTestId('collection-spares-chip');
+      expect(spares).toHaveAttribute('aria-pressed', 'false');
+      expect(within(spares).getByTestId('collection-spares-chip-count')).toHaveTextContent(/^1$/);
+
+      fireEvent.click(spares);
+
+      expect(screen.getByTestId('collection-spares-chip')).toHaveAttribute('aria-pressed', 'true');
+      expect(cardIds()).toEqual(['k25']);
+      const removed = card('k25');
+      expect(removed).toHaveAttribute('data-state', 'missing');
+      expect(within(removed).getByTestId('coin-card-status')).toHaveTextContent(/^Removed$/);
+      expect(screen.queryByTestId('collection-no-results')).not.toBeInTheDocument();
     });
   });
 
