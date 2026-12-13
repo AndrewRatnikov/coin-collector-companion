@@ -15,6 +15,10 @@ export interface CollectionFilterBarProps {
   onChange: (next: CollectionViewFilters) => void;
   chips: CountryChips;
   onClear: () => void;
+  /** Spares that match every other filter. */
+  sparesCount: number;
+  /** Any displayed item is a spare, or the Spares filter is on. */
+  showSpares: boolean;
 }
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
@@ -59,7 +63,14 @@ function ChipCount({ count }: { count: number }) {
  * country), a From/To year range and Clear. Under 900px the chips scroll in one row and the
  * year range hides behind a Years chip.
  */
-export function CollectionFilterBar({ filters, onChange, chips, onClear }: CollectionFilterBarProps) {
+export function CollectionFilterBar({
+  filters,
+  onChange,
+  chips,
+  onClear,
+  sparesCount,
+  showSpares,
+}: CollectionFilterBarProps) {
   const { t } = useTranslation();
   const yearsId = useId();
   const [yearsOpen, setYearsOpen] = useState(false);
@@ -117,6 +128,24 @@ export function CollectionFilterBar({ filters, onChange, chips, onClear }: Colle
             <ChipCount count={count} />
           </button>
         ))}
+        {showSpares && (
+          <>
+            <span aria-hidden="true" className="h-6 w-px flex-none bg-neutral-300 max-[899px]:hidden" />
+            {/* One element: after the country chips on desktop, first in the scrolling row on phone. */}
+            <button
+              type="button"
+              data-testid="collection-spares-chip"
+              aria-pressed={filters.sparesOnly}
+              onClick={() => onChange({ ...filters, sparesOnly: !filters.sparesOnly })}
+              className={`${CHIP_CLASSNAME} max-[899px]:order-first`}
+            >
+              {t('collection.spares')}
+              <span data-testid="collection-spares-chip-count" className="font-mono tabular-nums text-xs opacity-80">
+                {sparesCount}
+              </span>
+            </button>
+          </>
+        )}
         <button
           type="button"
           data-testid="collection-years-toggle"

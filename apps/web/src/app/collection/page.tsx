@@ -2,27 +2,39 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { getCoinName, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
+import {
+  getCoinName,
+  hasOwnershipDetails,
+  type CatalogCoin,
+  type OwnershipItem,
+  type OwnershipValues,
+} from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { CollectionEmpty } from '@/components/collection/collection-empty';
 import { CollectionFilterBar } from '@/components/collection/collection-filter-bar';
 import { CollectionSubgroupSection } from '@/components/collection/collection-subgroup';
 import { SEGMENT_BUTTON_CLASSNAME, SEGMENT_GROUP_CLASSNAME } from '@/components/sets/set-view-switch';
 import type { CoinCardStatus } from '@/components/ui/coin-card';
+import { RemoveDetailsDialog } from '@/components/ui/remove-details-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UndoToastProvider, useUndoToast } from '@/components/ui/undo-toast';
 import {
   EMPTY_COLLECTION_FILTERS,
   filterCollection,
+  getCollectionTotals,
   getCountryChips,
+  getSparesCount,
   groupCollection,
   hasActiveFilters,
+  isSpare,
   isSubgroupOpen,
   mergeSessionRemoved,
   type CollectionLayout,
   type CollectionViewFilters,
 } from '@/lib/collection-view';
 import { getCollection } from '@/lib/collection-api';
+import { ownershipValuesOf, restorePatch } from '@/lib/coin-details';
+import { formatCopies, formatMoney } from '@/lib/money';
 import { downloadCollectionCsv } from '@/lib/collection-export';
 import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { useCollection, useSetOwnership } from '@/lib/hooks/use-collection';
@@ -81,7 +93,7 @@ function DownloadIcon() {
 }
 
 function CollectionList() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const toast = useUndoToast();
 
   const { data, isLoading, isError } = useCollection();
@@ -92,6 +104,13 @@ function CollectionList() {
   // whether a coin is owned always comes from the shared collection cache.
   const [removed, setRemoved] = useState<OwnershipItem[]>([]);
   const displayItems = mergeSessionRemoved(owned, removed);
+
+  // The values each coin removed on this page had, for Undo (R25): the server's `removed` when
+  // the answer has it, else the cached item. A ref, so a toast's Undo reads the latest entry.
+  const removedValuesRef = useRef(new Map<string, OwnershipValues>());
+
+  // An owned coin with details asks before it is removed (R24).
+  const [confirmItem, setConfirmItem] = useState<OwnershipItem | null>(null);
 
   // The ref is the source of truth (a second click can land before the state re-renders);
   // the state copy drives rendering.
@@ -145,13 +164,14 @@ function CollectionList() {
   }
 
   const ownership = useSetOwnership({
-    onSettled: (error, { coinId, owned: nowOwned, coin }) => {
+    onSettled: (error, { coinId, owned: nowOwned, coin }, response) => {
       markPending(coinId, false);
       if (error) {
         markFailed(coinId, true);
         return;
       }
       if (nowOwned) return;
+      if (response?.removed) removedValuesRef.current.set(coinId, ownershipValuesOf(response.removed));
       const removedCoin = coin ?? coinFor(coinId);
       if (!removedCoin) return;
       const { title } = getCoinName(removedCoin);
@@ -166,16 +186,40 @@ function CollectionList() {
     if (pendingRef.current.has(coinId)) return;
     markPending(coinId, true);
     markFailed(coinId, false);
-    ownership.mutate({ coinId, owned: nextOwned, coin });
+    if (!nextOwned) {
+      ownership.mutate({ coinId, owned: false, coin });
+      return;
+    }
+    const values = removedValuesRef.current.get(coinId);
+    const restore = values ? restorePatch(values) : null;
+    ownership.mutate(restore ? { coinId, owned: true, coin, restore } : { coinId, owned: true, coin });
+  }
+
+  function remove(item: OwnershipItem) {
+    // A coin removed a second time replaces its entry, so Undo brings back the newer values.
+    removedValuesRef.current.set(item.coinId, ownershipValuesOf(item));
+    setRemoved((current) => [...current.filter((r) => r.coinId !== item.coinId), item]);
+    setOwned(item.coinId, item.coin, false);
   }
 
   function handleToggle(item: OwnershipItem) {
     if (pendingRef.current.has(item.coinId)) return;
     const isOwnedNow = ownedIds.has(item.coinId);
-    if (isOwnedNow) {
-      setRemoved((current) => (current.some((r) => r.coinId === item.coinId) ? current : [...current, item]));
+    if (!isOwnedNow) {
+      setOwned(item.coinId, item.coin, true);
+      return;
     }
-    setOwned(item.coinId, item.coin, !isOwnedNow);
+    if (hasOwnershipDetails(ownershipValuesOf(item))) {
+      setConfirmItem(item);
+      return;
+    }
+    remove(item);
+  }
+
+  function handleConfirmRemove() {
+    const item = confirmItem;
+    setConfirmItem(null);
+    if (item && !pendingRef.current.has(item.coinId)) remove(item);
   }
 
   function statusFor(coinId: string): CoinCardStatus {
@@ -208,6 +252,21 @@ function CollectionList() {
   const coinSwap = useCoinSwap(filtered.map((item) => item.coinId));
   const chips = getCountryChips(displayItems, filters);
   const filtersActive = hasActiveFilters(filters);
+  const sparesCount = getSparesCount(displayItems, filters);
+  const showSpares = filters.sparesOnly || displayItems.some(isSpare);
+
+  // The totals line (R21): the owned items only, whatever the filters say.
+  const totals = getCollectionTotals(owned);
+  const totalsParts: string[] = [];
+  if (totals.copies !== null) {
+    totalsParts.push(fill(t('collection.totalsCopies'), { n: formatCopies(totals.copies, locale) }));
+  }
+  if (totals.paid.length > 0) {
+    const amounts = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+      totals.paid.map(({ currency, amount }) => formatMoney(amount, currency, locale)),
+    );
+    totalsParts.push(fill(t('collection.totalsPaid'), { amounts }));
+  }
 
   function countText(n: number): string {
     return n === 1 ? t('collection.coinCountOne') : fill(t('collection.coinCount'), { n });
@@ -245,6 +304,11 @@ function CollectionList() {
                   {part}
                 </span>
               ))}
+            </p>
+          )}
+          {data && totalsParts.length > 0 && (
+            <p data-testid="collection-totals" className="text-[15px] text-neutral-700">
+              {totalsParts.join(' · ')}
             </p>
           )}
         </div>
@@ -333,7 +397,14 @@ function CollectionList() {
 
       {data && displayItems.length > 0 && (
         <>
-          <CollectionFilterBar filters={filters} onChange={updateFilters} chips={chips} onClear={clearFilters} />
+          <CollectionFilterBar
+            filters={filters}
+            onChange={updateFilters}
+            chips={chips}
+            onClear={clearFilters}
+            sparesCount={sparesCount}
+            showSpares={showSpares}
+          />
 
           <p data-testid="collection-shown-status" role="status" aria-live="polite" className="sr-only">
             {shownText}
@@ -403,6 +474,12 @@ function CollectionList() {
           )}
         </>
       )}
+
+      <RemoveDetailsDialog
+        request={confirmItem ? { kind: 'one', title: getCoinName(confirmItem.coin).title } : null}
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setConfirmItem(null)}
+      />
     </main>
   );
 }
