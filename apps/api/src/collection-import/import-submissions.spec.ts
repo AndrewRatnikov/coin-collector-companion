@@ -1,7 +1,12 @@
 /**
  * Tests for: submissionKey, collapseSubmissions, resolveSubmission (pure helpers)
  * Contract source: runs/run_20261211_063437/plan.md § Interface Contract (import-submissions.ts)
- * Covers criteria: #10, #11 (from runs/run_20261211_063437/prd.md)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract (collapseSubmissions merges details)
+ * Covers criteria: #10, #11 (from runs/run_20261211_063437/prd.md); #23 (from runs/run_20261212_220243/prd.md)
+ *
+ * run_20261212_220243: collapseSubmissions keeps the lowest line per key and its grade, as before; for each of
+ * quantity, price with its currency, and note, the first line (ascending) that has a value wins.
+ * Earlier tests are unchanged.
  *
  * CONTRACT_GAP: none.
  */
@@ -50,6 +55,10 @@ describe('submissionKey', () => {
   ] as Array<[string, Partial<ImportConfirmSubmission>]>)('differs when the %s differs', (_label, change) => {
     expect(submissionKey(sub(change))).not.toBe(submissionKey(sub({ variety: change.variety ? 'Proof' : '' })));
   });
+
+  it('ignores the detail fields', () => {
+    expect(submissionKey(sub({ quantity: 3, pricePaid: '1.00', currency: 'USD', note: 'x' }))).toBe(submissionKey(sub()));
+  });
 });
 
 describe('collapseSubmissions', () => {
@@ -71,6 +80,67 @@ describe('collapseSubmissions', () => {
 
     expect(collapseSubmissions(input).map((s) => s.line)).toEqual([4, 5, 6]);
     expect(input.map((s) => s.line)).toEqual([5, 4, 6]);
+  });
+
+  describe('merged details (run_20261212_220243)', () => {
+    it('takes each of quantity, price and note from the first line (ascending) that has it', () => {
+      const [merged] = collapseSubmissions([
+        sub({ line: 9, quantity: 9, pricePaid: '9.00', currency: 'GBP', note: 'ninth' }),
+        sub({ line: 3, quantity: 3 }),
+        sub({ line: 5, pricePaid: '5.00', currency: 'EUR' }),
+        sub({ line: 7, note: 'seventh', quantity: 7 }),
+      ]);
+
+      expect(merged.line).toBe(3);
+      expect(merged.quantity).toBe(3);
+      expect(merged.pricePaid).toBe('5.00');
+      expect(merged.currency).toBe('EUR');
+      expect(merged.note).toBe('seventh');
+    });
+
+    it('takes the price and its currency from the same line', () => {
+      const [merged] = collapseSubmissions([
+        sub({ line: 4, pricePaid: '4.00', currency: 'CHF' }),
+        sub({ line: 2, note: 'only a note' }),
+        sub({ line: 6, pricePaid: '6.00', currency: 'USD' }),
+      ]);
+
+      expect({ price: merged.pricePaid, currency: merged.currency }).toEqual({ price: '4.00', currency: 'CHF' });
+    });
+
+    it('keeps the grade of the lowest line, even when a later line has the details', () => {
+      const [merged] = collapseSubmissions([sub({ line: 2, grade: 'F' }), sub({ line: 3, grade: 'UNC', quantity: 2 })]);
+
+      expect(merged.grade).toBe('F');
+      expect(merged.quantity).toBe(2);
+    });
+
+    it('leaves the keys out when no line has a value', () => {
+      const [merged] = collapseSubmissions([sub({ line: 2 }), sub({ line: 3 })]);
+
+      expect(merged).not.toHaveProperty('quantity');
+      expect(merged).not.toHaveProperty('pricePaid');
+      expect(merged).not.toHaveProperty('currency');
+      expect(merged).not.toHaveProperty('note');
+    });
+
+    it('does not mix details across different keys', () => {
+      const result = collapseSubmissions([sub({ line: 2, quantity: 2 }), sub({ line: 3, year: 1970, note: 'other' })]);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({ line: 2, quantity: 2 });
+      expect(result[0]).not.toHaveProperty('note');
+      expect(result[1]).toMatchObject({ line: 3, note: 'other' });
+      expect(result[1]).not.toHaveProperty('quantity');
+    });
+
+    it('does not mutate the input submissions', () => {
+      const input = [sub({ line: 5, quantity: 5 }), sub({ line: 4 })];
+      collapseSubmissions(input);
+
+      expect(input[1]).not.toHaveProperty('quantity');
+      expect(input[0].quantity).toBe(5);
+    });
   });
 });
 

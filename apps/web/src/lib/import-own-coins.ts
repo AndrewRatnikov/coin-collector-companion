@@ -7,10 +7,11 @@ import {
   type ImportPreviewResponse,
   type ImportPreviewRow,
   type ImportReasonCode,
+  type OwnershipCurrency,
 } from '@coin-collector/shared';
 import type { AnalyticsEvents } from '@/lib/analytics';
 import type { MessageKey } from '@/lib/i18n/locales/en';
-import { countToImport, type ImportDecisions, selectedGrades } from '@/lib/import-selection';
+import { countToImport, type ImportDecisions } from '@/lib/import-selection';
 
 // Pure helpers for the import's step 2 ("add as own coins"): grouping the unmatched rows, the
 // group choices and row edits, selection with the per-confirm cap, the submissions sent to
@@ -238,6 +239,7 @@ export function buildSubmissions(
   choices: GroupChoices,
   edits: RowEdits,
   selected: ReadonlySet<number>,
+  fallbackCurrency: OwnershipCurrency = 'USD',
 ): ImportConfirmSubmission[] {
   const submissions: ImportConfirmSubmission[] = [];
   for (const group of groups) {
@@ -254,6 +256,16 @@ export function buildSubmissions(
         variety: edit.variety.trim(),
       };
       if (row.grade !== null) submission.grade = row.grade;
+      const details = row.details;
+      if (details !== undefined) {
+        if (details.quantity !== null) submission.quantity = details.quantity;
+        if (details.pricePaid !== null) {
+          // A price whose cell named no currency takes the page's "Prices with no currency are in".
+          submission.pricePaid = details.pricePaid;
+          submission.currency = details.currency ?? fallbackCurrency;
+        }
+        if (details.note !== null) submission.note = details.note;
+      }
       submissions.push(submission);
     }
   }
@@ -418,6 +430,7 @@ export function formatImportCount(value: number, locale: string): string {
 export function isAllAlreadyOwned(
   preview: ImportPreviewResponse,
   decisions: ImportDecisions,
+  changeCount: number | null,
 ): boolean {
   const rows = [...preview.rows];
   if (countToImport(rows, decisions) > 0) return false;
@@ -427,6 +440,7 @@ export function isAllAlreadyOwned(
     return row.status === 'ambiguous' && kind === 'auto';
   });
   if (unresolved) return false;
-  if (selectedGrades(rows, decisions).length > 0) return false;
+  // Grades plus details to set; null (the collection isn't known) can't rule out a change.
+  if (changeCount !== 0) return false;
   return preview.summary.alreadyOwned > 0;
 }

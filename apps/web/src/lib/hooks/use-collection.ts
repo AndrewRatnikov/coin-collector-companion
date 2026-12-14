@@ -10,27 +10,30 @@ import {
 import type {
   BulkSetOwnershipResponse,
   CatalogCoin,
-  CoinGrade,
   GapViewResponse,
   OwnershipItem,
+  OwnershipPatch,
+  OwnershipValues,
   PaginatedResponse,
   SetOwnershipResponse,
 } from '@coin-collector/shared';
 import { track } from '@/lib/analytics';
 import { ApiError } from '@/lib/api-client';
 import type { CatalogFilters } from '@/lib/catalog-api';
+import { ownershipValuesOf } from '@/lib/coin-details';
 import {
   getCollection,
   setOwnership,
   setOwnershipBulk,
   type CollectionFilters,
 } from '@/lib/collection-api';
+import { writeLastCurrency } from '@/lib/last-currency';
 import {
-  applyGradeToCollection,
-  applyGradeToGaps,
   applyOwnershipToCatalogPage,
   applyOwnershipToCollection,
   applyOwnershipToGaps,
+  applyValuesToCollection,
+  applyValuesToGaps,
   isCatalogListKey,
 } from '@/lib/ownership-cache';
 
@@ -46,12 +49,19 @@ export function useCollection(filters: CollectionFilters = {}, { enabled = true 
 
 // `coin` is optional: when given, a newly owned coin can be inserted into cached collection
 // lists right away. Without it the coin is looked up in the cached set gaps or coin detail.
-export type SetOwnershipVariables = { coinId: string; owned: boolean; coin?: CatalogCoin };
+// `restore` (owning again after a removal) sends the removed values with the same request.
+export type SetOwnershipVariables = {
+  coinId: string;
+  owned: boolean;
+  coin?: CatalogCoin;
+  restore?: OwnershipPatch;
+};
 
 export interface UseSetOwnershipOptions {
   // Hook-level, so it fires for every mutate() call with that call's variables.
   // (Callbacks passed to mutate() itself only fire for the most recent call.)
-  onSettled?: (error: ApiError | null, variables: SetOwnershipVariables) => void;
+  // `data` is the response (with the removed values after a removal); undefined on failure.
+  onSettled?: (error: ApiError | null, variables: SetOwnershipVariables, data?: SetOwnershipResponse) => void;
 }
 
 interface SetOwnershipContext {
@@ -65,35 +75,38 @@ export type UseSetOwnershipResult = UseMutationResult<
   SetOwnershipContext
 > & { failedCoinIds: ReadonlySet<string> };
 
+/** One coin's values to send back after the bulk request re-owned it (Undo of Mark missing). */
+export interface RestoreEntry {
+  coinId: string;
+  patch: OwnershipPatch;
+}
+
 // Bulk variables carry no `coin`: newly owned coins are looked up in the cached gap views
 // (or coin detail) so they can still be inserted into cached collection lists.
-export type BulkSetOwnershipVariables = { coinIds: string[]; owned: boolean };
+// `restore` is only used with `owned: true`.
+export type BulkSetOwnershipVariables = { coinIds: string[]; owned: boolean; restore?: RestoreEntry[] };
+
+/** The bulk response, plus the coins whose values could not be restored (only with `restore`). */
+export type BulkSetOwnershipResult = BulkSetOwnershipResponse & { failedRestoreIds?: string[] };
 
 export interface UseBulkSetOwnershipOptions {
   // Hook-level, like UseSetOwnershipOptions.onSettled.
-  onSettled?: (error: ApiError | null, variables: BulkSetOwnershipVariables) => void;
+  onSettled?: (error: ApiError | null, variables: BulkSetOwnershipVariables, data?: BulkSetOwnershipResult) => void;
 }
 
 export type UseBulkSetOwnershipResult = UseMutationResult<
-  BulkSetOwnershipResponse,
+  BulkSetOwnershipResult,
   ApiError,
   BulkSetOwnershipVariables,
   SetOwnershipContext
 > & { failedCoinIds: ReadonlySet<string> };
 
-export type SetGradeVariables = { coinId: string; grade: CoinGrade | null };
+export type SaveCoinDetailsVariables = { coinId: string; patch: OwnershipPatch };
 
-export interface UseSetGradeOptions {
+export interface UseSaveCoinDetailsOptions {
   // Hook-level, like UseSetOwnershipOptions.onSettled.
-  onSettled?: (error: ApiError | null, variables: SetGradeVariables) => void;
+  onSettled?: (error: ApiError | null, variables: SaveCoinDetailsVariables) => void;
 }
-
-export type UseSetGradeResult = UseMutationResult<
-  SetOwnershipResponse,
-  ApiError,
-  SetGradeVariables,
-  SetOwnershipContext
-> & { failedCoinIds: ReadonlySet<string> };
 
 interface OwnershipChange {
   coinId: string;
@@ -192,38 +205,24 @@ async function applyOptimisticOwnership(
 }
 
 /**
- * useSetGrade's optimistic step: same cancel and snapshot as applyOptimisticOwnership, then the
- * grade patchers on collection lists and gap views. Catalog lists carry no grade.
+ * Writes one coin's values into every cached collection list and gap view (gap slots take only
+ * the grade, copies and details flag). Catalog lists carry no values. No snapshot: callers
+ * either snapshot first or write a server answer.
  */
-async function applyOptimisticGrade(
-  queryClient: QueryClient,
-  coinId: string,
-  grade: CoinGrade | null,
-): Promise<SetOwnershipContext> {
-  await cancelOwnershipQueries(queryClient);
-
-  const collections = queryClient.getQueriesData<OwnershipItem[]>({ queryKey: ['collection'] });
-  const gapViews = queryClient.getQueriesData<GapViewResponse>({
-    queryKey: ['user-sets'],
-    predicate: (query) => isGapsKey(query.queryKey),
-  });
-
-  const snapshots: Array<[QueryKey, unknown]> = [...collections, ...gapViews].filter(
-    ([, data]) => data !== undefined,
-  );
-
-  for (const [key, items] of collections) {
+function applyValuesToCaches(queryClient: QueryClient, coinId: string, values: OwnershipValues) {
+  for (const [key, items] of queryClient.getQueriesData<OwnershipItem[]>({ queryKey: ['collection'] })) {
     if (items === undefined) continue;
-    const next = applyGradeToCollection(items, coinId, grade);
+    const next = applyValuesToCollection(items, coinId, values);
     if (next !== items) queryClient.setQueryData(key, next);
   }
-  for (const [key, gaps] of gapViews) {
+  for (const [key, gaps] of queryClient.getQueriesData<GapViewResponse>({
+    queryKey: ['user-sets'],
+    predicate: (query) => isGapsKey(query.queryKey),
+  })) {
     if (gaps === undefined) continue;
-    const next = applyGradeToGaps(gaps, coinId, grade);
+    const next = applyValuesToGaps(gaps, coinId, values);
     if (next !== gaps) queryClient.setQueryData(key, next);
   }
-
-  return { snapshots };
 }
 
 function restoreSnapshots(queryClient: QueryClient, context: SetOwnershipContext | undefined) {
@@ -274,11 +273,15 @@ export function useSetOwnership({ onSettled }: UseSetOwnershipOptions = {}): Use
   const { failedCoinIds, markFailed } = useFailedCoinIds();
 
   const mutation = useMutation<SetOwnershipResponse, ApiError, SetOwnershipVariables, SetOwnershipContext>({
-    mutationFn: ({ coinId, owned }) => setOwnership(coinId, owned),
+    mutationFn: ({ coinId, owned, restore }) =>
+      restore === undefined ? setOwnership(coinId, owned) : setOwnership(coinId, true, restore),
 
-    onMutate: async ({ coinId, owned, coin }) => {
+    onMutate: async ({ coinId, owned, coin, restore }) => {
       markFailed([coinId], false);
-      return applyOptimisticOwnership(queryClient, [{ coinId, owned, coin }]);
+      const context = await applyOptimisticOwnership(queryClient, [{ coinId, owned, coin }]);
+      // Restoring re-owns a removed coin, so the values it had are written over the defaults.
+      if (restore !== undefined) applyValuesToCaches(queryClient, coinId, ownershipValuesOf(restore));
+      return context;
     },
 
     onError: (_error, { coinId }, context) => {
@@ -293,9 +296,9 @@ export function useSetOwnership({ onSettled }: UseSetOwnershipOptions = {}): Use
 
     // Returning the promise makes the mutation (and onSettled) wait for the refetch,
     // so a caller that re-enables a control on settle shows the server's real state.
-    onSettled: async (_data, error, variables) => {
+    onSettled: async (data, error, variables) => {
       await invalidateOwnershipQueries(queryClient);
-      onSettled?.(error ?? null, variables);
+      onSettled?.(error ?? null, variables, data);
     },
   });
 
@@ -305,19 +308,35 @@ export function useSetOwnership({ onSettled }: UseSetOwnershipOptions = {}): Use
 /**
  * Marks many coins owned or missing in one `PATCH /collection` request. Same optimistic patch,
  * rollback and invalidation as useSetOwnership, applied to every id; a failure marks every id
- * in `failedCoinIds`.
+ * in `failedCoinIds`. With `restore`, after the bulk request re-owned the coins, each entry's
+ * values are sent with a single-coin PATCH, one after another. A failed restore doesn't stop the
+ * rest and doesn't fail the mutation: its id goes into `data.failedRestoreIds` and
+ * `failedCoinIds`. One invalidation at the end.
  */
 export function useBulkSetOwnership({ onSettled }: UseBulkSetOwnershipOptions = {}): UseBulkSetOwnershipResult {
   const queryClient = useQueryClient();
   const { failedCoinIds, markFailed } = useFailedCoinIds();
 
   const mutation = useMutation<
-    BulkSetOwnershipResponse,
+    BulkSetOwnershipResult,
     ApiError,
     BulkSetOwnershipVariables,
     SetOwnershipContext
   >({
-    mutationFn: ({ coinIds, owned }) => setOwnershipBulk(coinIds, owned),
+    mutationFn: async ({ coinIds, owned, restore }) => {
+      const response = await setOwnershipBulk(coinIds, owned);
+      if (!owned || restore === undefined) return response;
+      const failedRestoreIds: string[] = [];
+      // In sequence, so a long Undo doesn't burst past the API's rate limit.
+      for (const { coinId, patch } of restore) {
+        try {
+          await setOwnership(coinId, true, patch);
+        } catch {
+          failedRestoreIds.push(coinId);
+        }
+      }
+      return { ...response, failedRestoreIds };
+    },
 
     onMutate: async ({ coinIds, owned }) => {
       markFailed(coinIds, false);
@@ -332,13 +351,16 @@ export function useBulkSetOwnership({ onSettled }: UseBulkSetOwnershipOptions = 
       markFailed(coinIds, true);
     },
 
-    onSuccess: (_data, { coinIds, owned }) => {
+    onSuccess: (data, { coinIds, owned }) => {
+      if (data.failedRestoreIds !== undefined && data.failedRestoreIds.length > 0) {
+        markFailed(data.failedRestoreIds, true);
+      }
       if (owned && coinIds.length > 0) track('coins_marked_owned', { via: 'bulk', count: coinIds.length });
     },
 
-    onSettled: async (_data, error, variables) => {
+    onSettled: async (data, error, variables) => {
       await invalidateOwnershipQueries(queryClient);
-      onSettled?.(error ?? null, variables);
+      onSettled?.(error ?? null, variables, data);
     },
   });
 
@@ -346,33 +368,34 @@ export function useBulkSetOwnership({ onSettled }: UseBulkSetOwnershipOptions = 
 }
 
 /**
- * Saves an owned coin's grade (`null` clears it) with `PATCH /collection/:coinId`
- * `{ owned: true, grade }`. Optimistic like useSetOwnership: cached collection lists and owned
- * gap slots show the new grade before the request, are restored if it fails (the coin then
- * appears in this hook's own `failedCoinIds`), and are refetched on settle either way.
+ * Saves an owned coin's values (grade, copies, price with currency, note) with
+ * `PATCH /collection/:coinId` `{ owned: true, ...patch }`. Not optimistic: the caches don't
+ * change before the answer or on failure. On success the server's values are written into every
+ * cached collection list and gap view, the currency is remembered when the patch had a price or
+ * a currency and the saved coin has a price, and the caches are invalidated without waiting.
  */
-export function useSetGrade({ onSettled }: UseSetGradeOptions = {}): UseSetGradeResult {
+export function useSaveCoinDetails({ onSettled }: UseSaveCoinDetailsOptions = {}): UseMutationResult<
+  SetOwnershipResponse,
+  ApiError,
+  SaveCoinDetailsVariables
+> {
   const queryClient = useQueryClient();
-  const { failedCoinIds, markFailed } = useFailedCoinIds();
 
-  const mutation = useMutation<SetOwnershipResponse, ApiError, SetGradeVariables, SetOwnershipContext>({
-    mutationFn: ({ coinId, grade }) => setOwnership(coinId, true, grade),
+  return useMutation<SetOwnershipResponse, ApiError, SaveCoinDetailsVariables>({
+    mutationFn: ({ coinId, patch }) => setOwnership(coinId, true, patch),
 
-    onMutate: async ({ coinId, grade }) => {
-      markFailed([coinId], false);
-      return applyOptimisticGrade(queryClient, coinId, grade);
+    onSuccess: (data, { coinId, patch }) => {
+      const values = ownershipValuesOf(data);
+      applyValuesToCaches(queryClient, coinId, values);
+      const touchedPrice = patch.pricePaid !== undefined || patch.currency !== undefined;
+      if (touchedPrice && values.pricePaid !== null && values.currency !== null) {
+        writeLastCurrency(values.currency);
+      }
     },
 
-    onError: (_error, { coinId }, context) => {
-      restoreSnapshots(queryClient, context);
-      markFailed([coinId], true);
-    },
-
-    onSettled: async (_data, error, variables) => {
-      await invalidateOwnershipQueries(queryClient);
+    onSettled: (_data, error, variables) => {
+      void invalidateOwnershipQueries(queryClient);
       onSettled?.(error ?? null, variables);
     },
   });
-
-  return { ...mutation, failedCoinIds };
 }

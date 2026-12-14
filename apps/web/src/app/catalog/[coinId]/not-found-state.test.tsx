@@ -2,12 +2,15 @@
  * Tests for: CoinDetailView not-found state
  * Contract source: runs/run_20261112_212821/plan.md § Interface Contract → Detail pages (modified)
  *                   runs/run_20261127_133045/plan.md § Interface Contract → Component: CoinDetailView (CREATE)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Page: CoinDetailView (hook mock)
  * Covers criteria: #7, #11, #12
  *
  * Mock setup mirrors page.test.tsx (QueryClientProvider, mocked hooks). run_20261127_133045: the page is
  * a server component now, so the tests render the client view CoinDetailView with the coin id as a prop
  * (no Suspense, no params Promise).
  * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
+ * run_20261212_220243: the only change is the hook mock: `useSetGrade` is replaced by `useSaveCoinDetails`; no
+ * assertion changes.
  *
  * CONTRACT_GAPS: none
  */
@@ -18,7 +21,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CoinDetailView } from '@/components/catalog/coin-detail-view';
 import { ApiError } from '@/lib/api-client';
 import { useCoin } from '@/lib/hooks/use-catalog';
-import { useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-collection';
+import { useCollection, useSaveCoinDetails, useSetOwnership } from '@/lib/hooks/use-collection';
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { getStoredToken } from '@/lib/auth-token';
@@ -32,7 +35,7 @@ vi.mock('@/lib/hooks/use-catalog', () => ({
 vi.mock('@/lib/hooks/use-collection', () => ({
   useCollection: vi.fn(),
   useSetOwnership: vi.fn(),
-  useSetGrade: vi.fn(),
+  useSaveCoinDetails: vi.fn(),
 }));
 
 vi.mock('@/lib/hooks/use-user-sets', () => ({
@@ -51,7 +54,7 @@ vi.mock('@/lib/auth-token', () => ({
 const useCoinMock = vi.mocked(useCoin);
 const useCollectionMock = vi.mocked(useCollection);
 const useSetOwnershipMock = vi.mocked(useSetOwnership);
-const useSetGradeMock = vi.mocked(useSetGrade);
+const useSaveCoinDetailsMock = vi.mocked(useSaveCoinDetails);
 const useUserSetsMock = vi.mocked(useUserSets);
 const useAddCoinsToSetMock = vi.mocked(useAddCoinsToSet);
 const getSetGapsMock = vi.mocked(getSetGaps);
@@ -111,7 +114,7 @@ describe('CoinDetailView: not-found state', () => {
       useCoinMock,
       useCollectionMock,
       useSetOwnershipMock,
-      useSetGradeMock,
+      useSaveCoinDetailsMock,
       useUserSetsMock,
       useAddCoinsToSetMock,
       getSetGapsMock,
@@ -127,11 +130,10 @@ describe('CoinDetailView: not-found state', () => {
       isPending: false,
       failedCoinIds: new Set<string>(),
     } as unknown as ReturnType<typeof useSetOwnership>);
-    useSetGradeMock.mockReturnValue({
-      mutate: vi.fn(),
+    useSaveCoinDetailsMock.mockReturnValue({
+      mutateAsync: vi.fn(),
       isPending: false,
-      failedCoinIds: new Set<string>(),
-    } as unknown as ReturnType<typeof useSetGrade>);
+    } as unknown as ReturnType<typeof useSaveCoinDetails>);
     useUserSetsMock.mockReturnValue({ data: [], isLoading: false, isError: false } as unknown as ReturnType<
       typeof useUserSets
     >);

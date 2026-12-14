@@ -4,8 +4,10 @@
  *                  runs/run_20261102_220909/plan.md § Interface Contract → Component: SetCoinList
  *                  runs/run_20261103_192441/plan.md § Interface Contract → Component: SetCoinList (MODIFY)
  *                  runs/run_20261203_215929/plan.md § Interface Contract → List rows
+ *                  runs/run_20261212_220243/plan.md § Interface Contract → Page: /sets/[id]
  * Covers criteria: #11, #12, #14 (earlier run); #6, #7 (run_20261102_220909);
- *                  #5, #6, #10, #11 (run_20261103_192441); one disc on the shown side (run_20261203_215929)
+ *                  #5, #6, #10, #11 (run_20261103_192441); one disc on the shown side (run_20261203_215929);
+ *                  #17 (×N on owned rows only, run_20261212_220243)
  *
  * Expected text is computed with getCoinName and formatCollectorNotation, so the formatter is not
  * hard-coded here.
@@ -16,6 +18,8 @@
  * new block covers the Upgrade badge on rows (`set-coin-row-upgrade`).
  * run_20261203_215929: the coin spreads NO_COIN_PHOTOS (and takes optional photo overrides); a new block
  * covers the shown-side disc.
+ * run_20261212_220243: the factory gains optional `quantity` and `hasDetails` (keys absent when not given); a new
+ * block covers `set-coin-row-copies` (after the grade chip, owned rows only, never for visitors, no note mark).
  *
  * CONTRACT_GAPS: none
  */
@@ -38,6 +42,8 @@ function slot(
     name?: string;
     grade?: CoinGrade | null;
     needsUpgrade?: boolean;
+    quantity?: number;
+    hasDetails?: boolean;
     photos?: Partial<CatalogCoin>;
   },
 ): GapSlot {
@@ -47,6 +53,8 @@ function slot(
     owned: over.owned ?? false,
     grade: over.grade ?? null,
     ...(over.needsUpgrade === undefined ? {} : { needsUpgrade: over.needsUpgrade }),
+    ...(over.quantity === undefined ? {} : { quantity: over.quantity }),
+    ...(over.hasDetails === undefined ? {} : { hasDetails: over.hasDetails }),
     coin: {
       id: `coin-${id}`,
       country: 'Ukraine',
@@ -542,5 +550,65 @@ describe('SetCoinList: Upgrade badge (run_20261103_192441 criteria 5, 6, 10, 11)
     renderList({ slots: [NO_FLAG, DONETSK] });
 
     expect(screen.queryAllByTestId('set-coin-row-upgrade')).toHaveLength(0);
+  });
+});
+
+describe('SetCoinList: copies (run_20261212_220243, criterion 17)', () => {
+  const TWO = slot(0, 'donetsk', { variety: DONETSK.coin.variety, owned: true, grade: 'VF', quantity: 2, hasDetails: true });
+  const MANY = slot(1, 'luhansk', { variety: LUHANSK.coin.variety, owned: true, quantity: 9999, hasDetails: true });
+  const ONE = slot(2, 'plain', { year: 1992, mintMark: 'S', name: 'Ukraine 25 Kopiyok', owned: true, quantity: 1, hasDetails: false });
+  const NO_KEY = slot(3, 'bare', { owned: true });
+  const MISSING = slot(4, 'ghost', { owned: false, quantity: 5 });
+
+  it('shows ×N on an owned row with more than one copy, named "N copies"', () => {
+    renderList({ slots: [TWO] });
+
+    const badge = within(rowFor('coin-donetsk')).getByTestId('set-coin-row-copies');
+    expect(badge).toHaveTextContent('×2');
+    expect(badge).toHaveAttribute('aria-label', '2 copies');
+  });
+
+  it('shows the full number, and each row its own count', () => {
+    renderList({ slots: [TWO, MANY] });
+
+    expect(within(rowFor('coin-donetsk')).getByTestId('set-coin-row-copies')).toHaveTextContent('×2');
+    expect(within(rowFor('coin-luhansk')).getByTestId('set-coin-row-copies')).toHaveTextContent('×9,999');
+  });
+
+  it('shows nothing for one copy, for a slot without the key, and for a missing coin', () => {
+    renderList({ slots: [ONE, NO_KEY, MISSING] });
+
+    expect(screen.queryAllByTestId('set-coin-row-copies')).toHaveLength(0);
+  });
+
+  it('shows nothing for a visitor', () => {
+    renderList({ slots: [TWO, MANY], visitor: true });
+
+    expect(screen.queryAllByTestId('set-coin-row-copies')).toHaveLength(0);
+  });
+
+  it('comes after the grade chip, outside the title link', () => {
+    renderList({ slots: [TWO] });
+    const row = within(rowFor('coin-donetsk'));
+    const chip = row.getByTestId('set-coin-row-grade');
+    const badge = row.getByTestId('set-coin-row-copies');
+
+    expect(chip.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.getByTestId('set-coin-row-link')).not.toContainElement(badge);
+  });
+
+  it('shows ×N on an ungraded row too', () => {
+    renderList({ slots: [MANY] });
+    const row = within(rowFor('coin-luhansk'));
+
+    expect(row.queryByTestId('set-coin-row-grade')).not.toBeInTheDocument();
+    expect(row.getByTestId('set-coin-row-copies')).toBeInTheDocument();
+  });
+
+  it('has no note mark, price or note text (the set page shows ×N only)', () => {
+    renderList({ slots: [TWO] });
+
+    expect(screen.queryByTestId('note-mark')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-note')).not.toBeInTheDocument();
   });
 });

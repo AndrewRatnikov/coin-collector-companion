@@ -14,6 +14,10 @@ export interface SheetProps {
   side?: 'right' | 'bottom';
   /** Pinned under the scrolling content; bottom side only. */
   footer?: ReactNode;
+  /** A dialog is open on top: Escape and the Tab trap do nothing. Default false. */
+  suspended?: boolean;
+  /** A save is running: × is disabled, and scrim and Escape do nothing. Default false. */
+  closeDisabled?: boolean;
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -24,7 +28,7 @@ function isVisible(el: HTMLElement): boolean {
 }
 
 /** Keeps Tab / Shift+Tab inside `panel`, and brings focus back when it is outside. */
-function trapTab(event: KeyboardEvent, panel: HTMLElement) {
+export function trapTab(event: KeyboardEvent, panel: HTMLElement) {
   const focusables = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(isVisible);
   if (focusables.length === 0) return;
   const first = focusables[0];
@@ -46,10 +50,33 @@ function trapTab(event: KeyboardEvent, panel: HTMLElement) {
 // sliding in from the right, Escape/overlay-click/X to close) but hand-built with
 // this repo's own design tokens, since no Radix/shadcn is installed here.
 // side="bottom" is a bottom sheet with its own focus handling and no visible title row.
-export function Sheet({ open, onClose, title, children, side = 'right', footer }: SheetProps) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+  side = 'right',
+  footer,
+  suspended = false,
+  closeDisabled = false,
+}: SheetProps) {
   const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  // Read by the document listeners, so changing them doesn't re-run the focus effect
+  // (which would move focus and return it again).
+  const suspendedRef = useRef(suspended);
+  const closeDisabledRef = useRef(closeDisabled);
+  useEffect(() => {
+    suspendedRef.current = suspended;
+    closeDisabledRef.current = closeDisabled;
+  }, [suspended, closeDisabled]);
+
+  function requestClose() {
+    if (closeDisabledRef.current) return;
+    onClose();
+  }
 
   // Deferred to a second render (via requestAnimationFrame) so the panel first
   // paints off-screen (translate-x-full), then transitions to translate-x-0 —
@@ -69,7 +96,9 @@ export function Sheet({ open, onClose, title, children, side = 'right', footer }
     if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      if (suspendedRef.current || closeDisabledRef.current) return;
+      onClose();
     }
 
     document.addEventListener('keydown', handleKeyDown);
@@ -90,7 +119,7 @@ export function Sheet({ open, onClose, title, children, side = 'right', footer }
     closeRef.current?.focus({ preventScroll: true });
 
     function handleTab(event: KeyboardEvent) {
-      if (event.key === 'Tab' && panelRef.current) trapTab(event, panelRef.current);
+      if (event.key === 'Tab' && panelRef.current && !suspendedRef.current) trapTab(event, panelRef.current);
     }
 
     document.addEventListener('keydown', handleTab);
@@ -107,7 +136,7 @@ export function Sheet({ open, onClose, title, children, side = 'right', footer }
       <div data-testid="sheet" className="fixed inset-0 z-50 flex items-end">
         <div
           data-testid="sheet-overlay"
-          onClick={onClose}
+          onClick={requestClose}
           aria-hidden="true"
           className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${
             visible ? 'opacity-100' : 'opacity-0'
@@ -127,7 +156,8 @@ export function Sheet({ open, onClose, title, children, side = 'right', footer }
             ref={closeRef}
             type="button"
             data-testid="sheet-close"
-            onClick={onClose}
+            disabled={closeDisabled}
+            onClick={requestClose}
             aria-label={t('common.close')}
             className="absolute right-2 top-2 z-[1] inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-card text-[22px] leading-none text-neutral-700 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-700"
           >
@@ -146,7 +176,7 @@ export function Sheet({ open, onClose, title, children, side = 'right', footer }
     <div data-testid="sheet" className="fixed inset-0 z-50 flex justify-end">
       <div
         data-testid="sheet-overlay"
-        onClick={onClose}
+        onClick={requestClose}
         aria-hidden="true"
         className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${
           visible ? 'opacity-100' : 'opacity-0'
@@ -168,7 +198,8 @@ export function Sheet({ open, onClose, title, children, side = 'right', footer }
           <button
             type="button"
             data-testid="sheet-close"
-            onClick={onClose}
+            disabled={closeDisabled}
+            onClick={requestClose}
             aria-label={t('common.close')}
             className="rounded-[var(--radius-sm)] px-2 text-xl leading-none text-[var(--color-neutral-600)] hover:text-[var(--color-accent)]"
           >

@@ -2,27 +2,32 @@
  * Tests for: POST /collection/import/preview and POST /collection/import/confirm (e2e)
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (API endpoints) and § Test notes (E2E)
  *                  and runs/run_20261211_063437/plan.md § Interface Contract (API: endpoints, Test notes)
+ *                  and runs/run_20261212_220243/plan.md § Interface Contract (API: body limits, IMPORT_MAX_FILE_BYTES)
  * Covers criteria: #1, #2, #3, #4, #5, #6, #9, #10, #11, #22 (from runs/run_20261005_212015/prd.md);
- *                  #5, #6, #7 (from runs/run_20261211_063437/prd.md)
+ *                  #5, #6, #7 (from runs/run_20261211_063437/prd.md);
+ *                  R40, the 5 MB file and confirm limits (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  *
  * Needs a live DATABASE_URL, so it only runs in Verify's `api e2e` step (throwaway DB), like the other
  * *.e2e-spec.ts files. One real user is registered through the real /auth endpoints; approved, pending and
  * rejected coins with a unique country are created directly through PrismaService and everything is deleted in
- * afterAll. Throttle budget per app instance: preview 7 calls (limit 10), confirm 5 calls (limit 5),
- * register 1 and login 1 (limit 5 each). The 429 checks use their own app instance.
+ * afterAll. Throttle budget per app instance: preview 8 calls (limit 10), confirm 5 calls (limit 5),
+ * register 1 and login 1 (limit 5 each). The 429 checks and the body-limit checks use their own app instances.
  */
 
+import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { IMPORT_MAX_FILE_BYTES } from '@coin-collector/shared';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const PREVIEW = '/api/v1/collection/import/preview';
 const CONFIRM = '/api/v1/collection/import/confirm';
+const LOGIN = '/api/v1/auth/login';
 
 // What a confirm without submissions adds to the response.
 const NO_SUBMISSIONS = { submitted: 0, ownedExisting: 0, skipped: [] };
@@ -210,8 +215,29 @@ describe('Collection import (e2e)', () => {
       expect(res.status).toBe(400);
     });
 
-    it('rejects a file over 1 MB with 413', async () => {
-      const big = Buffer.concat([csvBuffer('Year,Country,Denomination\n'), Buffer.alloc(1_048_576 + 1024, 'a')]);
+    it('the file limit is 5 MB', () => {
+      expect(IMPORT_MAX_FILE_BYTES).toBe(5 * 1024 * 1024);
+    });
+
+    it('accepts a file of about 2 MB, which the old 1 MB limit refused (R40)', async () => {
+      const bigNote = 'n'.repeat(2 * 1024 * 1024);
+      const res = await request(app.getHttpServer())
+        .post(PREVIEW)
+        .set(auth())
+        .attach('file', csvBuffer(`Year,Country,Denomination,Notes\n1950,${country},Cent,${bigNote}\n`), {
+          filename: 'notes.csv',
+          contentType: 'text/csv',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.rows).toHaveLength(1);
+      expect(res.body.rows[0]).toMatchObject({ line: 2, status: 'matched' });
+      expect(res.body.rows[0].details).toMatchObject({ note: null });
+      expect(res.body.warnings).toContainEqual({ line: 2, code: 'note_too_long', value: '' });
+    });
+
+    it('rejects a file over 5 MB with 413', async () => {
+      const big = Buffer.concat([csvBuffer('Year,Country,Denomination\n'), Buffer.alloc(IMPORT_MAX_FILE_BYTES + 1024, 'a')]);
       const res = await request(app.getHttpServer())
         .post(PREVIEW)
         .set(auth())
@@ -306,6 +332,72 @@ describe('Collection import (e2e)', () => {
       expect(matched.every((r: { alreadyOwned: boolean }) => r.alreadyOwned)).toBe(true);
       expect(res.body.summary).toMatchObject({ matched: 4, alreadyOwned: 4, toImport: 0 });
     });
+  });
+});
+
+describe('Collection import body limits (e2e)', () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+
+  const stamp = Date.now();
+  const email = `e2e-import-limits-${stamp}@example.com`;
+  const password = 'correct-horse-battery-staple';
+  let token: string;
+
+  beforeAll(async () => {
+    app = await buildApp();
+    prisma = app.get(PrismaService);
+    await request(app.getHttpServer()).post('/api/v1/auth/register').send({ email, password }).expect(201);
+    const login = await request(app.getHttpServer()).post(LOGIN).send({ email, password }).expect(200);
+    token = login.body.accessToken;
+  });
+
+  afterAll(async () => {
+    await prisma.user.deleteMany({ where: { email } });
+    await app.close();
+  });
+
+  it('the confirm path takes a JSON body of about 2 MB: it is judged on its content, not refused with 413', async () => {
+    // 2,000 coins, each with a note of 1,000 characters: just over 2 MB, above the 1 MB limit of every other route.
+    const coinIds = Array.from({ length: 2000 }, () => randomUUID());
+    const details = coinIds.map((coinId) => ({ coinId, note: 'n'.repeat(1000) }));
+    const body = JSON.stringify({ coinIds, details });
+    expect(body.length).toBeGreaterThan(1_048_576);
+
+    const res = await request(app.getHttpServer())
+      .post(CONFIRM)
+      .set({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' })
+      .send(body);
+
+    expect(res.status).not.toBe(413);
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('IMPORT_UNKNOWN_COIN');
+  });
+
+  it('the confirm path still refuses a JSON body over 5 MB with 413', async () => {
+    const body = JSON.stringify({ coinIds: [randomUUID()], details: [{ coinId: randomUUID(), note: 'n'.repeat(5 * 1024 * 1024 + 1024) }] });
+    const res = await request(app.getHttpServer())
+      .post(CONFIRM)
+      .set({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' })
+      .send(body);
+    expect(res.status).toBe(413);
+  });
+
+  it('every other JSON route keeps 1 MB: a 1.2 MB login body is refused with 413 before authentication', async () => {
+    const res = await request(app.getHttpServer())
+      .post(LOGIN)
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ email, password: 'p'.repeat(1_200_000) }));
+    expect(res.status).toBe(413);
+  });
+
+  it('a query string on the confirm path does not change which limit applies', async () => {
+    const body = JSON.stringify({ coinIds: [randomUUID()], note: 'n'.repeat(1_200_000) });
+    const res = await request(app.getHttpServer())
+      .post(`${CONFIRM}?x=1`)
+      .set({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' })
+      .send(body);
+    expect(res.status).not.toBe(413);
   });
 });
 

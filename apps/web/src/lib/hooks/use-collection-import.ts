@@ -23,8 +23,12 @@ export function usePreviewImport() {
 export function useConfirmImport() {
   const queryClient = useQueryClient();
   return useMutation<ImportConfirmResponse, ApiError, ImportConfirmRequest>({
-    mutationFn: ({ coinIds, grades, submissions }) =>
-      confirmImport(coinIds, grades ?? [], submissions ?? []),
+    // A fourth argument only when there are details, so a confirm without them calls exactly
+    // as before.
+    mutationFn: ({ coinIds, grades, submissions, details }) =>
+      details !== undefined && details.length > 0
+        ? confirmImport(coinIds, grades ?? [], submissions ?? [], details)
+        : confirmImport(coinIds, grades ?? [], submissions ?? []),
     onSuccess: (data) => {
       // Ownership is global, so every collection, set and gap view (the dashboard reads
       // ['user-sets', id, 'gaps']) may have changed.

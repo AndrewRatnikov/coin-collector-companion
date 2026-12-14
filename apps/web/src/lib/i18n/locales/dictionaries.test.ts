@@ -12,13 +12,15 @@
  *                   runs/run_20261202_211025/plan.md § Interface Contract → i18n (MODIFY)
  *                   runs/run_20261203_215929/plan.md § Interface Contract → Copy (exact strings from the brief)
  *                   runs/run_20261211_063437/plan.md § Interface Contract → i18n keys (the brief's Copy table)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Copy (the brief's two tables)
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
  *                  and #15 of run_20261129_232630, and #27 of run_20261130_224602,
  *                  and #23, #24 of run_20261202_211025,
  *                  and #18 of run_20261203_215929,
- *                  and #30 of run_20261211_063437
+ *                  and #30 of run_20261211_063437,
+ *                  and #6, #24 of run_20261212_220243
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -67,6 +69,11 @@
  * run_20261211_063437: a new block at the end pins the import.* and admin.* copy of the "import own coins"
  * brief (including the two changed strings) and asserts import.result.created and import.result.skipped
  * are gone. Existing assertions are untouched.
+ *
+ * run_20261212_220243: the privacy.storedBody assertion of the Google block changes (its last part now names the
+ * copies, prices and private notes: an expected change, not a regression); a new block at the end pins the new
+ * coinDetail.*, ui.*, collection.* and import.* copy (exact English and Spanish text), the changed
+ * import.limitsHint / import.error.fileTooLarge, and the three removed keys.
  *
  * CONTRACT_GAPS: none
  */
@@ -734,7 +741,7 @@ describe('locale dictionaries', () => {
 
     it('corrects privacy.storedBody to mention the password hash "if you set one" and the Google account id', () => {
       expect(en['privacy.storedBody']).toBe(
-        'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades. Nothing else.',
+        'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. Nothing else.',
       );
       expect(es['privacy.storedBody']).toContain('un hash de tu contraseña si creaste una');
       expect(es['privacy.storedBody']).toContain('el id de tu cuenta de Google si inicias sesión con Google');
@@ -1076,6 +1083,174 @@ describe('locale dictionaries', () => {
         expect(en[key], `en ${key}`).toBeUndefined();
         expect(es[key], `es ${key}`).toBeUndefined();
       }
+    });
+  });
+
+  describe('run_20261212_220243 criterion 24: copies, price and note copy', () => {
+    const CATALOG_COPY: Record<string, { en: string; es: string }> = {
+      'coinDetail.detailsTitle': { en: 'Your coin', es: 'Tu moneda' },
+      'coinDetail.detailsSheetTitle': { en: 'Your {title}', es: 'Tu {title}' },
+      'coinDetail.detailsEdit': { en: 'Edit details', es: 'Editar detalles' },
+      'coinDetail.detailsAdd': { en: 'Add details', es: 'Añadir detalles' },
+      'coinDetail.detailsEmpty': {
+        en: 'Keep the grade, how many copies you have, what you paid and a private note here.',
+        es: 'Guarda aquí la conservación, cuántos ejemplares tienes, lo que pagaste y una nota privada.',
+      },
+      'coinDetail.ownedSince': { en: 'Owned since {date}', es: 'La tienes desde el {date}' },
+      'coinDetail.gradeBestCopy': { en: 'Grade, best copy', es: 'Conservación, mejor ejemplar' },
+      'coinDetail.copies': { en: 'Copies', es: 'Ejemplares' },
+      'coinDetail.copiesFewer': { en: 'One copy fewer', es: 'Un ejemplar menos' },
+      'coinDetail.copiesMore': { en: 'One copy more', es: 'Un ejemplar más' },
+      'coinDetail.totalPaid': { en: 'Total paid', es: 'Total pagado' },
+      'coinDetail.totalPaidAll': { en: 'Total paid, all copies', es: 'Total pagado, todos los ejemplares' },
+      'coinDetail.currency': { en: 'Currency', es: 'Divisa' },
+      'coinDetail.note': { en: 'Private note', es: 'Nota privada' },
+      'coinDetail.notePrivate': { en: 'Only you can see this.', es: 'Solo tú puedes verla.' },
+      'coinDetail.noteCounter': { en: '{n} / {max}', es: '{n} / {max}' },
+      'coinDetail.valueNotSet': { en: 'Not set', es: 'Sin indicar' },
+      'coinDetail.detailsSave': { en: 'Save', es: 'Guardar' },
+      'coinDetail.errorCopies': { en: 'Enter a number from 1 to 9,999.', es: 'Escribe un número del 1 al 9999.' },
+      'coinDetail.errorPrice': {
+        en: 'Enter an amount with at most 2 decimals, for example 1,450.00.',
+        es: 'Escribe un importe con 2 decimales como máximo, por ejemplo 1450,00.',
+      },
+      'coinDetail.errorPriceMax': {
+        en: 'Enter an amount under 100,000,000.',
+        es: 'Escribe un importe menor que 100.000.000.',
+      },
+      'coinDetail.errorNote': {
+        en: 'The note is too long. Shorten it to 1,000 characters.',
+        es: 'La nota es demasiado larga. Acórtala a 1000 caracteres.',
+      },
+      'coinDetail.detailsFailed': {
+        en: 'Couldn’t save. Your changes are still here. Check your connection and try again.',
+        es: 'No se pudo guardar. Tus cambios siguen aquí. Revisa tu conexión e inténtalo de nuevo.',
+      },
+      'coinDetail.discardTitle': { en: 'Discard your changes?', es: '¿Descartar los cambios?' },
+      'coinDetail.discardConfirm': { en: 'Discard', es: 'Descartar' },
+      'coinDetail.discardKeep': { en: 'Keep editing', es: 'Seguir editando' },
+      'coinDetail.liveDetailsSaved': { en: 'Details saved for {title}.', es: 'Detalles guardados para {title}.' },
+    };
+
+    const COMMON_COPY: Record<string, { en: string; es: string }> = {
+      'ui.removeDetails.title': { en: 'Remove {title}?', es: '¿Quitar {title}?' },
+      'ui.removeDetails.body': {
+        en: 'The copies, price and note you saved for this coin are deleted too.',
+        es: 'También se borran los ejemplares, el precio y la nota que guardaste para esta moneda.',
+      },
+      'ui.removeDetails.confirm': { en: 'Remove', es: 'Quitar' },
+      'ui.removeDetails.bulkTitle': { en: 'Mark {n} coins as missing?', es: '¿Marcar {n} monedas como faltantes?' },
+      'ui.removeDetails.bulkTitleOne': { en: 'Mark 1 coin as missing?', es: '¿Marcar 1 moneda como faltante?' },
+      'ui.removeDetails.bulkBody': {
+        en: 'Coins with saved copies, a price or a note: {n}. Those details are deleted too.',
+        es: 'Monedas con ejemplares, precio o nota guardados: {n}. Esos detalles también se borran.',
+      },
+      'ui.removeDetails.bulkConfirm': { en: 'Mark missing', es: 'Marcar faltantes' },
+      'ui.coin.copies': { en: '{n} copies', es: '{n} ejemplares' },
+      'ui.coin.hasNote': { en: 'Has a note', es: 'Tiene una nota' },
+    };
+
+    const COLLECTION_COPY: Record<string, { en: string; es: string }> = {
+      'collection.spares': { en: 'Spares', es: 'Repetidas' },
+      'collection.totalsCopies': { en: '{n} copies', es: '{n} ejemplares' },
+      'collection.totalsPaid': { en: '{amounts} paid', es: '{amounts} pagados' },
+      'import.field.copies': { en: 'Copies (optional)', es: 'Ejemplares (opcional)' },
+      'import.field.totalPaid': { en: 'Total paid (optional)', es: 'Total pagado (opcional)' },
+      'import.field.currency': { en: 'Currency (optional)', es: 'Divisa (opcional)' },
+      'import.field.note': { en: 'Private note (optional)', es: 'Nota privada (opcional)' },
+      'import.defaultCurrency': { en: 'Prices with no currency are in', es: 'Los precios sin divisa están en' },
+      'import.summary.details': { en: 'Details to set', es: 'Detalles a guardar' },
+      'import.willChangeOne': {
+        en: '1 coin you already own will change: its details are replaced by the ones in the file. Blank cells change nothing.',
+        es: '1 moneda que ya tienes cambiará: sus detalles se sustituyen por los del archivo. Las celdas vacías no cambian nada.',
+      },
+      'import.willChangeOther': {
+        en: '{count} coins you already own will change: their details are replaced by the ones in the file. Blank cells change nothing.',
+        es: '{count} monedas que ya tienes cambiarán: sus detalles se sustituyen por los del archivo. Las celdas vacías no cambian nada.',
+      },
+      'import.flag.willChange': { en: 'Will change', es: 'Cambiará' },
+      'import.detailWarnings.title': { en: 'Details not recognised', es: 'Detalles no reconocidos' },
+      'import.detailWarnings.intro': {
+        en: 'These coins are imported without the value shown.',
+        es: 'Estas monedas se importan sin el valor indicado.',
+      },
+      'import.warning.copies_not_recognised': { en: 'Copies not recognised', es: 'Ejemplares no reconocidos' },
+      'import.warning.price_not_recognised': { en: 'Price not recognised', es: 'Precio no reconocido' },
+      'import.warning.currency_not_recognised': { en: 'Currency not recognised', es: 'Divisa no reconocida' },
+      'import.warning.note_too_long': {
+        en: 'Note longer than 1,000 characters',
+        es: 'Nota de más de 1000 caracteres',
+      },
+      'import.result.updatedHint': { en: '{count} updated from the file', es: '{count} actualizadas con el archivo' },
+      'import.limitsHint': { en: 'CSV only, up to 5 MB and 2,000 rows.', es: 'Solo CSV, hasta 5 MB y 2.000 filas.' },
+      'import.error.fileTooLarge': { en: 'The file is larger than 5 MB.', es: 'El archivo supera 5 MB.' },
+    };
+
+    const ALL_COPY = { ...CATALOG_COPY, ...COMMON_COPY, ...COLLECTION_COPY };
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(ALL_COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps coinDetail.* in the catalog files, ui.* in the common files, collection.* and import.* in the collection files', () => {
+      for (const [key, text] of Object.entries(CATALOG_COPY)) {
+        expect((enCatalog as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCatalog as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+      for (const [key, text] of Object.entries(COMMON_COPY)) {
+        expect((enCommon as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCommon as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+      for (const [key, text] of Object.entries(COLLECTION_COPY)) {
+        expect((enCollection as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esCollection as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of Object.keys(ALL_COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['coinDetail.noteCounter'])).toEqual(['{max}', '{n}']);
+      expect(placeholders(en['collection.totalsPaid'])).toEqual(['{amounts}']);
+      expect(placeholders(en['import.willChangeOne'])).toEqual([]);
+      expect(placeholders(en['import.willChangeOther'])).toEqual(['{count}']);
+    });
+
+    it('translates the copy into Spanish text that differs from the English, except the counter', () => {
+      for (const key of Object.keys(ALL_COPY)) {
+        if (key === 'coinDetail.noteCounter') continue;
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('removes grade.saveFailed, coinDetail.liveGradeSaved and coinDetail.liveGradeFailed', () => {
+      for (const key of ['grade.saveFailed', 'coinDetail.liveGradeSaved', 'coinDetail.liveGradeFailed']) {
+        expect(en[key], `en ${key}`).toBeUndefined();
+        expect(es[key], `es ${key}`).toBeUndefined();
+      }
+    });
+
+    it('reuses the existing keys the brief names, with their current copy', () => {
+      expect(en['grade.label']).toBe('Grade');
+      expect(en['grade.notSet']).toBe('Not set');
+      expect(en['common.cancel']).toBeDefined();
+      expect(en['common.close']).toBeDefined();
+      expect(en['coinDetail.saving']).toBeDefined();
+      expect(en['coinDetail.tryAgain']).toBeDefined();
+    });
+
+    it('ends privacy.storedBody with the new last part in both languages, and keeps its beginning', () => {
+      expect(en['privacy.storedBody']).toContain(
+        'the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. Nothing else.',
+      );
+      expect(es['privacy.storedBody']).toContain(
+        'y los ejemplares, precios y notas privadas que guardas para ellas. Nada más.',
+      );
+      expect(en['privacy.storedBody'].startsWith('Your account email, a hash of your password if you set one')).toBe(true);
     });
   });
 });

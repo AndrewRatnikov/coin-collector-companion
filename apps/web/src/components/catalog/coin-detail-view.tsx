@@ -3,15 +3,23 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
-import { getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
+import {
+  getCoinName,
+  hasOwnershipDetails,
+  type CatalogCoin,
+  type OwnershipItem,
+  type OwnershipPatch,
+} from '@coin-collector/shared';
 import { useCoin } from '@/lib/hooks/use-catalog';
 import {
   useCollection,
-  useSetGrade,
+  useSaveCoinDetails,
   useSetOwnership,
-  type SetGradeVariables,
+  type SaveCoinDetailsVariables,
   type SetOwnershipVariables,
 } from '@/lib/hooks/use-collection';
+import { ownershipValuesOf } from '@/lib/coin-details';
+import { defaultCurrency, readLastCurrency } from '@/lib/last-currency';
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { getStoredToken } from '@/lib/auth-token';
@@ -29,6 +37,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { NotFoundContent } from '@/components/ui/not-found-content';
 import type { StatusToggleState } from '@/components/ui/status-toggle';
 import { CoinOwnershipPanel } from '@/components/catalog/coin-ownership-panel';
+import { YourCoinCard } from '@/components/catalog/your-coin-card';
+import { RemoveDetailsDialog } from '@/components/ui/remove-details-dialog';
 import { AddToSetMenu, type AddToSetMenuSet } from '@/components/catalog/add-to-set-menu';
 import { CoinPlate } from '@/components/catalog/coin-plate';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -106,12 +116,12 @@ export function CoinDetailView({
   const coinName = coin ? getCoinName(coin) : null;
   const coinTitle = coinName?.title ?? '';
 
-  // One polite live region for the page: ownership saves, grade saves and set adds announce here.
+  // One polite live region for the page: ownership saves, details saves and set adds announce here.
   const [liveMessage, setLiveMessage] = useState('');
 
   // Both are authenticated endpoints: gate them on isLoggedIn so an anonymous visitor
   // doesn't fire two requests that can only 401 on this public page.
-  const { data: collection } = useCollection({}, { enabled: isLoggedIn });
+  const { data: collection, isError: collectionFailed } = useCollection({}, { enabled: isLoggedIn });
   const ownership = useSetOwnership({
     onSettled: (error: Error | null, vars: SetOwnershipVariables) => {
       if (vars.coinId !== coinId) return;
@@ -121,11 +131,11 @@ export function CoinDetailView({
       setLiveMessage(fill(t(key), { title: coinTitle }));
     },
   });
-  const gradeMutation = useSetGrade({
-    onSettled: (error: Error | null, vars: SetGradeVariables) => {
-      if (vars.coinId !== coinId) return;
-      const key: MessageKey = error ? 'coinDetail.liveGradeFailed' : 'coinDetail.liveGradeSaved';
-      setLiveMessage(fill(t(key), { title: coinTitle }));
+  // Not optimistic: a failed save announces nothing here, the form shows its own alert.
+  const saveDetails = useSaveCoinDetails({
+    onSettled: (error: Error | null, vars: SaveCoinDetailsVariables) => {
+      if (vars.coinId !== coinId || error) return;
+      setLiveMessage(fill(t('coinDetail.liveDetailsSaved'), { title: coinTitle }));
     },
   });
   const addToSet = useAddCoinsToSet();
@@ -149,30 +159,49 @@ export function CoinDetailView({
 
   const ownedItem = collection?.find((item) => item.coinId === currentCoinId);
   const owned = ownedItem !== undefined;
-  // Follows the collection cache, which useSetGrade patches optimistically.
-  const grade: CoinGrade | null = ownedItem?.grade ?? null;
-  const gradeState: StatusToggleState = gradeMutation.isPending
-    ? 'pending'
-    : gradeMutation.failedCoinIds.has(currentCoinId)
-      ? 'failed'
-      : 'idle';
   const pending = ownership.isPending;
+
+  // Removing is optimistic, so the item leaves the cache at once. The card (and an open form)
+  // stays, disabled, on the last owned item until the removal settles; it goes on success.
+  // Updated during render (idempotent), so the pending render already sees the last item.
+  const lastOwnedRef = useRef<OwnershipItem | null>(null);
+  if (ownedItem !== undefined) lastOwnedRef.current = ownedItem;
+  else if (!pending) lastOwnedRef.current = null;
+  const lastOwnedItem = lastOwnedRef.current;
+  const cardItem = ownedItem ?? (pending && lastOwnedItem?.coinId === currentCoinId ? lastOwnedItem : undefined);
+  const cardValues = cardItem ? ownershipValuesOf(cardItem) : null;
+  const showCard = isLoggedIn && Boolean(coin) && !collectionFailed && cardItem !== undefined;
+
+  // A removal request asks first when the coin has details (R24).
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const failed = ownership.failedCoinIds.has(currentCoinId);
   const ownershipState: StatusToggleState = pending ? 'pending' : failed ? 'failed' : 'idle';
   const plateOwned = isLoggedIn && owned;
 
-  function handleToggle() {
-    const target = !owned;
+  function requestOwnership(target: boolean) {
     lastTargetRef.current = target;
+    if (!target && cardValues !== null && hasOwnershipDetails(cardValues)) {
+      setConfirmRemove(true);
+      return;
+    }
     ownership.mutate({ coinId: currentCoinId, owned: target });
   }
 
-  function handleRetry() {
-    ownership.mutate({ coinId: currentCoinId, owned: lastTargetRef.current ?? !owned });
+  function handleToggle() {
+    requestOwnership(!owned);
   }
 
-  function handleGradeChange(next: CoinGrade | null) {
-    gradeMutation.mutate({ coinId: currentCoinId, grade: next });
+  function handleRetry() {
+    requestOwnership(lastTargetRef.current ?? !owned);
+  }
+
+  function handleConfirmRemove() {
+    setConfirmRemove(false);
+    ownership.mutate({ coinId: currentCoinId, owned: false });
+  }
+
+  function handleSaveDetails(patch: OwnershipPatch) {
+    return saveDetails.mutateAsync({ coinId: currentCoinId, patch });
   }
 
   const setRows = getCoinSetRows(
@@ -274,10 +303,15 @@ export function CoinDetailView({
       )}
 
       {coin && (
-        <div className="grid grid-cols-1 items-start gap-10 min-[900px]:grid-cols-[minmax(280px,600px)_minmax(0,1fr)]">
-          <CoinPlate coin={coin} owned={plateOwned} />
+        // One DOM order on both widths (photo, heading and ownership, card, the rest), placed by
+        // the grid only. Desktop rows auto/auto/1fr: the card starts 24px under the photo even
+        // when the right column is taller. Under 900px: one column, 40px under the photo.
+        <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 min-[900px]:grid-cols-[minmax(280px,600px)_minmax(0,1fr)] min-[900px]:grid-rows-[auto_auto_1fr] min-[900px]:gap-y-[24px]">
+          <div className="min-w-0 min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1">
+            <CoinPlate coin={coin} owned={plateOwned} />
+          </div>
 
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-6 max-[899px]:mt-[12.4px] min-[900px]:col-start-2 min-[900px]:row-start-1">
             <div className="flex flex-col gap-2">
               {coinName && coinName.eyebrow !== '' && (
                 <p data-testid="coin-detail-eyebrow" className="text-[13px] font-medium text-neutral-700">
@@ -311,15 +345,30 @@ export function CoinDetailView({
                 state={ownershipState}
                 onToggle={handleToggle}
                 onRetry={handleRetry}
-                grade={grade}
-                gradeState={gradeState}
-                onGradeChange={handleGradeChange}
+                disabled={saveDetails.isPending}
               />
             ) : (
               <p data-testid="coin-detail-login-prompt" className="text-sm text-neutral-700">
                 {t('coinDetail.loginPrompt')}
               </p>
             )}
+          </div>
+
+          {showCard && cardItem && cardValues && (
+            <div className="min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-3">
+              <YourCoinCard
+                coinTitle={coinTitle}
+                values={cardValues}
+                ownedAt={cardItem.ownedAt}
+                fallbackCurrency={defaultCurrency(collection, readLastCurrency())}
+                saving={saveDetails.isPending}
+                disabled={pending}
+                onSave={handleSaveDetails}
+              />
+            </div>
+          )}
+
+          <div className="flex min-w-0 flex-col gap-6 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-2">
 
             {isLoggedIn &&
               (containingRows.length > 0 ? (
@@ -472,12 +521,16 @@ export function CoinDetailView({
           state={ownershipState}
           onToggle={handleToggle}
           onRetry={handleRetry}
-          grade={grade}
-          gradeState={gradeState}
-          onGradeChange={handleGradeChange}
+          disabled={saveDetails.isPending}
           className={BAR_BLEED}
         />
       )}
+
+      <RemoveDetailsDialog
+        request={confirmRemove ? { kind: 'one', title: coinTitle } : null}
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setConfirmRemove(false)}
+      />
     </main>
   );
 }

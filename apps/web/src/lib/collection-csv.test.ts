@@ -1,11 +1,14 @@
 /**
  * Tests for: buildCollectionCsv / COLLECTION_CSV_HEADER (@coin-collector/shared)
  * Contract source: runs/run_20261111_062918/plan.md § Interface Contract (Function: buildCollectionCsv)
- * Covers criteria: #5, #6, #7, #8, #9, #10 (from prd.md)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract (Export, R30)
+ * Covers criteria: #5, #6, #7, #8, #9, #10 (run_20261111_062918); #20 (run_20261212_220243)
  *
  * CONTRACT_GAPs: none
  *
  * The web suite reads @coin-collector/shared from dist/, so build shared first.
+ * run_20261212_220243: the header ends with ,Quantity,Price paid,Currency,Notes; every data row has four
+ * more cells (Quantity is always written). The ten-cell expectations are extended to fourteen.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,13 +20,14 @@ import {
 } from '@coin-collector/shared';
 
 const BOM = '﻿';
-const HEADER = 'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since';
+const HEADER =
+  'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since,Quantity,Price paid,Currency,Notes';
 
 type ItemCoin = CollectionCsvItem['coin'];
 
 function makeItem(
   coin: Partial<ItemCoin> = {},
-  extra: { grade?: CollectionCsvItem['grade']; ownedAt?: CollectionCsvItem['ownedAt'] } = {},
+  extra: Partial<Omit<CollectionCsvItem, 'coin'>> = {},
 ): CollectionCsvItem {
   return {
     coin: {
@@ -39,6 +43,10 @@ function makeItem(
     },
     grade: extra.grade ?? null,
     ownedAt: extra.ownedAt ?? new Date(2026, 0, 5, 12),
+    ...(extra.quantity === undefined ? {} : { quantity: extra.quantity }),
+    ...(extra.pricePaid === undefined ? {} : { pricePaid: extra.pricePaid }),
+    ...(extra.currency === undefined ? {} : { currency: extra.currency }),
+    ...(extra.note === undefined ? {} : { note: extra.note }),
   };
 }
 
@@ -53,6 +61,10 @@ function dataLines(csv: string): string[] {
 describe('COLLECTION_CSV_HEADER', () => {
   it('is the exact header string', () => {
     expect(COLLECTION_CSV_HEADER).toBe(HEADER);
+  });
+
+  it('ends with Quantity, Price paid, Currency, Notes', () => {
+    expect(COLLECTION_CSV_HEADER.endsWith(',Quantity,Price paid,Currency,Notes')).toBe(true);
   });
 });
 
@@ -76,7 +88,7 @@ describe('buildCollectionCsv structure', () => {
 });
 
 describe('buildCollectionCsv row values', () => {
-  it('writes all ten cells in header order', () => {
+  it('writes all fourteen cells in header order', () => {
     const csv = buildCollectionCsv([
       makeItem(
         {
@@ -92,7 +104,7 @@ describe('buildCollectionCsv row values', () => {
         { grade: 'VF', ownedAt: new Date(2026, 0, 5, 23, 30) },
       ),
     ]);
-    expect(dataLines(csv)).toEqual(['USA,1 Cent,1909,S,VDB,VF,Lincoln Wheat Cent,yes,484000,2026-01-05']);
+    expect(dataLines(csv)).toEqual(['USA,1 Cent,1909,S,VDB,VF,Lincoln Wheat Cent,yes,484000,2026-01-05,1,,,']);
   });
 
   it('passes every grade code through unchanged', () => {
@@ -131,6 +143,64 @@ describe('buildCollectionCsv row values', () => {
   it('writes the coin name in the Series column', () => {
     expect(dataLines(buildCollectionCsv([makeItem({ name: 'Wheat Cent' })]))[0].split(',')[6]).toBe('Wheat Cent');
     expect(dataLines(buildCollectionCsv([makeItem({ name: 'Other Name' })]))[0].split(',')[6]).toBe('Other Name');
+  });
+});
+
+describe('buildCollectionCsv details columns (R30)', () => {
+  const cells = (extra: Partial<Omit<CollectionCsvItem, 'coin'>>) =>
+    dataLines(buildCollectionCsv([makeItem({}, extra)]))[0].split(',');
+
+  it('writes Quantity always, 1 when missing', () => {
+    expect(cells({})[10]).toBe('1');
+    expect(cells({ quantity: 1 })[10]).toBe('1');
+    expect(cells({ quantity: 3 })[10]).toBe('3');
+    expect(cells({ quantity: 9999 })[10]).toBe('9999');
+  });
+
+  it('writes the price with a point and 2 decimals, and its currency', () => {
+    const c = cells({ quantity: 2, pricePaid: '1450.00', currency: 'EUR' });
+    expect(c[11]).toBe('1450.00');
+    expect(c[12]).toBe('EUR');
+    const other = cells({ pricePaid: '0.50', currency: 'GBP' });
+    expect(other[11]).toBe('0.50');
+    expect(other[12]).toBe('GBP');
+  });
+
+  it('writes a price of zero', () => {
+    const c = cells({ pricePaid: '0.00', currency: 'USD' });
+    expect(c[11]).toBe('0.00');
+    expect(c[12]).toBe('USD');
+  });
+
+  it('leaves price and currency empty with no price, and writes the currency only with a price', () => {
+    expect(cells({ pricePaid: null, currency: null }).slice(11, 13)).toEqual(['', '']);
+    expect(cells({ pricePaid: null, currency: 'EUR' }).slice(11, 13)).toEqual(['', '']);
+  });
+
+  it('writes the note, empty when null or absent', () => {
+    expect(cells({ note: 'from a fair' })[13]).toBe('from a fair');
+    expect(cells({ note: null })[13]).toBe('');
+    expect(cells({})[13]).toBe('');
+  });
+
+  it('keeps line breaks inside a quoted note cell', () => {
+    const csv = buildCollectionCsv([makeItem({}, { note: 'one\ntwo' }), makeItem({ year: 1950 })]);
+    expect(csv).toContain(',"one\ntwo"');
+    expect(csv.split('\r\n')).toHaveLength(3);
+  });
+
+  it('quotes a note with a comma and doubles quotes', () => {
+    expect(buildCollectionCsv([makeItem({}, { note: 'a, "b"' })])).toContain(',"a, ""b"""');
+  });
+
+  it('prefixes a note starting with = + - @ with an apostrophe, and leaves other notes alone', () => {
+    const noteOf = (note: string) => dataLines(buildCollectionCsv([makeItem({}, { note })]))[0].split(',').at(-1);
+    expect(noteOf('=SUM(A1)')).toBe("'=SUM(A1)");
+    expect(noteOf('+1')).toBe("'+1");
+    expect(noteOf('-1')).toBe("'-1");
+    expect(noteOf('@home')).toBe("'@home");
+    expect(noteOf("'43 steel cent")).toBe("'43 steel cent");
+    expect(noteOf('plain')).toBe('plain');
   });
 });
 

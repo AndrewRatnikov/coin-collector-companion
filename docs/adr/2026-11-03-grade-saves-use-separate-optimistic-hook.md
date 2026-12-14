@@ -1,6 +1,6 @@
 # Grade edits go through a separate `useSetGrade` hook that shares the cache helpers of `useSetOwnership`
 
-- **Status:** Accepted
+- **Status:** Superseded by [2026-12-12-coin-details-saved-by-a-non-optimistic-hook](2026-12-12-coin-details-saved-by-a-non-optimistic-hook.md)
 - **Date:** 2026-11-03
 - **Source:** orchestrator run `run_20261102_220909` (coin grades, phase 2 of 4: grade picker and chips in the web app; the PRD left "new hook vs. option" open)
 - **Code:** `apps/web/src/lib/hooks/use-collection.ts` (`useSetGrade`), `apps/web/src/lib/ownership-cache.ts` (`applyGradeToGaps`, `applyGradeToCollection`), `apps/web/src/lib/collection-api.ts`, `apps/web/src/app/catalog/[coinId]/page.tsx`

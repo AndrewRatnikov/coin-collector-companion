@@ -77,6 +77,8 @@ const common = {
   'ui.coin.select': 'Select {coin}',
   'ui.coin.showObverseOf': 'Show obverse of {coin}',
   'ui.coin.showReverseOf': 'Show reverse of {coin}',
+  'ui.coin.copies': '{n} copies',
+  'ui.coin.hasNote': 'Has a note',
   'ui.toggle.markOwned': 'Mark {coin} as owned',
   'ui.toggle.markMissing': 'Mark {coin} as missing',
   'ui.toggle.saving': 'Saving {coin}',
@@ -101,6 +103,13 @@ const common = {
   'ui.setCard.complete': 'Complete',
   'ui.toast.undo': 'Undo',
   'ui.toast.dismiss': 'Dismiss',
+  'ui.removeDetails.title': 'Remove {title}?',
+  'ui.removeDetails.body': 'The copies, price and note you saved for this coin are deleted too.',
+  'ui.removeDetails.confirm': 'Remove',
+  'ui.removeDetails.bulkTitle': 'Mark {n} coins as missing?',
+  'ui.removeDetails.bulkTitleOne': 'Mark 1 coin as missing?',
+  'ui.removeDetails.bulkBody': 'Coins with saved copies, a price or a note: {n}. Those details are deleted too.',
+  'ui.removeDetails.bulkConfirm': 'Mark missing',
   // not found (components/ui/not-found-content): unknown URLs and missing coins, sets, checklists
   'notFound.pageTitle': 'Page not found',
   'notFound.pageBody':

@@ -9,13 +9,16 @@
  *                   runs/run_20261102_220909/plan.md § Interface Contract → Page: CoinDetailPage, Component: CoinGradePicker
  *                   runs/run_20261127_133045/plan.md § Interface Contract → Component: CoinDetailView (CREATE)
  *                   runs/run_20261203_215929/plan.md § Interface Contract → Coin detail view (changed), Component: CoinPlate
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Page: CoinDetailView, Component: YourCoinCard,
+ *                     Component: CoinOwnershipPanel, Component: RemoveDetailsDialog, Web lib: collection API and hooks
  * Covers criteria: #5 (from run_20260721_131640's prd.md), #1 (from run_20260722_121303's prd.md),
  *                  #7 (from run_20260725_140648's prd.md), #5 (from run_20260728_071525's prd.md),
  *                  #6, #13 (from run_20261017_142658's prd.md),
  *                  #1-#14 (from run_20261019_205931's prd.md),
- *                  #1, #2, #3, #5, #6 (from run_20261102_220909's prd.md),
+ *                  #1, #2, #3, #5, #6 (from run_20261102_220909's prd.md; the grade picker blocks are replaced below),
  *                  #2, #3 (from run_20261127_133045's prd.md),
- *                  the plate with the pair (from run_20261203_215929's prd.md)
+ *                  the plate with the pair (from run_20261203_215929's prd.md),
+ *                  R10, R11, R14, R15, R16, R17, R19, R24 and the States table (from run_20261212_220243's prd.md)
  *
  * run_20261127_133045: the page moved into the client view CoinDetailView, which takes the coin id as a
  * prop (no params Promise, no Suspense needed). Every test below renders the view with RTL as before; the
@@ -44,26 +47,28 @@
  * run_20261102_194108: fixture-only change. USER_SETS gain `minGrade: null`, OWNED_COLLECTION gains
  * `grade: null`, and every gap view / slot literal gains `minGrade: null` / `grade: null`.
  *
- * run_20261102_220909 (coin grades, Phase 2): the use-collection mock gains `useSetGrade` with a
- * default return `{ mutate, isPending: false, failedCoinIds: new Set() }`. A new block covers the
- * grade picker wiring. Both layouts are in the DOM under jsdom, so every picker query is scoped
- * with within(...) to the panel or the bar (or uses the layout-specific testids).
- *
  * run_20261203_215929: COIN_WITH_IMAGE carries a licensed obverse photo in the per-side fields (the old
  * single-photo fields are gone). The plate is CoinPlate: a coin pair whose discs carry the alt text,
  * a caption (coin-detail-attribution or coin-detail-no-photo) and a magnifier. coin-detail-image and
  * coin-detail-plate-caption no longer exist. Alt texts come from the dictionary.
  *
+ * run_20261212_220243: useSetGrade is gone. The use-collection mock now lists useCollection, useSetOwnership and
+ * useSaveCoinDetails (`{ mutateAsync, isPending }`). The grade picker blocks of run_20261102_220909 are replaced
+ * by: no picker in the panel or the bar, the "Your coin" card (shown only when signed in, owned and loaded, never
+ * when the collection fails), the edit and save flow through the sheet (jsdom has no matchMedia, so the phone
+ * sheet is what renders; one block stubs matchMedia for the in-place desktop form), the live region "Details
+ * saved for {title}.", and the confirm before removing a coin with details (panel and bar, including Try again).
+ *
  * CONTRACT_GAPS: none
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CoinDetailView } from '@/components/catalog/coin-detail-view';
 import { useCoin } from '@/lib/hooks/use-catalog';
-import { useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-collection';
+import { useCollection, useSaveCoinDetails, useSetOwnership } from '@/lib/hooks/use-collection';
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { getStoredToken } from '@/lib/auth-token';
@@ -71,7 +76,7 @@ import { fill } from '@/lib/fill-template';
 import en from '@/lib/i18n/locales/en';
 import type { CoinChecklistLink } from '@/lib/coin-page';
 import { NO_COIN_PHOTOS } from '@coin-collector/shared';
-import type { CatalogCoin, CoinGrade } from '@coin-collector/shared';
+import type { CatalogCoin, CoinGrade, OwnershipItem } from '@coin-collector/shared';
 
 vi.mock('@/lib/hooks/use-catalog', () => ({
   useCoin: vi.fn(),
@@ -80,7 +85,7 @@ vi.mock('@/lib/hooks/use-catalog', () => ({
 vi.mock('@/lib/hooks/use-collection', () => ({
   useCollection: vi.fn(),
   useSetOwnership: vi.fn(),
-  useSetGrade: vi.fn(),
+  useSaveCoinDetails: vi.fn(),
 }));
 
 vi.mock('@/lib/hooks/use-user-sets', () => ({
@@ -99,22 +104,22 @@ vi.mock('@/lib/auth-token', () => ({
 const useCoinMock = vi.mocked(useCoin);
 const useCollectionMock = vi.mocked(useCollection);
 const useSetOwnershipMock = vi.mocked(useSetOwnership);
-const useSetGradeMock = vi.mocked(useSetGrade);
+const useSaveCoinDetailsMock = vi.mocked(useSaveCoinDetails);
 const useUserSetsMock = vi.mocked(useUserSets);
 const useAddCoinsToSetMock = vi.mocked(useAddCoinsToSet);
 const getSetGapsMock = vi.mocked(getSetGaps);
 const getStoredTokenMock = vi.mocked(getStoredToken);
 
 const mutateMock = vi.fn();
-const gradeMutateMock = vi.fn();
+const saveAsyncMock = vi.fn();
 const mutateAsyncMock = vi.fn();
 
 type OwnershipOptions = {
   onSettled?: (error: Error | null, vars: { coinId: string; owned: boolean }) => void;
 };
 
-type GradeOptions = {
-  onSettled?: (error: Error | null, vars: { coinId: string; grade: CoinGrade | null }) => void;
+type SaveOptions = {
+  onSettled?: (error: Error | null, vars: { coinId: string; patch: Record<string, unknown> }) => void;
 };
 
 function ownershipResult(overrides: { isPending?: boolean; failedCoinIds?: Set<string> } = {}) {
@@ -126,21 +131,20 @@ function ownershipResult(overrides: { isPending?: boolean; failedCoinIds?: Set<s
   } as unknown as ReturnType<typeof useSetOwnership>;
 }
 
-function gradeResult(overrides: { isPending?: boolean; failedCoinIds?: Set<string> } = {}) {
+function saveResult(overrides: { isPending?: boolean } = {}) {
   return {
-    mutate: gradeMutateMock,
+    mutateAsync: saveAsyncMock,
     isPending: false,
-    failedCoinIds: new Set<string>(),
     ...overrides,
-  } as unknown as ReturnType<typeof useSetGrade>;
+  } as unknown as ReturnType<typeof useSaveCoinDetails>;
 }
 
 function lastOwnershipOptions(): OwnershipOptions {
   return useSetOwnershipMock.mock.calls.at(-1)?.[0] as unknown as OwnershipOptions;
 }
 
-function lastGradeOptions(): GradeOptions {
-  return useSetGradeMock.mock.calls.at(-1)?.[0] as unknown as GradeOptions;
+function lastSaveOptions(): SaveOptions {
+  return (useSaveCoinDetailsMock.mock.calls.at(-1)?.[0] ?? {}) as unknown as SaveOptions;
 }
 
 function queryResult(overrides: Partial<ReturnType<typeof useCoin>> = {}) {
@@ -238,8 +242,14 @@ const USER_SETS = [
 
 const OWNED_COLLECTION = [{ coinId: 'coin-1', coin: COIN_WITH_IMAGE, ownedAt: new Date(), grade: null }];
 
+const OWNED_AT = new Date('2026-04-18T12:00:00.000Z');
+
+function ownedWith(values: Partial<OwnershipItem> = {}): OwnershipItem[] {
+  return [{ coinId: 'coin-1', coin: COIN_WITH_IMAGE, ownedAt: OWNED_AT, grade: null, ...values }];
+}
+
 function ownedWithGrade(grade: CoinGrade | null) {
-  return [{ coinId: 'coin-1', coin: COIN_WITH_IMAGE, ownedAt: new Date(), grade }];
+  return ownedWith({ grade });
 }
 
 /** set-a contains coin-1 (2 of 7, 29%); set-b does not. */
@@ -266,20 +276,21 @@ describe('CoinDetailView', () => {
     useCoinMock.mockReset();
     useCollectionMock.mockReset();
     useSetOwnershipMock.mockReset();
-    useSetGradeMock.mockReset();
+    useSaveCoinDetailsMock.mockReset();
     useUserSetsMock.mockReset();
     useAddCoinsToSetMock.mockReset();
     getSetGapsMock.mockReset();
     getStoredTokenMock.mockReset();
     mutateMock.mockClear();
-    gradeMutateMock.mockClear();
+    saveAsyncMock.mockReset();
+    saveAsyncMock.mockResolvedValue({});
     mutateAsyncMock.mockReset();
     mutateAsyncMock.mockResolvedValue([]);
 
     getStoredTokenMock.mockReturnValue(null);
     useCollectionMock.mockReturnValue(collectionResult());
     useSetOwnershipMock.mockReturnValue(ownershipResult());
-    useSetGradeMock.mockReturnValue(gradeResult());
+    useSaveCoinDetailsMock.mockReturnValue(saveResult());
     useUserSetsMock.mockReturnValue(userSetsResult());
     useAddCoinsToSetMock.mockReturnValue({
       mutateAsync: mutateAsyncMock,
@@ -1216,7 +1227,7 @@ describe('CoinDetailView', () => {
     });
   });
 
-  describe('run_20261102_220909: grade picker wiring', () => {
+  describe('run_20261212_220243: the ownership panel and bar no longer hold a grade picker', () => {
     async function renderOwned(grade: CoinGrade | null) {
       signIn();
       useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
@@ -1227,292 +1238,690 @@ describe('CoinDetailView', () => {
       return user;
     }
 
-    function panelSelect() {
-      return within(screen.getByTestId('coin-detail-ownership-panel')).getByTestId('coin-detail-grade-select');
+    it('renders no picker in the panel or the bar when the coin is owned, graded or not', async () => {
+      await renderOwned('XF');
+
+      expect(
+        within(screen.getByTestId('coin-detail-ownership-panel')).queryByTestId('coin-detail-grade-select'),
+      ).not.toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('coin-detail-mobile-bar')).queryByTestId('coin-detail-grade-select'),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-detail-mobile-bar-grade-select')).not.toBeInTheDocument();
+    });
+
+    it('has no grade save alerts any more, whatever fails', async () => {
+      await renderOwned('VF');
+
+      expect(screen.queryByTestId('coin-detail-grade-error')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-detail-mobile-bar-grade-error')).not.toBeInTheDocument();
+    });
+
+    it('keeps the bar to the toggle: owned state and one button', async () => {
+      await renderOwned('VF');
+
+      const bar = screen.getByTestId('coin-detail-mobile-bar');
+      expect(within(bar).getAllByRole('button')).toHaveLength(1);
+      expect(within(bar).queryByRole('combobox')).not.toBeInTheDocument();
+    });
+
+    it('un-owning from the panel calls only the ownership mutate, without a grade key', async () => {
+      const user = await renderOwned('VF');
+
+      await user.click(screen.getByTestId('coin-detail-owned-toggle'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+      expect(mutateMock.mock.calls[0][0]).not.toHaveProperty('grade');
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+    });
+
+    it('marking owned from the bar calls only the ownership mutate, without a grade key and never opens the form (R17)', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: [] }));
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-mobile-bar-toggle'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: true });
+      expect(mutateMock.mock.calls[0][0]).not.toHaveProperty('grade');
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('coin-details-form')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
+    });
+
+    it('Try again after a failed ownership save still sends no grade', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWithGrade('AU') as never }));
+      useSetOwnershipMock.mockReturnValue(ownershipResult({ failedCoinIds: new Set(['coin-1']) }));
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
+
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+      expect(mutateMock.mock.calls[0][0]).not.toHaveProperty('grade');
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('run_20261212_220243: the "Your coin" card is shown only when signed in, owned and loaded', () => {
+    function owned(values: Partial<OwnershipItem> = {}) {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith(values) as never }));
     }
 
-    function barSelect() {
-      return within(screen.getByTestId('coin-detail-mobile-bar')).getByTestId('coin-detail-mobile-bar-grade-select');
+    it('shows the card, a region named "Your coin", when signed in and the coin is owned', async () => {
+      owned();
+      renderPage();
+
+      const card = await screen.findByTestId('your-coin-card');
+      expect(card.tagName).toBe('SECTION');
+      expect(screen.getByRole('region', { name: 'Your coin' })).toBe(card);
+    });
+
+    it('shows no card when the coin is not owned', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: [] }));
+      renderPage();
+
+      await screen.findByTestId('coin-detail-ownership-panel');
+      expect(screen.queryByTestId('your-coin-card')).not.toBeInTheDocument();
+    });
+
+    it('shows no card for a signed-out visitor, and the layout keeps the login prompt', async () => {
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      renderPage();
+
+      await screen.findByTestId('coin-detail-login-prompt');
+      expect(screen.queryByTestId('your-coin-card')).not.toBeInTheDocument();
+    });
+
+    it('shows no card while the collection is loading', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: undefined, isLoading: true }));
+      renderPage();
+
+      await screen.findByTestId('coin-detail-label');
+      expect(screen.queryByTestId('your-coin-card')).not.toBeInTheDocument();
+    });
+
+    it('shows no card when the collection can’t be loaded', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: undefined, isError: true }));
+      renderPage();
+
+      await screen.findByTestId('coin-detail-label');
+      expect(screen.queryByTestId('your-coin-card')).not.toBeInTheDocument();
+    });
+
+    it('shows no card while the coin itself is loading', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ isLoading: true }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith() as never }));
+      renderPage();
+
+      await screen.findByTestId('coin-detail-loading');
+      expect(screen.queryByTestId('your-coin-card')).not.toBeInTheDocument();
+    });
+
+    it('sits after the heading and the ownership panel and before the sets and the specifications', async () => {
+      owned({ quantity: 2 });
+      useUserSetsMock.mockReturnValue(userSetsResult({ data: USER_SETS as never }));
+      mockGapsSetAOnly();
+      renderPage();
+
+      const card = await screen.findByTestId('your-coin-card');
+      const sets = await screen.findByTestId('coin-detail-sets');
+      const label = screen.getByTestId('coin-detail-label');
+      const panel = screen.getByTestId('coin-detail-ownership-panel');
+      const specs = screen.getByTestId('coin-detail-specs');
+      expect(label.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(panel.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(card.compareDocumentPosition(sets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(card.compareDocumentPosition(specs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
+
+  describe('run_20261212_220243: what the card shows (R19)', () => {
+    function renderOwnedWith(values: Partial<OwnershipItem> = {}) {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith(values) as never }));
+      return renderPage();
     }
 
-    describe('presence (criteria 1, 2, 6)', () => {
-      it('renders a labelled picker in both the panel and the bar when the coin is owned', async () => {
-        await renderOwned(null);
+    it('shows the empty state with "Add details" when nothing is recorded and there is no grade', async () => {
+      renderOwnedWith();
 
-        const panel = within(screen.getByTestId('coin-detail-ownership-panel'));
-        const bar = within(screen.getByTestId('coin-detail-mobile-bar'));
-        expect(panel.getByLabelText('Grade')).toBe(panelSelect());
-        expect(bar.getByLabelText('Grade')).toBe(barSelect());
-        expect(panel.getByRole('combobox', { name: 'Grade' })).toBeInTheDocument();
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('your-coin-empty')).toBeInTheDocument();
+      expect(screen.getByTestId('your-coin-edit')).toHaveTextContent('Add details');
+      expect(screen.getByTestId('your-coin-owned-since')).toHaveTextContent('Owned since Apr 18, 2026');
+    });
+
+    it('shows Grade, Copies, Total paid and the full note with its line breaks', async () => {
+      renderOwnedWith({
+        grade: 'XF',
+        quantity: 3,
+        pricePaid: '1450.00',
+        currency: 'USD',
+        note: 'Bought at the fair\nsecond line',
       });
 
-      it('renders no picker anywhere when the coin is not owned', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: [] }));
-        renderPage();
+      await screen.findByTestId('your-coin-card');
+      expect(screen.queryByTestId('your-coin-empty')).not.toBeInTheDocument();
+      expect(screen.getByTestId('your-coin-edit')).toHaveTextContent('Edit details');
+      expect(screen.getByTestId('your-coin-grade')).toHaveTextContent('XF');
+      expect(screen.getByTestId('your-coin-copies')).toHaveTextContent('3');
+      expect(screen.getByTestId('your-coin-paid')).toHaveTextContent('$1,450.00');
+      expect(screen.getByTestId('your-coin-note').textContent).toBe('Bought at the fair\nsecond line');
+      expect(screen.getByTestId('your-coin-note').className).toContain('whitespace-pre-wrap');
+    });
 
-        await screen.findByTestId('coin-detail-ownership-panel');
-        expect(screen.queryByTestId('coin-detail-grade-select')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('coin-detail-mobile-bar-grade-select')).not.toBeInTheDocument();
-      });
+    it('uses the "best copy" and "all copies" labels at 2 or more copies, and the plain ones at 1', async () => {
+      const { unmount } = renderOwnedWith({ quantity: 2, grade: 'F' });
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('your-coin-grade-label')).toHaveTextContent('Grade, best copy');
+      expect(screen.getByTestId('your-coin-paid-label')).toHaveTextContent('Total paid, all copies');
+      unmount();
 
-      it('renders no picker for a signed-out visitor', async () => {
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        renderPage();
+      renderOwnedWith({ quantity: 1, grade: 'F' });
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('your-coin-grade-label')).toHaveTextContent(/^Grade$/);
+      expect(screen.getByTestId('your-coin-paid-label')).toHaveTextContent(/^Total paid$/);
+    });
 
-        await screen.findByTestId('coin-detail-login-prompt');
-        expect(screen.queryByTestId('coin-detail-grade-select')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('coin-detail-mobile-bar-grade-select')).not.toBeInTheDocument();
-      });
+    it('shows "Not set" for a missing grade and a missing price, and leaves the note block out', async () => {
+      renderOwnedWith({ quantity: 2 });
 
-      it('has exactly 8 options in the panel picker: Not set first, then the seven grades in order', async () => {
-        await renderOwned(null);
+      await screen.findByTestId('your-coin-card');
+      expect(screen.queryByTestId('your-coin-empty')).not.toBeInTheDocument();
+      expect(screen.getByTestId('your-coin-grade')).toHaveTextContent('Not set');
+      expect(screen.getByTestId('your-coin-paid')).toHaveTextContent('Not set');
+      expect(screen.queryByTestId('your-coin-note')).not.toBeInTheDocument();
+    });
 
-        const options = within(panelSelect()).getAllByRole('option');
-        expect(options.map((o) => o.getAttribute('value'))).toEqual(['', 'G', 'VG', 'F', 'VF', 'XF', 'AU', 'UNC']);
-        expect(options[0]).toHaveTextContent('Not set');
-        expect(options[4]).toHaveTextContent('VF · Very Fine');
+    it('shows a price of 0 as "$0.00", not as missing', async () => {
+      renderOwnedWith({ pricePaid: '0.00', currency: 'USD' });
+
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('your-coin-paid')).toHaveTextContent('$0.00');
+      expect(screen.getByTestId('your-coin-paid')).not.toHaveTextContent('Not set');
+      expect(screen.queryByTestId('your-coin-empty')).not.toBeInTheDocument();
+    });
+
+    it('a grade alone is not details: no empty state, the grade shows, copies read 1', async () => {
+      renderOwnedWith({ grade: 'AU' });
+
+      await screen.findByTestId('your-coin-card');
+      expect(screen.queryByTestId('your-coin-empty')).not.toBeInTheDocument();
+      expect(screen.getByTestId('your-coin-grade')).toHaveTextContent('AU');
+      expect(screen.getByTestId('your-coin-copies')).toHaveTextContent('1');
+    });
+
+    it('works with an API that does not send the new fields yet (defaults fill in)', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: OWNED_COLLECTION as never }));
+      renderPage();
+
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('your-coin-empty')).toBeInTheDocument();
+    });
+  });
+
+  describe('run_20261212_220243: editing and saving in the phone sheet (R10, R11, R14, R15)', () => {
+    async function openSheet(values: Partial<OwnershipItem> = {}) {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith(values) as never }));
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByTestId('your-coin-edit'));
+      return user;
+    }
+
+    it('opens a bottom sheet titled "Your {title}" with the form holding the stored values', async () => {
+      await openSheet({ grade: 'VF', quantity: 3, pricePaid: '1450.00', currency: 'EUR', note: 'my note' });
+
+      expect(screen.getByTestId('sheet')).toBeInTheDocument();
+      expect(screen.getByTestId('coin-details-sheet-title')).toHaveTextContent('Your Type 2');
+      expect(screen.getByTestId('coin-detail-grade-select')).toHaveValue('VF');
+      expect(screen.getByTestId('coin-details-copies')).toHaveValue('3');
+      expect(screen.getByTestId('coin-details-amount')).toHaveValue('1,450.00');
+      expect(screen.getByTestId('coin-details-currency')).toHaveValue('EUR');
+      expect(screen.getByTestId('coin-details-note')).toHaveValue('my note');
+    });
+
+    it('sends only the changed field in one request, with the coin id', async () => {
+      const user = await openSheet({ quantity: 3, note: 'keep' });
+      const copies = screen.getByTestId('coin-details-copies');
+
+      await user.clear(copies);
+      await user.type(copies, '5');
+      await user.click(screen.getByTestId('coin-details-save'));
+
+      expect(saveAsyncMock).toHaveBeenCalledTimes(1);
+      expect(saveAsyncMock).toHaveBeenCalledWith({ coinId: 'coin-1', patch: { quantity: 5 } });
+    });
+
+    it('a different edit sends a different patch (note, then grade and price together)', async () => {
+      const user = await openSheet({ quantity: 2 });
+      await user.type(screen.getByTestId('coin-details-note'), 'hello');
+      await user.selectOptions(screen.getByTestId('coin-detail-grade-select'), 'AU');
+      await user.type(screen.getByTestId('coin-details-amount'), '12,5');
+      await user.selectOptions(screen.getByTestId('coin-details-currency'), 'GBP');
+
+      await user.click(screen.getByTestId('coin-details-save'));
+
+      expect(saveAsyncMock).toHaveBeenCalledTimes(1);
+      expect(saveAsyncMock).toHaveBeenCalledWith({
+        coinId: 'coin-1',
+        patch: { grade: 'AU', pricePaid: '12.50', currency: 'GBP', note: 'hello' },
       });
     });
 
-    describe('value follows the collection item (criteria 1, 2)', () => {
-      it('shows Not set when the owned item has no grade', async () => {
-        await renderOwned(null);
+    it('Save with nothing changed closes the form without a request', async () => {
+      const user = await openSheet({ quantity: 3 });
 
-        expect(panelSelect()).toHaveValue('');
-        expect(barSelect()).toHaveValue('');
-      });
+      await user.click(screen.getByTestId('coin-details-save'));
 
-      it('shows the stored grade in both pickers', async () => {
-        await renderOwned('XF');
-
-        expect(panelSelect()).toHaveValue('XF');
-        expect(barSelect()).toHaveValue('XF');
-      });
-
-      it('shows a different stored grade when the item has a different grade', async () => {
-        await renderOwned('G');
-
-        expect(panelSelect()).toHaveValue('G');
-        expect(panelSelect()).not.toHaveValue('XF');
-      });
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
     });
 
-    describe('ownership toggles send no grade (criterion 3)', () => {
-      it('un-owning from the panel calls only the ownership mutate, without a grade key', async () => {
-        const user = await renderOwned('VF');
+    it('Save with an invalid field sends nothing, shows the error and moves focus to the first field with one', async () => {
+      const user = await openSheet({ quantity: 3 });
+      const copies = screen.getByTestId('coin-details-copies');
+      await user.clear(copies);
+      await user.type(copies, '0');
+      await user.type(screen.getByTestId('coin-details-amount'), '1.450,005');
 
-        await user.click(screen.getByTestId('coin-detail-owned-toggle'));
+      await user.click(screen.getByTestId('coin-details-save'));
 
-        expect(mutateMock).toHaveBeenCalledTimes(1);
-        expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
-        expect(mutateMock.mock.calls[0][0]).not.toHaveProperty('grade');
-        expect(gradeMutateMock).not.toHaveBeenCalled();
-      });
-
-      it('marking owned from the bar calls only the ownership mutate, without a grade key', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: [] }));
-        const user = userEvent.setup();
-        renderPage();
-
-        await user.click(await screen.findByTestId('coin-detail-mobile-bar-toggle'));
-
-        expect(mutateMock).toHaveBeenCalledTimes(1);
-        expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: true });
-        expect(mutateMock.mock.calls[0][0]).not.toHaveProperty('grade');
-        expect(gradeMutateMock).not.toHaveBeenCalled();
-      });
-
-      it('Try again after a failed ownership save still sends no grade', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: ownedWithGrade('AU') as never }));
-        useSetOwnershipMock.mockReturnValue(ownershipResult({ failedCoinIds: new Set(['coin-1']) }));
-        const user = userEvent.setup();
-        renderPage();
-
-        await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
-
-        expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
-        expect(mutateMock.mock.calls[0][0]).not.toHaveProperty('grade');
-        expect(gradeMutateMock).not.toHaveBeenCalled();
-      });
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+      expect(screen.getByTestId('coin-details-copies-error')).toHaveTextContent('Enter a number from 1 to 9,999.');
+      expect(screen.getByTestId('coin-details-amount-error')).toBeInTheDocument();
+      expect(screen.getByTestId('coin-details-copies')).toHaveFocus();
+      expect(screen.getByTestId('coin-details-copies')).toHaveAttribute('aria-invalid', 'true');
     });
 
-    describe('changing the grade calls useSetGrade().mutate (criterion 3)', () => {
-      it('sends { coinId, grade } when a grade is picked in the panel', async () => {
-        const user = await renderOwned(null);
+    it('success closes the sheet, returns focus to "Edit details" and announces "Details saved for {title}."', async () => {
+      const user = await openSheet({ quantity: 3 });
+      const copies = screen.getByTestId('coin-details-copies');
+      await user.clear(copies);
+      await user.type(copies, '4');
 
-        await user.selectOptions(panelSelect(), 'VF');
-
-        expect(gradeMutateMock).toHaveBeenCalledTimes(1);
-        expect(gradeMutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', grade: 'VF' });
-        expect(mutateMock).not.toHaveBeenCalled();
+      await user.click(screen.getByTestId('coin-details-save'));
+      act(() => {
+        lastSaveOptions().onSettled?.(null, { coinId: 'coin-1', patch: { quantity: 4 } });
       });
 
-      it('sends the grade that was picked (a different choice gives a different payload)', async () => {
-        const user = await renderOwned(null);
-
-        await user.selectOptions(panelSelect(), 'AU');
-
-        expect(gradeMutateMock).toHaveBeenLastCalledWith({ coinId: 'coin-1', grade: 'AU' });
-        expect(gradeMutateMock).not.toHaveBeenCalledWith({ coinId: 'coin-1', grade: 'VF' });
+      await waitFor(() => {
+        expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
       });
-
-      it('sends { coinId, grade } when a grade is picked in the mobile bar', async () => {
-        const user = await renderOwned(null);
-
-        await user.selectOptions(barSelect(), 'UNC');
-
-        expect(gradeMutateMock).toHaveBeenCalledTimes(1);
-        expect(gradeMutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', grade: 'UNC' });
+      await waitFor(() => {
+        expect(screen.getByTestId('your-coin-edit')).toHaveFocus();
       });
-
-      it('sends grade null when Not set is picked', async () => {
-        const user = await renderOwned('XF');
-
-        await user.selectOptions(panelSelect(), '');
-
-        expect(gradeMutateMock).toHaveBeenCalledTimes(1);
-        expect(gradeMutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', grade: null });
-      });
-
-      it('passes an onSettled option to useSetGrade', async () => {
-        await renderOwned(null);
-
-        expect(typeof lastGradeOptions().onSettled).toBe('function');
-      });
+      expect(screen.getByTestId('coin-detail-live')).toHaveTextContent('Details saved for Type 2.');
     });
 
-    describe('grade save state (criterion 5)', () => {
-      it('shows no alert when idle', async () => {
-        await renderOwned('VF');
+    it('a failed save keeps the form open with the typed values, shows the alert and offers "Try again"', async () => {
+      saveAsyncMock.mockRejectedValue(new Error('network'));
+      const user = await openSheet({ quantity: 3 });
+      const copies = screen.getByTestId('coin-details-copies');
+      await user.clear(copies);
+      await user.type(copies, '8');
 
-        expect(screen.queryByTestId('coin-detail-grade-error')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('coin-detail-mobile-bar-grade-error')).not.toBeInTheDocument();
+      await user.click(screen.getByTestId('coin-details-save'));
+      act(() => {
+        lastSaveOptions().onSettled?.(new Error('network'), { coinId: 'coin-1', patch: { quantity: 8 } });
       });
 
-      it('shows the localized save-failed alert in both layouts when failedCoinIds has this coin', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: ownedWithGrade('VF') as never }));
-        useSetGradeMock.mockReturnValue(gradeResult({ failedCoinIds: new Set(['coin-1']) }));
-        renderPage();
-
-        const panelAlert = await within(await screen.findByTestId('coin-detail-ownership-panel')).findByTestId(
-          'coin-detail-grade-error',
-        );
-        expect(panelAlert).toHaveAttribute('role', 'alert');
-        expect(panelAlert).toHaveTextContent('Couldn’t save the grade. It was changed back.');
-        expect(
-          within(screen.getByTestId('coin-detail-mobile-bar')).getByTestId('coin-detail-mobile-bar-grade-error'),
-        ).toHaveTextContent('Couldn’t save the grade. It was changed back.');
-      });
-
-      it('does not mark the ownership panel as failed when only the grade save failed', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: ownedWithGrade('VF') as never }));
-        useSetGradeMock.mockReturnValue(gradeResult({ failedCoinIds: new Set(['coin-1']) }));
-        renderPage();
-
-        await screen.findByTestId('coin-detail-grade-error');
-        expect(screen.getByTestId('coin-detail-ownership-panel')).toHaveAttribute('data-state', 'owned');
-        expect(screen.getByTestId('coin-detail-owned-toggle')).not.toHaveTextContent('Try again');
-      });
-
-      it('shows no alert when the failed coin is a different coin', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: ownedWithGrade('VF') as never }));
-        useSetGradeMock.mockReturnValue(gradeResult({ failedCoinIds: new Set(['other-coin']) }));
-        renderPage();
-
-        await screen.findByTestId('coin-detail-ownership-panel');
-        expect(screen.queryByTestId('coin-detail-grade-error')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('coin-detail-mobile-bar-grade-error')).not.toBeInTheDocument();
-      });
-
-      it('marks the pickers busy while the grade mutation is pending, and leaves them enabled', async () => {
-        signIn();
-        useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
-        useCollectionMock.mockReturnValue(collectionResult({ data: ownedWithGrade('VF') as never }));
-        useSetGradeMock.mockReturnValue(gradeResult({ isPending: true }));
-        renderPage();
-
-        await screen.findByTestId('coin-detail-ownership-panel');
-        expect(panelSelect()).toHaveAttribute('aria-busy', 'true');
-        expect(barSelect()).toHaveAttribute('aria-busy', 'true');
-        expect(panelSelect()).toBeEnabled();
-      });
-
-      it('is not busy when idle', async () => {
-        await renderOwned('VF');
-
-        expect(panelSelect()).not.toHaveAttribute('aria-busy', 'true');
-      });
+      const failed = await screen.findByTestId('coin-details-failed');
+      expect(failed).toHaveAttribute('role', 'alert');
+      expect(failed).toHaveTextContent('Couldn’t save. Your changes are still here. Check your connection and try again.');
+      expect(screen.getByTestId('sheet')).toBeInTheDocument();
+      expect(screen.getByTestId('coin-details-copies')).toHaveValue('8');
+      expect(screen.getByTestId('coin-details-save')).toHaveTextContent('Try again');
+      expect(screen.getByTestId('coin-detail-live')).not.toHaveTextContent('Details saved');
     });
 
-    describe('live region announcements', () => {
-      async function renderForLive() {
-        await renderOwned('VF');
-        return screen.getByTestId('coin-detail-live');
-      }
+    it('closing the sheet with changes asks "Discard your changes?"; Keep editing leaves the form as it was', async () => {
+      const user = await openSheet({ quantity: 3 });
+      const copies = screen.getByTestId('coin-details-copies');
+      await user.clear(copies);
+      await user.type(copies, '6');
 
-      it('announces a saved grade with the coin title', async () => {
-        const live = await renderForLive();
-        act(() => {
-          lastGradeOptions().onSettled?.(null, { coinId: 'coin-1', grade: 'XF' });
-        });
-        expect(live).toHaveTextContent('Grade saved for Type 2.');
+      await user.click(screen.getByTestId('sheet-close'));
+
+      expect(screen.getByTestId('coin-details-discard-panel')).toHaveTextContent('Discard your changes?');
+      await user.click(screen.getByTestId('coin-details-discard-cancel'));
+      expect(screen.queryByTestId('coin-details-discard-panel')).not.toBeInTheDocument();
+      expect(screen.getByTestId('sheet')).toBeInTheDocument();
+      expect(screen.getByTestId('coin-details-copies')).toHaveValue('6');
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+    });
+
+    it('Discard closes the sheet, drops the changes and sends nothing', async () => {
+      const user = await openSheet({ quantity: 3 });
+      const copies = screen.getByTestId('coin-details-copies');
+      await user.clear(copies);
+      await user.type(copies, '6');
+      await user.click(screen.getByTestId('sheet-close'));
+
+      await user.click(screen.getByTestId('coin-details-discard-confirm'));
+
+      expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+      expect(screen.getByTestId('your-coin-copies')).toHaveTextContent('3');
+    });
+
+    it('closing the sheet without changes just closes it', async () => {
+      const user = await openSheet({ quantity: 3 });
+
+      await user.click(screen.getByTestId('sheet-close'));
+
+      expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-details-discard-panel')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20261212_220243: editing in place on desktop (R15)', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(window, 'matchMedia');
+    });
+
+    function stubDesktop() {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({
+          matches: query.includes('min-width: 900px'),
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }),
+      });
+    }
+
+    async function openInPlace() {
+      stubDesktop();
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith({ quantity: 2, grade: 'F' }) as never }));
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByTestId('your-coin-edit'));
+      return user;
+    }
+
+    it('turns the card itself into the form and moves focus to Grade, with no sheet', async () => {
+      await openInPlace();
+
+      const card = screen.getByTestId('your-coin-card');
+      expect(within(card).getByTestId('coin-details-form')).toBeInTheDocument();
+      expect(screen.queryByTestId('sheet')).not.toBeInTheDocument();
+      expect(screen.getByTestId('coin-detail-grade-select')).toHaveFocus();
+    });
+
+    it('Cancel discards at once, with no dialog and no request', async () => {
+      const user = await openInPlace();
+      await user.type(screen.getByTestId('coin-details-note'), 'draft');
+
+      await user.click(screen.getByTestId('coin-details-cancel'));
+
+      expect(screen.queryByTestId('coin-details-form')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-details-discard-panel')).not.toBeInTheDocument();
+      expect(saveAsyncMock).not.toHaveBeenCalled();
+      expect(screen.getByTestId('your-coin-edit')).toBeInTheDocument();
+    });
+
+    it('Save sends the changed fields from the in-place form', async () => {
+      const user = await openInPlace();
+      await user.selectOptions(screen.getByTestId('coin-detail-grade-select'), 'UNC');
+
+      await user.click(screen.getByTestId('coin-details-save'));
+
+      expect(saveAsyncMock).toHaveBeenCalledWith({ coinId: 'coin-1', patch: { grade: 'UNC' } });
+    });
+  });
+
+  describe('run_20261212_220243: while something is running (R16)', () => {
+    function ownedPage() {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith({ quantity: 2 }) as never }));
+    }
+
+    it('disables Remove in the panel and the bar while a details save runs', async () => {
+      ownedPage();
+      useSaveCoinDetailsMock.mockReturnValue(saveResult({ isPending: true }));
+      renderPage();
+
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('coin-detail-owned-toggle')).toBeDisabled();
+      expect(screen.getByTestId('coin-detail-mobile-bar-toggle')).toBeDisabled();
+    });
+
+    it('leaves Remove enabled when no save runs', async () => {
+      ownedPage();
+      renderPage();
+
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('coin-detail-owned-toggle')).toBeEnabled();
+      expect(screen.getByTestId('coin-detail-mobile-bar-toggle')).toBeEnabled();
+    });
+
+    it('disables Edit details while an ownership change runs', async () => {
+      ownedPage();
+      useSetOwnershipMock.mockReturnValue(ownershipResult({ isPending: true }));
+      renderPage();
+
+      await screen.findByTestId('your-coin-card');
+      expect(screen.getByTestId('your-coin-edit')).toBeDisabled();
+    });
+
+    it('keeps the card, disabled, while a removal is pending and the item has left the cache, and drops it once the removal is done', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith({ quantity: 2 }) as never }));
+      const user = userEvent.setup();
+      const first = renderPage();
+      await screen.findByTestId('your-coin-card');
+      await user.click(screen.getByTestId('coin-detail-owned-toggle')); // asks first: quantity 2 is a detail
+      await user.click(screen.getByTestId('remove-details-confirm'));
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+      first.unmount();
+
+      // The optimistic removal: the cache no longer has the coin, the mutation is still running.
+      // A fresh view starts without history, so the pending state is checked on the same mounted tree below.
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith({ quantity: 2 }) as never }));
+      useSetOwnershipMock.mockReturnValue(ownershipResult({ isPending: true }));
+      const second = renderPage();
+      await screen.findByTestId('your-coin-card');
+      useCollectionMock.mockReturnValue(collectionResult({ data: [] }));
+      second.rerender(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <CoinDetailView coinId="coin-1" />
+        </QueryClientProvider>,
+      );
+
+      expect(screen.getByTestId('your-coin-card')).toBeInTheDocument();
+      expect(screen.getByTestId('your-coin-edit')).toBeDisabled();
+
+      useSetOwnershipMock.mockReturnValue(ownershipResult({ isPending: false }));
+      second.rerender(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <CoinDetailView coinId="coin-1" />
+        </QueryClientProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('your-coin-card')).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('run_20261212_220243: confirm before removing a coin with details (R24)', () => {
+    function ownedWithDetails(values: Partial<OwnershipItem> = { quantity: 2 }) {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith(values) as never }));
+      return userEvent.setup();
+    }
+
+    it('the panel asks first, sends nothing until Remove is confirmed, and never shows the amount or the note', async () => {
+      const user = ownedWithDetails({ quantity: 2, pricePaid: '1450.00', currency: 'USD', note: 'secret provenance' });
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
+
+      const panel = screen.getByTestId('remove-details-panel');
+      expect(panel).toHaveTextContent('Remove Type 2?');
+      expect(panel).toHaveTextContent('The copies, price and note you saved for this coin are deleted too.');
+      expect(panel.textContent).not.toContain('secret provenance');
+      expect(panel.textContent).not.toMatch(/1,?450/);
+      expect(mutateMock).not.toHaveBeenCalled();
+
+      await user.click(screen.getByTestId('remove-details-confirm'));
+
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+    });
+
+    it('Cancel changes nothing', async () => {
+      const user = ownedWithDetails();
+      renderPage();
+      await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
+
+      await user.click(screen.getByTestId('remove-details-cancel'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+      expect(screen.getByTestId('your-coin-card')).toBeInTheDocument();
+    });
+
+    it('the bar asks first too', async () => {
+      const user = ownedWithDetails({ note: 'a note' });
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-mobile-bar-toggle'));
+
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+      await user.click(screen.getByTestId('remove-details-confirm'));
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+    });
+
+    it('"Try again" after a failed removal asks first too, from the panel and from the bar', async () => {
+      const user = ownedWithDetails({ pricePaid: '0.00', currency: 'USD' });
+      useSetOwnershipMock.mockReturnValue(ownershipResult({ failedCoinIds: new Set(['coin-1']) }));
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+      await user.click(screen.getByTestId('remove-details-cancel'));
+
+      await user.click(screen.getByTestId('coin-detail-mobile-bar-toggle'));
+      expect(screen.getByTestId('remove-details-panel')).toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+    });
+
+    it('a coin with only a grade is removed in one tap, with no dialog', async () => {
+      const user = ownedWithDetails({ grade: 'VF' });
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+    });
+
+    it('a coin with nothing recorded is removed in one tap, with no dialog', async () => {
+      const user = ownedWithDetails({});
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-mobile-bar-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: false });
+    });
+
+    it('marking a coin owned never asks', async () => {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: [] }));
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByTestId('coin-detail-owned-toggle'));
+
+      expect(screen.queryByTestId('remove-details-panel')).not.toBeInTheDocument();
+      expect(mutateMock).toHaveBeenCalledWith({ coinId: 'coin-1', owned: true });
+    });
+  });
+
+  describe('run_20261212_220243: live region for details', () => {
+    async function renderForLive() {
+      signIn();
+      useCoinMock.mockReturnValue(queryResult({ data: COIN_NO_IMAGE as never }));
+      useCollectionMock.mockReturnValue(collectionResult({ data: ownedWith({ quantity: 2 }) as never }));
+      renderPage();
+      return screen.findByTestId('coin-detail-live');
+    }
+
+    it('passes an onSettled option to useSaveCoinDetails', async () => {
+      await renderForLive();
+
+      expect(typeof lastSaveOptions().onSettled).toBe('function');
+    });
+
+    it('announces "Details saved for {title}." after a successful save', async () => {
+      const live = await renderForLive();
+      expect(live).toHaveTextContent(/^$/);
+
+      act(() => {
+        lastSaveOptions().onSettled?.(null, { coinId: 'coin-1', patch: { quantity: 3 } });
       });
 
-      it('announces a failed grade save with the coin title', async () => {
-        const live = await renderForLive();
-        act(() => {
-          lastGradeOptions().onSettled?.(new Error('boom'), { coinId: 'coin-1', grade: 'XF' });
-        });
-        expect(live).toHaveTextContent('Couldn’t save the grade for Type 2.');
-        expect(live).not.toHaveTextContent('Grade saved');
+      expect(live).toHaveTextContent('Details saved for Type 2.');
+    });
+
+    it('announces nothing for a failed save (the form has its own alert)', async () => {
+      const live = await renderForLive();
+
+      act(() => {
+        lastSaveOptions().onSettled?.(new Error('boom'), { coinId: 'coin-1', patch: { quantity: 3 } });
       });
 
-      it('announces a cleared grade (null) as saved too', async () => {
-        const live = await renderForLive();
-        act(() => {
-          lastGradeOptions().onSettled?.(null, { coinId: 'coin-1', grade: null });
-        });
-        expect(live).toHaveTextContent('Grade saved for Type 2.');
+      expect(live).toHaveTextContent(/^$/);
+    });
+
+    it('does not use the old grade messages', async () => {
+      const live = await renderForLive();
+
+      act(() => {
+        lastSaveOptions().onSettled?.(null, { coinId: 'coin-1', patch: { grade: 'XF' } });
       });
 
-      it('ignores grade settles for other coins', async () => {
-        const live = await renderForLive();
-        act(() => {
-          lastGradeOptions().onSettled?.(null, { coinId: 'other-coin', grade: 'XF' });
-        });
-        expect(live).toHaveTextContent(/^$/);
-      });
-
-      it('does not use the ownership messages for grade settles', async () => {
-        const live = await renderForLive();
-        act(() => {
-          lastGradeOptions().onSettled?.(null, { coinId: 'coin-1', grade: 'VF' });
-        });
-        expect(live).not.toHaveTextContent('marked as owned');
-        expect(live).not.toHaveTextContent('removed from your collection');
-      });
-
-      it('does not steal focus from the grade select', async () => {
-        await renderForLive();
-        const select = panelSelect();
-        select.focus();
-        act(() => {
-          lastGradeOptions().onSettled?.(null, { coinId: 'coin-1', grade: 'XF' });
-        });
-        expect(select).toHaveFocus();
-      });
+      expect(live).not.toHaveTextContent('Grade saved');
+      expect(live).toHaveTextContent('Details saved for Type 2.');
     });
   });
 

@@ -5,9 +5,12 @@ import Link from 'next/link';
 import { getCoinName, type OwnershipItem } from '@coin-collector/shared';
 import { CoinCard, type CoinCardStatus } from '@/components/ui/coin-card';
 import { GradeChip } from '@/components/ui/grade-chip';
+import { CopiesBadge } from '@/components/ui/copies-badge';
+import { NoteMark } from '@/components/ui/note-mark';
 import { CoinDisc } from '@/components/ui/coin-disc';
 import { StatusToggle } from '@/components/ui/status-toggle';
 import { getShownSide } from '@/lib/coin-sides';
+import { ownershipValuesOf } from '@/lib/coin-details';
 import type { CollectionLayout, CollectionSubgroup } from '@/lib/collection-view';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
@@ -106,6 +109,8 @@ export function CollectionSubgroupSection({
                     coin={item.coin}
                     owned={isOwned(item.coinId)}
                     grade={item.grade}
+                    copies={ownershipValuesOf(item).quantity}
+                    hasNote={ownershipValuesOf(item).note !== null}
                     status={statusFor(item.coinId)}
                     onToggle={() => onToggleOwned(item)}
                     toggleLabel={labelsFor(item).toggle}
@@ -125,6 +130,7 @@ export function CollectionSubgroupSection({
                 const owned = isOwned(item.coinId);
                 const status = statusFor(item.coinId);
                 const name = getCoinName(item.coin);
+                const values = ownershipValuesOf(item);
                 return (
                   <li
                     key={item.coinId}
@@ -163,6 +169,12 @@ export function CollectionSubgroupSection({
                             testId="collection-row-grade"
                             className="relative z-[3]"
                           />
+                        )}
+                        {owned && (
+                          <CopiesBadge copies={values.quantity} testId="collection-row-copies" className="relative z-[3]" />
+                        )}
+                        {owned && values.note !== null && (
+                          <NoteMark testId="collection-row-note" className="relative z-[3]" />
                         )}
                       </div>
                       <span data-testid="collection-row-subtitle" className="text-xs text-neutral-700">

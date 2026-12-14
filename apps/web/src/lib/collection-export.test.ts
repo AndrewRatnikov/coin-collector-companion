@@ -1,18 +1,27 @@
 /**
  * Tests for: @/lib/collection-export
  * Contract source: runs/run_20261111_204530/plan.md § Interface Contract → Module: collection-export
- * Covers criteria: #4, #5, #6 (from prd.md)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Export (R30)
+ * Covers criteria: #4, #5, #6 (from prd.md); #20 (from run_20261212_220243's prd.md)
  *
  * CONTRACT_GAPs: none
+ *
+ * run_20261212_220243: the header has four more columns (Quantity, Price paid, Currency, Notes) and every data row
+ * ends with the quantity (1 when missing) and three more cells; the downloaded file carries the details.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CollectionCsvItem } from '@coin-collector/shared';
 import { collectionCsvFilename, downloadCollectionCsv } from '@/lib/collection-export';
 
-const HEADER = 'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since';
+const HEADER =
+  'Country,Denomination,Year,Mint mark,Variety,Grade,Series,Key date,Mintage,Owned since,Quantity,Price paid,Currency,Notes';
 
-function item(overrides: Partial<CollectionCsvItem['coin']> = {}, ownedAt: Date = new Date(2026, 0, 2, 12)): CollectionCsvItem {
+function item(
+  overrides: Partial<CollectionCsvItem['coin']> = {},
+  ownedAt: Date = new Date(2026, 0, 2, 12),
+  extra: Partial<Omit<CollectionCsvItem, 'coin' | 'ownedAt' | 'grade'>> = {},
+): CollectionCsvItem {
   return {
     coin: {
       country: 'USA',
@@ -27,6 +36,7 @@ function item(overrides: Partial<CollectionCsvItem['coin']> = {}, ownedAt: Date 
     },
     grade: null,
     ownedAt,
+    ...extra,
   };
 }
 
@@ -94,8 +104,28 @@ describe('downloadCollectionCsv', () => {
     expect(lines).toHaveLength(3);
     expect(lines[0]).toBe(HEADER);
     // sorted by country: USA before Ukraine (code-unit order)
-    expect(lines[1]).toBe('USA,1 Cent,1909,S,VDB,,Lincoln Wheat Cent,yes,484000,2024-02-29');
-    expect(lines[2]).toBe('Ukraine,10 Hryvnias,2025,,,,"Señor, ""Cent""",no,,2026-01-02');
+    expect(lines[1]).toBe('USA,1 Cent,1909,S,VDB,,Lincoln Wheat Cent,yes,484000,2024-02-29,1,,,');
+    expect(lines[2]).toBe('Ukraine,10 Hryvnias,2025,,,,"Señor, ""Cent""",no,,2026-01-02,1,,,');
+  });
+
+  it('writes the quantity, price, currency and note of the items into the file', async () => {
+    downloadCollectionCsv(
+      [
+        item({ year: 1909 }, new Date(2026, 0, 2, 12), {
+          quantity: 3,
+          pricePaid: '1450.00',
+          currency: 'EUR',
+          note: 'from a fair',
+        }),
+        item({ year: 1910 }, new Date(2026, 0, 2, 12), { quantity: 1, pricePaid: '0.00', currency: 'USD', note: null }),
+      ],
+      new Date(2026, 9, 1),
+    );
+
+    const bytes = await readBytes(createObjectURL.mock.calls[0][0] as Blob);
+    const lines = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes).slice(1).split('\r\n');
+    expect(lines[1]).toBe('USA,1 Cent,1909,,,,Lincoln Wheat Cent,no,,2026-01-02,3,1450.00,EUR,from a fair');
+    expect(lines[2]).toBe('USA,1 Cent,1910,,,,Lincoln Wheat Cent,no,,2026-01-02,1,0.00,USD,');
   });
 
   it('writes only the header for an empty list', async () => {

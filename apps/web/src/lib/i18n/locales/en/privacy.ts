@@ -5,7 +5,7 @@ const privacy = {
   'privacy.intro': 'What Coin Companion keeps about you, and what it sends to other services.',
   'privacy.storedHeading': 'What the app stores',
   'privacy.storedBody':
-    'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades. Nothing else.',
+    'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. Nothing else.',
   'privacy.googleHeading': 'Signing in with Google',
   'privacy.googleBody':
     'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',

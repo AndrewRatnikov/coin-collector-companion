@@ -1,13 +1,19 @@
 /**
- * Tests for: ownership-cache (pure optimistic cache patchers)
+ * Tests for: ownership-cache (pure cache patchers)
  * Contract source: runs/run_20261017_142658/plan.md § Interface Contract → Module: ownership-cache
  *                   runs/run_20261019_221037/plan.md § Interface Contract → Function: applyOwnershipToCatalogPage
  *                   runs/run_20261102_194108/plan.md § Interface Contract → Web: applyOwnershipToCollection
  *                   runs/run_20261102_220909/plan.md § Interface Contract → Functions: grade cache patchers
- * Covers criteria: #14 (from run_20261017_142658's prd.md), #11 (from run_20261019_221037's prd.md),
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: caches
+ * Covers criteria: #14 (from run_20261017_142658's prd.md), #11 (from run_20261019_221037's prd.md)
  *                  #5, #6 (from run_20261102_194108's prd.md: a new optimistic row is ungraded)
- *                  #4, #6, #11 (from run_20261102_220909's prd.md: grade patchers, un-own clears grade, counts untouched)
+ *                  #4, #6, #11 (from run_20261102_220909's prd.md: un-own clears grade, counts untouched)
+ *                  #14 (from run_20261212_220243's prd.md: value patchers replace the grade ones)
  * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
+ *
+ * run_20261212_220243: `applyGradeToGaps` and `applyGradeToCollection` are removed; their blocks are replaced by blocks
+ * for `applyValuesToGaps` and `applyValuesToCollection` (grade, quantity, hasDetails; needsUpgrade/upgradeCount as
+ * before). `applyOwnershipToGaps` also drops `quantity` and `hasDetails` from a slot that becomes un-owned.
  *
  * CONTRACT_GAPS: none
  */
@@ -19,14 +25,15 @@ import type {
   CatalogListItem,
   GapViewResponse,
   OwnershipItem,
+  OwnershipValues,
   PaginatedResponse,
 } from '@coin-collector/shared';
 import {
-  applyGradeToCollection,
-  applyGradeToGaps,
   applyOwnershipToCatalogPage,
   applyOwnershipToCollection,
   applyOwnershipToGaps,
+  applyValuesToCollection,
+  applyValuesToGaps,
   isCatalogListKey,
 } from '@/lib/ownership-cache';
 
@@ -58,6 +65,10 @@ const COIN_1 = makeCoin('coin-1');
 const COIN_2 = makeCoin('coin-2', { year: 1910 });
 const COIN_3 = makeCoin('coin-3', { year: 1911 });
 const CANADA_COIN = makeCoin('coin-ca', { country: 'Canada', year: 1937 });
+
+function values(over: Partial<OwnershipValues> = {}): OwnershipValues {
+  return { grade: null, quantity: 1, pricePaid: null, currency: null, note: null, ...over };
+}
 
 function makeGaps(): GapViewResponse {
   return {
@@ -220,9 +231,47 @@ describe('applyOwnershipToGaps', () => {
       expect(result.upgradeCount).toBe(0);
     });
   });
+
+  describe('un-own drops quantity and hasDetails (run_20261212_220243)', () => {
+    function detailedGaps(): GapViewResponse {
+      return {
+        ...makeGaps(),
+        ownedCount: 2,
+        completionPercent: 67,
+        slots: [
+          { id: 'slot-1', position: 0, coin: COIN_1, owned: true, grade: null, quantity: 3, hasDetails: true },
+          { id: 'slot-2', position: 1, coin: COIN_2, owned: true, grade: null, quantity: 2, hasDetails: true },
+          { id: 'slot-3', position: 2, coin: COIN_3, owned: false, grade: null },
+        ],
+      };
+    }
+
+    it('removes both keys from the slot that becomes un-owned, and keeps them on the others', () => {
+      const result = applyOwnershipToGaps(detailedGaps(), 'coin-1', false);
+
+      expect(result.slots[0]).not.toHaveProperty('quantity');
+      expect(result.slots[0]).not.toHaveProperty('hasDetails');
+      expect(result.slots[1]).toMatchObject({ quantity: 2, hasDetails: true });
+    });
+
+    it('drops them from a different slot for a different coin', () => {
+      const result = applyOwnershipToGaps(detailedGaps(), 'coin-2', false);
+
+      expect(result.slots[1]).not.toHaveProperty('quantity');
+      expect(result.slots[0]).toMatchObject({ quantity: 3, hasDetails: true });
+    });
+
+    it('a newly owned slot gets no new keys', () => {
+      const result = applyOwnershipToGaps(detailedGaps(), 'coin-3', true);
+
+      expect(result.slots[2].owned).toBe(true);
+      expect(result.slots[2]).not.toHaveProperty('quantity');
+      expect(result.slots[2]).not.toHaveProperty('hasDetails');
+    });
+  });
 });
 
-describe('applyGradeToGaps', () => {
+describe('applyValuesToGaps (run_20261212_220243)', () => {
   function gradedGaps(): GapViewResponse {
     return {
       setId: 'set-1',
@@ -254,32 +303,54 @@ describe('applyGradeToGaps', () => {
     };
   }
 
-  it('sets the grade on the owned slot of that coin only', () => {
-    const result = applyGradeToGaps(gradedGaps(), 'coin-1', 'XF');
+  it('sets grade, quantity and hasDetails on the owned slot of that coin only', () => {
+    const result = applyValuesToGaps(gradedGaps(), 'coin-1', values({ grade: 'XF', quantity: 3 }));
 
-    expect(result.slots.map((s) => s.grade)).toEqual(['XF', null, null]);
+    expect(result.slots[0]).toMatchObject({ grade: 'XF', quantity: 3, hasDetails: true });
+    expect(result.slots[1]).toEqual(gradedGaps().slots[1]);
+    expect(result.slots[2]).toEqual(gradedGaps().slots[2]);
   });
 
-  it('sets a different grade on a different coin', () => {
-    const result = applyGradeToGaps(gradedGaps(), 'coin-2', 'UNC');
+  it('gives different values for different input', () => {
+    const result = applyValuesToGaps(gradedGaps(), 'coin-2', values({ grade: 'UNC', quantity: 1 }));
 
-    expect(result.slots.map((s) => s.grade)).toEqual(['F', 'UNC', null]);
+    expect(result.slots[1]).toMatchObject({ grade: 'UNC', quantity: 1, hasDetails: false });
+    expect(result.slots[0].grade).toBe('F');
+  });
+
+  it('hasDetails follows R2: copies above 1, a price (zero counts) or a note; a grade alone is not details', () => {
+    const slotOf = (v: OwnershipValues) => applyValuesToGaps(gradedGaps(), 'coin-1', v).slots[0].hasDetails;
+
+    expect(slotOf(values({ quantity: 2 }))).toBe(true);
+    expect(slotOf(values({ pricePaid: '0.00', currency: 'USD' }))).toBe(true);
+    expect(slotOf(values({ note: 'n' }))).toBe(true);
+    expect(slotOf(values({ grade: 'AU' }))).toBe(false);
+    expect(slotOf(values({ quantity: 1 }))).toBe(false);
+  });
+
+  it('never carries the price, currency or note into a slot', () => {
+    const result = applyValuesToGaps(
+      gradedGaps(),
+      'coin-1',
+      values({ pricePaid: '1450.00', currency: 'EUR', note: 'secret' }),
+    );
+
+    expect(result.slots[0]).not.toHaveProperty('pricePaid');
+    expect(result.slots[0]).not.toHaveProperty('currency');
+    expect(result.slots[0]).not.toHaveProperty('note');
+    expect(JSON.stringify(result)).not.toContain('secret');
   });
 
   it('can clear a grade with null', () => {
-    const result = applyGradeToGaps(gradedGaps(), 'coin-1', null);
+    const result = applyValuesToGaps(gradedGaps(), 'coin-1', values({ grade: null }));
 
     expect(result.slots[0].grade).toBeNull();
     expect(result.slots[0].owned).toBe(true);
   });
 
-  it('leaves slots with owned false alone', () => {
+  it('leaves a slot with owned false alone and returns the same reference', () => {
     const gaps = gradedGaps();
-    const result = applyGradeToGaps(gaps, 'coin-3', 'VF');
-
-    expect(result.slots[2]).toEqual(gaps.slots[2]);
-    expect(result.slots[2].grade).toBeNull();
-    expect(result).toBe(gaps);
+    expect(applyValuesToGaps(gaps, 'coin-3', values({ grade: 'VF', quantity: 4 }))).toBe(gaps);
   });
 
   it('updates every owned slot that holds the coin', () => {
@@ -291,14 +362,14 @@ describe('applyGradeToGaps', () => {
         { id: 'slot-3', position: 2, coin: COIN_1, owned: true, grade: 'G' },
       ],
     };
-    const result = applyGradeToGaps(gaps, 'coin-1', 'AU');
+    const result = applyValuesToGaps(gaps, 'coin-1', values({ grade: 'AU' }));
 
     expect(result.slots.map((s) => s.grade)).toEqual(['AU', null, 'AU']);
   });
 
   it('never touches ownedCount, totalCount or completionPercent', () => {
     const before = gradedGaps();
-    const result = applyGradeToGaps(before, 'coin-1', 'UNC');
+    const result = applyValuesToGaps(before, 'coin-1', values({ grade: 'UNC', quantity: 9 }));
 
     expect(result.ownedCount).toBe(before.ownedCount);
     expect(result.totalCount).toBe(before.totalCount);
@@ -309,13 +380,19 @@ describe('applyGradeToGaps', () => {
 
   it('returns the same reference when the coin is not in the set', () => {
     const gaps = gradedGaps();
-    expect(applyGradeToGaps(gaps, 'coin-unknown', 'VF')).toBe(gaps);
+    expect(applyValuesToGaps(gaps, 'coin-unknown', values({ grade: 'VF' }))).toBe(gaps);
   });
 
-  it('returns the same reference when the owned slot already has that grade', () => {
-    const gaps = gradedGaps();
-    expect(applyGradeToGaps(gaps, 'coin-1', 'F')).toBe(gaps);
-    expect(applyGradeToGaps(gaps, 'coin-2', null)).toBe(gaps);
+  it('returns the same reference when nothing changes', () => {
+    const gaps: GapViewResponse = {
+      ...gradedGaps(),
+      slots: [
+        { id: 'slot-1', position: 0, coin: COIN_1, owned: true, grade: 'F', quantity: 1, hasDetails: false },
+        { id: 'slot-2', position: 1, coin: COIN_2, owned: true, grade: null, quantity: 1, hasDetails: false },
+        { id: 'slot-3', position: 2, coin: COIN_3, owned: false, grade: null },
+      ],
+    };
+    expect(applyValuesToGaps(gaps, 'coin-1', values({ grade: 'F' }))).toBe(gaps);
   });
 
   it('returns the same reference for an empty set', () => {
@@ -327,18 +404,18 @@ describe('applyGradeToGaps', () => {
       minGrade: null,
       slots: [],
     };
-    expect(applyGradeToGaps(empty, 'coin-1', 'VF')).toBe(empty);
+    expect(applyValuesToGaps(empty, 'coin-1', values({ grade: 'VF' }))).toBe(empty);
   });
 
   it('with minGrade null adds neither needsUpgrade nor upgradeCount', () => {
-    const result = applyGradeToGaps(gradedGaps(), 'coin-1', 'XF');
+    const result = applyValuesToGaps(gradedGaps(), 'coin-1', values({ grade: 'XF' }));
 
     expect(result.slots[0]).not.toHaveProperty('needsUpgrade');
     expect(result).not.toHaveProperty('upgradeCount');
   });
 
   it('with a minGrade, an upgrade below the minimum keeps needsUpgrade true', () => {
-    const result = applyGradeToGaps(gapsWithMin(), 'coin-1', 'VG');
+    const result = applyValuesToGaps(gapsWithMin(), 'coin-1', values({ grade: 'VG' }));
 
     expect(result.slots[0].grade).toBe('VG');
     expect(result.slots[0].needsUpgrade).toBe(true);
@@ -346,14 +423,14 @@ describe('applyGradeToGaps', () => {
   });
 
   it('with a minGrade, reaching the minimum clears needsUpgrade and recomputes upgradeCount', () => {
-    const result = applyGradeToGaps(gapsWithMin(), 'coin-1', 'VF');
+    const result = applyValuesToGaps(gapsWithMin(), 'coin-1', values({ grade: 'VF' }));
 
     expect(result.slots[0].needsUpgrade).toBe(false);
     expect(result.upgradeCount).toBe(0);
   });
 
   it('with a minGrade, dropping below the minimum sets needsUpgrade and raises upgradeCount', () => {
-    const result = applyGradeToGaps(gapsWithMin(), 'coin-2', 'G');
+    const result = applyValuesToGaps(gapsWithMin(), 'coin-2', values({ grade: 'G' }));
 
     expect(result.slots[1].grade).toBe('G');
     expect(result.slots[1].needsUpgrade).toBe(true);
@@ -361,21 +438,11 @@ describe('applyGradeToGaps', () => {
     expect(result.upgradeCount).toBe(2);
   });
 
-  it('with a minGrade, counts and completion are still untouched', () => {
-    const before = gapsWithMin();
-    const result = applyGradeToGaps(before, 'coin-1', 'UNC');
-
-    expect(result.ownedCount).toBe(before.ownedCount);
-    expect(result.totalCount).toBe(before.totalCount);
-    expect(result.completionPercent).toBe(before.completionPercent);
-    expect(result.minGrade).toBe('VF');
-  });
-
   it('does not mutate its input', () => {
     const gaps = gapsWithMin();
     const snapshot = JSON.stringify(gaps);
-    applyGradeToGaps(gaps, 'coin-1', 'UNC');
-    applyGradeToGaps(gaps, 'coin-2', null);
+    applyValuesToGaps(gaps, 'coin-1', values({ grade: 'UNC', quantity: 2 }));
+    applyValuesToGaps(gaps, 'coin-2', values());
     expect(JSON.stringify(gaps)).toBe(snapshot);
   });
 });
@@ -395,14 +462,17 @@ describe('applyOwnershipToCollection', () => {
     expect(result[0]).toEqual({ coinId: 'coin-1', coin: COIN_1, ownedAt: OWNED_AT, grade: null });
   });
 
-  it('prepends the new row ungraded even when the existing rows carry grades', () => {
+  it('prepends the new row ungraded and without detail keys, even when the existing rows carry values', () => {
     const graded: OwnershipItem[] = [
-      { coinId: 'coin-2', coin: COIN_2, ownedAt: EARLIER, grade: 'XF' },
-      { coinId: 'coin-3', coin: COIN_3, ownedAt: EARLIER, grade: 'G' },
+      { coinId: 'coin-2', coin: COIN_2, ownedAt: EARLIER, grade: 'XF', quantity: 3 },
+      { coinId: 'coin-3', coin: COIN_3, ownedAt: EARLIER, grade: 'G', note: 'n' },
     ];
     const result = applyOwnershipToCollection(graded, 'coin-1', true, COIN_1, {}, OWNED_AT);
 
     expect(result[0].grade).toBeNull();
+    expect(result[0]).not.toHaveProperty('quantity');
+    expect(result[0]).not.toHaveProperty('pricePaid');
+    expect(result[0]).not.toHaveProperty('note');
     expect(result.slice(1).map((i) => i.grade)).toEqual(['XF', 'G']);
   });
 
@@ -472,53 +542,63 @@ describe('applyOwnershipToCollection', () => {
   });
 });
 
-describe('applyGradeToCollection', () => {
+describe('applyValuesToCollection (run_20261212_220243)', () => {
   const EARLIER = new Date('2026-01-02T00:00:00.000Z');
   const ITEM_2: OwnershipItem = { coinId: 'coin-2', coin: COIN_2, ownedAt: EARLIER, grade: null };
-  const ITEM_3: OwnershipItem = { coinId: 'coin-3', coin: COIN_3, ownedAt: EARLIER, grade: 'G' };
+  const ITEM_3: OwnershipItem = {
+    coinId: 'coin-3',
+    coin: COIN_3,
+    ownedAt: EARLIER,
+    grade: 'G',
+    quantity: 1,
+    pricePaid: null,
+    currency: null,
+    note: null,
+  };
   const items: OwnershipItem[] = [ITEM_2, ITEM_3];
 
-  it('sets the grade on the matching item and keeps the others by reference', () => {
-    const result = applyGradeToCollection(items, 'coin-2', 'VF');
+  it('sets every value on the matching item and keeps the others by reference', () => {
+    const next = values({ grade: 'VF', quantity: 3, pricePaid: '1450.00', currency: 'EUR', note: 'fair' });
+    const result = applyValuesToCollection(items, 'coin-2', next);
 
     expect(result).not.toBe(items);
-    expect(result[0]).toEqual({ ...ITEM_2, grade: 'VF' });
+    expect(result[0]).toEqual({ ...ITEM_2, ...next });
+    expect(result[0].coinId).toBe('coin-2');
+    expect(result[0].ownedAt).toBe(EARLIER);
     expect(result[1]).toBe(ITEM_3);
   });
 
-  it('sets a different grade on a different item', () => {
-    const result = applyGradeToCollection(items, 'coin-3', 'UNC');
+  it('sets different values on a different item', () => {
+    const result = applyValuesToCollection(items, 'coin-3', values({ grade: 'UNC', quantity: 5, note: 'x' }));
 
     expect(result[0]).toBe(ITEM_2);
-    expect(result[1].grade).toBe('UNC');
-    expect(result.map((i) => i.coinId)).toEqual(['coin-2', 'coin-3']);
+    expect(result[1]).toMatchObject({ grade: 'UNC', quantity: 5, note: 'x', pricePaid: null, currency: null });
   });
 
-  it('can clear a grade with null', () => {
-    const result = applyGradeToCollection(items, 'coin-3', null);
+  it('can clear the grade, the price and the note', () => {
+    const withValues: OwnershipItem = { ...ITEM_3, grade: 'F', pricePaid: '5.00', currency: 'USD', note: 'n' };
+    const result = applyValuesToCollection([withValues], 'coin-3', values());
 
-    expect(result[1].grade).toBeNull();
-    expect(result[1].coinId).toBe('coin-3');
+    expect(result[0]).toMatchObject({ grade: null, quantity: 1, pricePaid: null, currency: null, note: null });
   });
 
   it('returns the same reference when the coin is not listed', () => {
-    expect(applyGradeToCollection(items, 'coin-unknown', 'VF')).toBe(items);
+    expect(applyValuesToCollection(items, 'coin-unknown', values({ grade: 'VF' }))).toBe(items);
   });
 
-  it('returns the same reference when the item already has that grade', () => {
-    expect(applyGradeToCollection(items, 'coin-3', 'G')).toBe(items);
-    expect(applyGradeToCollection(items, 'coin-2', null)).toBe(items);
+  it('returns the same reference when the item already has those values', () => {
+    expect(applyValuesToCollection(items, 'coin-3', values({ grade: 'G' }))).toBe(items);
   });
 
   it('returns the same reference for an empty list', () => {
     const empty: OwnershipItem[] = [];
-    expect(applyGradeToCollection(empty, 'coin-1', 'VF')).toBe(empty);
+    expect(applyValuesToCollection(empty, 'coin-1', values({ grade: 'VF' }))).toBe(empty);
   });
 
   it('does not mutate its input', () => {
     const snapshot = JSON.stringify(items);
-    applyGradeToCollection(items, 'coin-2', 'AU');
-    applyGradeToCollection(items, 'coin-3', null);
+    applyValuesToCollection(items, 'coin-2', values({ grade: 'AU', quantity: 4 }));
+    applyValuesToCollection(items, 'coin-3', values());
     expect(JSON.stringify(items)).toBe(snapshot);
     expect(items[0]).toBe(ITEM_2);
     expect(ITEM_2.grade).toBeNull();

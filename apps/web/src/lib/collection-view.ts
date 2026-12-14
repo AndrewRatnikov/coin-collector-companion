@@ -1,16 +1,30 @@
-import { compareDenominations, getCoinName, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
+import {
+  OWNERSHIP_CURRENCIES,
+  compareDenominations,
+  getCoinName,
+  type CatalogCoin,
+  type OwnershipCurrency,
+  type OwnershipItem,
+} from '@coin-collector/shared';
 
-// Pure view logic for /collection: search, country chips, year range, grouping, which
-// subgroups start open, and keeping coins removed this session on screen. No React.
+// Pure view logic for /collection: search, country chips, year range, Spares, totals, grouping,
+// which subgroups start open, and keeping coins removed this session on screen. No React.
 
 export interface CollectionViewFilters {
   query: string;
   country: string | null;
   yearFrom: string;
   yearTo: string;
+  sparesOnly: boolean; // only coins with more than one copy
 }
 
-export const EMPTY_COLLECTION_FILTERS: CollectionViewFilters = { query: '', country: null, yearFrom: '', yearTo: '' };
+export const EMPTY_COLLECTION_FILTERS: CollectionViewFilters = {
+  query: '',
+  country: null,
+  yearFrom: '',
+  yearTo: '',
+  sparesOnly: false,
+};
 
 export type CollectionLayout = 'cards' | 'rows';
 
@@ -50,7 +64,18 @@ export function sanitizeYearInput(value: string): string {
 }
 
 export function hasActiveFilters(filters: CollectionViewFilters): boolean {
-  return filters.query.trim() !== '' || filters.country !== null || filters.yearFrom !== '' || filters.yearTo !== '';
+  return (
+    filters.query.trim() !== '' ||
+    filters.country !== null ||
+    filters.yearFrom !== '' ||
+    filters.yearTo !== '' ||
+    filters.sparesOnly
+  );
+}
+
+/** More than one copy. A missing quantity (older API) is one copy. */
+export function isSpare(item: OwnershipItem): boolean {
+  return (item.quantity ?? 1) > 1;
 }
 
 function subgroupOf(coin: CatalogCoin): { name: string; kind: CollectionSubgroupKind } {
@@ -80,19 +105,71 @@ export function matchesCollectionSearch(coin: CatalogCoin, query: string): boole
   return haystack.includes(needle);
 }
 
-function matchesFilters(coin: CatalogCoin, filters: CollectionViewFilters): boolean {
+function matchesFilters(item: OwnershipItem, filters: CollectionViewFilters): boolean {
+  const { coin } = item;
+  if (filters.sparesOnly && !isSpare(item)) return false;
   if (filters.country !== null && coin.country !== filters.country) return false;
   if (filters.yearFrom !== '' && coin.year < parseInt(filters.yearFrom, 10)) return false;
   if (filters.yearTo !== '' && coin.year > parseInt(filters.yearTo, 10)) return false;
   return matchesCollectionSearch(coin, filters.query);
 }
 
-/** Search, country and inclusive year range. Keeps the input order; never mutates. */
+/** Search, country, inclusive year range and Spares. Keeps the input order; never mutates. */
 export function filterCollection(
   items: readonly OwnershipItem[],
   filters: CollectionViewFilters,
 ): OwnershipItem[] {
-  return items.filter((item) => matchesFilters(item.coin, filters));
+  return items.filter((item) => matchesFilters(item, filters));
+}
+
+/** The spares matching every other filter (sparesOnly itself is ignored). */
+export function getSparesCount(items: readonly OwnershipItem[], filters: CollectionViewFilters): number {
+  const others: CollectionViewFilters = { ...filters, sparesOnly: false };
+  return items.filter((item) => isSpare(item) && matchesFilters(item, others)).length;
+}
+
+export interface CollectionTotals {
+  copies: number | null; // null when every coin has 1 copy
+  paid: { currency: OwnershipCurrency; amount: string }[];
+}
+
+/** '1450.50' -> 145050. Prices on the wire always have 2 decimals. */
+function priceToCents(price: string): number {
+  const [whole, fraction = ''] = price.split('.');
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2));
+}
+
+function centsToAmount(cents: number): string {
+  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+}
+
+/**
+ * The totals line: all copies (null when every coin has one), and the total paid per currency,
+ * summed in whole cents, ordered by number of priced coins, then by the currency list.
+ * Pass the owned items only.
+ */
+export function getCollectionTotals(items: readonly OwnershipItem[]): CollectionTotals {
+  let copies = 0;
+  let anySpare = false;
+  const byCurrency = new Map<OwnershipCurrency, { cents: number; coins: number }>();
+  for (const item of items) {
+    const quantity = item.quantity ?? 1;
+    copies += quantity;
+    if (quantity > 1) anySpare = true;
+    const { pricePaid, currency } = item;
+    if (pricePaid === null || pricePaid === undefined || currency === null || currency === undefined) continue;
+    const entry = byCurrency.get(currency) ?? { cents: 0, coins: 0 };
+    entry.cents += priceToCents(pricePaid);
+    entry.coins += 1;
+    byCurrency.set(currency, entry);
+  }
+  const paid = [...byCurrency.entries()]
+    .sort(
+      ([a, x], [b, y]) =>
+        y.coins - x.coins || OWNERSHIP_CURRENCIES.indexOf(a) - OWNERSHIP_CURRENCIES.indexOf(b),
+    )
+    .map(([currency, { cents }]) => ({ currency, amount: centsToAmount(cents) }));
+  return { copies: anySpare ? copies : null, paid };
 }
 
 function compareText(a: string, b: string): number {
@@ -109,7 +186,7 @@ export function getCountryChips(items: readonly OwnershipItem[], filters: Collec
   let allCount = 0;
   for (const item of items) {
     const country = item.coin.country;
-    const matches = matchesFilters(item.coin, withoutCountry);
+    const matches = matchesFilters(item, withoutCountry);
     counts.set(country, (counts.get(country) ?? 0) + (matches ? 1 : 0));
     if (matches) allCount += 1;
   }

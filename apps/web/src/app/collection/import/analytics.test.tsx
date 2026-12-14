@@ -1,7 +1,8 @@
 /**
  * Tests for: collection_import_confirmed, sent by CollectionImportPage
  * Contract source: runs/run_20261211_063437/plan.md § Approach 7 and § Interface Contract
- * Covers criteria: #26 (from runs/run_20261211_063437/prd.md)
+ *                  and runs/run_20261212_220243/plan.md § Page: /collection/import ("The analytics event keeps exactly its current properties")
+ * Covers criteria: #26 (from runs/run_20261211_063437/prd.md); R29, no new analytics properties (from runs/run_20261212_220243/prd.md)
  *
  * CONTRACT_GAP: none.
  */
@@ -16,6 +17,7 @@ import { track } from '@/lib/analytics';
 import { ApiError } from '@/lib/api-client';
 import { getStoredToken } from '@/lib/auth-token';
 import { getCatalogFacets } from '@/lib/catalog-api';
+import { getCollection } from '@/lib/collection-api';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
 
 vi.mock('next/navigation', () => ({
@@ -36,6 +38,10 @@ vi.mock('@/lib/auth-token', () => ({
 vi.mock('@/lib/collection-import-api', () => ({
   previewImport: vi.fn(),
   confirmImport: vi.fn(),
+}));
+
+vi.mock('@/lib/collection-api', () => ({
+  getCollection: vi.fn(),
 }));
 
 vi.mock('@/lib/catalog-api', () => ({
@@ -115,8 +121,8 @@ function confirmResponse(overrides: Partial<ImportConfirmResponse> = {}): Import
   return { requested: 1, created: 1, alreadyOwned: 0, submitted: 0, ownedExisting: 0, skipped: [], ...overrides };
 }
 
-async function reachPreview(rows: ImportPreviewRow[]) {
-  previewImportMock.mockResolvedValue(previewResponse(rows));
+async function reachPreview(rows: ImportPreviewRow[], response: ImportPreviewResponse = previewResponse(rows)) {
+  previewImportMock.mockResolvedValue(response);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -142,6 +148,8 @@ describe('collection_import_confirmed', () => {
     confirmImportMock.mockReset();
     vi.mocked(getStoredToken).mockReturnValue('tok-abc');
     vi.mocked(getCatalogFacets).mockResolvedValue({ countries: ['Canada'], denominations: ['1 Cent'] });
+    vi.mocked(getCollection).mockReset();
+    vi.mocked(getCollection).mockResolvedValue([]);
   });
 
   it('is sent once from the one-step flow, with no countries', async () => {
@@ -195,5 +203,35 @@ describe('collection_import_confirmed', () => {
     await screen.findByTestId('import-confirm-error');
 
     expect(importEvents()).toEqual([]);
+  });
+
+  it('keeps exactly its five properties when copies, a price and a note are imported, and never carries them', async () => {
+    const withDetails: ImportPreviewRow = {
+      ...MATCHED,
+      values: ['1950', 'USA', 'Cent', '3', '$1,450.00', 'private provenance note'],
+      details: { quantity: 3, pricePaid: '1450.00', currency: 'USD', note: 'private provenance note' },
+    };
+    confirmImportMock.mockResolvedValue(confirmResponse());
+    const response: ImportPreviewResponse = {
+      ...previewResponse([withDetails]),
+      headers: ['Year', 'Country', 'Denomination', 'Copies', 'Total paid', 'Notes'],
+      mapping: { year: 0, country: 1, denomination: 2, copies: 3, totalPaid: 4, note: 5 },
+    };
+    const user = await reachPreview([withDetails], response);
+
+    await user.click(screen.getByTestId('import-confirm'));
+    await screen.findByTestId('import-result');
+
+    expect(confirmImportMock).toHaveBeenCalledTimes(1);
+    const events = importEvents();
+    expect(events).toHaveLength(1);
+    const [, properties] = events[0];
+    expect(Object.keys(properties as Record<string, unknown>).sort()).toEqual(
+      ['countries', 'matched', 'skipped', 'submitted', 'unmatched'].sort(),
+    );
+    const sent = JSON.stringify(trackMock.mock.calls);
+    expect(sent).not.toContain('private provenance note');
+    expect(sent).not.toContain('1450');
+    expect(sent).not.toContain('USD');
   });
 });

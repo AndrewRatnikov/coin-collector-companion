@@ -64,12 +64,12 @@ export class CollectionImportController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Mark the confirmed coins as owned, set the grades sent with them, and add the submitted rows as own pending coins',
+      'Mark the confirmed coins as owned, set the grades and details (copies, total paid with currency, note) sent with them, and add the submitted rows as own pending coins',
   })
   @ApiOkResponse({ description: 'Ownership, submission and skip counts' })
   @ApiBadRequestResponse({
     description:
-      'Validation failed, IMPORT_UNKNOWN_COIN, IMPORT_INVALID_GRADES or IMPORT_TOO_MANY_PENDING; nothing written',
+      'Validation failed, IMPORT_UNKNOWN_COIN, IMPORT_INVALID_GRADES, IMPORT_INVALID_DETAILS or IMPORT_TOO_MANY_PENDING; nothing written',
   })
   @ApiConflictResponse({
     description: 'A submitted coin was created by someone else at the same time; nothing written',
@@ -83,6 +83,7 @@ export class CollectionImportController {
       dto.coinIds,
       dto.grades ?? [],
       dto.submissions ?? [],
+      dto.details ?? [],
     );
   }
 }

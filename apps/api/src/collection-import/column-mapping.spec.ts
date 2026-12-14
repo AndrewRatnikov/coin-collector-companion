@@ -2,7 +2,12 @@
  * Tests for: column-mapping (HEADER_SYNONYMS, suggestMapping, parseMappingField)
  * Contract source: runs/run_20261005_212015/plan.md § Interface Contract (Module: column-mapping.ts)
  *                   and § Column mapping (binding); runs/run_20261104_064643/plan.md § Approach 3
- * Covers criteria: #13 (from runs/run_20261005_212015/prd.md); #1, #2 (from runs/run_20261104_064643/prd.md)
+ *                   runs/run_20261212_220243/plan.md § API: import cells (HEADER_SYNONYMS, R32)
+ * Covers criteria: #13 (from runs/run_20261005_212015/prd.md); #1, #2 (from runs/run_20261104_064643/prd.md);
+ *                   #21 (from runs/run_20261212_220243/prd.md)
+ *
+ * run_20261212_220243: the "Notes" header is now mapped to the note field, so two old expectations
+ * change (the unknown-header test and the "unrelated headers" test); a block for the four new fields is added.
  *
  * CONTRACT_GAP: none.
  */
@@ -40,6 +45,35 @@ describe('HEADER_SYNONYMS', () => {
 
   it('includes grade as an import field', () => {
     expect(IMPORT_FIELDS).toContain('grade');
+  });
+
+  it('appends copies, totalPaid, currency and note after grade, in that order', () => {
+    const tail = IMPORT_FIELDS.slice(IMPORT_FIELDS.indexOf('grade'));
+    expect(tail).toEqual(['grade', 'copies', 'totalPaid', 'currency', 'note']);
+  });
+
+  it('has exactly the R32 lists for the new fields', () => {
+    expect([...HEADER_SYNONYMS.copies].sort()).toEqual(
+      ['quantity', 'qty', 'copies', 'count', 'cantidad', 'ejemplares'].sort(),
+    );
+    expect([...HEADER_SYNONYMS.totalPaid].sort()).toEqual(
+      [
+        'price paid',
+        'total paid',
+        'paid',
+        'cost',
+        'purchase price',
+        'precio pagado',
+        'total pagado',
+        'coste',
+      ].sort(),
+    );
+    expect([...HEADER_SYNONYMS.currency].sort()).toEqual(['currency', 'moneda de pago', 'divisa'].sort());
+    expect([...HEADER_SYNONYMS.note].sort()).toEqual(
+      ['notes', 'note', 'comments', 'notas', 'nota', 'comentarios'].sort(),
+    );
+    expect(HEADER_SYNONYMS.totalPaid).not.toContain('price');
+    expect(HEADER_SYNONYMS.currency).not.toContain('moneda');
   });
 });
 
@@ -91,11 +125,12 @@ describe('suggestMapping', () => {
     expect(suggestMapping(['Coin', 'Issuer', 'Nominal'])).toEqual({ combined: 0, country: 1, denomination: 2 });
   });
 
-  it('ignores unknown headers, which keep their column index free, and maps the Grade header', () => {
+  it('ignores unknown headers, which keep their column index free, and maps the Grade and Notes headers', () => {
     expect(suggestMapping(['Price', 'Year', 'Grade', 'Country', 'Notes', 'Denomination'])).toEqual({
       year: 1,
       grade: 2,
       country: 3,
+      note: 4,
       denomination: 5,
     });
   });
@@ -140,7 +175,8 @@ describe('suggestMapping', () => {
     });
 
     it('does not map unrelated headers to grade', () => {
-      expect(suggestMapping(['Notes', 'Price', 'Gradient'])).toEqual({});
+      expect(suggestMapping(['Price', 'Gradient'])).toEqual({});
+      expect(suggestMapping(['Notes', 'Price', 'Gradient'])).toEqual({ note: 0 });
     });
 
     it('never makes the mapping complete on its own (grade is optional)', () => {
@@ -151,6 +187,81 @@ describe('suggestMapping', () => {
 
     it('accent stripping does not break the existing headers', () => {
       expect(suggestMapping(['Year', 'Country'])).toEqual({ year: 0, country: 1 });
+    });
+  });
+
+  describe('detail columns (R32)', () => {
+    it('maps the app\'s own export header without manual help', () => {
+      const header = [
+        'Country',
+        'Denomination',
+        'Year',
+        'Mint mark',
+        'Variety',
+        'Grade',
+        'Series',
+        'Key date',
+        'Mintage',
+        'Owned since',
+        'Quantity',
+        'Price paid',
+        'Currency',
+        'Notes',
+      ];
+      expect(suggestMapping(header)).toEqual({
+        country: 0,
+        denomination: 1,
+        year: 2,
+        mintMark: 3,
+        variety: 4,
+        grade: 5,
+        copies: 10,
+        totalPaid: 11,
+        currency: 12,
+        note: 13,
+      });
+    });
+
+    it.each([
+      ['Quantity', 'copies'],
+      ['QTY', 'copies'],
+      ['Copies', 'copies'],
+      ['Count', 'copies'],
+      ['Cantidad', 'copies'],
+      ['Ejemplares', 'copies'],
+      ['Price paid', 'totalPaid'],
+      ['Total paid', 'totalPaid'],
+      ['Paid', 'totalPaid'],
+      ['Cost', 'totalPaid'],
+      ['Purchase price', 'totalPaid'],
+      ['Precio pagado', 'totalPaid'],
+      ['Total pagado', 'totalPaid'],
+      ['Coste', 'totalPaid'],
+      ['Currency', 'currency'],
+      ['Moneda de pago', 'currency'],
+      ['Divisa', 'currency'],
+      ['Notes', 'note'],
+      ['Note', 'note'],
+      ['Comments', 'note'],
+      ['Notas', 'note'],
+      ['Nota', 'note'],
+      ['Comentarios', 'note'],
+    ])('maps the header %s to %s', (header, field) => {
+      expect(suggestMapping(['Year', header])).toEqual({ year: 0, [field]: 1 });
+    });
+
+    it('is case- and accent-insensitive', () => {
+      expect(suggestMapping(['PRECIO PAGADO'])).toEqual({ totalPaid: 0 });
+      expect(suggestMapping(['COMENTARIOS'])).toEqual({ note: 0 });
+    });
+
+    it('leaves "Price" and "Moneda" alone unmapped', () => {
+      expect(suggestMapping(['Price'])).toEqual({});
+      expect(suggestMapping(['Moneda'])).toEqual({});
+    });
+
+    it('does not make a mapping complete', () => {
+      expect(isImportMappingComplete(suggestMapping(['Year', 'Country', 'Quantity', 'Notes']))).toBe(false);
     });
   });
 });
@@ -206,6 +317,18 @@ describe('parseMappingField', () => {
     expect(codeOf(() => parseMappingField('{"grade":3}', 3))).toBe('IMPORT_INVALID_MAPPING');
     expect(codeOf(() => parseMappingField('{"grade":"1"}', 3))).toBe('IMPORT_INVALID_MAPPING');
     expect(parseMappingField('{"grade":2}', 3)).toEqual({ grade: 2 });
+  });
+
+  it('accepts the four detail fields and applies the same rules to them', () => {
+    expect(parseMappingField('{"copies":0,"totalPaid":1,"currency":2,"note":3}', 4)).toEqual({
+      copies: 0,
+      totalPaid: 1,
+      currency: 2,
+      note: 3,
+    });
+    expect(parseMappingField('{"copies":null,"note":1}', 2)).toEqual({ note: 1 });
+    expect(codeOf(() => parseMappingField('{"copies":0,"note":0}', 2))).toBe('IMPORT_INVALID_MAPPING');
+    expect(codeOf(() => parseMappingField('{"totalPaid":5}', 2))).toBe('IMPORT_INVALID_MAPPING');
   });
 
   it('accepts an empty object', () => {

@@ -64,7 +64,7 @@ Andrew hit this gap directly while collecting and is building the tool he wishes
 **Gap tracking:**
 12. Within any of the user's sets, each coin slot shows an owned/not-owned status, computed from a single ownership record per `(user, coin)` — global to the user, not scoped to a set. The same coin shows the same status in every set it appears in.
 13. Users can toggle a coin's owned status from within any set view; the update is applied globally for that user (per requirement 12), not just within that set — a coin marked owned in one set immediately shows owned everywhere else it appears too.
-13a. An owned coin can carry three optional details: how many copies the user has (1 unless changed), the total paid for all of them with its currency, and a private note. They are private to the owner and never shown to other users or sent to analytics. They never change what counts as owned or missing: completion percentage, gap lists, want lists and "needs upgrade" ignore them. (Added 2026-12-12, not built yet; [design](design/2026-12-12_price-quantity-note.md), `docs/backlog_growth.md` Step 9.)
+13a. An owned coin can carry three optional details: how many copies the user has (1 unless changed), the total paid for all of them with its currency, and a private note. They are private to the owner and never shown to other users or sent to analytics. They never change what counts as owned or missing: completion percentage, gap lists, want lists and "needs upgrade" ignore them. (Added 2026-12-12, built 2026-12-12; [design](design/2026-12-12_price-quantity-note.md), `docs/backlog_growth.md` Step 9.)
 14. Each set shows a gap list (coins not yet marked owned) and a completion percentage.
 
 **Catalog & canonical sets:**

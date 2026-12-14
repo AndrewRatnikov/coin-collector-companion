@@ -1,5 +1,6 @@
 import type {
   ImportColumnMapping,
+  ImportConfirmDetails,
   ImportConfirmGrade,
   ImportConfirmRequest,
   ImportConfirmResponse,
@@ -24,16 +25,18 @@ export async function previewImport(
   });
 }
 
-// Without grades and submissions the body stays exactly { coinIds }, as before either existed;
-// empty lists are left out, never sent as [].
+// Without grades, submissions and details the body stays exactly { coinIds }, as before any of
+// them existed; empty lists are left out, never sent as [].
 export async function confirmImport(
   coinIds: string[],
   grades: ImportConfirmGrade[] = [],
   submissions: ImportConfirmSubmission[] = [],
+  details: ImportConfirmDetails[] = [],
 ): Promise<ImportConfirmResponse> {
   const body: ImportConfirmRequest = { coinIds };
   if (grades.length > 0) body.grades = grades;
   if (submissions.length > 0) body.submissions = submissions;
+  if (details.length > 0) body.details = details;
   return apiFetch<ImportConfirmResponse>('/collection/import/confirm', {
     method: 'POST',
     body: JSON.stringify(body),

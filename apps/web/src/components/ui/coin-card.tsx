@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Badge } from '@/components/ui/badge';
+import { CopiesBadge } from '@/components/ui/copies-badge';
+import { NoteMark } from '@/components/ui/note-mark';
 import { GradeChip } from '@/components/ui/grade-chip';
 import { CoinPair } from '@/components/ui/coin-pair';
 import { getFrontSide } from '@/lib/coin-sides';
@@ -45,6 +47,10 @@ export interface CoinCardProps {
   swapped?: boolean;
   /** The page keeps the swap. Absent: the card keeps its own swap state (standalone use). */
   onSwap?: () => void;
+  /** The owner's number of copies; ×N shows in the well when owned, above 1 and not a visitor. Default 1. */
+  copies?: number;
+  /** The owner saved a note; the note mark shows after ×N when owned and not a visitor. Default false. */
+  hasNote?: boolean;
 }
 
 export type CoinCardDensity = 'default' | 'compact';
@@ -103,6 +109,8 @@ export function CoinCard({
   readOnly = false,
   swapped,
   onSwap,
+  copies = 1,
+  hasNote = false,
 }: CoinCardProps) {
   const { t } = useTranslation();
   // Uncontrolled fallback for standalone cards; a page passes swapped and onSwap instead.
@@ -124,6 +132,9 @@ export function CoinCard({
   const dataState = visitor ? 'visitor' : owned ? 'owned' : 'missing';
   // A compact read-only card shows its check in the status line, clear of the pair.
   const inlineCheck = compact && readOnly && !visitor && !selectMode;
+  // ×N and the note mark, bottom-left of the well; pointer-events-none keeps the link and select clickable.
+  const showCopies = ownedLook && copies > 1;
+  const showNote = ownedLook && hasNote;
 
   const rootClasses = [
     'group relative flex flex-col rounded-lg border overflow-hidden',
@@ -221,6 +232,12 @@ export function CoinCard({
           onSwap={selectMode ? undefined : handleSwap}
           swapLabel={swapLabel}
         />
+        {(showCopies || showNote) && (
+          <span className="pointer-events-none absolute bottom-2 left-2 z-[2] flex items-center gap-1">
+            {showCopies && <CopiesBadge copies={copies} testId="coin-card-copies" className="pointer-events-none" />}
+            {showNote && <NoteMark testId="coin-card-note" className="pointer-events-none" />}
+          </span>
+        )}
       </div>
 
       <div className={`flex min-w-0 flex-col gap-px ${compact ? 'px-2 pt-[7px] pb-2' : 'px-3 pt-2.5 pb-3'}`}>

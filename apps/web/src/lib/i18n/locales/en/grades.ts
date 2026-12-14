@@ -5,7 +5,6 @@ const grades = {
   'grade.label': 'Grade',
   'grade.notSet': 'Not set',
   'grade.optionLabel': '{short} · {name}',
-  'grade.saveFailed': 'Couldn’t save the grade. It was changed back.',
   'grade.short.G': 'G',
   'grade.short.VG': 'VG',
   'grade.short.F': 'F',

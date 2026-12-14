@@ -1,6 +1,6 @@
 # Import confirm takes optional `submissions` and creates pending coins and ownership in one transaction under a per-user lock
 
-- **Status:** Accepted
+- **Status:** Superseded by [2026-12-12-import-confirm-writes-details-in-one-set-based-update](2026-12-12-import-confirm-writes-details-in-one-set-based-update.md)
 - **Date:** 2026-12-11
 - **Source:** orchestrator run `run_20261211_063437` (import own coins; backlog decisions 1, 2, 5 and 6 in `docs/backlog_import-own-coins.md`)
 - **Code:** `apps/api/src/collection-import/collection-import.service.ts`, `apps/api/src/collection-import/dto/confirm-import.dto.ts`, `apps/api/src/collection-import/import-submissions.ts`, `apps/api/src/configure-app.ts`, `packages/shared/src/index.ts`

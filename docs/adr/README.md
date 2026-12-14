@@ -38,7 +38,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-10-19](2026-10-19-catalog-badges-from-two-batched-queries.md) | GET /catalog adds `owned` and `inSetsCount` for signed-in callers with two batched queries keyed by the page's coin ids | Accepted |
 | [2026-11-02](2026-11-02-one-optional-adjectival-grade-per-ownership-row.md) | A coin's condition is one optional adjectival grade on the ownership row, with an optional per-set minimum grade | Superseded by [2026-11-04-csv-import-confirm-sets-grades](2026-11-04-csv-import-confirm-sets-grades.md) |
 | [2026-11-02](2026-11-02-grade-gap-fields-conditional-on-min-grade.md) | In the gap view, grade and minGrade are always present and nullable, while needsUpgrade and upgradeCount appear only when the set has a minGrade | Accepted |
-| [2026-11-03](2026-11-03-grade-saves-use-separate-optimistic-hook.md) | Grade edits go through a separate `useSetGrade` hook that shares the cache helpers of `useSetOwnership` | Accepted |
+| [2026-11-03](2026-11-03-grade-saves-use-separate-optimistic-hook.md) | Grade edits go through a separate `useSetGrade` hook that shares the cache helpers of `useSetOwnership` | Superseded by [2026-12-12-coin-details-saved-by-a-non-optimistic-hook](2026-12-12-coin-details-saved-by-a-non-optimistic-hook.md) |
 | [2026-11-03](2026-11-03-min-grade-save-waits-for-gap-view-refetch.md) | Saving a set's minimum grade is not optimistic: the mutation stays pending until the gap view is refetched | Accepted |
 | [2026-11-04](2026-11-04-csv-import-confirm-sets-grades.md) | CSV import confirm takes an optional grades array and overwrites grades, never clearing one | Superseded by [2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction](2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction.md) |
 | [2026-11-06](2026-11-06-node-major-pinned-to-26-on-every-platform.md) | Node is pinned to major 26 on every platform: Render, CI, `engines` and `.nvmrc` | Accepted |
@@ -50,7 +50,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-10](2026-11-10-i18n-dictionaries-split-by-area.md) | The en and es dictionaries are split into ten per-area files per locale, with each es area typed against its en area | Accepted |
 | [2026-11-10](2026-11-10-set-page-sections-are-prop-only-components.md) | Page splits move JSX into prop-only section components while the route file keeps all state, effects, data hooks and handlers | Accepted |
 | [2026-11-10](2026-11-10-add-coins-focus-trap-effect-wrapped-in-a-hook.md) | The Add coins sheet's Escape and Tab keydown effect lives in a hook the sheet calls, as a narrow exception to prop-only components | Accepted |
-| [2026-11-11](2026-11-11-collection-export-built-in-the-browser-round-trip-safe.md) | Collection export built in the browser, round-trip safe with the import | Accepted |
+| [2026-11-11](2026-11-11-collection-export-built-in-the-browser-round-trip-safe.md) | Collection export built in the browser, round-trip safe with the import | Superseded by [2026-12-12-collection-export-has-fourteen-columns](2026-12-12-collection-export-has-fourteen-columns.md) |
 | [2026-11-15](2026-11-15-api-security-headers-helmet-defaults-no-csp-relaxation.md) | The API sends helmet's default security headers unchanged, with no CSP relaxation, including on Swagger UI | Accepted |
 | [2026-11-15](2026-11-15-render-build-applies-migrations.md) | Every Render deploy applies pending migrations with `prisma migrate deploy` inside `buildCommand` | Accepted |
 | [2026-11-16](2026-11-16-locale-cookie-read-in-root-layout.md) | The root layout reads the visitor's locale from a `ccc-locale` cookie, so `<html lang>` and the first render match it, and every route renders dynamically | Accepted |
@@ -112,10 +112,15 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-07](2026-12-07-source-updates-applied-by-a-dedicated-validated-endpoint.md) | Source updates are applied by a dedicated owner-only `PATCH /sets/:id/source-updates` that accepts only ids in the current new-coins list | Accepted |
 | [2026-12-07](2026-12-07-source-updates-panel-owns-its-query-under-user-sets-key.md) | The set page's new-coins panel is a self-contained component that owns its query, keyed under `['user-sets']`, and the page only gates its mount | Accepted |
 | [2026-12-11](2026-12-11-coin-submission-source-and-admin-group-approval.md) | `Coin.submissionSource` separates form from import submissions, and admins approve pending import coins by exact country and denomination | Accepted |
-| [2026-12-11](2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction.md) | Import confirm takes optional `submissions` and creates pending coins and ownership in one transaction under a per-user lock | Accepted |
+| [2026-12-11](2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction.md) | Import confirm takes optional `submissions` and creates pending coins and ownership in one transaction under a per-user lock | Superseded by [2026-12-12-import-confirm-writes-details-in-one-set-based-update](2026-12-12-import-confirm-writes-details-in-one-set-based-update.md) |
 | [2026-12-11](2026-12-11-import-preview-matches-own-pending-coins.md) | The import preview matches approved coins plus the caller's own pending coins, and prefills `parsed` from approved coins only | Accepted |
 | [2026-12-12](2026-12-12-new-set-source-list-state-lives-in-page-level-hooks.md) | The `/sets/new` step 1 list state lives in two page-level hooks called by the route component | Accepted |
 | [2026-12-12](2026-12-12-sheet-gets-a-bottom-side-with-focus-handling.md) | `Sheet` gets an opt-in `bottom` side that manages focus, and the right side is unchanged | Accepted |
+| [2026-12-12](2026-12-12-ownership-details-are-columns-on-the-ownership-row.md) | Copies, total price, currency and a private note are four columns on the existing ownership row | Accepted |
+| [2026-12-12](2026-12-12-coin-details-saved-by-a-non-optimistic-hook.md) | Coin details are saved by one non-optimistic hook, `useSaveCoinDetails`, which replaces `useSetGrade` | Accepted |
+| [2026-12-12](2026-12-12-removal-returns-deleted-values-and-undo-patches-them-back.md) | Removal responses return the deleted values, and Undo sends them back through the single-coin PATCH | Accepted |
+| [2026-12-12](2026-12-12-collection-export-has-fourteen-columns.md) | The collection export has fourteen columns, adding Quantity, Price paid, Currency and Notes | Accepted |
+| [2026-12-12](2026-12-12-import-confirm-writes-details-in-one-set-based-update.md) | Import confirm takes optional details per coin and per submission, writes them in one set-based update, and only overwrites | Accepted |
 
 ## Where else decisions live
 

@@ -1,25 +1,31 @@
 /**
  * Tests for: lib/collection-view (pure filter, chip-count, grouping, subgroup-open and session-merge logic)
  * Contract source: runs/run_20261019_073415/plan.md § Interface Contract → Module: collection-view
- * Covers criteria: #2, #3, #4, #5, #6, #8 (from prd.md)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: collection view
+ * Covers criteria: #2, #3, #4, #5, #6, #8 (from runs/run_20261019_073415/prd.md); #18, #19 (from runs/run_20261212_220243/prd.md)
  * Fixture-only change (run_20261102_194108): the OwnershipItem factory gains `grade: null`.
  * run_20261121_170400: groupCollection orders denomination subgroups by face value (criterion #9).
  * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
+ * run_20261212_220243: EMPTY_COLLECTION_FILTERS gains sparesOnly; new blocks for isSpare, getSparesCount,
+ * the Spares filter in filterCollection/getCountryChips, and getCollectionTotals.
  *
  * CONTRACT_GAPS: none
  */
 
 import { describe, expect, it } from 'vitest';
-import { NO_COIN_PHOTOS, type CatalogCoin, type OwnershipItem } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin, type OwnershipCurrency, type OwnershipItem } from '@coin-collector/shared';
 import {
   DEFAULT_OPEN_SUBGROUPS,
   EMPTY_COLLECTION_FILTERS,
   filterCollection,
+  getCollectionTotals,
   getCountryChips,
+  getSparesCount,
   getSubgroupKind,
   getSubgroupName,
   groupCollection,
   hasActiveFilters,
+  isSpare,
   isSubgroupOpen,
   matchesCollectionSearch,
   mergeSessionRemoved,
@@ -52,8 +58,8 @@ function coin(over: Partial<CatalogCoin> & { id: string }): CatalogCoin {
   return { ...BASE, ...over };
 }
 
-function item(c: CatalogCoin, ownedAt = '2026-01-02T00:00:00.000Z'): OwnershipItem {
-  return { coinId: c.id, coin: c, ownedAt: new Date(ownedAt), grade: null };
+function item(c: CatalogCoin, ownedAt = '2026-01-02T00:00:00.000Z', extra: Partial<OwnershipItem> = {}): OwnershipItem {
+  return { coinId: c.id, coin: c, ownedAt: new Date(ownedAt), grade: null, ...extra };
 }
 
 function ids(items: readonly OwnershipItem[]): string[] {
@@ -123,7 +129,13 @@ describe('constants', () => {
   });
 
   it('starts with every filter empty', () => {
-    expect(EMPTY_COLLECTION_FILTERS).toEqual({ query: '', country: null, yearFrom: '', yearTo: '' });
+    expect(EMPTY_COLLECTION_FILTERS).toEqual({
+      query: '',
+      country: null,
+      yearFrom: '',
+      yearTo: '',
+      sparesOnly: false,
+    });
   });
 });
 
@@ -159,6 +171,7 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters(filters({ country: 'USA' }))).toBe(true);
     expect(hasActiveFilters(filters({ yearFrom: '1900' }))).toBe(true);
     expect(hasActiveFilters(filters({ yearTo: '2000' }))).toBe(true);
+    expect(hasActiveFilters(filters({ sparesOnly: true }))).toBe(true);
   });
 });
 
@@ -325,6 +338,130 @@ describe('getCountryChips', () => {
       chips: [{ country: 'Ukraine', count: 2 }],
     });
     expect(getCountryChips([], EMPTY_COLLECTION_FILTERS)).toEqual({ allCount: 0, chips: [] });
+  });
+
+  it('counts only spares when Spares is on', () => {
+    const items = [
+      item(CENT09, undefined, { quantity: 2 }),
+      item(CENT10),
+      item(K25, undefined, { quantity: 3 }),
+      item(K10),
+    ];
+
+    expect(getCountryChips(items, filters({ sparesOnly: true }))).toEqual({
+      allCount: 2,
+      chips: [
+        { country: 'Ukraine', count: 1 },
+        { country: 'USA', count: 1 },
+      ],
+    });
+    expect(getCountryChips(items, EMPTY_COLLECTION_FILTERS).allCount).toBe(4);
+  });
+});
+
+describe('Spares (run_20261212_220243, criterion #19)', () => {
+  const SPARES: OwnershipItem[] = [
+    item(CENT09, undefined, { quantity: 2 }),
+    item(CENT10, undefined, { quantity: 1 }),
+    item(CENT11),
+    item(K25, undefined, { quantity: 9999 }),
+    item(K10, undefined, { quantity: 5 }),
+  ];
+
+  it('isSpare is true only for a quantity above 1, and a missing quantity is one copy', () => {
+    expect(isSpare(item(CENT09, undefined, { quantity: 2 }))).toBe(true);
+    expect(isSpare(item(CENT09, undefined, { quantity: 9999 }))).toBe(true);
+    expect(isSpare(item(CENT09, undefined, { quantity: 1 }))).toBe(false);
+    expect(isSpare(item(CENT09))).toBe(false);
+  });
+
+  it('filterCollection keeps only spares when sparesOnly is on', () => {
+    expect(ids(filterCollection(SPARES, filters({ sparesOnly: true })))).toEqual(['cent-1909', 'k25', 'k10']);
+    expect(filterCollection(SPARES, filters({ sparesOnly: false }))).toHaveLength(5);
+  });
+
+  it('combines with the other filters: every one must match', () => {
+    expect(ids(filterCollection(SPARES, filters({ sparesOnly: true, country: 'Ukraine' })))).toEqual(['k25', 'k10']);
+    expect(ids(filterCollection(SPARES, filters({ sparesOnly: true, query: 'lincoln' })))).toEqual(['cent-1909']);
+    expect(filterCollection(SPARES, filters({ sparesOnly: true, yearFrom: '1993' }))).toEqual([]);
+  });
+
+  it('getSparesCount counts spares matching every other filter, ignoring sparesOnly itself', () => {
+    expect(getSparesCount(SPARES, EMPTY_COLLECTION_FILTERS)).toBe(3);
+    expect(getSparesCount(SPARES, filters({ sparesOnly: true }))).toBe(3);
+    expect(getSparesCount(SPARES, filters({ country: 'USA' }))).toBe(1);
+    expect(getSparesCount(SPARES, filters({ query: 'kopiyok' }))).toBe(2);
+    expect(getSparesCount(SPARES, filters({ yearFrom: '2000' }))).toBe(0);
+  });
+
+  it('getSparesCount is 0 for no items', () => {
+    expect(getSparesCount([], EMPTY_COLLECTION_FILTERS)).toBe(0);
+  });
+});
+
+describe('getCollectionTotals (criterion #18)', () => {
+  function priced(
+    id: string,
+    quantity: number,
+    pricePaid: string | null,
+    currency: OwnershipCurrency | null,
+  ): OwnershipItem {
+    return item(coin({ id }), undefined, { quantity, pricePaid, currency });
+  }
+
+  it('has null copies and no paid for coins without details', () => {
+    expect(getCollectionTotals([item(CENT09), item(CENT10)])).toEqual({ copies: null, paid: [] });
+    expect(getCollectionTotals([])).toEqual({ copies: null, paid: [] });
+  });
+
+  it('sums the quantities when any coin has more than one copy', () => {
+    expect(getCollectionTotals([priced('a', 2, null, null), priced('b', 1, null, null), priced('c', 10, null, null)]).copies).toBe(13);
+    expect(getCollectionTotals([priced('a', 2, null, null)]).copies).toBe(2);
+  });
+
+  it('has null copies when every coin has exactly one copy, even when priced', () => {
+    expect(getCollectionTotals([priced('a', 1, '5.00', 'USD'), priced('b', 1, null, null)]).copies).toBeNull();
+  });
+
+  it('sums the price per currency with 2 decimals', () => {
+    const totals = getCollectionTotals([
+      priced('a', 2, '1450.00', 'USD'),
+      priced('b', 1, '189.50', 'USD'),
+      priced('c', 1, '95.00', 'EUR'),
+    ]);
+    expect(totals.paid).toEqual([
+      { currency: 'USD', amount: '1639.50' },
+      { currency: 'EUR', amount: '95.00' },
+    ]);
+  });
+
+  it('sums in whole cents, not floating point', () => {
+    const totals = getCollectionTotals([priced('a', 1, '0.10', 'USD'), priced('b', 1, '0.20', 'USD')]);
+    expect(totals.paid).toEqual([{ currency: 'USD', amount: '0.30' }]);
+  });
+
+  it('counts a price of zero as priced, with an amount of 0.00', () => {
+    expect(getCollectionTotals([priced('a', 1, '0.00', 'GBP')]).paid).toEqual([{ currency: 'GBP', amount: '0.00' }]);
+  });
+
+  it('orders currencies by number of priced coins, then by the currency list', () => {
+    const totals = getCollectionTotals([
+      priced('a', 1, '1.00', 'GBP'),
+      priced('b', 1, '1.00', 'EUR'),
+      priced('c', 1, '1.00', 'PLN'),
+      priced('d', 1, '1.00', 'PLN'),
+      priced('e', 1, '1.00', 'USD'),
+    ]);
+    expect(totals.paid.map((p) => p.currency)).toEqual(['PLN', 'USD', 'EUR', 'GBP']);
+  });
+
+  it('puts a currency with more coins before one with a bigger sum', () => {
+    const totals = getCollectionTotals([
+      priced('a', 1, '1.00', 'EUR'),
+      priced('b', 1, '1.00', 'EUR'),
+      priced('c', 1, '5000.00', 'USD'),
+    ]);
+    expect(totals.paid.map((p) => p.currency)).toEqual(['EUR', 'USD']);
   });
 });
 

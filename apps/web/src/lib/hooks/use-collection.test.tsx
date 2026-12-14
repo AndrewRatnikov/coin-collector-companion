@@ -3,16 +3,29 @@
  * Contract source: runs/run_20260721_171115/plan.md § Interface Contract → Module: use-collection.ts (CREATE)
  *                   runs/run_20261018_105617/plan.md § Interface Contract → Module: use-collection.ts (unchanged)
  *                   runs/run_20261120_215525/plan.md § Interface Contract → Optimistic patching (no code change)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: collection API and hooks
  * Covers criteria: #3, #6, #8 (from prd.md); #10 (from run_20261018_105617's prd.md);
  *                  #3 (run_20261120_215525: the wants cache is never patched, only invalidated)
+ *                  #14 (run_20261212_220243: useSetGrade is gone; useSaveCoinDetails never patches the wants cache)
  * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
+ *
+ * run_20261212_220243: `useSetGrade` is removed, so its import and the "grade save is pending" test go; the
+ * wants-cache test is rewritten for `useSaveCoinDetails` (not optimistic: the wants and gap data stay the same
+ * references while the save runs; the wants query is invalidated afterwards). The onSettled option now gets a
+ * third argument (the response), so the two onSettled tests read the first two arguments from mock.calls.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { NO_COIN_PHOTOS } from '@coin-collector/shared';
-import { useBulkSetOwnership, useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-collection';
+import * as useCollectionModule from '@/lib/hooks/use-collection';
+import {
+  useBulkSetOwnership,
+  useCollection,
+  useSaveCoinDetails,
+  useSetOwnership,
+} from '@/lib/hooks/use-collection';
 import { getCollection, setOwnership, setOwnershipBulk } from '@/lib/collection-api';
 import { ApiError } from '@/lib/api-client';
 
@@ -62,6 +75,13 @@ describe('use-collection hooks', () => {
     getCollectionMock.mockReset();
     setOwnershipMock.mockReset();
     setOwnershipBulkMock.mockReset();
+  });
+
+  describe('run_20261212_220243 criterion 24: useSetGrade is gone', () => {
+    it('does not export useSetGrade, and exports useSaveCoinDetails', () => {
+      expect((useCollectionModule as Record<string, unknown>).useSetGrade).toBeUndefined();
+      expect(typeof useCollectionModule.useSaveCoinDetails).toBe('function');
+    });
   });
 
   describe('criterion 6: useCollection wraps getCollection', () => {
@@ -347,21 +367,36 @@ describe('use-collection hooks', () => {
       expect(queryClient.getQueryState(['user-sets', 'wants'])?.isInvalidated).toBe(true);
     });
 
-    it('does not patch the wants data while a grade save is pending, and invalidates it after', async () => {
-      const finish = pendingOwnership();
+    it('does not patch the wants data or the gap view while a details save is pending, and invalidates the wants after', async () => {
+      let finish!: () => void;
+      setOwnershipMock.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = () =>
+              resolve({
+                coinId: 'coin-1',
+                owned: true,
+                ownedAt: new Date(),
+                grade: 'VF',
+                quantity: 1,
+                pricePaid: null,
+                currency: null,
+                note: null,
+              } as never);
+          }),
+      );
       const { queryClient, wrapper } = makeWrapper();
+      const ownedGaps = { ...GAPS, slots: [{ ...GAPS.slots[0], owned: true }] };
       queryClient.setQueryData(['user-sets', 'wants'], WANTS);
-      queryClient.setQueryData(['user-sets', 'set-1', 'gaps'], { ...GAPS, slots: [{ ...GAPS.slots[0], owned: true }] });
+      queryClient.setQueryData(['user-sets', 'set-1', 'gaps'], ownedGaps);
 
-      const { result } = renderHook(() => useSetGrade(), { wrapper });
-      result.current.mutate({ coinId: 'coin-1', grade: 'VF' });
-      await waitFor(() => expect(setOwnershipMock).toHaveBeenCalledWith('coin-1', true, 'VF'));
+      const { result } = renderHook(() => useSaveCoinDetails(), { wrapper });
+      result.current.mutate({ coinId: 'coin-1', patch: { grade: 'VF' } });
+      await waitFor(() => expect(setOwnershipMock).toHaveBeenCalledWith('coin-1', true, { grade: 'VF' }));
 
-      await waitFor(() => {
-        const gaps = queryClient.getQueryData<typeof GAPS>(['user-sets', 'set-1', 'gaps']);
-        expect(gaps?.slots[0].grade).toBe('VF');
-      });
+      // not optimistic: nothing changes before the answer
       expect(queryClient.getQueryData(['user-sets', 'wants'])).toBe(WANTS);
+      expect(queryClient.getQueryData(['user-sets', 'set-1', 'gaps'])).toBe(ownedGaps);
 
       finish();
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -383,14 +418,20 @@ describe('use-collection hooks', () => {
       result.current.mutate({ coinId: 'coin-2', owned: true });
 
       await waitFor(() => {
-        expect(onSettled).toHaveBeenCalledWith(null, { coinId: 'coin-2', owned: true });
+        expect(onSettled).toHaveBeenCalledTimes(1);
       });
+      expect(onSettled.mock.calls[0][0]).toBeNull();
+      expect(onSettled.mock.calls[0][1]).toEqual({ coinId: 'coin-2', owned: true });
+      expect(onSettled.mock.calls[0][2]).toMatchObject({ coinId: 'coin-2', owned: true });
+
       const error = new ApiError(500, 'Internal server error');
       rejectFirst(error);
       await waitFor(() => {
-        expect(onSettled).toHaveBeenCalledWith(error, { coinId: 'coin-1', owned: true });
+        expect(onSettled).toHaveBeenCalledTimes(2);
       });
-      expect(onSettled).toHaveBeenCalledTimes(2);
+      expect(onSettled.mock.calls[1][0]).toBe(error);
+      expect(onSettled.mock.calls[1][1]).toEqual({ coinId: 'coin-1', owned: true });
+      expect(onSettled.mock.calls[1][2]).toBeUndefined();
     });
 
     it('fires only after the invalidated queries have refetched', async () => {
@@ -417,8 +458,10 @@ describe('use-collection hooks', () => {
 
       finishRefetch();
       await waitFor(() => {
-        expect(onSettled).toHaveBeenCalledWith(null, { coinId: 'coin-1', owned: true });
+        expect(onSettled).toHaveBeenCalledTimes(1);
       });
+      expect(onSettled.mock.calls[0][0]).toBeNull();
+      expect(onSettled.mock.calls[0][1]).toEqual({ coinId: 'coin-1', owned: true });
     });
   });
 });

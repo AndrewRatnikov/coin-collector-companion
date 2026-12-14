@@ -1,11 +1,18 @@
 /**
  * Tests for: CoinGradePicker
  * Contract source: runs/run_20261102_220909/plan.md § Interface Contract → Component: CoinGradePicker
- * Covers criteria: #1, #5, #9, #10
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Component: CoinGradePicker
+ * Covers criteria: #1, #5, #9, #10 (run_20261102_220909); #24 (run_20261212_220243)
+ *
+ * run_20261212_220243: the picker becomes a plain form field: `{ grade, onChange, label, disabled?, selectRef? }`.
+ * The layout prop, the bar testid, the save state and the error alert are gone (tests for them are removed;
+ * the testids coin-detail-mobile-bar-grade-select, coin-detail-grade-error and coin-detail-mobile-bar-grade-error
+ * must not exist any more).
  *
  * CONTRACT_GAPS: none
  */
 
+import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,7 +22,7 @@ import { LOCALE_STORAGE_KEY } from '@/lib/i18n/types';
 
 function renderPicker(over: Partial<CoinGradePickerProps> = {}) {
   const onChange = vi.fn();
-  const utils = render(<CoinGradePicker layout="panel" grade={null} onChange={onChange} {...over} />);
+  const utils = render(<CoinGradePicker grade={null} onChange={onChange} label="Grade" {...over} />);
   return { ...utils, onChange };
 }
 
@@ -24,13 +31,20 @@ beforeEach(() => {
 });
 
 describe('CoinGradePicker: structure', () => {
-  it('is a native select labelled Grade', () => {
+  it('is a native select with a visible label', () => {
     renderPicker();
     const select = screen.getByLabelText('Grade');
 
     expect(select.tagName).toBe('SELECT');
     expect(select).toBe(screen.getByTestId('coin-detail-grade-select'));
     expect(screen.getByRole('combobox', { name: 'Grade' })).toBe(select);
+    expect(screen.getByText('Grade', { selector: 'label' })).toBeVisible();
+  });
+
+  it('shows the label it is given', () => {
+    renderPicker({ label: 'Grade, best copy' });
+    expect(screen.getByLabelText('Grade, best copy')).toBe(screen.getByTestId('coin-detail-grade-select'));
+    expect(screen.queryByLabelText('Grade')).not.toBeInTheDocument();
   });
 
   it('has exactly 8 options in order: Not set, then G to UNC with code and name', () => {
@@ -50,39 +64,42 @@ describe('CoinGradePicker: structure', () => {
     expect(options.map((o) => o.getAttribute('value'))).toEqual(['', 'G', 'VG', 'F', 'VF', 'XF', 'AU', 'UNC']);
   });
 
-  it('reflects the stored grade, and Not set for null', () => {
+  it('reflects the grade given, and Not set for null', () => {
     const { rerender, onChange } = renderPicker({ grade: 'XF' });
     expect(screen.getByTestId('coin-detail-grade-select')).toHaveValue('XF');
 
-    rerender(<CoinGradePicker layout="panel" grade="G" onChange={onChange} />);
+    rerender(<CoinGradePicker grade="G" onChange={onChange} label="Grade" />);
     expect(screen.getByTestId('coin-detail-grade-select')).toHaveValue('G');
 
-    rerender(<CoinGradePicker layout="panel" grade={null} onChange={onChange} />);
+    rerender(<CoinGradePicker grade={null} onChange={onChange} label="Grade" />);
     expect(screen.getByTestId('coin-detail-grade-select')).toHaveValue('');
+  });
+
+  it('has no layout, state or error: no alert and no bar select', () => {
+    renderPicker();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-detail-mobile-bar-grade-select')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-detail-grade-error')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-detail-mobile-bar-grade-error')).not.toBeInTheDocument();
+    expect(screen.getByTestId('coin-detail-grade-select')).not.toHaveAttribute('aria-busy');
+  });
+
+  it('forwards selectRef to the select', () => {
+    const ref = createRef<HTMLSelectElement>();
+    renderPicker({ selectRef: ref });
+    expect(ref.current).toBe(screen.getByTestId('coin-detail-grade-select'));
   });
 });
 
-describe('CoinGradePicker: layouts', () => {
-  it('uses the bar testid and still labels the select Grade in bar layout', () => {
-    renderPicker({ layout: 'bar' });
-    const select = screen.getByTestId('coin-detail-mobile-bar-grade-select');
-
-    expect(screen.queryByTestId('coin-detail-grade-select')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Grade')).toBe(select);
+describe('CoinGradePicker: disabled', () => {
+  it('disables the select when disabled', () => {
+    renderPicker({ disabled: true });
+    expect(screen.getByTestId('coin-detail-grade-select')).toBeDisabled();
   });
 
-  it('gives two pickers on one page their own labels (unique ids)', () => {
-    render(
-      <>
-        <CoinGradePicker layout="panel" grade={null} onChange={vi.fn()} />
-        <CoinGradePicker layout="bar" grade={null} onChange={vi.fn()} />
-      </>,
-    );
-    const labelled = screen.getAllByLabelText('Grade');
-
-    expect(labelled).toHaveLength(2);
-    expect(labelled[0]).toBe(screen.getByTestId('coin-detail-grade-select'));
-    expect(labelled[1]).toBe(screen.getByTestId('coin-detail-mobile-bar-grade-select'));
+  it('is enabled by default', () => {
+    renderPicker();
+    expect(screen.getByTestId('coin-detail-grade-select')).toBeEnabled();
   });
 });
 
@@ -109,63 +126,14 @@ describe('CoinGradePicker: onChange', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(null);
   });
-
-  it('works from the bar select too', async () => {
-    const { onChange } = renderPicker({ layout: 'bar' });
-    await userEvent.setup().selectOptions(screen.getByTestId('coin-detail-mobile-bar-grade-select'), 'AU');
-
-    expect(onChange).toHaveBeenCalledWith('AU');
-  });
-});
-
-describe('CoinGradePicker: state', () => {
-  it('shows no alert when idle', () => {
-    renderPicker();
-    expect(screen.queryByTestId('coin-detail-grade-error')).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('shows the localized save-failed alert when failed (panel)', () => {
-    renderPicker({ state: 'failed' });
-    const alert = screen.getByTestId('coin-detail-grade-error');
-
-    expect(alert).toHaveAttribute('role', 'alert');
-    expect(alert).toHaveTextContent('Couldn’t save the grade. It was changed back.');
-    expect(screen.queryByTestId('coin-detail-mobile-bar-grade-error')).not.toBeInTheDocument();
-  });
-
-  it('shows the bar error testid in the bar layout', () => {
-    renderPicker({ layout: 'bar', state: 'failed' });
-
-    expect(screen.getByTestId('coin-detail-mobile-bar-grade-error')).toHaveAttribute('role', 'alert');
-    expect(screen.queryByTestId('coin-detail-grade-error')).not.toBeInTheDocument();
-  });
-
-  it('marks the select busy but keeps it enabled while pending', async () => {
-    const { onChange } = renderPicker({ state: 'pending' });
-    const select = screen.getByTestId('coin-detail-grade-select');
-
-    expect(select).toHaveAttribute('aria-busy', 'true');
-    expect(select).not.toBeDisabled();
-    await userEvent.setup().selectOptions(select, 'F');
-    expect(onChange).toHaveBeenCalledWith('F');
-  });
-
-  it('is not busy when idle or failed', () => {
-    const { rerender, onChange } = renderPicker();
-    expect(screen.getByTestId('coin-detail-grade-select')).not.toHaveAttribute('aria-busy');
-
-    rerender(<CoinGradePicker layout="panel" grade={null} onChange={onChange} state="failed" />);
-    expect(screen.getByTestId('coin-detail-grade-select')).not.toHaveAttribute('aria-busy');
-  });
 });
 
 describe('CoinGradePicker: Spanish', () => {
-  it('labels the select Conservación and shows ES options', async () => {
+  it('shows ES options under the label it is given', async () => {
     localStorage.setItem(LOCALE_STORAGE_KEY, 'es');
     render(
       <I18nProvider>
-        <CoinGradePicker layout="panel" grade={null} onChange={vi.fn()} />
+        <CoinGradePicker grade={null} onChange={vi.fn()} label="Conservación" />
       </I18nProvider>,
     );
 
@@ -184,7 +152,7 @@ describe('CoinGradePicker: Spanish', () => {
     const onChange = vi.fn();
     render(
       <I18nProvider>
-        <CoinGradePicker layout="panel" grade={null} onChange={onChange} />
+        <CoinGradePicker grade={null} onChange={onChange} label="Conservación" />
       </I18nProvider>,
     );
 
@@ -193,20 +161,5 @@ describe('CoinGradePicker: Spanish', () => {
     await userEvent.setup().selectOptions(select, 'VF');
 
     expect(onChange).toHaveBeenCalledWith('VF');
-  });
-
-  it('shows the Spanish error text', async () => {
-    localStorage.setItem(LOCALE_STORAGE_KEY, 'es');
-    render(
-      <I18nProvider>
-        <CoinGradePicker layout="panel" grade={null} onChange={vi.fn()} state="failed" />
-      </I18nProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('coin-detail-grade-error')).toHaveTextContent(
-        'No se pudo guardar la conservación. Se ha restaurado la anterior.',
-      );
-    });
   });
 });

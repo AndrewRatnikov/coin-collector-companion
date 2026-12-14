@@ -6,19 +6,24 @@
  *                   (Page: app/collection/import/page.tsx, ImportWarnings, ImportPreviewTable, ImportMappingForm)
  *                   and runs/run_20261211_063437/plan.md § Interface Contract
  *                   (Page: CollectionImportPage, ImportStepper, ImportSelectionBar, ImportPreviewTable)
+ *                   and runs/run_20261212_220243/plan.md § Interface Contract
+ *                   (Page: /collection/import, Web lib: import comparison, Components: import, IMPORT_MAX_FILE_BYTES)
  * Covers criteria: #1, #3, #9 (web side), #13, #21, #24, #25, #26 (from runs/run_20261005_212015/prd.md);
  *                  #3, #6, #7, #8, #9, #10, #11 (grades, from runs/run_20261104_064643/prd.md);
- *                  #13, #20, #21, #23, #24 (step 1 and done screen, from runs/run_20261211_063437/prd.md)
+ *                  #13, #20, #21, #23, #24 (step 1 and done screen, from runs/run_20261211_063437/prd.md);
+ *                  R6, R33, R34, R35, R36, R39, R40 (from runs/run_20261212_220243/prd.md): the 5 MB limit, counts,
+ *                  the notice, the fallback without the collection, the default currency, confirm and the Done hints
  * Fixture-only change (run_20261203_215929): catalogCoin() spreads NO_COIN_PHOTOS.
  * The step 2 flow itself is covered in own-coins.test.tsx.
  *
  * CONTRACT_GAP: none.
  *
- * Mocks: @/lib/collection-import-api (previewImport, confirmImport), @/lib/catalog-api (getCatalog,
- * getCatalogFacets), @/lib/auth-token (getStoredToken), next/navigation. Mocked preview rows use `line`
- * values 2..7. The summary counts in the mocked server responses are deliberately different from each
- * other, and the server's own `toImport` is deliberately inconsistent with the rows, to prove that
- * import-summary-to-import is computed live on the client.
+ * Mocks: @/lib/collection-import-api (previewImport, confirmImport), @/lib/collection-api (getCollection),
+ * @/lib/catalog-api (getCatalog, getCatalogFacets), @/lib/auth-token (getStoredToken), next/navigation. Mocked
+ * preview rows use `line` values 2..7. The summary counts in the mocked server responses are deliberately
+ * different from each other, and the server's own `toImport` is deliberately inconsistent with the rows, to
+ * prove that import-summary-to-import is computed live on the client. getCollection resolves an empty
+ * collection by default (loaded, nothing stored).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,12 +38,16 @@ import {
   type ImportConfirmResponse,
   type ImportPreviewResponse,
   type ImportPreviewRow,
+  type ImportRowDetails,
+  type OwnershipItem,
 } from '@coin-collector/shared';
 import CollectionImportPage from '@/app/collection/import/page';
 import { ApiError } from '@/lib/api-client';
 import { getCatalog, getCatalogFacets } from '@/lib/catalog-api';
+import { getCollection } from '@/lib/collection-api';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
 import { getStoredToken } from '@/lib/auth-token';
+import { LAST_CURRENCY_STORAGE_KEY } from '@/lib/last-currency';
 
 const replaceMock = vi.fn();
 
@@ -57,6 +66,10 @@ vi.mock('@/lib/collection-import-api', () => ({
   confirmImport: vi.fn(),
 }));
 
+vi.mock('@/lib/collection-api', () => ({
+  getCollection: vi.fn(),
+}));
+
 vi.mock('@/lib/catalog-api', () => ({
   getCatalog: vi.fn(),
   getCatalogFacets: vi.fn(),
@@ -67,6 +80,7 @@ const previewImportMock = vi.mocked(previewImport);
 const confirmImportMock = vi.mocked(confirmImport);
 const getCatalogMock = vi.mocked(getCatalog);
 const getCatalogFacetsMock = vi.mocked(getCatalogFacets);
+const getCollectionMock = vi.mocked(getCollection);
 
 function coinSummary(id: string, overrides: Partial<ImportCoinSummary> = {}): ImportCoinSummary {
   return {
@@ -85,6 +99,7 @@ function coinSummary(id: string, overrides: Partial<ImportCoinSummary> = {}): Im
 
 const COIN_A = coinSummary('coin-a'); // USA Cent (1950 D)
 const COIN_OWNED = coinSummary('coin-owned', { year: 1951, mintMark: 'S', owned: true }); // USA Cent (1951 S)
+const COIN_OWNED_2 = coinSummary('coin-owned-2', { year: 1952, mintMark: 'S', owned: true }); // USA Cent (1952 S)
 const CAND_1 = coinSummary('cand-1', { year: 1955, mintMark: '', variety: '' }); // USA Cent (1955)
 const CAND_2 = coinSummary('cand-2', { year: 1955, mintMark: '', variety: 'Doubled Die' }); // USA Cent (1955), Doubled Die
 
@@ -180,6 +195,27 @@ function gradeResponse(rows: ImportPreviewRow[], overrides: Partial<ImportPrevie
   return previewResponse(rows, { headers: GRADE_HEADERS, mapping: GRADE_MAPPING, ...overrides });
 }
 
+// Detail fixtures: Copies, Total paid, Currency and Notes are columns 4 to 7 and all mapped.
+const DETAIL_HEADERS = ['Year', 'Country', 'Denomination', 'Mint', 'Copies', 'Total paid', 'Currency', 'Notes'];
+const DETAIL_MAPPING = { year: 0, country: 1, denomination: 2, copies: 4, totalPaid: 5, currency: 6, note: 7 };
+
+function detailResponse(rows: ImportPreviewRow[], overrides: Partial<ImportPreviewResponse> = {}) {
+  return previewResponse(rows, { headers: DETAIL_HEADERS, mapping: DETAIL_MAPPING, ...overrides });
+}
+
+function details(
+  quantity: number | null,
+  pricePaid: string | null = null,
+  currency: ImportRowDetails['currency'] = null,
+  note: string | null = null,
+): ImportRowDetails {
+  return { quantity, pricePaid, currency, note };
+}
+
+function withDetails(base: ImportPreviewRow, value: ImportRowDetails, grade: ImportPreviewRow['grade'] = base.grade) {
+  return { ...base, details: value, grade };
+}
+
 function csvFile(name = 'c.csv') {
   return new File(['Year,Country,Denomination,Mint\n1950,USA,Cent,D\n'], name, { type: 'text/csv' });
 }
@@ -205,6 +241,16 @@ function catalogCoin(overrides: Partial<CatalogCoin> = {}): CatalogCoin {
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     ...overrides,
+  };
+}
+
+function stored(coinId: string, values: Partial<OwnershipItem> = {}): OwnershipItem {
+  return {
+    coinId,
+    coin: catalogCoin({ id: coinId }),
+    ownedAt: new Date('2026-01-02T00:00:00.000Z'),
+    grade: null,
+    ...values,
   };
 }
 
@@ -282,6 +328,7 @@ function readBlob(blob: Blob): Promise<string> {
 
 describe('CollectionImportPage', () => {
   beforeEach(() => {
+    localStorage.clear();
     replaceMock.mockClear();
     previewImportMock.mockReset();
     confirmImportMock.mockReset();
@@ -289,6 +336,8 @@ describe('CollectionImportPage', () => {
     getCatalogMock.mockResolvedValue({ items: [], page: 1, limit: 50, total: 0 });
     getCatalogFacetsMock.mockReset();
     getCatalogFacetsMock.mockResolvedValue({ countries: ['USA'], denominations: ['Cent'] });
+    getCollectionMock.mockReset();
+    getCollectionMock.mockResolvedValue([]);
     getStoredTokenMock.mockReset();
     getStoredTokenMock.mockReturnValue('tok-abc');
   });
@@ -322,7 +371,7 @@ describe('CollectionImportPage', () => {
       renderPage();
       await screen.findByTestId('collection-import-page');
 
-      expect(screen.getByTestId('import-limits-hint')).toHaveTextContent('CSV only, up to 1 MB and 2,000 rows.');
+      expect(screen.getByTestId('import-limits-hint')).toHaveTextContent('CSV only, up to 5 MB and 2,000 rows.');
       const input = screen.getByTestId('import-file-input');
       expect(input).toHaveAttribute('type', 'file');
       expect(input).toHaveAttribute('accept', '.csv,text/csv');
@@ -336,14 +385,31 @@ describe('CollectionImportPage', () => {
       expect(previewImportMock).not.toHaveBeenCalled();
     });
 
-    it('rejects a file over 1 MB on the client without sending a request', async () => {
+    it('the client limit is 5 MB', () => {
+      expect(IMPORT_MAX_FILE_BYTES).toBe(5 * 1024 * 1024);
+    });
+
+    it('rejects a file over 5 MB on the client without sending a request', async () => {
       const { user } = renderPage();
       const big = new File([new Uint8Array(IMPORT_MAX_FILE_BYTES + 1)], 'big.csv', { type: 'text/csv' });
 
       await uploadAndPreview(user, big);
 
-      expect(screen.getByTestId('import-upload-error')).toHaveTextContent('The file is larger than 1 MB.');
+      expect(screen.getByTestId('import-upload-error')).toHaveTextContent('The file is larger than 5 MB.');
       expect(previewImportMock).not.toHaveBeenCalled();
+    });
+
+    it('accepts a file of 2 MB, which the old 1 MB limit refused', async () => {
+      const { user } = renderPage();
+      const twoMb = new File([new Uint8Array(2 * 1024 * 1024)], 'notes.csv', { type: 'text/csv' });
+      previewImportMock.mockResolvedValue(previewResponse([ROW_MATCHED]));
+
+      await uploadAndPreview(user, twoMb);
+
+      await waitFor(() => {
+        expect(previewImportMock).toHaveBeenCalledTimes(1);
+      });
+      expect(screen.queryByTestId('import-upload-error')).not.toBeInTheDocument();
     });
 
     it('sends the chosen file with no mapping on the first preview', async () => {
@@ -381,7 +447,7 @@ describe('CollectionImportPage', () => {
       [new ApiError(400, 'IMPORT_NOT_UTF8'), 'The file is not UTF-8 text. Save it as "CSV UTF-8" and try again.'],
       [new ApiError(400, 'IMPORT_EMPTY'), 'The file is empty.'],
       [new ApiError(400, 'IMPORT_TOO_MANY_ROWS'), 'The file has more than 2,000 rows.'],
-      [new ApiError(413, 'Payload Too Large'), 'The file is larger than 1 MB.'],
+      [new ApiError(413, 'Payload Too Large'), 'The file is larger than 5 MB.'],
       [new ApiError(429, 'Too Many Requests'), 'Too many attempts. Please wait a minute and try again.'],
     ])('shows the translated server error for %j', async (error, message) => {
       const { user } = renderPage();
@@ -1125,6 +1191,27 @@ describe('CollectionImportPage', () => {
       await user.click(within(rowEl(2)).getByTestId('import-row-skip'));
       expect(textOf('import-summary-grades')).toBe('1');
     });
+
+    it('does not count a grade equal to the stored one, and counts a different one', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { grade: 'VF' })]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: 'VF' }, ROW_AMBIGUOUS]));
+
+      await waitFor(() => {
+        expect(textOf('import-summary-grades')).toBe('0');
+      });
+    });
+
+    it('counts a grade that differs from the stored one', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { grade: 'VF' })]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: 'XF' }, ROW_AMBIGUOUS]));
+
+      await waitFor(() => {
+        expect(getCollectionMock).toHaveBeenCalled();
+      });
+      expect(textOf('import-summary-grades')).toBe('1');
+    });
   });
 
   describe('grades: confirm', () => {
@@ -1249,6 +1336,482 @@ describe('CollectionImportPage', () => {
       );
       expect(screen.getByTestId('import-summary')).toBeInTheDocument();
       expect(screen.queryByTestId('import-result')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('details: columns, rows and warnings', () => {
+    it('shows no details summary, notice, currency select or values when no detail column is mapped', async () => {
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_MATCHED, ROW_OWNED]);
+
+      expect(screen.queryByTestId('import-summary-details')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-will-change')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-default-currency')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-row-copies')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-row-price')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-row-note')).not.toBeInTheDocument();
+    });
+
+    it('offers the four detail columns in the mapping form, preselected as the server suggested', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse([ROW_MATCHED]));
+
+      expect((screen.getByTestId('import-mapping-copies') as HTMLSelectElement).value).toBe('4');
+      expect((screen.getByTestId('import-mapping-total-paid') as HTMLSelectElement).value).toBe('5');
+      expect((screen.getByTestId('import-mapping-currency') as HTMLSelectElement).value).toBe('6');
+      expect((screen.getByTestId('import-mapping-note') as HTMLSelectElement).value).toBe('7');
+    });
+
+    it('applying a mapping with a detail column re-previews with it in the mapping', async () => {
+      const { user } = renderPage();
+      previewImportMock.mockResolvedValueOnce(
+        previewResponse([ROW_MATCHED], { headers: DETAIL_HEADERS, mapping: { year: 0, country: 1, denomination: 2 } }),
+      );
+      await uploadAndPreview(user);
+      await screen.findByTestId('import-summary');
+
+      previewImportMock.mockResolvedValueOnce(detailResponse([ROW_MATCHED]));
+      await user.selectOptions(screen.getByTestId('import-mapping-copies'), '4');
+      await user.click(screen.getByTestId('import-mapping-apply'));
+
+      await waitFor(() => {
+        expect(previewImportMock).toHaveBeenCalledTimes(2);
+      });
+      expect(previewImportMock.mock.calls[1][1]).toEqual({ year: 0, country: 1, denomination: 2, copies: 4 });
+    });
+
+    it('shows the values read from the file on each row', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([
+          withDetails(ROW_MATCHED, details(3, '1450.00', 'USD', 'from my uncle')),
+          withDetails(ROW_OWNED, details(1)),
+        ]),
+      );
+
+      expect(within(rowEl(2)).getByTestId('import-row-copies')).toHaveTextContent('×3');
+      expect(within(rowEl(2)).getByTestId('import-row-price')).toHaveTextContent('$1,450.00');
+      expect(within(rowEl(2)).getByTestId('import-row-note')).toBeInTheDocument();
+      expect(within(rowEl(3)).getByTestId('import-row-copies')).toHaveTextContent('×1');
+      expect(within(rowEl(3)).queryByTestId('import-row-price')).not.toBeInTheDocument();
+      expect(within(rowEl(3)).queryByTestId('import-row-note')).not.toBeInTheDocument();
+    });
+
+    it('lists unreadable cells under "Details not recognised", marks the rows, and keeps grade warnings in their own list', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([ROW_MATCHED, ROW_OWNED], {
+          warnings: [
+            { line: 2, code: 'price_not_recognised', value: 'abc' },
+            { line: 3, code: 'note_too_long', value: '' },
+            { line: 3, code: 'grade_not_recognised', value: 'shiny' },
+          ],
+        }),
+      );
+
+      const list = screen.getByTestId('import-detail-warnings');
+      expect(list).toHaveTextContent('Details not recognised');
+      const items = within(list).getAllByTestId('import-detail-warning-item');
+      expect(items.map((el) => el.getAttribute('data-line'))).toEqual(['2', '3']);
+      expect(within(items[0]).getByTestId('import-detail-warning-value')).toHaveTextContent('abc');
+      expect(within(items[1]).queryByTestId('import-detail-warning-value')).not.toBeInTheDocument();
+      expect(within(items[1]).queryByTestId('import-detail-warning-value') ?? null).toBeNull();
+
+      expect(within(rowEl(2)).getAllByTestId('import-row-detail-warning')).toHaveLength(1);
+      expect(within(rowEl(3)).getAllByTestId('import-row-detail-warning')).toHaveLength(1);
+      expect(within(rowEl(2)).queryByTestId('import-row-grade-warning')).not.toBeInTheDocument();
+      expect(within(rowEl(3)).getByTestId('import-row-grade-warning')).toBeInTheDocument();
+      expect(screen.getByTestId('import-warnings')).toHaveTextContent('Grades not recognised (1)');
+    });
+
+    it('does not render the details list when there are no detail warnings', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse([withDetails(ROW_MATCHED, details(2))]));
+
+      expect(screen.queryByTestId('import-detail-warnings')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('details: counts and the notice against the collection (R36)', () => {
+    it('counts a new coin with a value other than 1 copy, and not a new coin with 1 copy', async () => {
+      const { user } = renderPage();
+      const second = row({ line: 3, values: ['1952', 'USA', 'Cent', 'S'], coin: coinSummary('coin-b', { year: 1952 }) });
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_MATCHED, details(3)), withDetails(second, details(1))]),
+      );
+
+      await waitFor(() => {
+        expect(textOf('import-summary-details')).toBe('1');
+      });
+    });
+
+    it('counts a new coin with 2 copies, a price or a note, each on its own', async () => {
+      const { user } = renderPage();
+      const second = row({ line: 3, values: ['1952', 'USA', 'Cent', 'S'], coin: coinSummary('coin-b', { year: 1952 }) });
+      const third = row({ line: 8, values: ['1953', 'USA', 'Cent', 'S'], coin: coinSummary('coin-c', { year: 1953 }) });
+      await reachPreviewWith(
+        user,
+        detailResponse([
+          withDetails(ROW_MATCHED, details(2)),
+          withDetails(second, details(null, '5.00', 'USD')),
+          withDetails(third, details(null, null, null, 'a note')),
+        ]),
+      );
+
+      await waitFor(() => {
+        expect(textOf('import-summary-details')).toBe('3');
+      });
+    });
+
+    it('shows 0 and no notice when the file equals what is stored, and no "Will change" mark', async () => {
+      getCollectionMock.mockResolvedValue([
+        stored('coin-owned', { quantity: 3, pricePaid: '10.00', currency: 'USD', note: null }),
+      ]);
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_OWNED, details(3, '10.00', 'USD')), ROW_AMBIGUOUS]),
+      );
+
+      await waitFor(() => {
+        expect(textOf('import-summary-details')).toBe('0');
+      });
+      expect(screen.queryByTestId('import-will-change')).not.toBeInTheDocument();
+      expect(within(rowEl(3)).queryByTestId('import-row-flag-will-change')).not.toBeInTheDocument();
+    });
+
+    it('shows the singular notice and marks the row when a stored price differs', async () => {
+      getCollectionMock.mockResolvedValue([
+        stored('coin-owned', { quantity: 3, pricePaid: '10.00', currency: 'USD', note: null }),
+      ]);
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_OWNED, details(3, '12.00', 'USD')), ROW_AMBIGUOUS]),
+      );
+
+      const notice = await screen.findByTestId('import-will-change');
+      expect(notice).toHaveTextContent(
+        '1 coin you already own will change: its details are replaced by the ones in the file. Blank cells change nothing.',
+      );
+      expect(textOf('import-summary-details')).toBe('1');
+      expect(within(rowEl(3)).getByTestId('import-row-flag-will-change')).toBeInTheDocument();
+      expect(within(rowEl(5)).queryByTestId('import-row-flag-will-change')).not.toBeInTheDocument();
+    });
+
+    it('treats a different currency with the same amount as a change', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { pricePaid: '10.00', currency: 'USD' })]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse([withDetails(ROW_OWNED, details(null, '10.00', 'EUR')), ROW_AMBIGUOUS]));
+
+      expect(await screen.findByTestId('import-will-change')).toBeInTheDocument();
+    });
+
+    it('shows the plural notice with the count for two coins', async () => {
+      getCollectionMock.mockResolvedValue([
+        stored('coin-owned', { quantity: 1 }),
+        stored('coin-owned-2', { quantity: 1 }),
+      ]);
+      const { user } = renderPage();
+      const second = row({ line: 4, values: ['1952', 'USA', 'Cent', 'S'], coin: COIN_OWNED_2, alreadyOwned: true });
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_OWNED, details(5)), withDetails(second, details(2)), ROW_AMBIGUOUS]),
+      );
+
+      const notice = await screen.findByTestId('import-will-change');
+      expect(notice).toHaveTextContent(
+        '2 coins you already own will change: their details are replaced by the ones in the file. Blank cells change nothing.',
+      );
+    });
+
+    it('a blank or unreadable cell never counts as a change', async () => {
+      getCollectionMock.mockResolvedValue([
+        stored('coin-owned', { quantity: 4, pricePaid: '10.00', currency: 'USD', note: 'keep me' }),
+      ]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse([withDetails(ROW_OWNED, details(null)), ROW_AMBIGUOUS]));
+
+      await waitFor(() => {
+        expect(textOf('import-summary-details')).toBe('0');
+      });
+      expect(screen.queryByTestId('import-will-change')).not.toBeInTheDocument();
+    });
+
+    it('follows the row choices live: skipping the changing row drops the notice and the count', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { quantity: 1 })]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse([withDetails(ROW_OWNED, details(5)), ROW_AMBIGUOUS]));
+      await screen.findByTestId('import-will-change');
+
+      await user.click(within(rowEl(3)).getByTestId('import-row-skip'));
+
+      expect(screen.queryByTestId('import-will-change')).not.toBeInTheDocument();
+      expect(textOf('import-summary-details')).toBe('0');
+
+      await user.click(within(rowEl(3)).getByTestId('import-row-reset'));
+      expect(await screen.findByTestId('import-will-change')).toBeInTheDocument();
+    });
+
+    it('does not show the notice when no detail column is mapped, even if the file differs', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { quantity: 3 })]);
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_OWNED, ROW_AMBIGUOUS]);
+
+      await waitFor(() => {
+        expect(getCollectionMock).toHaveBeenCalled();
+      });
+      expect(screen.queryByTestId('import-will-change')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-summary-details')).not.toBeInTheDocument();
+    });
+
+    it('without the collection (it could not be loaded) leaves out the notice and the marks, and counts every coin with a value other than 1 copy', async () => {
+      getCollectionMock.mockRejectedValue(new ApiError(500, 'boom'));
+      const { user } = renderPage();
+      const second = row({ line: 4, values: ['1952', 'USA', 'Cent', 'S'], coin: COIN_OWNED_2, alreadyOwned: true });
+      await reachPreviewWith(
+        user,
+        detailResponse([
+          withDetails(ROW_OWNED, details(3)), // would equal a stored 3, but nothing to compare with: counted
+          withDetails(second, details(1)), // 1 copy: not counted
+          withDetails(ROW_MATCHED, details(null, '5.00', 'USD')),
+          ROW_AMBIGUOUS,
+        ]),
+      );
+
+      await waitFor(() => {
+        expect(getCollectionMock).toHaveBeenCalled();
+      });
+      await waitFor(() => {
+        expect(textOf('import-summary-details')).toBe('2');
+      });
+      expect(screen.queryByTestId('import-will-change')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-row-flag-will-change')).not.toBeInTheDocument();
+    });
+
+    it('without the collection, still counts a grade that is there', async () => {
+      getCollectionMock.mockRejectedValue(new ApiError(500, 'boom'));
+      const { user } = renderPage();
+      await reachPreviewWith(user, gradeResponse([{ ...ROW_OWNED, grade: 'VF' }, ROW_AMBIGUOUS]));
+
+      await waitFor(() => {
+        expect(getCollectionMock).toHaveBeenCalled();
+      });
+      expect(textOf('import-summary-grades')).toBe('1');
+    });
+  });
+
+  describe('details: the default currency (R6)', () => {
+    const PRICE_ROWS = () => [withDetails(ROW_MATCHED, details(null, '45.00', null)), ROW_AMBIGUOUS];
+
+    it('is shown only when Total paid is mapped', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        previewResponse([ROW_MATCHED], {
+          headers: DETAIL_HEADERS,
+          mapping: { year: 0, country: 1, denomination: 2, copies: 4 },
+        }),
+      );
+
+      expect(screen.queryByTestId('import-default-currency')).not.toBeInTheDocument();
+    });
+
+    it('is shown with all ten codes, defaulting to USD when nothing is stored and nothing was used', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse(PRICE_ROWS()));
+
+      const select = screen.getByTestId('import-default-currency') as HTMLSelectElement;
+      expect(select.value).toBe('USD');
+      expect(within(select).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual([
+        'USD',
+        'EUR',
+        'GBP',
+        'UAH',
+        'CAD',
+        'AUD',
+        'CHF',
+        'MXN',
+        'PLN',
+        'SEK',
+      ]);
+    });
+
+    it('defaults to the currency most used in the collection', async () => {
+      getCollectionMock.mockResolvedValue([
+        stored('c1', { pricePaid: '1.00', currency: 'EUR' }),
+        stored('c2', { pricePaid: '2.00', currency: 'EUR' }),
+        stored('c3', { pricePaid: '3.00', currency: 'USD' }),
+      ]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse(PRICE_ROWS()));
+
+      await waitFor(() => {
+        expect((screen.getByTestId('import-default-currency') as HTMLSelectElement).value).toBe('EUR');
+      });
+    });
+
+    it('prefers the last currency saved in this browser', async () => {
+      localStorage.setItem(LAST_CURRENCY_STORAGE_KEY, 'GBP');
+      getCollectionMock.mockResolvedValue([
+        stored('c1', { pricePaid: '1.00', currency: 'EUR' }),
+        stored('c2', { pricePaid: '2.00', currency: 'EUR' }),
+      ]);
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse(PRICE_ROWS()));
+
+      await waitFor(() => {
+        expect((screen.getByTestId('import-default-currency') as HTMLSelectElement).value).toBe('GBP');
+      });
+    });
+
+    it('applies at once to a price with no currency, without Apply mapping and without a new preview', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(user, detailResponse(PRICE_ROWS()));
+      expect(within(rowEl(2)).getByTestId('import-row-price')).toHaveTextContent('$45.00');
+
+      await user.selectOptions(screen.getByTestId('import-default-currency'), 'CHF');
+
+      expect(within(rowEl(2)).getByTestId('import-row-price')).toHaveTextContent(/CHF\s45\.00/);
+      expect(previewImportMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a price that names its own currency alone', async () => {
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_MATCHED, details(null, '45.00', 'GBP')), ROW_AMBIGUOUS]),
+      );
+
+      await user.selectOptions(screen.getByTestId('import-default-currency'), 'CHF');
+
+      expect(within(rowEl(2)).getByTestId('import-row-price')).toHaveTextContent('£45.00');
+    });
+  });
+
+  describe('details: confirm and the Done step (R35, R37, R39)', () => {
+    it('sends the details of every selected coin, first valid value per field, with the chosen default currency', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { quantity: 3 })]);
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([
+          withDetails(ROW_MATCHED, details(3, '1450.00', null, 'first')),
+          withDetails(ROW_OWNED, details(1)),
+          withDetails(ROW_DUPLICATE, details(9, '1.00', 'GBP', 'second')),
+        ]),
+      );
+      confirmImportMock.mockResolvedValue(confirmResponse());
+      await user.selectOptions(screen.getByTestId('import-default-currency'), 'EUR');
+
+      await user.click(screen.getByTestId('import-confirm'));
+
+      await waitFor(() => {
+        expect(confirmImportMock).toHaveBeenCalledTimes(1);
+      });
+      expect(confirmImportMock.mock.calls[0][0]).toEqual(['coin-a', 'coin-owned']);
+      expect(confirmImportMock.mock.calls[0][3]).toEqual([
+        { coinId: 'coin-a', quantity: 3, pricePaid: '1450.00', currency: 'EUR', note: 'first' },
+        { coinId: 'coin-owned', quantity: 1 },
+      ]);
+    });
+
+    it('sends no details when no detail column is mapped', async () => {
+      const { user } = renderPage();
+      await reachPreview(user, [ROW_MATCHED]);
+      confirmImportMock.mockResolvedValue(confirmResponse({ requested: 1, created: 1, alreadyOwned: 0 }));
+
+      await user.click(screen.getByTestId('import-confirm'));
+
+      await waitFor(() => {
+        expect(confirmImportMock).toHaveBeenCalledTimes(1);
+      });
+      expect(confirmImportMock.mock.calls[0][3] ?? []).toEqual([]);
+    });
+
+    it('enables Confirm when the only change is a detail of a coin already owned, and does not say "Nothing to import"', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { quantity: 1 })]);
+      const { user } = renderPage();
+      previewImportMock.mockResolvedValue(detailResponse([withDetails(ROW_OWNED, details(4))]));
+      await uploadAndPreview(user);
+
+      await screen.findByTestId('import-summary');
+      await waitFor(() => {
+        expect(screen.getByTestId('import-confirm')).toBeEnabled();
+      });
+      expect(screen.queryByTestId('import-all-owned')).not.toBeInTheDocument();
+    });
+
+    it('shows "Nothing to import" when every row is owned and the file equals the stored values (the app’s own export)', async () => {
+      getCollectionMock.mockResolvedValue([
+        stored('coin-owned', { quantity: 3, pricePaid: '10.00', currency: 'USD', note: 'n' }),
+      ]);
+      const { user } = renderPage();
+      previewImportMock.mockResolvedValue(
+        detailResponse([withDetails(ROW_OWNED, details(3, '10.00', 'USD', 'n'))]),
+      );
+      await uploadAndPreview(user);
+
+      expect(await screen.findByTestId('import-all-owned')).toBeInTheDocument();
+      expect(screen.queryByTestId('import-confirm')).not.toBeInTheDocument();
+    });
+
+    it('says how many owned coins changed on the Done step, as counted when Confirm was pressed', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { quantity: 1 })]);
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_MATCHED, details(2)), withDetails(ROW_OWNED, details(5))]),
+      );
+      await screen.findByTestId('import-will-change');
+      confirmImportMock.mockResolvedValue(confirmResponse({ created: 1, alreadyOwned: 1 }));
+
+      await user.click(screen.getByTestId('import-confirm'));
+
+      await screen.findByTestId('import-result');
+      expect(screen.getByTestId('import-result-updated-hint')).toHaveTextContent('1 updated from the file');
+      expect(screen.queryByTestId('import-result-already-owned-hint')).not.toBeInTheDocument();
+    });
+
+    it('says "Nothing changed" when no owned coin changed', async () => {
+      getCollectionMock.mockResolvedValue([stored('coin-owned', { quantity: 3 })]);
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_MATCHED, details(2)), withDetails(ROW_OWNED, details(3))]),
+      );
+      await waitFor(() => {
+        expect(textOf('import-summary-details')).toBe('1');
+      });
+      confirmImportMock.mockResolvedValue(confirmResponse({ created: 1, alreadyOwned: 1 }));
+
+      await user.click(screen.getByTestId('import-confirm'));
+
+      await screen.findByTestId('import-result');
+      expect(screen.getByTestId('import-result-already-owned-hint')).toHaveTextContent('Nothing changed');
+      expect(screen.queryByTestId('import-result-updated-hint')).not.toBeInTheDocument();
+    });
+
+    it('shows neither hint when there was nothing to compare with', async () => {
+      getCollectionMock.mockRejectedValue(new ApiError(500, 'boom'));
+      const { user } = renderPage();
+      await reachPreviewWith(
+        user,
+        detailResponse([withDetails(ROW_MATCHED, details(2)), withDetails(ROW_OWNED, details(5))]),
+      );
+      await waitFor(() => {
+        expect(getCollectionMock).toHaveBeenCalled();
+      });
+      confirmImportMock.mockResolvedValue(confirmResponse({ created: 1, alreadyOwned: 1 }));
+
+      await user.click(screen.getByTestId('import-confirm'));
+
+      await screen.findByTestId('import-result');
+      expect(screen.queryByTestId('import-result-already-owned-hint')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('import-result-updated-hint')).not.toBeInTheDocument();
     });
   });
 });

@@ -2,11 +2,13 @@
  * Tests for: ConfirmDialog (default + danger variant)
  * Contract source: runs/run_20261011_095624/plan.md § Interface Contract → Component: ConfirmDialog
  *                   runs/run_20261206_215505/plan.md § Interface Contract → Class contracts asserted by modified tests
- * Covers criteria: #12 (from prd.md); #4, #7 (from run_20261206_215505's prd.md)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Component: ConfirmDialog, Sheet
+ * Covers criteria: #12 (from prd.md); #4, #7 (from run_20261206_215505's prd.md); #11, #15 (from run_20261212_220243's prd.md)
  *
  * run_20261206_215505: the danger confirm test expects bg-danger-strong and text-on-danger (was
  * "danger token and white text"); a block is added for the scrim overlay and the raised panel.
- * Every other test is unchanged.
+ * run_20261212_220243: a block for the opt-in `manageFocus` prop (focus the cancel button on open, keep Tab inside,
+ * return focus on close). Every other test is unchanged.
  *
  * CONTRACT_GAP: none.
  */
@@ -196,5 +198,118 @@ describe('ConfirmDialog: theme tokens (run_20261206_215505, criteria 4 and 7)', 
     expect(confirm).toHaveClass('border-danger', 'text-danger');
     expect(confirm).not.toHaveClass('border-red-600');
     expect(confirm).not.toHaveClass('text-red-600');
+  });
+});
+
+describe('ConfirmDialog: manageFocus (run_20261212_220243, criteria 11 and 15)', () => {
+  it('does not move focus by default (existing callers are unchanged)', () => {
+    renderDialog();
+    expect(screen.getByTestId('confirm-dialog-cancel')).not.toHaveFocus();
+  });
+
+  it('focuses the cancel button on open', () => {
+    renderDialog({ manageFocus: true });
+    expect(screen.getByTestId('confirm-dialog-cancel')).toHaveFocus();
+  });
+
+  it('keeps Tab inside the dialog: from the last button it wraps to the first, and Shift+Tab goes back', async () => {
+    const user = userEvent.setup();
+    renderDialog({ manageFocus: true });
+    const cancel = screen.getByTestId('confirm-dialog-cancel');
+    const confirm = screen.getByTestId('confirm-dialog-confirm');
+
+    expect(cancel).toHaveFocus();
+    await user.tab();
+    expect(confirm).toHaveFocus();
+    await user.tab();
+    expect(cancel).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(confirm).toHaveFocus();
+  });
+
+  it('does not let Tab reach an element outside the dialog', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(
+      <>
+        <button type="button">outside</button>
+        <ConfirmDialog
+          open
+          title="T"
+          description="D"
+          confirmLabel="Yes"
+          cancelLabel="No"
+          onConfirm={vi.fn()}
+          onCancel={onCancel}
+          testIdPrefix="confirm-dialog"
+          manageFocus
+        />
+      </>,
+    );
+
+    for (let i = 0; i < 5; i += 1) {
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'outside' })).not.toHaveFocus();
+    }
+  });
+
+  it('returns focus to the element that had it before opening, when it is still in the document', () => {
+    function Harness({ open }: { open: boolean }) {
+      return (
+        <>
+          <button type="button">open</button>
+          <ConfirmDialog
+            open={open}
+            title="T"
+            description="D"
+            confirmLabel="Yes"
+            cancelLabel="No"
+            onConfirm={vi.fn()}
+            onCancel={vi.fn()}
+            testIdPrefix="confirm-dialog"
+            manageFocus
+          />
+        </>
+      );
+    }
+    const { rerender } = render(<Harness open={false} />);
+    screen.getByRole('button', { name: 'open' }).focus();
+    expect(screen.getByRole('button', { name: 'open' })).toHaveFocus();
+
+    rerender(<Harness open />);
+    expect(screen.getByTestId('confirm-dialog-cancel')).toHaveFocus();
+
+    rerender(<Harness open={false} />);
+    expect(screen.getByRole('button', { name: 'open' })).toHaveFocus();
+  });
+
+  it('does not throw when the element that had focus was removed while open', () => {
+    function Harness({ open, showOpener }: { open: boolean; showOpener: boolean }) {
+      return (
+        <>
+          {showOpener && (
+            <button type="button">open</button>
+          )}
+          <ConfirmDialog
+            open={open}
+            title="T"
+            description="D"
+            confirmLabel="Yes"
+            cancelLabel="No"
+            onConfirm={vi.fn()}
+            onCancel={vi.fn()}
+            testIdPrefix="confirm-dialog"
+            manageFocus
+          />
+        </>
+      );
+    }
+    const { rerender } = render(<Harness open={false} showOpener />);
+    screen.getByRole('button', { name: 'open' }).focus();
+    rerender(<Harness open showOpener />);
+    rerender(<Harness open showOpener={false} />);
+
+    expect(() => rerender(<Harness open={false} showOpener={false} />)).not.toThrow();
+    expect(screen.queryByRole('button', { name: 'open' })).not.toBeInTheDocument();
   });
 });

@@ -2,12 +2,16 @@
  * Tests for: CoinDetailView (server waking notice)
  * Contract source: runs/run_20261117_063301/plan.md § Interface Contract → Public pages (waking notice)
  *                   runs/run_20261127_133045/plan.md § Interface Contract → Component: CoinDetailView (CREATE)
+ *                   runs/run_20261212_220243/plan.md § Interface Contract → Page: CoinDetailView (hook mock)
  * Covers criteria: #4 (from prd.md), #5 (from run_20261127_133045's prd.md: client loading fallback)
  *
  * The mock block mirrors catalog/[coinId]/page.test.tsx. useSlowLoading is deliberately not mocked.
  * run_20261127_133045: the page is a server component now, so the tests render the client view
  * CoinDetailView with the coin id as a prop (no Suspense, no params Promise, nothing to flush).
  * Fixture-only change (run_20261203_215929): COIN spreads NO_COIN_PHOTOS.
+ * run_20261212_220243: the only change is the hook mock: `useSetGrade` is gone from the use-collection mock and
+ * `useSaveCoinDetails` takes its place; no assertion changes (the form's own waking notice is covered in
+ * your-coin-card.test.tsx).
  *
  * CONTRACT_GAPs: none
  */
@@ -19,7 +23,7 @@ import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin } from '@coin-collector/shared';
 import { CoinDetailView } from '@/components/catalog/coin-detail-view';
 import { useCoin } from '@/lib/hooks/use-catalog';
-import { useCollection, useSetGrade, useSetOwnership } from '@/lib/hooks/use-collection';
+import { useCollection, useSaveCoinDetails, useSetOwnership } from '@/lib/hooks/use-collection';
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { getSetGaps } from '@/lib/user-sets-api';
 import { getStoredToken } from '@/lib/auth-token';
@@ -31,7 +35,7 @@ vi.mock('@/lib/hooks/use-catalog', () => ({
 vi.mock('@/lib/hooks/use-collection', () => ({
   useCollection: vi.fn(),
   useSetOwnership: vi.fn(),
-  useSetGrade: vi.fn(),
+  useSaveCoinDetails: vi.fn(),
 }));
 
 vi.mock('@/lib/hooks/use-user-sets', () => ({
@@ -50,7 +54,7 @@ vi.mock('@/lib/auth-token', () => ({
 const useCoinMock = vi.mocked(useCoin);
 const useCollectionMock = vi.mocked(useCollection);
 const useSetOwnershipMock = vi.mocked(useSetOwnership);
-const useSetGradeMock = vi.mocked(useSetGrade);
+const useSaveCoinDetailsMock = vi.mocked(useSaveCoinDetails);
 const useUserSetsMock = vi.mocked(useUserSets);
 const useAddCoinsToSetMock = vi.mocked(useAddCoinsToSet);
 const getSetGapsMock = vi.mocked(getSetGaps);
@@ -107,7 +111,7 @@ describe('CoinDetailView: server waking notice', () => {
     useCoinMock.mockReset();
     useCollectionMock.mockReset();
     useSetOwnershipMock.mockReset();
-    useSetGradeMock.mockReset();
+    useSaveCoinDetailsMock.mockReset();
     useUserSetsMock.mockReset();
     useAddCoinsToSetMock.mockReset();
     getSetGapsMock.mockReset();
@@ -119,11 +123,10 @@ describe('CoinDetailView: server waking notice', () => {
       isPending: false,
       failedCoinIds: new Set<string>(),
     } as unknown as ReturnType<typeof useSetOwnership>);
-    useSetGradeMock.mockReturnValue({
-      mutate: vi.fn(),
+    useSaveCoinDetailsMock.mockReturnValue({
+      mutateAsync: vi.fn(),
       isPending: false,
-      failedCoinIds: new Set<string>(),
-    } as unknown as ReturnType<typeof useSetGrade>);
+    } as unknown as ReturnType<typeof useSaveCoinDetails>);
     useUserSetsMock.mockReturnValue({ data: [], isLoading: false, isError: false } as unknown as ReturnType<typeof useUserSets>);
     useAddCoinsToSetMock.mockReturnValue({
       mutateAsync: vi.fn(),
