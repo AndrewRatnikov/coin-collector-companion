@@ -1,6 +1,6 @@
 # Collection export built in the browser, round-trip safe with the import
 
-- **Status:** Accepted
+- **Status:** Superseded by [2026-12-12-collection-export-has-fourteen-columns](2026-12-12-collection-export-has-fourteen-columns.md)
 - **Date:** 2026-11-11
 - **Source:** orchestrator run `run_20261111_062918` (Collection Export CSV, phase 1; the fixed decisions come from the user's task text)
 - **Code:** `packages/shared/src/index.ts`, `apps/web/src/lib/missing-list.ts`, `apps/api/src/collection/collection.service.ts`, `apps/api/src/collection-import/collection-csv-roundtrip.spec.ts`
