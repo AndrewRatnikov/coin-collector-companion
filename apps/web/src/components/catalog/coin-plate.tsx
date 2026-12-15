@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { formatCoinLabel, type CatalogCoin, type CoinSide } from '@coin-collector/shared';
 import { Badge } from '@/components/ui/badge';
 import { CoinPair } from '@/components/ui/coin-pair';
@@ -14,6 +15,8 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 export interface CoinPlateProps {
   coin: CatalogCoin;
   owned: boolean;
+  /** Ends the photo attribution after " · " (never the "no photo" caption). */
+  photoReportLink?: ReactNode;
 }
 
 /**
@@ -21,7 +24,7 @@ export interface CoinPlateProps {
  * magnifier that opens the lightbox on the side in front, and a caption for that side.
  * The swap is this page's own state (never stored); the lightbox never changes it.
  */
-export function CoinPlate({ coin, owned }: CoinPlateProps) {
+export function CoinPlate({ coin, owned, photoReportLink }: CoinPlateProps) {
   const { t } = useTranslation();
   const coinSwap = useCoinSwap([coin.id]);
   const front = getFrontSide(coin, coinSwap.isSwapped(coin.id));
@@ -97,7 +100,15 @@ export function CoinPlate({ coin, owned }: CoinPlateProps) {
         </div>
         <figcaption data-testid="coin-detail-caption" className="text-xs text-neutral-700">
           {attribution !== null ? (
-            <p data-testid="coin-detail-attribution">{attribution}</p>
+            <p data-testid="coin-detail-attribution">
+              {attribution}
+              {photoReportLink && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {photoReportLink}
+                </>
+              )}
+            </p>
           ) : (
             <p data-testid="coin-detail-no-photo">{t('coinDetail.noSidePhoto')}</p>
           )}
