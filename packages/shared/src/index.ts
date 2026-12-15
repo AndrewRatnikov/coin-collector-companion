@@ -1062,3 +1062,255 @@ export function sanitizeReturnTo(raw: unknown): string {
   }
   return raw;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Data reports: a collector's report of a data issue on one catalog coin. Everything here is
+// language-free (no words, no locale); the web app adds the labels and number formats.
+// ---------------------------------------------------------------------------------------------
+
+/** R2 order. */
+export const DATA_REPORT_CATEGORIES = [
+  'photo',
+  'photo_licence',
+  'mintage',
+  'key_date',
+  'year',
+  'mint_mark',
+  'specs',
+  'duplicate',
+  'other',
+] as const;
+export type DataReportCategory = (typeof DATA_REPORT_CATEGORIES)[number];
+export const DATA_REPORT_STATUSES = ['open', 'fixed', 'wont_fix', 'duplicate'] as const;
+export type DataReportStatus = (typeof DATA_REPORT_STATUSES)[number];
+export const DATA_REPORT_STATUS_FILTERS = ['open', 'fixed', 'wont_fix', 'duplicate', 'all'] as const;
+export type DataReportStatusFilter = (typeof DATA_REPORT_STATUS_FILTERS)[number];
+export type DataReportCategoryFilter = DataReportCategory | 'all';
+/** Categories with an R3 current value, in R2 order. */
+export const DATA_REPORT_VALUE_CATEGORIES = ['mintage', 'key_date', 'year', 'mint_mark', 'specs'] as const;
+/** Categories with an R4 correct-value field, in R2 order. */
+export const DATA_REPORT_FIELD_CATEGORIES = ['mintage', 'key_date', 'year', 'mint_mark', 'specs', 'duplicate'] as const;
+export const DATA_REPORT_LIMITS = {
+  mintageMax: 10_000_000_000,
+  yearMin: 1700,
+  mintMarkMaxLength: 60,
+  specsMaxLength: 120,
+  duplicateMaxLength: 500,
+  sourceUrlMaxLength: 500,
+  noteMaxLength: 1000,
+  replyMaxLength: 1000,
+  adminListCap: 200,
+  cardResolvedDays: 30,
+} as const;
+
+/** The current year plus 1 (R4), from `now` (default new Date()), local time. */
+export function dataReportMaxYear(now: Date = new Date()): number {
+  return now.getFullYear() + 1;
+}
+
+// The shared lib targets ES2022 without DOM or Node types, so URL is reached through globalThis
+// (every runtime that loads this package, Node and the browser, has it).
+type UrlLike = { protocol: string; hostname: string };
+const UrlConstructor = (globalThis as unknown as { URL: new (input: string) => UrlLike }).URL;
+
+/** R6 shape only (no length check): parses with `new URL`, protocol http: or https:, hostname contains a dot. Trims first. */
+export function isDataReportSourceUrl(value: string): boolean {
+  const text = value.trim();
+  if (text === '') return false;
+  let url: UrlLike;
+  try {
+    url = new UrlConstructor(text);
+  } catch {
+    return false;
+  }
+  return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.');
+}
+
+export type DataReportValueSource = Pick<
+  CatalogCoin,
+  'mintage' | 'isKeyDate' | 'year' | 'mintMark' | 'variety' | 'diameterMm' | 'weightG' | 'thicknessMm' | 'material'
+>;
+
+/** Structured R3 value: numbers, booleans and raw text; null = not recorded / empty. */
+export type DataReportValue =
+  | { category: 'mintage'; mintage: number | null }
+  | { category: 'key_date'; isKeyDate: boolean | null }
+  | { category: 'year'; year: number | null }
+  | { category: 'mint_mark'; mintMark: string | null; variety: string | null }
+  | {
+      category: 'specs';
+      diameterMm: number | null;
+      weightG: number | null;
+      thicknessMm: number | null;
+      material: string | null;
+    };
+
+function trimmedOrNull(value: string | null | undefined): string | null {
+  const text = (value ?? '').trim();
+  return text === '' ? null : text;
+}
+
+/** R5: the raw text stored as shownValue. null for a category without an R3 value, and when nothing is recorded. */
+export function dataReportShownValue(category: DataReportCategory, coin: DataReportValueSource): string | null {
+  switch (category) {
+    case 'mintage':
+      return coin.mintage === null ? null : String(coin.mintage);
+    case 'key_date':
+      return coin.isKeyDate ? 'yes' : 'no';
+    case 'year':
+      return String(coin.year);
+    case 'mint_mark': {
+      const parts: { mintMark?: string; variety?: string } = {};
+      const mintMark = trimmedOrNull(coin.mintMark);
+      const variety = trimmedOrNull(coin.variety);
+      if (mintMark !== null) parts.mintMark = mintMark;
+      if (variety !== null) parts.variety = variety;
+      return Object.keys(parts).length === 0 ? null : JSON.stringify(parts);
+    }
+    case 'specs': {
+      const parts: { diameterMm?: number; weightG?: number; thicknessMm?: number; material?: string } = {};
+      if (coin.diameterMm !== null) parts.diameterMm = coin.diameterMm;
+      if (coin.weightG !== null) parts.weightG = coin.weightG;
+      if (coin.thicknessMm !== null) parts.thicknessMm = coin.thicknessMm;
+      const material = trimmedOrNull(coin.material);
+      if (material !== null) parts.material = material;
+      return Object.keys(parts).length === 0 ? null : JSON.stringify(parts);
+    }
+    default:
+      return null;
+  }
+}
+
+function parseDigits(text: string | null): number | null {
+  return text !== null && /^\d+$/.test(text) ? Number(text) : null;
+}
+
+function parseJsonObject(text: string | null): Record<string, unknown> {
+  if (text === null) return {};
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** Parses a stored shownValue back into parts. null for a category without an R3 value; for a value
+ *  category always an object (all-null fields when shownValue is null or malformed). */
+export function parseDataReportShownValue(
+  category: DataReportCategory,
+  shownValue: string | null,
+): DataReportValue | null {
+  switch (category) {
+    case 'mintage':
+      return { category, mintage: parseDigits(shownValue) };
+    case 'key_date':
+      return { category, isKeyDate: shownValue === 'yes' ? true : shownValue === 'no' ? false : null };
+    case 'year':
+      return { category, year: parseDigits(shownValue) };
+    case 'mint_mark': {
+      const parts = parseJsonObject(shownValue);
+      return { category, mintMark: stringOrNull(parts.mintMark), variety: stringOrNull(parts.variety) };
+    }
+    case 'specs': {
+      const parts = parseJsonObject(shownValue);
+      return {
+        category,
+        diameterMm: numberOrNull(parts.diameterMm),
+        weightG: numberOrNull(parts.weightG),
+        thicknessMm: numberOrNull(parts.thicknessMm),
+        material: stringOrNull(parts.material),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/** = parseDataReportShownValue(category, dataReportShownValue(category, coin)). */
+export function dataReportCurrentValue(
+  category: DataReportCategory,
+  coin: DataReportValueSource,
+): DataReportValue | null {
+  return parseDataReportShownValue(category, dataReportShownValue(category, coin));
+}
+
+/** The getCoinName input of a reported coin. */
+export type DataReportCoinRef = Pick<CatalogCoin, 'id' | 'country' | 'denomination' | 'year' | 'mintMark' | 'variety' | 'name'>;
+
+export interface CreateDataReportRequest {
+  category: DataReportCategory;
+  suggestedValue?: string;
+  sourceUrl?: string;
+  note?: string;
+}
+
+export interface ResolveDataReportRequest {
+  status: DataReportStatus;
+  reply?: string;
+}
+
+/** The reporter's view: POST /catalog/:id/reports (201) and GET /reports/mine items. */
+export interface MyDataReport {
+  id: string;
+  coinId: string;
+  coin: DataReportCoinRef;
+  category: DataReportCategory;
+  suggestedValue: string | null;
+  shownValue: string | null;
+  sourceUrl: string | null;
+  note: string | null;
+  status: DataReportStatus;
+  reply: string | null;
+  createdAt: Date;
+  resolvedAt: Date | null;
+}
+
+export interface AdminDataReportCoin
+  extends DataReportCoinRef,
+    Omit<DataReportValueSource, 'year' | 'mintMark' | 'variety'> {
+  /** Which image URLs are non-null; the URLs themselves are never returned. */
+  photos: { obverse: boolean; reverse: boolean; combined: boolean };
+  /** The coin has a submitter (a user submitted it); who it was is never returned. */
+  userSubmitted: boolean;
+}
+
+export interface AdminDataReport {
+  id: string;
+  category: DataReportCategory;
+  suggestedValue: string | null;
+  shownValue: string | null;
+  sourceUrl: string | null;
+  note: string | null;
+  status: DataReportStatus;
+  reply: string | null;
+  createdAt: Date;
+  resolvedAt: Date | null;
+  reporterEmail: string;
+}
+
+export interface AdminDataReportGroup {
+  coin: AdminDataReportCoin;
+  reports: AdminDataReport[];
+}
+
+export interface AdminDataReportsResponse {
+  openCount: number;
+  total: number;
+  truncated: boolean;
+  groups: AdminDataReportGroup[];
+}
+
+export interface AdminDataReportsOpenCount {
+  open: number;
+}

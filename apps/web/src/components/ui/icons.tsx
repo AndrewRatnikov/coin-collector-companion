@@ -74,3 +74,17 @@ export function ChevronRightIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function FlagIcon({ className }: IconProps) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M3.5 14V2.5m0 0h7.25l-1.5 3 1.5 3H3.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

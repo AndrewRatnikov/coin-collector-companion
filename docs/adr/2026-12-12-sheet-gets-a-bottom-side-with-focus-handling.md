@@ -1,6 +1,6 @@
 # `Sheet` gets an opt-in `bottom` side that manages focus, and the right side is unchanged
 
-- **Status:** Accepted
+- **Status:** Superseded by [2026-12-15-sheet-right-side-opts-in-to-focus-footer-and-wide-size](2026-12-15-sheet-right-side-opts-in-to-focus-footer-and-wide-size.md)
 - **Date:** 2026-12-12
 - **Source:** orchestrator run `run_20261212_092734` (new set step 1 source lists, `docs/design/2026-12-12_new-set-source-lists.md`)
 - **Code:** `apps/web/src/components/ui/sheet.tsx`, `apps/web/src/components/set-new/checklist-picker.tsx`, `apps/web/src/lib/hooks/use-media-query.ts`

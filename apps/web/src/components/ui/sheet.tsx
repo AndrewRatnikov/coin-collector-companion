@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 export interface SheetProps {
@@ -10,10 +10,18 @@ export interface SheetProps {
   /** The dialog's aria-label; on the right side also its visible title. */
   title: string;
   children: ReactNode;
-  /** Default 'right'. Only 'bottom' moves, traps and returns focus. */
+  /** Default 'right'. Focus is managed on 'bottom' by default, on 'right' only with `manageFocus`. */
   side?: 'right' | 'bottom';
-  /** Pinned under the scrolling content; bottom side only. */
+  /** Pinned under the scrolling content, on both sides. */
   footer?: ReactNode;
+  /** Right side only: shown under the title in the title row. */
+  description?: ReactNode;
+  /** Move focus in on open, trap Tab, return focus on close. Default `side === 'bottom'`. */
+  manageFocus?: boolean;
+  /** When focus is managed, it goes here on open (the close button when empty or disabled). */
+  initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Right side width: 'md' is max-w-md, 'lg' is 480px. Default 'md'. */
+  size?: 'md' | 'lg';
   /** A dialog is open on top: Escape and the Tab trap do nothing. Default false. */
   suspended?: boolean;
   /** A save is running: × is disabled, and scrim and Escape do nothing. Default false. */
@@ -57,9 +65,14 @@ export function Sheet({
   children,
   side = 'right',
   footer,
+  description,
+  manageFocus,
+  initialFocusRef,
+  size = 'md',
   suspended = false,
   closeDisabled = false,
 }: SheetProps) {
+  const focusManaged = manageFocus ?? side === 'bottom';
   const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -111,12 +124,23 @@ export function Sheet({
     };
   }, [open, onClose]);
 
-  // Bottom side: focus goes to the close button, stays inside, and returns on close.
+  // Managed focus (bottom side by default): focus goes in (the initial field or the close
+  // button), stays inside, and returns on close.
+  const initialFocusRefRef = useRef(initialFocusRef);
   useEffect(() => {
-    if (!open || side !== 'bottom') return;
+    initialFocusRefRef.current = initialFocusRef;
+  }, [initialFocusRef]);
+
+  useEffect(() => {
+    if (!open || !focusManaged) return;
 
     const previous = document.activeElement;
-    closeRef.current?.focus({ preventScroll: true });
+    const initial = initialFocusRefRef.current?.current;
+    if (initial && initial.isConnected && !initial.matches(':disabled')) {
+      initial.focus({ preventScroll: true });
+    } else {
+      closeRef.current?.focus({ preventScroll: true });
+    }
 
     function handleTab(event: KeyboardEvent) {
       if (event.key === 'Tab' && panelRef.current && !suspendedRef.current) trapTab(event, panelRef.current);
@@ -127,7 +151,7 @@ export function Sheet({
       document.removeEventListener('keydown', handleTab);
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [open, side]);
+  }, [open, side, focusManaged]);
 
   if (!open) return null;
 
@@ -165,7 +189,9 @@ export function Sheet({
           </button>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-7">{children}</div>
           {footer && (
-            <div className="px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">{footer}</div>
+            <div data-testid="sheet-footer" className="px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">
+              {footer}
+            </div>
           )}
         </div>
       </div>
@@ -183,19 +209,30 @@ export function Sheet({
         }`}
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         data-testid="sheet-panel"
-        className={`relative flex h-full w-full max-w-md flex-col gap-4 border-l border-[var(--color-divider)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-lg)] transition-transform duration-200 ease-out ${
+        className={`relative flex h-full w-full ${
+          size === 'lg' ? 'max-w-[480px]' : 'max-w-md'
+        } flex-col gap-4 border-l border-[var(--color-divider)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-lg)] transition-transform duration-200 ease-out ${
           visible ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-[var(--color-divider)] pb-4">
-          <h2 className="font-[family-name:var(--font-heading)] text-lg font-semibold text-[var(--color-text)]">
-            {title}
-          </h2>
+          <div className="min-w-0">
+            <h2 className="font-[family-name:var(--font-heading)] text-lg font-semibold text-[var(--color-text)]">
+              {title}
+            </h2>
+            {description && (
+              <div data-testid="sheet-description" className="mt-1 text-sm text-neutral-700">
+                {description}
+              </div>
+            )}
+          </div>
           <button
+            ref={closeRef}
             type="button"
             data-testid="sheet-close"
             disabled={closeDisabled}
@@ -206,7 +243,12 @@ export function Sheet({
             ×
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        {footer && (
+          <div data-testid="sheet-footer" className="-mx-6 -mb-6 border-t border-[var(--color-divider)] px-6 pb-6 pt-4">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

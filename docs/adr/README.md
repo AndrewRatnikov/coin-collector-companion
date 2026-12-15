@@ -115,12 +115,16 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-11](2026-12-11-import-confirm-creates-own-pending-coins-in-one-transaction.md) | Import confirm takes optional `submissions` and creates pending coins and ownership in one transaction under a per-user lock | Superseded by [2026-12-12-import-confirm-writes-details-in-one-set-based-update](2026-12-12-import-confirm-writes-details-in-one-set-based-update.md) |
 | [2026-12-11](2026-12-11-import-preview-matches-own-pending-coins.md) | The import preview matches approved coins plus the caller's own pending coins, and prefills `parsed` from approved coins only | Accepted |
 | [2026-12-12](2026-12-12-new-set-source-list-state-lives-in-page-level-hooks.md) | The `/sets/new` step 1 list state lives in two page-level hooks called by the route component | Accepted |
-| [2026-12-12](2026-12-12-sheet-gets-a-bottom-side-with-focus-handling.md) | `Sheet` gets an opt-in `bottom` side that manages focus, and the right side is unchanged | Accepted |
+| [2026-12-12](2026-12-12-sheet-gets-a-bottom-side-with-focus-handling.md) | `Sheet` gets an opt-in `bottom` side that manages focus, and the right side is unchanged | Superseded by [2026-12-15](2026-12-15-sheet-right-side-opts-in-to-focus-footer-and-wide-size.md) |
 | [2026-12-12](2026-12-12-ownership-details-are-columns-on-the-ownership-row.md) | Copies, total price, currency and a private note are four columns on the existing ownership row | Accepted |
 | [2026-12-12](2026-12-12-coin-details-saved-by-a-non-optimistic-hook.md) | Coin details are saved by one non-optimistic hook, `useSaveCoinDetails`, which replaces `useSetGrade` | Accepted |
 | [2026-12-12](2026-12-12-removal-returns-deleted-values-and-undo-patches-them-back.md) | Removal responses return the deleted values, and Undo sends them back through the single-coin PATCH | Accepted |
 | [2026-12-12](2026-12-12-collection-export-has-fourteen-columns.md) | The collection export has fourteen columns, adding Quantity, Price paid, Currency and Notes | Accepted |
 | [2026-12-12](2026-12-12-import-confirm-writes-details-in-one-set-based-update.md) | Import confirm takes optional details per coin and per submission, writes them in one set-based update, and only overwrites | Accepted |
+| [2026-12-15](2026-12-15-one-open-data-report-enforced-by-partial-index-in-sql.md) | The one-open-report rule is a partial unique index that lives only in the migration SQL | Accepted |
+| [2026-12-15](2026-12-15-report-shown-value-stored-raw-and-language-free.md) | A report's shown value is stored raw and language-free, as text or JSON | Accepted |
+| [2026-12-15](2026-12-15-admin-report-queue-caps-reports-then-groups-by-coin.md) | The admin report queue takes the 200 oldest reports, then groups them by coin | Accepted |
+| [2026-12-15](2026-12-15-sheet-right-side-opts-in-to-focus-footer-and-wide-size.md) | `Sheet`'s right side can opt in to focus handling, a footer, a description and a wide size | Accepted |
 
 ## Where else decisions live
 

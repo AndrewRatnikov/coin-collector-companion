@@ -4,7 +4,9 @@
  *                  Component: SubmissionReviewItem (CREATE)
  *                  runs/run_20261017_142658/plan.md § Approach §3 (label via getCoinName)
  *                  runs/run_20261211_063437/plan.md § Interface Contract → Admin web
- * Covers criteria: #16, #17, #18, #19, #20, #24 (from prd.md); #6 (from run_20261017_142658's prd.md)
+ *                  runs/run_20261215_071823/plan.md § Interface Contract → Page: Admin › Submissions (MODIFY), Component: AdminTabs
+ * Covers criteria: #16, #17, #18, #19, #20, #24 (from prd.md); #6 (from run_20261017_142658's prd.md);
+ *                  #17 (from run_20261215_071823's prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -23,6 +25,11 @@
  * run_20261211_063437: the next/navigation mock gains useSearchParams (the source filter lives in the URL),
  * fixtures carry submissionSource, and one block covers the From import tag. The source filter and the
  * import groups are covered in import-groups.test.tsx.
+ *
+ * run_20261215_071823: the heading is now "Admin" (admin.submissionsTitle changed), the page also requests
+ * GET /admin/reports/open-count for the Reports tab pill, so the in-memory backend answers that URL and the
+ * "requests the pending list" test finds the /admin/coins call by URL instead of by position. A new block covers
+ * the tabs and the pill. Every other test is unchanged.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -68,6 +75,8 @@ interface Backend {
   patchBody?: unknown;
   patchGate?: Promise<void>;
   patches: Array<{ url: string; method: string; body: Record<string, unknown> }>;
+  openCount: number;
+  openCountStatus: number;
 }
 
 let backend: Backend;
@@ -77,7 +86,7 @@ function respond(status: number, body: unknown) {
 }
 
 function installBackend(overrides: Partial<Backend> = {}) {
-  backend = { items: [], getStatus: 200, patchStatus: 200, patches: [], ...overrides };
+  backend = { items: [], getStatus: 200, patchStatus: 200, patches: [], openCount: 3, openCountStatus: 200, ...overrides };
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'PATCH') {
       backend.patches.push({
@@ -92,6 +101,10 @@ function installBackend(overrides: Partial<Backend> = {}) {
         return respond(200, backend.patchBody ?? { id, status: 'approved' });
       }
       return respond(backend.patchStatus, backend.patchBody ?? { message: 'error' });
+    }
+    if (url.includes('/admin/reports/open-count')) {
+      if (backend.openCountStatus !== 200) return respond(backend.openCountStatus, { message: 'error' });
+      return respond(200, { open: backend.openCount });
     }
     if (backend.getStatus !== 200) {
       return respond(backend.getStatus, backend.getBody ?? { message: 'error' });
@@ -156,7 +169,8 @@ describe('AdminSubmissionsPage', () => {
       renderPage();
 
       expect(await screen.findByTestId('admin-submissions-page')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Review submissions' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Admin' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Review submissions' })).not.toBeInTheDocument();
     });
 
     it('requests the pending list from /admin/coins without a source by default', async () => {
@@ -165,7 +179,9 @@ describe('AdminSubmissionsPage', () => {
       renderPage();
       await findItems();
 
-      const [url] = fetchMock.mock.calls[0] as unknown as [string];
+      const coinUrls = fetchMock.mock.calls.map(([requestUrl]) => requestUrl).filter((requestUrl) => requestUrl.includes('/admin/coins'));
+      expect(coinUrls.length).toBeGreaterThan(0);
+      const url = coinUrls[0];
       expect(url).toContain('/admin/coins');
       expect(url).toContain('status=pending');
       expect(url).not.toContain('source=');
@@ -204,6 +220,78 @@ describe('AdminSubmissionsPage', () => {
       expect(error).toHaveTextContent('Something went wrong loading submissions. Please try again.');
       expect(screen.queryByTestId('admin-submissions-forbidden')).not.toBeInTheDocument();
       expect(screen.queryByTestId('admin-submissions-list')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Admin tabs and the open reports pill (criterion #17, run_20261215_071823)', () => {
+    it('shows the Admin tabs with Submissions active, linking to both pages', async () => {
+      installBackend({ items: [makeItem()] });
+
+      renderPage();
+
+      expect(await screen.findByTestId('admin-tabs')).toBeInTheDocument();
+      expect(screen.getByTestId('admin-tab-submissions')).toHaveAttribute('href', '/admin/submissions');
+      expect(screen.getByTestId('admin-tab-submissions')).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByTestId('admin-tab-reports')).toHaveAttribute('href', '/admin/reports');
+      expect(screen.getByTestId('admin-tab-reports')).not.toHaveAttribute('aria-current');
+    });
+
+    it('puts the tabs right under the heading', async () => {
+      installBackend({ items: [makeItem()] });
+
+      renderPage();
+
+      const tabs = await screen.findByTestId('admin-tabs');
+      const heading = screen.getByRole('heading', { name: 'Admin' });
+      expect(heading.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('asks GET /admin/reports/open-count and shows the number in the Reports tab pill', async () => {
+      const fetchMock = installBackend({ items: [makeItem()], openCount: 3 });
+
+      renderPage();
+
+      await waitFor(() => expect(screen.getByTestId('admin-tab-reports-open-pill')).toHaveTextContent('3 open'));
+      const urls = fetchMock.mock.calls.map(([requestUrl]) => requestUrl);
+      expect(urls.some((requestUrl) => requestUrl.endsWith('/admin/reports/open-count'))).toBe(true);
+    });
+
+    it('follows the count it is given (a second number differs)', async () => {
+      installBackend({ items: [makeItem()], openCount: 12 });
+
+      renderPage();
+
+      await waitFor(() => expect(screen.getByTestId('admin-tab-reports-open-pill')).toHaveTextContent('12 open'));
+    });
+
+    it('hides the pill when no report is open', async () => {
+      installBackend({ items: [makeItem()], openCount: 0 });
+
+      renderPage();
+
+      await findItems();
+      await waitFor(() => expect(screen.getByTestId('admin-tab-reports')).toBeInTheDocument());
+      expect(screen.queryByTestId('admin-tab-reports-open-pill')).not.toBeInTheDocument();
+    });
+
+    it('hides the pill when the count cannot be read, and still shows the list', async () => {
+      installBackend({ items: [makeItem()], openCountStatus: 500 });
+
+      renderPage();
+
+      await findItems();
+      expect(screen.queryByTestId('admin-tab-reports-open-pill')).not.toBeInTheDocument();
+      expect(screen.getByTestId('admin-tab-reports')).toBeInTheDocument();
+    });
+
+    it('keeps the tabs on the permission state, with no pill', async () => {
+      installBackend({ getStatus: 403, getBody: { message: 'Forbidden resource' }, openCountStatus: 403 });
+
+      renderPage();
+
+      expect(await screen.findByTestId('admin-submissions-forbidden')).toBeInTheDocument();
+      expect(screen.getByTestId('admin-tabs')).toBeInTheDocument();
+      expect(screen.queryByTestId('admin-tab-reports-open-pill')).not.toBeInTheDocument();
     });
   });
 

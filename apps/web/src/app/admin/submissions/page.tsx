@@ -6,11 +6,13 @@ import type { AdminCoinSource, AdminImportGroup } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { AdminImportGroups } from '@/components/admin/admin-import-groups';
 import { AdminSourceFilter } from '@/components/admin/admin-source-filter';
+import { AdminTabs } from '@/components/admin/admin-tabs';
 import { SubmissionReviewItem } from '@/components/admin/submission-review-item';
 import { ListSkeleton } from '@/components/ui/list-skeleton';
 import { ApiError } from '@/lib/api-client';
 import { fill } from '@/lib/fill-template';
 import { usePendingSubmissions } from '@/lib/hooks/use-admin';
+import { useAdminDataReportsOpenCount } from '@/lib/hooks/use-data-reports';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { formatImportCount } from '@/lib/import-own-coins';
 
@@ -28,6 +30,7 @@ function AdminSubmissionsList() {
   const source = sourceFromParam(searchParams.get('source'));
   const [shown, setShown] = useState<AdminImportGroup | null>(null);
   const { data, isLoading, error } = usePendingSubmissions(source);
+  const openCountQuery = useAdminDataReportsOpenCount();
   // A logged-in non-admin reaching this URL gets a 403 from the API: show a clear
   // "not authorized" state instead of a generic failure.
   const isForbidden = error instanceof ApiError && error.status === 403;
@@ -54,6 +57,7 @@ function AdminSubmissionsList() {
       className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col gap-6 px-[clamp(20px,5vw,48px)] py-10 text-[var(--color-text)]"
     >
       <h1 className="text-[28px] font-normal [font-family:var(--font-heading)]">{t('admin.submissionsTitle')}</h1>
+      <AdminTabs active="submissions" openCount={openCountQuery.data?.open} />
 
       {!isForbidden && <AdminSourceFilter value={source} onChange={changeSource} />}
 

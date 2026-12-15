@@ -13,6 +13,7 @@
  *                   runs/run_20261203_215929/plan.md § Interface Contract → Copy (exact strings from the brief)
  *                   runs/run_20261211_063437/plan.md § Interface Contract → i18n keys (the brief's Copy table)
  *                   runs/run_20261212_220243/plan.md § Interface Contract → Copy (the brief's two tables)
+ *                   runs/run_20261215_071823/plan.md § Approach › i18n and § Interface Contract → i18n
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
@@ -20,7 +21,8 @@
  *                  and #23, #24 of run_20261202_211025,
  *                  and #18 of run_20261203_215929,
  *                  and #30 of run_20261211_063437,
- *                  and #6, #24 of run_20261212_220243
+ *                  and #6, #24 of run_20261212_220243,
+ *                  and #22 of run_20261215_071823
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -75,6 +77,12 @@
  * coinDetail.*, ui.*, collection.* and import.* copy (exact English and Spanish text), the changed
  * import.limitsHint / import.error.fileTooLarge, and the three removed keys.
  *
+ * run_20261215_071823: the new `reports` area joins AREA_PREFIXES, EN_AREAS and ES_AREAS (prefixes report, myReports,
+ * adminReports). The privacy.storedBody assertions of the Google block and of the run_20261212_220243 block change
+ * (an expected change: the text now ends with the data-report sentence before "Nothing else."), and a new block at
+ * the end pins the whole reports copy, the changed admin.submissionsTitle, settings.deleteAccountWhatIsDeleted and
+ * privacy.analyticsBody. Every other assertion is unchanged.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -90,6 +98,7 @@ import enGlossary from '@/lib/i18n/locales/en/glossary';
 import enGrades from '@/lib/i18n/locales/en/grades';
 import enLanding from '@/lib/i18n/locales/en/landing';
 import enPrivacy from '@/lib/i18n/locales/en/privacy';
+import enReports from '@/lib/i18n/locales/en/reports';
 import enSetNew from '@/lib/i18n/locales/en/set-new';
 import enSets from '@/lib/i18n/locales/en/sets';
 import enWantList from '@/lib/i18n/locales/en/want-list';
@@ -104,6 +113,7 @@ import esGlossary from '@/lib/i18n/locales/es/glossary';
 import esGrades from '@/lib/i18n/locales/es/grades';
 import esLanding from '@/lib/i18n/locales/es/landing';
 import esPrivacy from '@/lib/i18n/locales/es/privacy';
+import esReports from '@/lib/i18n/locales/es/reports';
 import esSetNew from '@/lib/i18n/locales/es/set-new';
 import esSets from '@/lib/i18n/locales/es/sets';
 import esWantList from '@/lib/i18n/locales/es/want-list';
@@ -122,6 +132,7 @@ const AREA_PREFIXES: Record<string, readonly string[]> = {
   landing: ['landing'],
   'want-list': ['wantList'],
   privacy: ['privacy'],
+  reports: ['report', 'myReports', 'adminReports'],
 };
 
 const EN_AREAS: Record<string, object> = {
@@ -138,6 +149,7 @@ const EN_AREAS: Record<string, object> = {
   landing: enLanding,
   'want-list': enWantList,
   privacy: enPrivacy,
+  reports: enReports,
 };
 
 const ES_AREAS: Record<string, object> = {
@@ -154,6 +166,7 @@ const ES_AREAS: Record<string, object> = {
   landing: esLanding,
   'want-list': esWantList,
   privacy: esPrivacy,
+  reports: esReports,
 };
 
 function placeholders(text: string): string[] {
@@ -741,7 +754,7 @@ describe('locale dictionaries', () => {
 
     it('corrects privacy.storedBody to mention the password hash "if you set one" and the Google account id', () => {
       expect(en['privacy.storedBody']).toBe(
-        'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. Nothing else.',
+        'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. If you report a data issue on a coin, we keep the report (its category, your note, any link and suggested value) with your account; only you and the catalog editors see it, and it is deleted with your account. Nothing else.',
       );
       expect(es['privacy.storedBody']).toContain('un hash de tu contraseña si creaste una');
       expect(es['privacy.storedBody']).toContain('el id de tu cuenta de Google si inicias sesión con Google');
@@ -1243,14 +1256,288 @@ describe('locale dictionaries', () => {
       expect(en['coinDetail.tryAgain']).toBeDefined();
     });
 
-    it('ends privacy.storedBody with the new last part in both languages, and keeps its beginning', () => {
+    it('ends privacy.storedBody with the data-report sentence and then "Nothing else." in both languages, and keeps its beginning', () => {
       expect(en['privacy.storedBody']).toContain(
-        'the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. Nothing else.',
+        'the coins you mark as owned with their grades, and the copies, prices and private notes you save for them.',
+      );
+      expect(en['privacy.storedBody']).toContain(
+        'and it is deleted with your account. Nothing else.',
       );
       expect(es['privacy.storedBody']).toContain(
-        'y los ejemplares, precios y notas privadas que guardas para ellas. Nada más.',
+        'y los ejemplares, precios y notas privadas que guardas para ellas.',
       );
+      expect(es['privacy.storedBody']).toContain('y se borra con tu cuenta. Nada más.');
       expect(en['privacy.storedBody'].startsWith('Your account email, a hash of your password if you set one')).toBe(true);
+    });
+  });
+
+  describe('run_20261215_071823 criterion 22: data reports copy, changed strings and the new area', () => {
+    const REPORTS_COPY: Record<string, { en: string; es: string }> = {
+      'report.link': { en: 'Report a data issue', es: 'Informar de un error en los datos' },
+      'report.photoLink': { en: 'Report a photo issue', es: 'Informar de un error en la foto' },
+      'report.title': { en: 'Report a data issue', es: 'Informar de un error en los datos' },
+      'report.question': { en: 'What looks wrong?', es: '¿Qué parece incorrecto?' },
+      'report.category.photo': { en: 'Wrong photo or wrong side', es: 'Foto equivocada o cara equivocada' },
+      'report.category.photo_licence': { en: 'Photo licence or attribution', es: 'Licencia o atribución de la foto' },
+      'report.category.mintage': { en: 'Mintage', es: 'Tirada' },
+      'report.category.key_date': { en: 'Key-date flag', es: 'Marca de fecha clave' },
+      'report.category.year': { en: 'Year', es: 'Año' },
+      'report.category.mint_mark': { en: 'Mint mark or variety', es: 'Marca de ceca o variedad' },
+      'report.category.specs': { en: 'Specs', es: 'Especificaciones' },
+      'report.category.specsLong': {
+        en: 'Specs (diameter, weight, thickness, material)',
+        es: 'Especificaciones (diámetro, peso, grosor, material)',
+      },
+      'report.category.duplicate': { en: 'Duplicate of another coin', es: 'Duplicado de otra moneda' },
+      'report.category.other': { en: 'Something else', es: 'Otra cosa' },
+      'report.now': { en: 'now {value}', es: 'ahora {value}' },
+      'report.notRecorded': { en: 'not recorded', es: 'sin registrar' },
+      'report.none': { en: 'none', es: 'ninguna' },
+      'report.yes': { en: 'Yes', es: 'Sí' },
+      'report.no': { en: 'No', es: 'No' },
+      'report.alreadyReported': { en: '(already reported)', es: '(ya informado)' },
+      'report.field.mintage': { en: 'Correct mintage (optional)', es: 'Tirada correcta (opcional)' },
+      'report.field.year': { en: 'Correct year (optional)', es: 'Año correcto (opcional)' },
+      'report.field.keyDate': { en: 'Should it be a key date? (optional)', es: '¿Debería ser fecha clave? (opcional)' },
+      'report.field.mintMark': {
+        en: 'Correct mint mark or variety (optional)',
+        es: 'Marca de ceca o variedad correcta (opcional)',
+      },
+      'report.field.specs': { en: 'Correct values (optional)', es: 'Valores correctos (opcional)' },
+      'report.field.specsPlaceholder': { en: 'for example 19.00 mm, 3.11 g', es: 'por ejemplo 19,00 mm, 3,11 g' },
+      'report.field.duplicate': { en: 'Link to the other coin (optional)', es: 'Enlace a la otra moneda (opcional)' },
+      'report.source': { en: 'Source link (optional)', es: 'Enlace a la fuente (opcional)' },
+      'report.note': { en: 'Anything else we should know? (optional)', es: '¿Algo más que debamos saber? (opcional)' },
+      'report.counter': { en: '{n} / {max}', es: '{n} / {max}' },
+      'report.private': {
+        en: 'Only you and the catalog editors see this.',
+        es: 'Solo tú y los editores del catálogo veis esto.',
+      },
+      'report.notInstant': {
+        en: "A report doesn't change the coin straight away: an editor checks it first.",
+        es: 'Un informe no cambia la moneda al momento: primero lo revisa un editor.',
+      },
+      'report.send': { en: 'Send report', es: 'Enviar informe' },
+      'report.sending': { en: 'Sending…', es: 'Enviando…' },
+      'report.tryAgain': { en: 'Try again', es: 'Intentar de nuevo' },
+      'report.errorCategory': { en: 'Choose what looks wrong.', es: 'Elige qué parece incorrecto.' },
+      'report.errorMintage': {
+        en: 'Enter a whole number, for example 484,000.',
+        es: 'Escribe un número entero, por ejemplo 484.000.',
+      },
+      'report.errorYear': { en: 'Enter a year from 1700 to {max}.', es: 'Escribe un año entre 1700 y {max}.' },
+      'report.errorTextTooLong': { en: 'Shorten this to {max} characters.', es: 'Acórtalo a {max} caracteres.' },
+      'report.errorLink': {
+        en: 'Enter a full link starting with https:// or http://.',
+        es: 'Escribe un enlace completo que empiece por https:// o http://.',
+      },
+      'report.errorNoteRequired': { en: "Tell us what's wrong.", es: 'Cuéntanos qué está mal.' },
+      'report.errorNoteTooLong': {
+        en: 'The text is too long. Shorten it to 1,000 characters.',
+        es: 'El texto es demasiado largo. Acórtalo a 1000 caracteres.',
+      },
+      'report.failed': {
+        en: "Couldn't send your report. Everything you wrote is still here. Check your connection and try again.",
+        es: 'No se pudo enviar tu informe. Todo lo que escribiste sigue aquí. Revisa tu conexión e inténtalo de nuevo.',
+      },
+      'report.limited': {
+        en: 'Too many reports from this connection in the last hour. Your report is still here: send it again later.',
+        es: 'Demasiados informes desde esta conexión en la última hora. Tu informe sigue aquí: envíalo más tarde.',
+      },
+      'report.sentTitle': { en: 'Thanks, your report is in', es: 'Gracias, hemos recibido tu informe' },
+      'report.sentBody': {
+        en: "An editor checks it against the sources. You'll see what happened to it under My submissions › Reports, and on this page.",
+        es: 'Un editor lo comprueba con las fuentes. Verás qué pasó con él en Mis envíos › Informes y en esta página.',
+      },
+      'report.youSuggested': { en: 'You suggested {value}', es: 'Sugeriste {value}' },
+      'report.done': { en: 'Done', es: 'Listo' },
+      'report.seeReports': { en: 'See your reports', es: 'Ver tus informes' },
+      'report.existingBody': {
+        en: "You already reported this coin. Editors read every report, so there's no need to send it again.",
+        es: 'Ya informaste de esta moneda. Los editores leen todos los informes, así que no hace falta enviarlo otra vez.',
+      },
+      'report.sentOn': { en: 'Sent {date}', es: 'Enviado el {date}' },
+      'report.another': { en: 'Report a different problem', es: 'Informar de otro problema' },
+      'report.discardTitle': { en: 'Discard your report?', es: '¿Descartar tu informe?' },
+      'report.discard': { en: 'Discard', es: 'Descartar' },
+      'report.keepEditing': { en: 'Keep editing', es: 'Seguir editando' },
+      'report.cardLabel': { en: 'Your reports on this coin', es: 'Tus informes sobre esta moneda' },
+      'report.cardItem': { en: 'Your report: {category}', es: 'Tu informe: {category}' },
+      'report.cardFixedHint': {
+        en: 'The page shows the new value once the catalog is updated.',
+        es: 'La página muestra el valor nuevo cuando se actualiza el catálogo.',
+      },
+      'report.seeAll': { en: 'See all your reports', es: 'Ver todos tus informes' },
+      'report.status.open': { en: 'Open', es: 'Abierto' },
+      'report.status.fixed': { en: 'Fixed', es: 'Corregido' },
+      'report.status.wont_fix': { en: "Won't fix", es: 'No se corregirá' },
+      'report.status.duplicate': { en: 'Duplicate', es: 'Duplicado' },
+      'myReports.tabCoins': { en: 'Coins', es: 'Monedas' },
+      'myReports.tabReports': { en: 'Reports', es: 'Informes' },
+      'myReports.line': { en: '{category} · {date}', es: '{category} · {date}' },
+      'myReports.lineSuggested': {
+        en: '{category} · You suggested {value} · {date}',
+        es: '{category} · Sugeriste {value} · {date}',
+      },
+      'myReports.editor': { en: 'Editor:', es: 'Editor:' },
+      'myReports.empty': {
+        en: "You haven't reported any data issues yet. You can report one from any coin's page.",
+        es: 'Todavía no has informado de ningún error en los datos. Puedes hacerlo desde la página de cualquier moneda.',
+      },
+      'myReports.errorLoading': {
+        en: 'Something went wrong loading your reports. Please try again.',
+        es: 'Algo salió mal al cargar tus informes. Inténtalo de nuevo.',
+      },
+      'adminReports.title': { en: 'Admin', es: 'Administración' },
+      'adminReports.tabSubmissions': { en: 'Submissions', es: 'Envíos' },
+      'adminReports.tabReports': { en: 'Reports', es: 'Informes' },
+      'adminReports.openPill': { en: '{n} open', es: '{n} abiertos' },
+      'adminReports.status': { en: 'Status', es: 'Estado' },
+      'adminReports.filterAll': { en: 'All', es: 'Todos' },
+      'adminReports.category': { en: 'Category', es: 'Categoría' },
+      'adminReports.allCategories': { en: 'All categories', es: 'Todas las categorías' },
+      'adminReports.notice': {
+        en: 'Reports never change the catalog. To fix one, correct the coin in its fixture file (and its saved source), run the import, then mark the report Fixed. The reporter sees "Fixed" with your reply; the page shows the new value after the import.',
+        es: 'Los informes nunca cambian el catálogo. Para corregir uno, corrige la moneda en su archivo de fixtures (y su fuente guardada), ejecuta la importación y marca el informe como corregido. Quien informó ve «Corregido» con tu respuesta; la página muestra el valor nuevo tras la importación.',
+      },
+      'adminReports.summary': {
+        en: '{coins} coins · {reports} reports · oldest first',
+        es: '{coins} monedas · {reports} informes · los más antiguos primero',
+      },
+      'adminReports.summaryOne': {
+        en: '1 coin · 1 report · oldest first',
+        es: '1 moneda · 1 informe · los más antiguos primero',
+      },
+      'adminReports.summaryOneCoin': {
+        en: '1 coin · {reports} reports · oldest first',
+        es: '1 moneda · {reports} informes · los más antiguos primero',
+      },
+      'adminReports.truncated': { en: '· showing the oldest 200', es: '· se muestran los 200 más antiguos' },
+      'adminReports.countOpen': { en: '{n} open', es: '{n} abiertos' },
+      'adminReports.countOther': { en: '{n} reports', es: '{n} informes' },
+      'adminReports.countOne': { en: '1 report', es: '1 informe' },
+      'adminReports.fromFixtures': { en: 'From fixtures', es: 'De fixtures' },
+      'adminReports.userSubmitted': { en: 'User-submitted', es: 'Enviada por un usuario' },
+      'adminReports.userSubmittedNote': {
+        en: "This coin came from a user submission. If no fixture file has it, the import can't correct it: add it to a fixture (the next import then updates it), or close the report with a reply.",
+        es: 'Esta moneda llegó como envío de un usuario. Si ningún archivo de fixtures la tiene, la importación no puede corregirla: añádela a un fixture (la siguiente importación la actualizará) o cierra el informe con una respuesta.',
+      },
+      'adminReports.openCoin': { en: 'Open coin page', es: 'Abrir la página de la moneda' },
+      'adminReports.photos': { en: 'Photos: {kinds}', es: 'Fotos: {kinds}' },
+      'adminReports.photosNone': { en: 'No photos', es: 'Sin fotos' },
+      'adminReports.photoObverse': { en: 'obverse', es: 'anverso' },
+      'adminReports.photoReverse': { en: 'reverse', es: 'reverso' },
+      'adminReports.photoTwoSided': { en: 'two-sided', es: 'ambas caras' },
+      'adminReports.markFixed': { en: 'Mark fixed', es: 'Marcar corregido' },
+      'adminReports.markWontFix': { en: "Won't fix", es: 'No se corregirá' },
+      'adminReports.markDuplicate': { en: 'Duplicate', es: 'Duplicado' },
+      'adminReports.confirmFixed': { en: 'Mark fixed', es: 'Marcar corregido' },
+      'adminReports.confirmWontFix': { en: "Mark won't fix", es: 'Marcar «no se corregirá»' },
+      'adminReports.confirmDuplicate': { en: 'Mark duplicate', es: 'Marcar duplicado' },
+      'adminReports.reopen': { en: 'Reopen', es: 'Reabrir' },
+      'adminReports.replyLabel': { en: 'Reply to the reporter (optional)', es: 'Respuesta para quien informó (opcional)' },
+      'adminReports.fixedHint': {
+        en: 'Fixed in fixtures, live after the next import.',
+        es: 'Corregido en fixtures; visible tras la próxima importación.',
+      },
+      'adminReports.emptyOpenTitle': { en: 'No open reports', es: 'No hay informes abiertos' },
+      'adminReports.emptyOpenBody': {
+        en: 'When a collector reports a data issue, it shows up here, grouped by coin.',
+        es: 'Cuando alguien informa de un error en los datos, aparece aquí, agrupado por moneda.',
+      },
+      'adminReports.emptyFiltered': { en: 'No reports match these filters.', es: 'Ningún informe coincide con estos filtros.' },
+      'adminReports.liveFixed': { en: 'Report marked fixed.', es: 'Informe marcado como corregido.' },
+      'adminReports.liveWontFix': { en: "Report marked won't fix.", es: 'Informe marcado como «no se corregirá».' },
+      'adminReports.liveDuplicate': { en: 'Report marked duplicate.', es: 'Informe marcado como duplicado.' },
+      'adminReports.liveReopened': { en: 'Report reopened.', es: 'Informe reabierto.' },
+    };
+
+    const SAME_IN_BOTH = ['report.no', 'report.counter', 'myReports.line', 'myReports.editor'];
+
+    it('has exactly the keys of the brief Copy table plus the four extra keys, in both reports files', () => {
+      const keys = Object.keys(REPORTS_COPY).sort();
+      expect(Object.keys(enReports).sort()).toEqual(keys);
+      expect(Object.keys(esReports).sort()).toEqual(keys);
+    });
+
+    it('defines every key with the exact EN and ES text, in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(REPORTS_COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps every key in the reports area files', () => {
+      for (const [key, text] of Object.entries(REPORTS_COPY)) {
+        expect((enReports as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esReports as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of Object.keys(REPORTS_COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['report.now'])).toEqual(['{value}']);
+      expect(placeholders(en['report.counter'])).toEqual(['{max}', '{n}']);
+      expect(placeholders(en['adminReports.summary'])).toEqual(['{coins}', '{reports}']);
+      expect(placeholders(en['adminReports.summaryOne'])).toEqual([]);
+      expect(placeholders(en['adminReports.summaryOneCoin'])).toEqual(['{reports}']);
+      expect(placeholders(en['myReports.lineSuggested'])).toEqual(['{category}', '{date}', '{value}']);
+    });
+
+    it('translates every key into Spanish text that differs from the English, except the four that read the same', () => {
+      for (const key of Object.keys(REPORTS_COPY)) {
+        if (SAME_IN_BOTH.includes(key)) continue;
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('writes the key-date category key with an underscore and the status keys the same way', () => {
+      expect(en['report.category.key_date']).toBeDefined();
+      expect(en['report.category.photo_licence']).toBeDefined();
+      expect(en['report.category.mint_mark']).toBeDefined();
+      expect(en['report.status.wont_fix']).toBeDefined();
+    });
+
+    it('changes admin.submissionsTitle to "Admin" / "Administración"', () => {
+      expect(en['admin.submissionsTitle']).toBe('Admin');
+      expect(es['admin.submissionsTitle']).toBe('Administración');
+      expect((enCatalog as Record<string, string>)['admin.submissionsTitle']).toBe('Admin');
+      expect((esCatalog as Record<string, string>)['admin.submissionsTitle']).toBe('Administración');
+    });
+
+    it('changes settings.deleteAccountWhatIsDeleted to name the data reports', () => {
+      expect(en['settings.deleteAccountWhatIsDeleted']).toBe(
+        'This permanently deletes your sets, your collection, your feedback and your data reports.',
+      );
+      expect(es['settings.deleteAccountWhatIsDeleted']).toBe(
+        'Esto elimina de forma permanente tus colecciones, tus monedas registradas, tus comentarios y tus informes de datos.',
+      );
+      expect((enAccount as Record<string, string>)['settings.deleteAccountWhatIsDeleted']).toBe(
+        en['settings.deleteAccountWhatIsDeleted'],
+      );
+    });
+
+    it('appends the data-report sentence to privacy.storedBody, before "Nothing else."', () => {
+      expect(en['privacy.storedBody']).toContain(
+        'and the copies, prices and private notes you save for them. If you report a data issue on a coin, we keep the report (its category, your note, any link and suggested value) with your account; only you and the catalog editors see it, and it is deleted with your account. Nothing else.',
+      );
+      expect(es['privacy.storedBody']).toContain(
+        'Si informas de un error en los datos de una moneda, guardamos el informe (su categoría, tu nota, el enlace y el valor sugerido) con tu cuenta; solo tú y los editores del catálogo lo veis, y se borra con tu cuenta. Nada más.',
+      );
+    });
+
+    it('adds the data report to the analytics list in privacy.analyticsBody, with its category only, and keeps the rest', () => {
+      expect(en['privacy.analyticsBody']).toContain(
+        '(signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only)',
+      );
+      expect(es['privacy.analyticsBody']).toContain(
+        'búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría)',
+      );
+      expect(en['privacy.analyticsBody']).toContain('40 characters');
+      expect(es['privacy.analyticsBody']).toContain('40 caracteres');
+      expect(en['privacy.analyticsBody']).toContain('PostHog');
     });
   });
 });

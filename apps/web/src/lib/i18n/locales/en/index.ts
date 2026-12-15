@@ -8,6 +8,7 @@ import glossary from './glossary';
 import grades from './grades';
 import landing from './landing';
 import privacy from './privacy';
+import reports from './reports';
 import setNew from './set-new';
 import sets from './sets';
 import wantList from './want-list';
@@ -44,6 +45,7 @@ const enShape = {
   ...landing,
   ...wantList,
   ...privacy,
+  ...reports,
 } satisfies Record<string, string>;
 
 const en: Record<string, string> = enShape;

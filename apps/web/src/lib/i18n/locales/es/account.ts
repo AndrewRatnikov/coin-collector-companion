@@ -64,7 +64,7 @@ const account: Record<keyof typeof enAccount, string> = {
   'settings.deleteAccountTitle': 'Eliminar cuenta',
   'settings.deleteAccountIntro': 'Elimina de forma permanente tu cuenta y tus datos personales.',
   'settings.deleteAccountOpen': 'Eliminar cuenta',
-  'settings.deleteAccountWhatIsDeleted': 'Esto elimina de forma permanente tus colecciones, tus monedas registradas y tus comentarios.',
+  'settings.deleteAccountWhatIsDeleted': 'Esto elimina de forma permanente tus colecciones, tus monedas registradas, tus comentarios y tus informes de datos.',
   'settings.deleteAccountWhatStays': 'Las monedas que enviaste al catálogo permanecen en él, sin vínculo contigo.',
   'settings.deleteAccountPasswordLabel': 'Contraseña actual',
   'settings.deleteAccountAcknowledge': 'Entiendo que esto no se puede deshacer',

@@ -76,6 +76,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   feedbacks      Feedback[]
   identities     UserIdentity[]
+  dataReports         DataReport[] @relation("DataReportReporter")
+  resolvedDataReports DataReport[] @relation("DataReportResolver")
 }
 
 // A Google account linked to a User. `email` is the address Google reported at link time and
@@ -175,6 +177,7 @@ model Coin {
   userSetCoins      UserSetCoin[]
   userSetDismissals UserSetDismissedCoin[]
   ownerships        Ownership[]
+  dataReports       DataReport[]
   submitter         User?              @relation("CoinSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
 
   @@unique([country, denomination, year, mintMark, variety])
@@ -281,5 +284,53 @@ model PasswordResetToken {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+}
+
+enum DataReportCategory {
+  photo
+  photo_licence
+  mintage
+  key_date
+  year
+  mint_mark
+  specs
+  duplicate
+  other
+}
+
+enum DataReportStatus {
+  open
+  fixed
+  wont_fix
+  duplicate
+}
+
+// One collector's report of a data issue on one coin. Never changes the Coin row (R1).
+// The "one open report per user, coin and category" rule is a PARTIAL unique index
+// ("DataReport_open_unique" ... WHERE "status" = 'open') that lives only in migration
+// 20261215120000_add_data_report: Prisma ignores partial indexes without the
+// partialIndexes preview feature, so `migrate diff` stays clean.
+model DataReport {
+  id             String             @id @default(uuid())
+  coinId         String
+  userId         String
+  category       DataReportCategory
+  suggestedValue String?
+  shownValue     String?
+  sourceUrl      String?
+  note           String?
+  status         DataReportStatus   @default(open)
+  reply          String?
+  createdAt      DateTime           @default(now())
+  resolvedAt     DateTime?
+  resolvedById   String?
+
+  coin       Coin  @relation(fields: [coinId], references: [id], onDelete: Cascade)
+  user       User  @relation("DataReportReporter", fields: [userId], references: [id], onDelete: Cascade)
+  resolvedBy User? @relation("DataReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([coinId])
   @@index([userId])
 }

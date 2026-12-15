@@ -62,7 +62,7 @@ const account = {
   'settings.deleteAccountTitle': 'Delete account',
   'settings.deleteAccountIntro': 'Permanently delete your account and personal data.',
   'settings.deleteAccountOpen': 'Delete account',
-  'settings.deleteAccountWhatIsDeleted': 'This permanently deletes your sets, your collection and your feedback.',
+  'settings.deleteAccountWhatIsDeleted': 'This permanently deletes your sets, your collection, your feedback and your data reports.',
   'settings.deleteAccountWhatStays': 'Coins you submitted to the catalog stay in the catalog, no longer linked to you.',
   'settings.deleteAccountPasswordLabel': 'Current password',
   'settings.deleteAccountAcknowledge': 'I understand this cannot be undone',

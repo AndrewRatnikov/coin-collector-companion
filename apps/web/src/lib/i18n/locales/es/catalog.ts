@@ -149,7 +149,7 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'mySubmissions.rejectionReasonLabel': 'Motivo:',
 
   // admin review
-  'admin.submissionsTitle': 'Revisar envíos',
+  'admin.submissionsTitle': 'Administración',
   'admin.errorLoading': 'Algo salió mal al cargar los envíos. Inténtalo de nuevo.',
   'admin.forbidden': 'No tienes permiso para ver esta página.',
   'admin.emptyMessage': 'No hay envíos pendientes de revisión.',

@@ -7,6 +7,9 @@ paths:
 
 ## DTOs and validation
 - **`@Transform` does not run when the key is absent** from the request body (`ValidationPipe({ whitelist: true, transform: true })`). It only runs when the key is present, even as `null`. An optional field that needs a normalized default when omitted (e.g. `mintMark` / `variety` → `''`) must use a class-field initializer (`mintMark: string = '';`), not `@IsOptional()` + `@Transform` alone. When unsure, verify with a throwaway `plainToInstance` repro against the installed `class-transformer`.
+- **A query/body field with only `@Transform` (no class-validator decorator) is stripped by `whitelist: true`**, and `forbidNonWhitelisted` / `validate()` then reports it as an unknown property. A "fallback, never 400" field (e.g. a filter that falls back to `'all'`) still needs a class-validator decorator after the `@Transform`, such as an `@IsIn(...)` of the allowed values, so the whitelist keeps it.
+- **Prisma 7 CLI commands (`migrate diff`, `migrate dev`) must run from `apps/api`**, where `prisma.config.ts` lives. Run from the repo root they print nothing and exit 0. A partial unique index (`... WHERE "status" = 'open'`) can live only in the migration SQL: without the `partialIndexes` preview flag, `migrate diff --exit-code` doesn't see it, so schema-drift checks stay clean.
+- **API e2e specs that hit a throttled route (e.g. 5 per hour) must set `TRUST_PROXY_HOPS=1` and send a distinct `X-Forwarded-For` per request group**, or the shared limit answers 429 to the validation cases that follow.
 - **`@IsUUID()` test fixtures must be real UUIDs.** `'11111111-1111-1111-1111-111111111111'` fails the RFC 4122 variant check. Use something like `'3fa85f64-5717-4562-b3fc-2c963f66afa6'`.
 
 ## Auth

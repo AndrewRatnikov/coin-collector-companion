@@ -9,6 +9,7 @@ import {
   type CatalogCoin,
   type OwnershipItem,
   type OwnershipPatch,
+  type DataReportCategory,
 } from '@coin-collector/shared';
 import { useCoin } from '@/lib/hooks/use-catalog';
 import {
@@ -41,6 +42,10 @@ import { YourCoinCard } from '@/components/catalog/your-coin-card';
 import { RemoveDetailsDialog } from '@/components/ui/remove-details-dialog';
 import { AddToSetMenu, type AddToSetMenuSet } from '@/components/catalog/add-to-set-menu';
 import { CoinPlate } from '@/components/catalog/coin-plate';
+import { ReportDrawer } from '@/components/reports/report-drawer';
+import { ReportIssueLink } from '@/components/reports/report-issue-link';
+import { YourReportsCard } from '@/components/reports/your-reports-card';
+import { useMyDataReports } from '@/lib/hooks/use-data-reports';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
 import type { MessageKey } from '@/lib/i18n/locales/en';
@@ -112,6 +117,37 @@ export function CoinDetailView({
   useEffect(() => {
     setIsLoggedIn(Boolean(getStoredToken()));
   }, []);
+
+  // Data reports: only on an approved coin; the user's own reports only when signed in.
+  const reportable = coin?.status === 'approved';
+  const myReports = useMyDataReports(coinId, { enabled: isLoggedIn && reportable });
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState<DataReportCategory | null>(null);
+  const reportTriggerRef = useRef<HTMLAnchorElement | null>(null);
+  const reportWasOpenRef = useRef(false);
+
+  function openReport(trigger: HTMLAnchorElement, category: DataReportCategory | null) {
+    reportTriggerRef.current = trigger;
+    setReportCategory(category);
+    setReportOpen(true);
+  }
+
+  function closeReport() {
+    setReportOpen(false);
+  }
+
+  // After the drawer has gone, focus goes back to the link that opened it (also in browsers
+  // that don't focus a clicked link).
+  useEffect(() => {
+    if (reportOpen) {
+      reportWasOpenRef.current = true;
+      return;
+    }
+    if (!reportWasOpenRef.current) return;
+    reportWasOpenRef.current = false;
+    const trigger = reportTriggerRef.current;
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  }, [reportOpen]);
 
   const coinName = coin ? getCoinName(coin) : null;
   const coinTitle = coinName?.title ?? '';
@@ -308,7 +344,19 @@ export function CoinDetailView({
         // when the right column is taller. Under 900px: one column, 40px under the photo.
         <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 min-[900px]:grid-cols-[minmax(280px,600px)_minmax(0,1fr)] min-[900px]:grid-rows-[auto_auto_1fr] min-[900px]:gap-y-[24px]">
           <div className="min-w-0 min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1">
-            <CoinPlate coin={coin} owned={plateOwned} />
+            <CoinPlate
+              coin={coin}
+              owned={plateOwned}
+              photoReportLink={
+                reportable ? (
+                  <ReportIssueLink
+                    variant="photo"
+                    signedIn={isLoggedIn}
+                    onOpen={(trigger) => openReport(trigger, 'photo')}
+                  />
+                ) : undefined
+              }
+            />
           </div>
 
           <div className="flex min-w-0 flex-col gap-6 max-[899px]:mt-[12.4px] min-[900px]:col-start-2 min-[900px]:row-start-1">
@@ -476,7 +524,18 @@ export function CoinDetailView({
                 </a>
                 {t('footer.attributionSuffix')}
               </p>
+              {reportable && (
+                <div>
+                  <ReportIssueLink
+                    variant="specs"
+                    signedIn={isLoggedIn}
+                    onOpen={(trigger) => openReport(trigger, null)}
+                  />
+                </div>
+              )}
             </section>
+
+            {isLoggedIn && reportable && myReports.data && <YourReportsCard reports={myReports.data} />}
 
             {checklists.length > 0 && (
               <section
@@ -523,6 +582,18 @@ export function CoinDetailView({
           onRetry={handleRetry}
           disabled={saveDetails.isPending}
           className={BAR_BLEED}
+        />
+      )}
+
+      {isLoggedIn && reportable && coin && (
+        <ReportDrawer
+          open={reportOpen}
+          coin={coin}
+          initialCategory={reportCategory}
+          reports={myReports.data}
+          reportsLoading={myReports.isLoading}
+          reportsFailed={myReports.isError}
+          onClose={closeReport}
         />
       )}
 
