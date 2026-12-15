@@ -5,7 +5,7 @@ const privacy = {
   'privacy.intro': 'What Coin Companion keeps about you, and what it sends to other services.',
   'privacy.storedHeading': 'What the app stores',
   'privacy.storedBody':
-    'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. Nothing else.',
+    'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. If you report a data issue on a coin, we keep the report (its category, your note, any link and suggested value) with your account; only you and the catalog editors see it, and it is deleted with your account. Nothing else.',
   'privacy.googleHeading': 'Signing in with Google',
   'privacy.googleBody':
     'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',
@@ -14,7 +14,7 @@ const privacy = {
     'When something breaks, an error report goes to Sentry. It carries no email, IP address, cookies, form contents or page addresses with their query part. Some visits also send a replay of the page layout with all text, inputs and images hidden.',
   'privacy.analyticsHeading': 'Visit counts',
   'privacy.analyticsBody':
-    'PostHog counts visits and a few actions (signing up, creating or copying a set, marking coins owned, printing or downloading a want list, and catalog searches that find nothing). For a catalog search that finds nothing it receives only the filters and the search text, shortened to 40 characters. It sets no cookies, stores nothing in your browser, and never receives your email, account id or set names.',
+    'PostHog counts visits and a few actions (signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only). For a catalog search that finds nothing it receives only the filters and the search text, shortened to 40 characters. It sets no cookies, stores nothing in your browser, and never receives your email, account id or set names.',
 } as const;
 
 export default privacy;

@@ -147,7 +147,7 @@ const catalog = {
   'mySubmissions.rejectionReasonLabel': 'Reason:',
 
   // admin review
-  'admin.submissionsTitle': 'Review submissions',
+  'admin.submissionsTitle': 'Admin',
   'admin.errorLoading': 'Something went wrong loading submissions. Please try again.',
   'admin.forbidden': "You don't have permission to view this page.",
   'admin.emptyMessage': 'No submissions are waiting for review.',
