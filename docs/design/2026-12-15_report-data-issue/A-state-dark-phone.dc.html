@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A · Report sheet in the dark theme, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#d0a256}a:hover{color:#5a3b0a}
+.lbl{font-size:13px;font-weight:500}
+.in{box-sizing:border-box;height:44px;border:1px solid #5f584f;border-radius:2px;background:#23201c;padding:0 12px;font-size:14px;display:flex;align-items:center;width:100%;white-space:nowrap;overflow:hidden}
+.hint{font-size:12px;color:#b8afa3}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;background:#3a2d19;color:#f3d9a8;font-size:12px;font-weight:500;white-space:nowrap;width:fit-content}
+.pri{height:48px;border-radius:2px;background:#b68235;color:#fff;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center}
+.sec{height:44px;border:1px solid #5f584f;border-radius:2px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-bottom:1px solid #2f2b26;font-size:14px}
+.opt .v{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#b8afa3}
+.rd{width:16px;height:16px;border-radius:50%;border:1.5px solid #9b9797;box-sizing:border-box;flex:none}
+</style>
+</helmet>
+<div style="width:375px;height:900px;position:relative;overflow:hidden;background:#1a1815;font-family:'IBM Plex Sans',sans-serif;color:#ede7dd;font-size:14px;line-height:1.55">
+  <header style="height:56px;display:flex;align-items:center;padding:0 20px;background:#23201c;border-bottom:1px solid #4a443d;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600">Coin Companion</header>
+  <div style="padding:16px 20px"><h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600">1909-S VDB</h1></div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div>
+  <div role="dialog" aria-label="Report a data issue" style="position:absolute;left:0;right:0;bottom:0;top:70px;background:#23201c;border-radius:7px 7px 0 0;display:flex;flex-direction:column">
+    <div style="padding:8px 0 0;display:flex;justify-content:center"><span style="width:36px;height:4px;border-radius:2px;background:#9b9797"></span></div>
+    <div style="padding:6px 8px 8px 20px;display:flex;align-items:center">
+      <div style="display:flex;flex-direction:column"><h2 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">Report a data issue</h2><span class="hint">1909-S VDB · Lincoln Wheat Cent</span></div>
+      <button aria-label="Close" style="margin-left:auto;width:44px;height:44px;border:0;background:none;font-size:22px;color:#ede7dd">×</button>
+    </div>
+    <div style="flex:1;padding:4px 20px 16px;display:flex;flex-direction:column;gap:12px">
+      <span class="lbl">What looks wrong?</span>
+      <div style="border:1px solid #4a443d;border-radius:4px;overflow:hidden">
+        <div class="opt"><span class="rd"></span>Wrong photo or wrong side</div>
+        <div class="opt"><span class="rd"></span>Photo licence or attribution</div>
+        <div class="opt" style="background:#3a2d19;flex-wrap:wrap;padding:10px 12px;gap:8px 10px"><span class="rd" style="border:5px solid #d0a256"></span><b style="font-weight:500">Mintage</b><span class="v">now 4,840,000</span>
+          <label style="flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding-left:26px"><span class="lbl">Correct mintage (optional)</span><span class="in" style="font-family:'IBM Plex Mono',monospace">484,000</span></label></div>
+        <div class="opt"><span class="rd"></span>Key-date flag<span class="v">now Yes</span></div>
+        <div class="opt"><span class="rd"></span>Year<span class="v">now 1909</span></div>
+        <div class="opt"><span class="rd"></span>Mint mark or variety<span class="v">now S · VDB</span></div>
+        <div class="opt"><span class="rd"></span>Specs</div>
+        <div class="opt"><span class="rd"></span>Duplicate of another coin</div>
+        <div class="opt" style="border-bottom:0"><span class="rd"></span>Something else</div>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:4px"><span class="lbl">Source link (optional)</span><span class="in">https://www.usmint.gov/learn/coin…</span></label>
+    </div>
+    <div style="border-top:1px solid #4a443d;padding:12px 20px 20px;display:flex;flex-direction:column;gap:8px">
+      <p class="hint" style="margin:0">Only you and the catalog editors see this.</p>
+      <span class="pri" style="background:#c99a4f;color:#1a1815">Send report</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

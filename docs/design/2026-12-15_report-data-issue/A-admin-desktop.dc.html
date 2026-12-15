@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A · Admin reports grouped by coin, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bab6b6;background:#fff;font-size:13px;font-weight:500}
+.on{background:#7d5411;border-color:#7d5411;color:#fff}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;background:#fff3e4;color:#5a3b0a;font-size:12px;font-weight:500}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;border:1px solid rgba(32,31,29,.16);color:#605d5d;font-size:11px}
+.btn{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:2px;border:1px solid rgba(32,31,29,.16);font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+.pri{background:#b68235;border-color:#b68235;color:#fff}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#444141}
+.rep{display:flex;flex-direction:column;gap:8px;padding:14px 0 14px 16px;border-top:1px solid #eae7e7}
+.meta{font-size:12px;color:#605d5d}
+</style>
+</helmet>
+<div style="width:1280px;height:1260px;overflow:hidden;background:#f3f2f2;font-family:'IBM Plex Sans',sans-serif;color:#201f1d;font-size:14px;line-height:1.55">
+  <header style="height:64px;display:flex;align-items:center;gap:28px;padding:0 48px;background:#fff;border-bottom:1px solid #d7d3d3">
+    <span style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600">Coin Companion</span>
+    <nav style="display:flex;gap:22px;color:#444141"><span>Catalog</span><span>Sets</span><span>Collection</span><span>Want list</span></nav>
+  </header>
+  <main style="max-width:1080px;margin:0 auto;padding:40px 48px;display:flex;flex-direction:column;gap:20px">
+    <h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500">Admin</h1>
+    <div style="display:flex;gap:24px;border-bottom:1px solid rgba(32,31,29,.16)">
+      <span style="padding-bottom:12px;font-size:15px;color:#7d7979">Submissions</span>
+      <span style="padding-bottom:12px;font-size:15px;font-weight:500;border-bottom:2px solid #b68235">Reports <span class="pill" style="margin-left:4px">7 open</span></span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+      <span class="chip on">Open</span><span class="chip">Fixed</span><span class="chip">Won't fix</span><span class="chip">Duplicate</span><span class="chip">All</span>
+      <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#605d5d">Category
+        <span style="height:40px;min-width:200px;box-sizing:border-box;border:1px solid #bab6b6;border-radius:2px;background:#fff;padding:0 12px;display:flex;align-items:center;justify-content:space-between;color:#201f1d">All categories <span>▾</span></span></label>
+    </div>
+    <p style="margin:0;padding:12px 16px;background:#eae9e9;border-radius:4px;font-size:13px;color:#444141">Reports never change the catalog. To fix one, correct the coin in its fixture file (and its saved source), run the import, then mark the report Fixed. The reporter sees "Fixed" with your reply; the page shows the new value after the import.</p>
+    <p class="meta" style="margin:0">3 coins · 7 open reports · oldest first</p>
+
+    <section style="background:#fff;border:1px solid #d7d3d3;border-radius:7px;padding:16px 20px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+        <span style="font-size:16px;font-weight:600">1909-S VDB</span><span class="meta">Lincoln Wheat Cent · United States · 1 cent</span>
+        <span class="pill">3 open</span><span class="tag">From fixtures</span>
+        <a href="#" style="margin-left:auto;font-size:13px">Open coin page ↗</a>
+      </div>
+      <p class="mono" style="margin:6px 0 10px">Mintage 4,840,000 · Key date Yes · Mint mark S · Variety VDB · 19.05 mm · 3.11 g · 1.55 mm · Bronze · Photos: obverse, reverse</p>
+      <div class="rep">
+        <div style="display:flex;gap:8px;align-items:center"><span class="pill">Mintage</span><span class="mono">4,840,000 → <b style="color:#201f1d">484,000</b></span><span class="meta" style="margin-left:auto">ana.m@example.com · Dec 14</span></div>
+        <p style="margin:0">The Red Book and the Mint report both give 484,000. One zero too many.</p>
+        <a href="#" class="meta" style="color:#7d5411">usmint.gov/learn/coin-and-medal-programs/1909 ↗</a>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px;background:#f8f4f4;border-radius:4px">
+          <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:500">Reply to the reporter (optional)</span>
+            <span style="min-height:56px;box-sizing:border-box;border:1px solid #bab6b6;border-radius:2px;background:#fff;padding:8px 12px">Thanks, corrected to 484,000 in the fixtures. It goes live with the next import.</span></label>
+          <span class="meta">Fixed in fixtures, live after the next import.</span>
+          <div style="display:flex;gap:8px"><span class="btn pri">Mark fixed</span><span class="btn">Cancel</span></div>
+        </div>
+      </div>
+      <div class="rep">
+        <div style="display:flex;gap:8px;align-items:center"><span class="pill">Mintage</span><span class="mono">4,840,000 → <b style="color:#201f1d">484,000</b></span><span class="meta" style="margin-left:auto">j.ortega@example.com · Dec 15</span></div>
+        <div style="display:flex;gap:8px"><span class="btn">Mark fixed</span><span class="btn">Won't fix</span><span class="btn">Duplicate</span></div>
+      </div>
+      <div class="rep">
+        <div style="display:flex;gap:8px;align-items:center"><span class="pill">Wrong photo or wrong side</span><span class="meta" style="margin-left:auto">pk.coins@example.com · Dec 15</span></div>
+        <p style="margin:0">The reverse photo is a 1910 cent, not a 1909-S VDB.</p>
+        <div style="display:flex;gap:8px"><span class="btn">Mark fixed</span><span class="btn">Won't fix</span><span class="btn">Duplicate</span></div>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #d7d3d3;border-radius:7px;padding:16px 20px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+        <span style="font-size:16px;font-weight:600">2018</span><span class="meta">2 hryvnias · Ukraine</span>
+        <span class="pill">1 open</span><span class="tag">User-submitted · in no fixture</span>
+        <a href="#" style="margin-left:auto;font-size:13px">Open coin page ↗</a>
+      </div>
+      <p class="mono" style="margin:6px 0 10px">Year 2018 · Mint mark none · Mintage not recorded · Specs not recorded · No photos</p>
+      <p style="margin:0 0 6px;font-size:12px;color:#5a3b0a">This coin is in no fixture file, so the import can't correct it. Add it to a fixture (the next import then owns it), or close the report with a reply.</p>
+      <div class="rep">
+        <div style="display:flex;gap:8px;align-items:center"><span class="pill">Year</span><span class="mono">2018 → <b style="color:#201f1d">2019</b></span><span class="meta" style="margin-left:auto">v.k@example.com · Dec 13</span></div>
+        <div style="display:flex;gap:8px"><span class="btn">Mark fixed</span><span class="btn">Won't fix</span><span class="btn">Duplicate</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1260}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A · My reports tab, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+.lbl{font-size:13px;font-weight:500}
+.in{box-sizing:border-box;height:44px;border:1px solid #bab6b6;border-radius:2px;background:#fff;padding:0 12px;font-size:14px;display:flex;align-items:center;width:100%;white-space:nowrap;overflow:hidden}
+.hint{font-size:12px;color:#605d5d}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;background:#fff3e4;color:#5a3b0a;font-size:12px;font-weight:500;white-space:nowrap;width:fit-content}
+.pri{height:48px;border-radius:2px;background:#b68235;color:#fff;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center}
+.sec{height:44px;border:1px solid #bab6b6;border-radius:2px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-bottom:1px solid #eae7e7;font-size:14px}
+.opt .v{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#605d5d}
+.rd{width:16px;height:16px;border-radius:50%;border:1.5px solid #9b9797;box-sizing:border-box;flex:none}
+</style>
+</helmet>
+<div style="width:375px;height:900px;position:relative;overflow:hidden;background:#f3f2f2;font-family:'IBM Plex Sans',sans-serif;color:#201f1d;font-size:14px;line-height:1.55">
+  <header style="height:56px;display:flex;align-items:center;padding:0 20px;background:#fff;border-bottom:1px solid #d7d3d3;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600">Coin Companion</header>
+  <main style="padding:24px 20px;display:flex;flex-direction:column;gap:16px">
+    <h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500">My submissions</h1>
+    <div style="display:flex;gap:24px;border-bottom:1px solid rgba(32,31,29,.16)">
+      <span style="padding-bottom:12px;font-size:15px;color:#7d7979">Coins</span>
+      <span style="padding-bottom:12px;font-size:15px;font-weight:500;border-bottom:2px solid #b68235">Reports</span>
+    </div>
+    <ul style="list-style:none;margin:0;padding:0;border-top:1px solid rgba(32,31,29,.16)">
+      <li style="display:flex;flex-direction:column;gap:4px;padding:14px 2px;border-bottom:1px solid rgba(32,31,29,.16)">
+        <div style="display:flex;align-items:flex-start;gap:8px"><a href="#" style="display:flex;flex-direction:column;color:#201f1d;text-decoration:none"><span style="font-size:11px;font-weight:500;color:#605d5d">Lincoln Wheat Cent</span><span>1909-S VDB</span></a><span class="pill" style="margin-left:auto;">Fixed</span></div>
+        <span class="hint">Mintage · You suggested <span style="font-family:IBM Plex Mono,monospace;color:#201f1d">484,000</span> · Dec 14</span>
+        <p style="margin:2px 0 0;font-size:13px;padding-left:10px;border-left:2px solid #d7d3d3">Editor: Thanks, corrected to 484,000 in the fixtures. It goes live with the next import.</p>
+      </li>
+      <li style="display:flex;flex-direction:column;gap:4px;padding:14px 2px;border-bottom:1px solid rgba(32,31,29,.16)">
+        <div style="display:flex;align-items:flex-start;gap:8px"><a href="#" style="display:flex;flex-direction:column;color:#201f1d;text-decoration:none"><span style="font-size:11px;font-weight:500;color:#605d5d">Lincoln Wheat Cent</span><span>1909-S VDB</span></a><span class="pill" style="margin-left:auto;">Open</span></div>
+        <span class="hint">Wrong photo or wrong side · Dec 15</span>
+      </li>
+      <li style="display:flex;flex-direction:column;gap:4px;padding:14px 2px;border-bottom:1px solid rgba(32,31,29,.16)">
+        <div style="display:flex;align-items:flex-start;gap:8px"><a href="#" style="display:flex;flex-direction:column;color:#201f1d;text-decoration:none"><span style="font-size:11px;font-weight:500;color:#605d5d">Mercury Dime</span><span>1921</span></a><span class="pill" style="margin-left:auto;">Won't fix</span></div>
+        <span class="hint">Key-date flag · You suggested <span style="font-family:IBM Plex Mono,monospace;color:#201f1d">No</span> · Dec 2</span>
+        <p style="margin:2px 0 0;font-size:13px;padding-left:10px;border-left:2px solid #d7d3d3">Editor: The 1921 is a semi-key in most guides; we keep the flag for the 1916-D only.</p>
+      </li>
+      <li style="display:flex;flex-direction:column;gap:4px;padding:14px 2px;border-bottom:1px solid rgba(32,31,29,.16)">
+        <div style="display:flex;align-items:flex-start;gap:8px"><a href="#" style="display:flex;flex-direction:column;color:#201f1d;text-decoration:none"><span style="font-size:11px;font-weight:500;color:#605d5d">Kansas Quarter</span><span>2005-P</span></a><span class="pill" style="margin-left:auto;">Duplicate</span></div>
+        <span class="hint">Duplicate of another coin · Nov 30</span>
+        <p style="margin:2px 0 0;font-size:13px;padding-left:10px;border-left:2px solid #d7d3d3">Editor: Someone reported this already; it is being handled there.</p>
+      </li>
+    </ul>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

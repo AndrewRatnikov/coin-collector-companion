@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A · Admin reports grouped by coin, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bab6b6;background:#fff;font-size:13px;font-weight:500;white-space:nowrap}
+.on{background:#7d5411;border-color:#7d5411;color:#fff}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;background:#fff3e4;color:#5a3b0a;font-size:12px;font-weight:500;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;border:1px solid rgba(32,31,29,.16);color:#605d5d;font-size:11px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 12px;border-radius:2px;border:1px solid rgba(32,31,29,.16);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;flex:1}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#444141}
+.rep{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid #eae7e7}
+.meta{font-size:12px;color:#605d5d}
+</style>
+</helmet>
+<div style="width:375px;height:1300px;overflow:hidden;background:#f3f2f2;font-family:'IBM Plex Sans',sans-serif;color:#201f1d;font-size:14px;line-height:1.55">
+  <header style="height:56px;display:flex;align-items:center;padding:0 20px;background:#fff;border-bottom:1px solid #d7d3d3;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600">Coin Companion</header>
+  <main style="padding:24px 20px;display:flex;flex-direction:column;gap:16px">
+    <h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500">Admin</h1>
+    <div style="display:flex;gap:24px;border-bottom:1px solid rgba(32,31,29,.16)">
+      <span style="padding-bottom:12px;font-size:15px;color:#7d7979">Submissions</span>
+      <span style="padding-bottom:12px;font-size:15px;font-weight:500;border-bottom:2px solid #b68235">Reports <span class="pill">7 open</span></span>
+    </div>
+    <div style="display:flex;gap:8px;overflow:hidden;margin-right:-20px"><span class="chip on">Open</span><span class="chip">Fixed</span><span class="chip">Won't fix</span><span class="chip">Duplicate</span><span class="chip">All</span></div>
+    <span style="height:44px;box-sizing:border-box;border:1px solid #bab6b6;border-radius:2px;background:#fff;padding:0 12px;display:flex;align-items:center;justify-content:space-between">All categories <span>▾</span></span>
+    <p style="margin:0;padding:12px 14px;background:#eae9e9;border-radius:4px;font-size:13px;color:#444141">Reports never change the catalog. Correct the fixture file and its saved source, run the import, then mark the report Fixed.</p>
+
+    <section style="background:#fff;border:1px solid #d7d3d3;border-radius:7px;padding:14px 16px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px;font-weight:600">1909-S VDB</span><span class="pill">3 open</span></div>
+        <span class="meta">Lincoln Wheat Cent · United States · 1 cent</span>
+        <div style="display:flex;gap:8px;align-items:center"><span class="tag">From fixtures</span><a href="#" style="font-size:13px;margin-left:auto;min-height:44px;display:flex;align-items:center">Open coin page ↗</a></div>
+      </div>
+      <p class="mono" style="margin:4px 0 10px">Mintage 4,840,000 · Key date Yes · Mint mark S · Variety VDB · 19.05 mm · 3.11 g · 1.55 mm · Bronze</p>
+      <div class="rep">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill">Mintage</span><span class="mono">4,840,000 → <b style="color:#201f1d">484,000</b></span></div>
+        <span class="meta">ana.m@example.com · Dec 14</span>
+        <p style="margin:0">The Red Book and the Mint report both give 484,000. One zero too many.</p>
+        <a href="#" class="meta" style="color:#7d5411">usmint.gov/learn/coin-and-medal-progr… ↗</a>
+        <div style="display:flex;gap:6px"><span class="btn">Fixed</span><span class="btn">Won't fix</span><span class="btn">Duplicate</span></div>
+      </div>
+      <div class="rep">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill">Mintage</span><span class="mono">4,840,000 → <b style="color:#201f1d">484,000</b></span></div>
+        <span class="meta">j.ortega@example.com · Dec 15</span>
+        <div style="display:flex;gap:6px"><span class="btn">Fixed</span><span class="btn">Won't fix</span><span class="btn">Duplicate</span></div>
+      </div>
+      <div class="rep">
+        <span class="pill" style="width:fit-content">Wrong photo or wrong side</span>
+        <span class="meta">pk.coins@example.com · Dec 15</span>
+        <p style="margin:0">The reverse photo is a 1910 cent, not a 1909-S VDB.</p>
+        <div style="display:flex;gap:6px"><span class="btn">Fixed</span><span class="btn">Won't fix</span><span class="btn">Duplicate</span></div>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #d7d3d3;border-radius:7px;padding:14px 16px;display:flex;flex-direction:column;gap:4px">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px;font-weight:600">2018</span><span class="pill">1 open</span></div>
+      <span class="meta">2 hryvnias · Ukraine</span>
+      <span class="tag" style="width:fit-content">User-submitted · in no fixture</span>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

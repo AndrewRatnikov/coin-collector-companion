@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>A · Errores de validación, teléfono</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7d5411}a:hover{color:#5a3b0a}
+.lbl{font-size:13px;font-weight:500}
+.in{box-sizing:border-box;height:44px;border:1px solid #bab6b6;border-radius:2px;background:#fff;padding:0 12px;font-size:14px;display:flex;align-items:center;width:100%;white-space:nowrap;overflow:hidden}
+.hint{font-size:12px;color:#605d5d}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:2px;background:#fff3e4;color:#5a3b0a;font-size:12px;font-weight:500;white-space:nowrap;width:fit-content}
+.pri{height:48px;border-radius:2px;background:#b68235;color:#fff;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center}
+.sec{height:44px;border:1px solid #bab6b6;border-radius:2px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-bottom:1px solid #eae7e7;font-size:14px}
+.opt .v{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#605d5d}
+.rd{width:16px;height:16px;border-radius:50%;border:1.5px solid #9b9797;box-sizing:border-box;flex:none}
+</style>
+</helmet>
+<div style="width:375px;height:900px;position:relative;overflow:hidden;background:#f3f2f2;font-family:'IBM Plex Sans',sans-serif;color:#201f1d;font-size:14px;line-height:1.55">
+  <header style="height:56px;display:flex;align-items:center;padding:0 20px;background:#fff;border-bottom:1px solid #d7d3d3;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600">Coin Companion</header>
+  <div style="padding:16px 20px"><h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600">1909-S VDB</h1></div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div>
+  <div role="dialog" aria-label="Informar de un error en los datos" style="position:absolute;left:0;right:0;bottom:0;top:56px;background:#fff;border-radius:7px 7px 0 0;display:flex;flex-direction:column">
+    <div style="padding:8px 0 0;display:flex;justify-content:center"><span style="width:36px;height:4px;border-radius:2px;background:#9b9797"></span></div>
+    <div style="padding:6px 8px 8px 20px;display:flex;align-items:center">
+      <div style="display:flex;flex-direction:column"><h2 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">Informar de un error en los datos</h2><span class="hint">1909-S VDB · Centavo Lincoln de trigo</span></div>
+      <button aria-label="Close" style="margin-left:auto;width:44px;height:44px;border:0;background:none;font-size:22px;color:#201f1d">×</button>
+    </div>
+    <div style="flex:1;padding:4px 20px 16px;display:flex;flex-direction:column;gap:12px">
+      <span class="lbl">¿Qué parece incorrecto?</span>
+      <div style="border:1px solid #d7d3d3;border-radius:4px;background:#fff3e4;padding:10px 12px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="rd" style="border:5px solid #7d5411"></span><b style="font-weight:500">Tirada</b><span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#605d5d">ahora 4.840.000</span></div>
+        <label style="display:flex;flex-direction:column;gap:4px;padding-left:26px"><span class="lbl">Tirada correcta (opcional)</span><span class="in" style="font-family:'IBM Plex Mono',monospace;border-color:#a3271f" aria-invalid="true">484 mil</span><span style="font-size:12px;color:#a3271f">Escribe un número entero, por ejemplo 484.000.</span></label>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:4px"><span class="lbl">Enlace a la fuente (opcional)</span><span class="in" style="border-color:#a3271f" aria-invalid="true">usmint gov/1909</span><span style="font-size:12px;color:#a3271f">Escribe un enlace completo que empiece por https:// o http://.</span></label>
+      <label style="display:flex;flex-direction:column;gap:4px"><span class="lbl">¿Algo más que debamos saber? (opcional)</span><span class="in" style="height:120px;white-space:normal;align-items:flex-start;padding-top:10px;border-color:#a3271f" aria-invalid="true">El libro rojo y el informe de la Casa de la Moneda dan 484.000. Además la foto del reverso no corresponde a esta moneda, es de 1910, y la descripción del material debería decir bronce con 95 % de cobre y 5 % de estaño y zinc…</span><span style="display:flex;justify-content:space-between;font-size:12px;color:#a3271f"><span>El texto es demasiado largo. Acórtalo a 1000 caracteres.</span><span>1.046 / 1.000</span></span></label>
+    </div>
+    <div style="border-top:1px solid #d7d3d3;padding:12px 20px 20px;display:flex;flex-direction:column;gap:8px">
+      <p class="hint" style="margin:0">Solo tú y los editores del catálogo veis esto.</p>
+      <span class="pri">Enviar informe</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
