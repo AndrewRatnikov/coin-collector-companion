@@ -27,3 +27,6 @@ paths:
 
 ## `vi.resetModules()` does not reset `vi.mock` instances
 Symptom: a test that calls `vi.resetModules()` and re-imports a module twice reads `mock.calls[0]` and sees the first import's call. Cause: the `vi.mock(..., () => ({ default: { fn: vi.fn() } }))` factory result is cached in Vitest's mock registry, so both imports share the same `vi.fn()`. Fix: assert on `toHaveBeenLastCalledWith` / `mock.calls.at(-1)`, or `mockClear()` between loads.
+
+## Spanish number grouping
+Symptom: a 4-digit number prints as "1000" in Spanish where the copy needs "1.000". Cause: `Intl.NumberFormat('es')` leaves out grouping for 4-digit numbers (CLDR minimum grouping digits = 2). Fix: pass `{ useGrouping: 'always' }` when the copy needs a separator at 1,000; the plain form is right for tables that follow locale defaults.
