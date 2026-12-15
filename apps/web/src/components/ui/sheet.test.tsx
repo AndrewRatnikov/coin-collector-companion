@@ -2,8 +2,10 @@
  * Tests for: Sheet
  * Contract source: runs/run_20261212_092734/plan.md § Approach §1, § Interface Contract → Component: Sheet
  *                   runs/run_20261212_220243/plan.md § Interface Contract → Component: ConfirmDialog, Sheet
+ *                   runs/run_20261215_071823/plan.md § Approach › Web: shared pieces (sheet.tsx), § Interface Contract → Component: Sheet
  * Covers criteria: #10 (focus and dialog behaviour of the bottom sheet), #22 (the right side is unchanged)
- *                  (from runs/run_20261212_092734/prd.md); #11, #15 (from runs/run_20261212_220243/prd.md)
+ *                  (from runs/run_20261212_092734/prd.md); #11, #15 (from runs/run_20261212_220243/prd.md);
+ *                  #9 (from runs/run_20261215_071823/prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -15,8 +17,14 @@
  *
  * run_20261212_220243: new props `suspended` (Escape and the Tab trap do nothing while a dialog is open on top) and
  * `closeDisabled` (× is disabled, scrim and Escape do nothing); both default false. `trapTab` is exported.
+ *
+ * run_20261215_071823: new optional props `description`, `manageFocus`, `initialFocusRef` and `size`, and the right side
+ * renders `footer` too (title row, scrolling body, pinned footer). Both sides wrap the footer in `sheet-footer`. The
+ * right side keeps no focus handling unless `manageFocus` is passed, so the existing right-side tests stay as they were.
  */
 
+import { createRef, useRef } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,6 +38,10 @@ interface HarnessProps {
   withFooter?: boolean;
   suspended?: boolean;
   closeDisabled?: boolean;
+  description?: ReactNode;
+  manageFocus?: boolean;
+  size?: 'md' | 'lg';
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 function Harness({
@@ -40,6 +52,10 @@ function Harness({
   withFooter = false,
   suspended,
   closeDisabled,
+  description,
+  manageFocus,
+  size,
+  initialFocusRef,
 }: HarnessProps) {
   return (
     <>
@@ -51,6 +67,10 @@ function Harness({
         side={side}
         suspended={suspended}
         closeDisabled={closeDisabled}
+        description={description}
+        manageFocus={manageFocus}
+        size={size}
+        initialFocusRef={initialFocusRef}
         footer={withFooter ? <button type="button">Use this checklist</button> : undefined}
       >
         <button type="button">Inside one</button>
@@ -444,5 +464,233 @@ describe('Sheet: closeDisabled (run_20261212_220243, a save is running)', () => 
 describe('trapTab export', () => {
   it('is exported as a function', () => {
     expect(typeof trapTab).toBe('function');
+  });
+});
+
+describe('Sheet: footer on both sides (run_20261215_071823)', () => {
+  it('wraps the footer in sheet-footer on the right side, outside the scrolling body', () => {
+    render(<Harness open withFooter />);
+
+    const panel = screen.getByTestId('sheet-panel');
+    const footerWrapper = screen.getByTestId('sheet-footer');
+    const footerButton = screen.getByRole('button', { name: 'Use this checklist' });
+    expect(panel).toContainElement(footerWrapper);
+    expect(footerWrapper).toContainElement(footerButton);
+    const scroller = screen.getByText('Body text').closest('[class*="overflow-y-auto"]');
+    expect(scroller).not.toBeNull();
+    expect(scroller?.contains(footerButton)).toBe(false);
+    expect(scroller?.contains(screen.getByText('Body text'))).toBe(true);
+  });
+
+  it('keeps the title row first and the footer last on the right side', () => {
+    render(<Harness open withFooter />);
+
+    const panel = screen.getByTestId('sheet-panel');
+    const heading = screen.getByRole('heading', { name: 'Morgan Dollars' });
+    const body = screen.getByText('Body text');
+    const footer = screen.getByTestId('sheet-footer');
+    expect(heading.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(panel.lastElementChild).toBe(footer);
+  });
+
+  it('wraps the footer in sheet-footer on the bottom side too', () => {
+    render(<Harness open side="bottom" withFooter />);
+
+    expect(screen.getByTestId('sheet-footer')).toContainElement(screen.getByRole('button', { name: 'Use this checklist' }));
+  });
+
+  it('renders no sheet-footer on either side when no footer is given', () => {
+    const right = render(<Harness open />);
+    expect(screen.queryByTestId('sheet-footer')).not.toBeInTheDocument();
+    right.unmount();
+
+    render(<Harness open side="bottom" />);
+    expect(screen.queryByTestId('sheet-footer')).not.toBeInTheDocument();
+  });
+});
+
+describe('Sheet: description (run_20261215_071823)', () => {
+  it('shows the description under the title on the right side', () => {
+    render(<Harness open description={<span>Lincoln Wheat Cent</span>} />);
+
+    const description = screen.getByTestId('sheet-description');
+    expect(description).toHaveTextContent('Lincoln Wheat Cent');
+    expect(screen.getByTestId('sheet-panel')).toContainElement(description);
+    const heading = screen.getByRole('heading', { name: 'Morgan Dollars' });
+    expect(heading.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Body text').compareDocumentPosition(description) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('renders nothing for it when none is given', () => {
+    render(<Harness open />);
+
+    expect(screen.queryByTestId('sheet-description')).not.toBeInTheDocument();
+  });
+
+  it('is a right-side feature: the bottom side does not render it', () => {
+    render(<Harness open side="bottom" description={<span>Lincoln Wheat Cent</span>} />);
+
+    expect(screen.queryByTestId('sheet-description')).not.toBeInTheDocument();
+  });
+});
+
+describe('Sheet: size (run_20261215_071823)', () => {
+  it('is max-w-md by default and when md is given', () => {
+    const view = render(<Harness open />);
+    expect(screen.getByTestId('sheet-panel').className).toContain('max-w-md');
+    view.unmount();
+
+    render(<Harness open size="md" />);
+    expect(screen.getByTestId('sheet-panel').className).toContain('max-w-md');
+    expect(screen.getByTestId('sheet-panel').className).not.toContain('max-w-[480px]');
+  });
+
+  it('is a 480px panel for lg', () => {
+    render(<Harness open size="lg" />);
+
+    const panel = screen.getByTestId('sheet-panel');
+    expect(panel.className).toContain('max-w-[480px]');
+    expect(panel.className).not.toContain('max-w-md');
+  });
+});
+
+describe('Sheet: manageFocus on the right side (run_20261215_071823)', () => {
+  it('moves focus to the close button on open and returns it on close when manageFocus is passed', () => {
+    const view = render(<Harness open={false} manageFocus />);
+    trigger().focus();
+
+    view.rerender(<Harness open manageFocus />);
+    expect(screen.getByTestId('sheet-close')).toHaveFocus();
+
+    view.rerender(<Harness open={false} manageFocus />);
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('traps Tab inside the right panel when manageFocus is passed', async () => {
+    const user = userEvent.setup();
+    render(<Harness open manageFocus withFooter />);
+    screen.getByRole('button', { name: 'Use this checklist' }).focus();
+
+    await user.tab();
+
+    expect(screen.getByTestId('sheet-close')).toHaveFocus();
+  });
+
+  it('does not trap Tab on the right side without manageFocus', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Harness open withFooter />
+        <button type="button">after the sheet</button>
+      </>,
+    );
+    screen.getByRole('button', { name: 'Use this checklist' }).focus();
+
+    await user.tab();
+
+    expect(screen.getByTestId('sheet-close')).not.toHaveFocus();
+  });
+
+  it('honours suspended: the trap does nothing while a dialog is open on top', async () => {
+    const user = userEvent.setup();
+    render(<Harness open manageFocus withFooter suspended />);
+    screen.getByRole('button', { name: 'Use this checklist' }).focus();
+
+    await user.tab();
+
+    expect(screen.getByTestId('sheet-close')).not.toHaveFocus();
+  });
+
+  it('manageFocus={false} turns the bottom side focus handling off', () => {
+    const view = render(<Harness open={false} side="bottom" manageFocus={false} />);
+    trigger().focus();
+
+    view.rerender(<Harness open side="bottom" manageFocus={false} />);
+
+    expect(trigger()).toHaveFocus();
+    expect(screen.getByTestId('sheet-close')).not.toHaveFocus();
+  });
+});
+
+describe('Sheet: initialFocusRef (run_20261215_071823)', () => {
+  function FocusHarness({
+    open,
+    side,
+    disabled = false,
+    emptyRef = false,
+    manageFocus,
+  }: {
+    open: boolean;
+    side?: 'right' | 'bottom';
+    disabled?: boolean;
+    emptyRef?: boolean;
+    manageFocus?: boolean;
+  }) {
+    const fieldRef = useRef<HTMLInputElement>(null);
+    const detachedRef = createRef<HTMLInputElement>();
+    return (
+      <>
+        <button type="button">Trigger</button>
+        <Sheet
+          open={open}
+          onClose={() => {}}
+          title="Report"
+          side={side}
+          manageFocus={manageFocus}
+          initialFocusRef={emptyRef ? detachedRef : fieldRef}
+        >
+          <input aria-label="First field" ref={fieldRef} disabled={disabled} />
+        </Sheet>
+      </>
+    );
+  }
+
+  it.each(['right', 'bottom'] as const)('focuses that element instead of the close button on open (%s side)', (side) => {
+    const view = render(<FocusHarness open={false} side={side} manageFocus />);
+    trigger().focus();
+
+    view.rerender(<FocusHarness open side={side} manageFocus />);
+
+    expect(screen.getByLabelText('First field')).toHaveFocus();
+    expect(screen.getByTestId('sheet-close')).not.toHaveFocus();
+  });
+
+  it('works on the bottom side by default, where focus is managed already', () => {
+    const view = render(<FocusHarness open={false} side="bottom" />);
+    trigger().focus();
+
+    view.rerender(<FocusHarness open side="bottom" />);
+
+    expect(screen.getByLabelText('First field')).toHaveFocus();
+  });
+
+  it('falls back to the close button when the ref is empty', () => {
+    const view = render(<FocusHarness open={false} side="right" manageFocus emptyRef />);
+    trigger().focus();
+
+    view.rerender(<FocusHarness open side="right" manageFocus emptyRef />);
+
+    expect(screen.getByTestId('sheet-close')).toHaveFocus();
+  });
+
+  it('falls back to the close button when that element is disabled', () => {
+    const view = render(<FocusHarness open={false} side="right" manageFocus disabled />);
+    trigger().focus();
+
+    view.rerender(<FocusHarness open side="right" manageFocus disabled />);
+
+    expect(screen.getByLabelText('First field')).not.toHaveFocus();
+    expect(screen.getByTestId('sheet-close')).toHaveFocus();
+  });
+
+  it('still returns focus to the element that had it when the sheet closes', () => {
+    const view = render(<FocusHarness open={false} side="right" manageFocus />);
+    trigger().focus();
+    view.rerender(<FocusHarness open side="right" manageFocus />);
+
+    view.rerender(<FocusHarness open={false} side="right" manageFocus />);
+
+    expect(trigger()).toHaveFocus();
   });
 });

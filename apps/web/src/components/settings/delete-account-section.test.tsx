@@ -2,8 +2,10 @@
  * Tests for: DeleteAccountSection
  * Contract source: runs/run_20261001_214421/plan.md § Interface Contract → Component: DeleteAccountSection
  *                   runs/run_20261202_211025/plan.md § Interface Contract → Settings
+ *                   runs/run_20261215_071823/plan.md § Approach › i18n (settings.deleteAccountWhatIsDeleted)
  * Covers criteria: #11, #12, #13, #14, #18 (from run_20261001_214421's prd.md),
- *                  #21 (from run_20261202_211025's prd.md)
+ *                  #21 (from run_20261202_211025's prd.md),
+ *                  #22, #24 (from run_20261215_071823's prd.md)
  *
  * CONTRACT_GAP: none.
  *
@@ -14,6 +16,9 @@
  * run_20261202_211025: the auth-api mock gains deleteAccountWithEmail and `renderSection` takes an
  * optional hasPassword; a new describe block covers the email-confirmation mode. Every existing
  * test is unchanged (the prop defaults to true).
+ *
+ * run_20261215_071823: settings.deleteAccountWhatIsDeleted now also names the data reports, so the "explains what is
+ * deleted" test expects the new first sentence (an expected change). The second sentence is unchanged.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -96,8 +101,18 @@ describe('DeleteAccountSection', () => {
       await openStep();
 
       const text = screen.getByTestId('settings-delete-account-explanation').textContent ?? '';
-      expect(text).toContain('This permanently deletes your sets, your collection and your feedback.');
+      expect(text).toContain(
+        'This permanently deletes your sets, your collection, your feedback and your data reports.',
+      );
       expect(text).toContain('Coins you submitted to the catalog stay in the catalog, no longer linked to you.');
+    });
+
+    it('no longer uses the old sentence that left the data reports out', async () => {
+      renderSection();
+      await openStep();
+
+      const text = screen.getByTestId('settings-delete-account-explanation').textContent ?? '';
+      expect(text).not.toContain('your collection and your feedback.');
     });
   });
 
