@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getCoinName } from '@coin-collector/shared';
 import type { CoinStatus, SubmittedCoin } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { MySubmissionsTabs } from '@/components/layout/my-submissions-tabs';
 import { ListSkeleton } from '@/components/ui/list-skeleton';
 import { useMySubmissions } from '@/lib/hooks/use-catalog';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -25,6 +26,7 @@ function MySubmissionsList() {
       className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col gap-6 px-[clamp(20px,5vw,48px)] py-10 text-[var(--color-text)]"
     >
       <h1 className="text-[28px] font-normal [font-family:var(--font-heading)]">{t('mySubmissions.title')}</h1>
+      <MySubmissionsTabs active="coins" />
 
       {isLoading && (
         <div data-testid="my-submissions-loading">
