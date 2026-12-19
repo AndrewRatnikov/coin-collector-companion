@@ -478,10 +478,21 @@ describe('getSetProgress', () => {
   });
 
   it('uses the exact share, not the rounded one, for a milestone', () => {
-    // 1 of 8 is 12.5%, which rounds to 13%; 2 of 8 is exactly 25%.
-    const s = set('s', 'S', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
-    const two = [own(coin('a'), d(2026, 7, 1)), own(coin('b'), d(2026, 8, 1))];
-    expect(ymd(getSetProgress(two, s, NOW).milestones[0].date!)).toBe('2026-8-1');
+    // 13 of 53 is 24.53%, which rounds to 25 but has not reached 25; 14 of 53 is 26.4%.
+    const ids = Array.from({ length: 53 }, (_, i) => `k${i + 1}`);
+    const s = set('s', 'S', ids);
+    const owned = [
+      ...ids.slice(0, 13).map((id) => own(coin(id), d(2026, 7, 1))),
+      own(coin(ids[13]), d(2026, 8, 1)),
+    ];
+    const p = getSetProgress(owned, s, NOW);
+    expect(ymd(p.milestones[0].date!)).toBe('2026-8-1');
+    const points = p.points!;
+    expect(points[0].period.key).toBe('2026-07');
+    expect(points[0].percent).toBe(25);
+    expect(points[0].milestone).toBe(false);
+    expect(points[1].period.key).toBe('2026-08');
+    expect(points[1].milestone).toBe(true);
   });
 
   it('lets several milestones share a day, and shows the date of a complete set', () => {
@@ -717,8 +728,8 @@ describe('normalizeMetal', () => {
 describe('countMetals', () => {
   it('merges case variants under the most frequent spelling and counts coins without a metal', () => {
     const items = [
-      ...['a', 'b'].map((id) => own(coin(id, { material: 'Silver' }), d(2026, 1, 1))),
       own(coin('c', { material: 'silver' }), d(2026, 1, 1)),
+      ...['a', 'b'].map((id) => own(coin(id, { material: 'Silver' }), d(2026, 1, 1))),
       ...['d', 'e', 'f', 'g'].map((id) => own(coin(id, { material: 'Bronze (95% copper, 5% zinc)' }), d(2026, 1, 1))),
       own(coin('h', { material: null }), d(2026, 1, 1)),
       own(coin('i', { material: '' }), d(2026, 1, 1)),
@@ -729,6 +740,15 @@ describe('countMetals', () => {
       { name: 'Silver', count: 3 },
     ]);
     expect(out.without).toBe(2);
+  });
+
+  it('keeps a lowercase spelling when it is the most frequent but not the first', () => {
+    const items = [
+      own(coin('a', { material: 'Copper' }), d(2026, 1, 1)),
+      own(coin('b', { material: 'copper' }), d(2026, 1, 1)),
+      own(coin('c', { material: 'copper' }), d(2026, 1, 1)),
+    ];
+    expect(countMetals(items).rows).toEqual([{ name: 'copper', count: 3 }]);
   });
 
   it('counts coins, not copies', () => {
