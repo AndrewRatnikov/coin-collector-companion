@@ -122,13 +122,22 @@ export function MySetsSummary({ sets, summary }: MySetsSummaryProps) {
             {summary.collectionCount}
           </span>
           <span className={LABEL_CLASS}>{t('dashboard.tileCollectionLabel')}</span>
-          <Link
-            data-testid="dashboard-tile-collection-link"
-            href="/collection"
-            className={LINK_CLASS}
-          >
-            {t('dashboard.tileCollectionLink')}
-          </Link>
+          <div className="flex flex-wrap gap-x-[16px]">
+            <Link
+              data-testid="dashboard-tile-collection-link"
+              href="/collection"
+              className={LINK_CLASS}
+            >
+              {t('dashboard.tileCollectionLink')}
+            </Link>
+            <Link
+              data-testid="dashboard-tile-stats-link"
+              href="/dashboard/stats"
+              className={LINK_CLASS}
+            >
+              {t('stats.openLink')}
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -140,6 +149,13 @@ export function MySetsSummary({ sets, summary }: MySetsSummaryProps) {
           {stripMissingText}
         </span>
         {stripClosest}
+        <Link
+          data-testid="dashboard-strip-stats-link"
+          href="/dashboard/stats"
+          className="-mb-[6px] w-fit py-[8px] text-[13px] text-accent-700 underline underline-offset-2 hover:text-accent-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+        >
+          {t('stats.openLink')}
+        </Link>
       </div>
     </section>
   );
