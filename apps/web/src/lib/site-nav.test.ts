@@ -2,8 +2,10 @@
  * Tests for: site-nav helpers
  * Contract source: runs/run_20261018_085900/plan.md § Interface Contract → Module: site-nav helpers
  *                   runs/run_20261125_225035/plan.md § Interface Contract → Module: site-nav helpers (MODIFY)
+ *                   runs/run_20261219_180632/plan.md § Interface Contract → site-nav.ts (MODIFY)
  * Covers criteria: #1, #3, #7, #10 (from run_20261018_085900's prd.md);
- *                  #4, #5, #6 (from run_20261125_225035's prd.md)
+ *                  #4, #5, #6 (from run_20261125_225035's prd.md);
+ *                  #21c (run_20261219_180632: phone title "stats.title", My sets stays active)
  *
  * run_20261125_225035: signed in, /sets/canonical* and /sets/public* are Checklists (checked before
  * the generic /sets branch); /want-list is My sets; /want-list gets the "wantList.title" mobile title.
@@ -23,6 +25,7 @@ import {
 describe('getActiveNavItem (signed in)', () => {
   it.each([
     ['/dashboard', 'my-sets'],
+    ['/dashboard/stats', 'my-sets'],
     ['/sets', 'my-sets'],
     ['/sets/new', 'my-sets'],
     ['/sets/abc', 'my-sets'],
@@ -99,6 +102,7 @@ describe('getActiveNavItem (signed out)', () => {
 describe('getMobilePageTitleKey', () => {
   it.each([
     ['/dashboard', 'nav.mySets'],
+    ['/dashboard/stats', 'stats.title'],
     ['/collection', 'nav.collection'],
     ['/collection/import', 'nav.collection'],
     ['/catalog', 'nav.catalog'],
@@ -121,6 +125,10 @@ describe('getMobilePageTitleKey', () => {
   it('falls back to the brand for a null pathname', () => {
     expect(getMobilePageTitleKey(null)).toBe('nav.brand');
   });
+
+  it('gives the stats page its own title, different from the dashboard', () => {
+    expect(getMobilePageTitleKey('/dashboard/stats')).not.toBe(getMobilePageTitleKey('/dashboard'));
+  });
 });
 
 describe('getMobilePageAction', () => {
@@ -128,7 +136,7 @@ describe('getMobilePageAction', () => {
     expect(getMobilePageAction('/dashboard')).toEqual({ href: '/sets/new', labelKey: 'setNew.title' });
   });
 
-  it.each(['/collection', '/dashboard/x', '/sets/new', '/', '/catalog', '/want-list'])(
+  it.each(['/collection', '/dashboard/x', '/dashboard/stats', '/sets/new', '/', '/catalog', '/want-list'])(
     'returns null for %s',
     (pathname) => {
       expect(getMobilePageAction(pathname)).toBeNull();

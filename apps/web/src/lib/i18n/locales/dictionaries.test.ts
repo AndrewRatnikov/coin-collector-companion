@@ -14,6 +14,7 @@
  *                   runs/run_20261211_063437/plan.md § Interface Contract → i18n keys (the brief's Copy table)
  *                   runs/run_20261212_220243/plan.md § Interface Contract → Copy (the brief's two tables)
  *                   runs/run_20261215_071823/plan.md § Approach › i18n and § Interface Contract → i18n
+ *                   runs/run_20261219_180632/plan.md § Interface Contract → Copy
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
@@ -22,7 +23,8 @@
  *                  and #18 of run_20261203_215929,
  *                  and #30 of run_20261211_063437,
  *                  and #6, #24 of run_20261212_220243,
- *                  and #22 of run_20261215_071823
+ *                  and #22 of run_20261215_071823,
+ *                  and #3, #22 of run_20261219_180632
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -83,6 +85,11 @@
  * the end pins the whole reports copy, the changed admin.submissionsTitle, settings.deleteAccountWhatIsDeleted and
  * privacy.analyticsBody. Every other assertion is unchanged.
  *
+ * run_20261219_180632: the new `stats` area (prefix stats) joins AREA_PREFIXES, EN_AREAS and ES_AREAS, and a new block
+ * pins its copy, placeholder parity and area placement. The assertion that pins the bracketed analytics list of
+ * privacy.analyticsBody (the last test of the run_20261215_071823 block) changes to the new text: an expected
+ * change, not a regression. Every other assertion is unchanged.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -101,6 +108,7 @@ import enPrivacy from '@/lib/i18n/locales/en/privacy';
 import enReports from '@/lib/i18n/locales/en/reports';
 import enSetNew from '@/lib/i18n/locales/en/set-new';
 import enSets from '@/lib/i18n/locales/en/sets';
+import enStats from '@/lib/i18n/locales/en/stats';
 import enWantList from '@/lib/i18n/locales/en/want-list';
 import es from '@/lib/i18n/locales/es';
 import esAccount from '@/lib/i18n/locales/es/account';
@@ -116,6 +124,7 @@ import esPrivacy from '@/lib/i18n/locales/es/privacy';
 import esReports from '@/lib/i18n/locales/es/reports';
 import esSetNew from '@/lib/i18n/locales/es/set-new';
 import esSets from '@/lib/i18n/locales/es/sets';
+import esStats from '@/lib/i18n/locales/es/stats';
 import esWantList from '@/lib/i18n/locales/es/want-list';
 
 const AREA_PREFIXES: Record<string, readonly string[]> = {
@@ -133,6 +142,7 @@ const AREA_PREFIXES: Record<string, readonly string[]> = {
   'want-list': ['wantList'],
   privacy: ['privacy'],
   reports: ['report', 'myReports', 'adminReports'],
+  stats: ['stats'],
 };
 
 const EN_AREAS: Record<string, object> = {
@@ -150,6 +160,7 @@ const EN_AREAS: Record<string, object> = {
   'want-list': enWantList,
   privacy: enPrivacy,
   reports: enReports,
+  stats: enStats,
 };
 
 const ES_AREAS: Record<string, object> = {
@@ -167,6 +178,7 @@ const ES_AREAS: Record<string, object> = {
   'want-list': esWantList,
   privacy: esPrivacy,
   reports: esReports,
+  stats: esStats,
 };
 
 function placeholders(text: string): string[] {
@@ -1528,16 +1540,310 @@ describe('locale dictionaries', () => {
       );
     });
 
-    it('adds the data report to the analytics list in privacy.analyticsBody, with its category only, and keeps the rest', () => {
+    // run_20261219_180632: expected change. The bracketed list now ends with the stats page, with none of its numbers.
+    it('adds the data report and the stats page to the analytics list in privacy.analyticsBody, and keeps the rest', () => {
       expect(en['privacy.analyticsBody']).toContain(
-        '(signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only)',
+        '(signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers)',
       );
       expect(es['privacy.analyticsBody']).toContain(
-        'búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría)',
+        'búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría, y abrir tu página de estadísticas, sin ninguno de sus números)',
       );
       expect(en['privacy.analyticsBody']).toContain('40 characters');
       expect(es['privacy.analyticsBody']).toContain('40 caracteres');
       expect(en['privacy.analyticsBody']).toContain('PostHog');
+    });
+  });
+
+  describe('run_20261219_180632 criteria #3, #22: stats area copy', () => {
+    const COPY: Record<string, { en: string; es: string }> = {
+      'stats.title': { en: 'Your stats', es: 'Tus estadísticas' },
+      'stats.openLink': { en: 'See your stats', es: 'Ver tus estadísticas' },
+      'stats.loadingLabel': { en: 'Loading your stats', es: 'Cargando tus estadísticas' },
+      'stats.errorTitle': { en: 'We couldn’t load your stats.', es: 'No pudimos cargar tus estadísticas.' },
+      'stats.errorBody': {
+        en: 'Check your connection and try again.',
+        es: 'Revisa tu conexión e inténtalo de nuevo.',
+      },
+      'stats.retry': { en: 'Try again', es: 'Intentar de nuevo' },
+      'stats.emptyTitle': { en: 'No numbers yet', es: 'Aún no hay números' },
+      'stats.emptyBody': {
+        en: 'Mark coins as owned in any of your sets, or import the list you already keep in a spreadsheet. Your stats appear here.',
+        es: 'Marca monedas como tuyas en cualquiera de tus colecciones o importa la lista que ya llevas en una hoja de cálculo. Tus estadísticas aparecerán aquí.',
+      },
+      'stats.summaryLabel': { en: 'Summary', es: 'Resumen' },
+      'stats.tileCoinsOne': { en: 'coin', es: 'moneda' },
+      'stats.tileCoinsOther': { en: 'coins', es: 'monedas' },
+      'stats.tileThisYear': { en: 'added this year', es: 'añadidas este año' },
+      'stats.tileWeight': { en: 'total weight, all copies', es: 'peso total, todos los ejemplares' },
+      'stats.tilePaid': { en: 'paid', es: 'pagados' },
+      'stats.tilePaidPlusOne': { en: 'paid, plus {amount}', es: 'pagados, más {amount}' },
+      'stats.tilePaidPlusMany': { en: 'paid, plus {n} more currencies', es: 'pagados, más otras {n} divisas' },
+      'stats.sectionLabel': { en: 'Section', es: 'Sección' },
+      'stats.section.progress': { en: 'Progress', es: 'Progreso' },
+      'stats.section.countries': { en: 'Countries and years', es: 'Países y años' },
+      'stats.section.metals': { en: 'Metals', es: 'Metales' },
+      'stats.section.grades': { en: 'Grades', es: 'Conservación' },
+      'stats.section.spending': { en: 'Spending', es: 'Gasto' },
+      'stats.pickerLabel': { en: 'Show', es: 'Mostrar' },
+      'stats.pickerAll': { en: 'Whole collection', es: 'Todas tus monedas' },
+      'stats.ownCountOne': { en: 'You own 1 coin.', es: 'Tienes 1 moneda.' },
+      'stats.ownCountOther': { en: 'You own {n} coins.', es: 'Tienes {n} monedas.' },
+      'stats.biggestMonth': {
+        en: 'The biggest month was {period}, with {n} added.',
+        es: 'El mes con más altas fue {period}, con {n}.',
+      },
+      'stats.biggestQuarter': {
+        en: 'The biggest quarter was {period}, with {n} added.',
+        es: 'El trimestre con más altas fue {period}, con {n}.',
+      },
+      'stats.biggestYear': {
+        en: 'The biggest year was {period}, with {n} added.',
+        es: 'El año con más altas fue {period}, con {n}.',
+      },
+      'stats.quarter': { en: 'Q{q} {year}', es: 'T{q} {year}' },
+      'stats.allOnOneDay': { en: 'They were all added on {date}.', es: 'Todas se añadieron el {date}.' },
+      'stats.allInOneMonth': { en: 'They were all added in {period}.', es: 'Todas se añadieron en {period}.' },
+      'stats.chartLater': {
+        en: 'The chart starts once you add coins in another month.',
+        es: 'El gráfico empieza cuando añadas monedas en otro mes.',
+      },
+      'stats.legendAddedMonth': { en: 'added that month', es: 'añadidas ese mes' },
+      'stats.legendAddedQuarter': { en: 'added that quarter', es: 'añadidas ese trimestre' },
+      'stats.legendAddedYear': { en: 'added that year', es: 'añadidas ese año' },
+      'stats.legendBefore': { en: 'already owned', es: 'ya las tenías' },
+      'stats.bigDay': {
+        en: '{n} coins were added in one day, {date}.',
+        es: '{n} monedas se añadieron en un solo día, el {date}.',
+      },
+      'stats.noteAll': {
+        en: 'Built from the date each coin was last marked owned. Marking a coin again restarts its date, and coins you removed are not shown.',
+        es: 'Se calcula con la fecha en que marcaste cada moneda como tuya por última vez. Si la vuelves a marcar, la fecha empieza de nuevo, y las monedas que quitaste no aparecen.',
+      },
+      'stats.noteSet': {
+        en: 'Uses the coins in this set today. A coin you added to the set later counts from the day you owned it.',
+        es: 'Usa las monedas que esta colección tiene hoy. Una moneda que añadiste después cuenta desde el día en que la tuviste.',
+      },
+      'stats.setComplete': {
+        en: '{set} is {percent} complete: {n} of {total} coins.',
+        es: '{set} está al {percent}: {n} de {total} monedas.',
+      },
+      'stats.setNoneOwned': {
+        en: 'You don’t own any coins from this set yet.',
+        es: 'Aún no tienes ninguna moneda de esta colección.',
+      },
+      'stats.milestoneNotReached': { en: 'Not reached yet', es: 'Aún no' },
+      'stats.milestonesLabel': { en: 'Milestones', es: 'Hitos' },
+      'stats.showTable': { en: 'Show as table', es: 'Ver como tabla' },
+      'stats.hideTable': { en: 'Hide table', es: 'Ocultar tabla' },
+      'stats.colPeriod': { en: 'Period', es: 'Periodo' },
+      'stats.colAdded': { en: 'Added', es: 'Añadidas' },
+      'stats.colTotal': { en: 'Total', es: 'Total' },
+      'stats.colComplete': { en: 'Complete', es: 'Completado' },
+      'stats.colDecade': { en: 'Decade', es: 'Década' },
+      'stats.colCoins': { en: 'Coins', es: 'Monedas' },
+      'stats.colPaid': { en: 'Paid', es: 'Pagado' },
+      'stats.chartProgressAlt': {
+        en: 'Coins owned at the end of each period, from {first} in {firstPeriod} to {last} in {lastPeriod}.',
+        es: 'Monedas que tenías al final de cada periodo: de {first} en {firstPeriod} a {last} en {lastPeriod}.',
+      },
+      'stats.chartSetAlt': {
+        en: 'Completion of {set} at the end of each period, from {first} in {firstPeriod} to {last} in {lastPeriod}.',
+        es: 'Progreso de {set} al final de cada periodo: de {first} en {firstPeriod} a {last} en {lastPeriod}.',
+      },
+      'stats.chartYearsAlt': {
+        en: 'Coins by decade of issue. The {decade}s have the most, {n}.',
+        es: 'Monedas por década de emisión. La de {decade} tiene más: {n}.',
+      },
+      'stats.chartSpendingAlt': {
+        en: 'Paid per period in {currency}. The highest is {period}, {amount}.',
+        es: 'Pagado por periodo en {currency}. El más alto es {period}, {amount}.',
+      },
+      'stats.recentTitle': { en: 'Recent activity', es: 'Actividad reciente' },
+      'stats.thisMonth': { en: 'this month', es: 'este mes' },
+      'stats.thisYear': { en: 'this year', es: 'este año' },
+      'stats.perWeek': { en: 'a week on average', es: 'por semana de media' },
+      'stats.perWeekNoteOne': {
+        en: 'The average leaves out {date}, when {n} coins were added in one day.',
+        es: 'La media no cuenta el {date}, cuando se añadieron {n} monedas en un solo día.',
+      },
+      'stats.perWeekNoteMany': {
+        en: 'The average leaves out {days} days when {min} or more coins were added.',
+        es: 'La media no cuenta {days} días en los que se añadieron {min} monedas o más.',
+      },
+      'stats.countryTitle': { en: 'By country', es: 'Por país' },
+      'stats.countryTop': {
+        en: 'Your top country is {country}, with {n} of your {total} coins.',
+        es: 'Tu país con más monedas es {country}, con {n} de {total}.',
+      },
+      'stats.countryAll': { en: 'All your coins are from {country}.', es: 'Todas tus monedas son de {country}.' },
+      'stats.otherCountries': { en: 'Other ({n} countries)', es: 'Otros ({n} países)' },
+      'stats.otherDenominations': { en: 'Other ({n} denominations)', es: 'Otras ({n} denominaciones)' },
+      'stats.otherMetals': { en: 'Other ({n} materials)', es: 'Otros ({n} materiales)' },
+      'stats.rowOpensOne': {
+        en: '{label}, 1 coin. Open in Collection',
+        es: '{label}, 1 moneda. Abrir en Colección',
+      },
+      'stats.rowOpensOther': {
+        en: '{label}, {n} coins. Open in Collection',
+        es: '{label}, {n} monedas. Abrir en Colección',
+      },
+      'stats.denominationTitle': { en: 'By denomination', es: 'Por denominación' },
+      'stats.denominationCountry': { en: 'Country', es: 'País' },
+      'stats.yearsTitle': { en: 'By issue year', es: 'Por año de emisión' },
+      'stats.yearsTopOne': {
+        en: 'Your biggest decade is the {decade}s, with 1 coin.',
+        es: 'Tu década con más monedas es la de {decade}, con 1 moneda.',
+      },
+      'stats.yearsTopOther': {
+        en: 'Your biggest decade is the {decade}s, with {n} coins.',
+        es: 'Tu década con más monedas es la de {decade}, con {n} monedas.',
+      },
+      'stats.yearsHint': { en: 'Choose a bar to see its coins.', es: 'Elige una barra para ver sus monedas.' },
+      'stats.decade': { en: '{decade}s', es: '{decade}' },
+      'stats.before': { en: 'Before {year}', es: 'Antes de {year}' },
+      'stats.metalsTitle': { en: 'Metals and weight', es: 'Metales y peso' },
+      'stats.metalTopOne': {
+        en: '{metal} is your most common metal, in 1 coin.',
+        es: '{metal} es tu metal más común, en 1 moneda.',
+      },
+      'stats.metalTopOther': {
+        en: '{metal} is your most common metal, in {n} coins.',
+        es: '{metal} es tu metal más común, en {n} monedas.',
+      },
+      'stats.metalNone': {
+        en: 'None of your coins has a metal recorded.',
+        es: 'Ninguna de tus monedas tiene un metal registrado.',
+      },
+      'stats.withoutDataOne': { en: '1 coin without this data.', es: '1 moneda sin este dato.' },
+      'stats.withoutDataOther': { en: '{n} coins without this data.', es: '{n} monedas sin este dato.' },
+      'stats.weightLabel': {
+        en: 'total weight, counting all copies',
+        es: 'peso total, contando todos los ejemplares',
+      },
+      'stats.weightMissingOne': {
+        en: '1 coin has no weight recorded and is not included.',
+        es: '1 moneda no tiene peso registrado y no se incluye.',
+      },
+      'stats.weightMissingOther': {
+        en: '{n} coins have no weight recorded and are not included.',
+        es: '{n} monedas no tienen peso registrado y no se incluyen.',
+      },
+      'stats.weightNone': {
+        en: 'None of your coins has a weight recorded.',
+        es: 'Ninguna de tus monedas tiene un peso registrado.',
+      },
+      'stats.gradesTop': {
+        en: 'You graded {n} of {total} coins. {grade} is the most common grade.',
+        es: 'Has indicado la conservación de {n} de {total} monedas. La más común es {grade}.',
+      },
+      'stats.gradesNone': {
+        en: 'None of your coins has a grade yet.',
+        es: 'Aún no has indicado la conservación de ninguna moneda.',
+      },
+      'stats.gradesHowTo': {
+        en: 'Open a coin you own and choose Edit details to add its grade.',
+        es: 'Abre una moneda que tengas y elige Editar detalles para añadir su conservación.',
+      },
+      'stats.ungraded': { en: 'Ungraded', es: 'Sin indicar' },
+      'stats.belowMinOne': {
+        en: '1 coin is below the minimum grade of one of your sets.',
+        es: '1 moneda está por debajo de la conservación mínima de una de tus colecciones.',
+      },
+      'stats.belowMinOther': {
+        en: '{n} coins are below the minimum grade of one of your sets.',
+        es: '{n} monedas están por debajo de la conservación mínima de una de tus colecciones.',
+      },
+      'stats.belowMinUngraded': {
+        en: 'A coin without a grade counts as below.',
+        es: 'Una moneda sin conservación indicada cuenta como inferior.',
+      },
+      'stats.belowMinLink': { en: 'See “Upgrade wanted”', es: 'Ver “Por mejorar”' },
+      'stats.currencyLabel': { en: 'Currency', es: 'Divisa' },
+      'stats.pricedOne': {
+        en: '1 coin has a price in {currency}.',
+        es: '1 moneda tiene precio en {currency}.',
+      },
+      'stats.pricedOther': {
+        en: '{n} coins have a price in {currency}.',
+        es: '{n} monedas tienen precio en {currency}.',
+      },
+      'stats.pricedSeveral': {
+        en: 'Coins with a price: {list}. Currencies are never converted.',
+        es: 'Monedas con precio: {list}. Las divisas nunca se convierten.',
+      },
+      'stats.totalPaid': { en: 'total paid, all copies', es: 'total pagado, todos los ejemplares' },
+      'stats.averagePaid': { en: 'average per coin', es: 'media por moneda' },
+      'stats.mostExpensive': { en: 'most expensive:', es: 'la más cara:' },
+      'stats.spendByMonth': { en: 'By month', es: 'Por mes' },
+      'stats.spendByQuarter': { en: 'By quarter', es: 'Por trimestre' },
+      'stats.spendByYear': { en: 'By year', es: 'Por año' },
+      'stats.spendDateNote': {
+        en: 'By the date each coin was marked owned, not the date you paid.',
+        es: 'Según la fecha en que marcaste cada moneda como tuya, no la fecha en que la pagaste.',
+      },
+      'stats.spendBySet': { en: 'By set', es: 'Por colección' },
+      'stats.spendSetNote': { en: 'A coin in two sets counts in both.', es: 'Una moneda que está en dos colecciones cuenta en ambas.' },
+      'stats.moreSetsOne': { en: '1 more set not shown.', es: '1 colección más sin mostrar.' },
+      'stats.moreSetsOther': { en: '{n} more sets not shown.', es: '{n} colecciones más sin mostrar.' },
+      'stats.smallTitle': { en: 'Your collection so far', es: 'Tu colección hasta ahora' },
+      'stats.smallCountries': { en: 'By country: {list}.', es: 'Por país: {list}.' },
+      'stats.smallYears': { en: 'Issue years: {from} to {to}.', es: 'Años de emisión: de {from} a {to}.' },
+      'stats.smallYear': { en: 'Issue year: {year}.', es: 'Año de emisión: {year}.' },
+      'stats.smallMetals': { en: 'By metal: {list}.', es: 'Por metal: {list}.' },
+      'stats.smallGraded': { en: 'Graded: {n} of {total}.', es: 'Con conservación indicada: {n} de {total}.' },
+      'stats.smallNote': { en: 'Charts appear once you own {n} coins.', es: 'Los gráficos aparecen cuando tengas {n} monedas.' },
+    };
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps every key in the stats area files, and the area holds nothing else', () => {
+      for (const [key, text] of Object.entries(COPY)) {
+        expect((enStats as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esStats as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+      expect(Object.keys(enStats).sort()).toEqual(Object.keys(COPY).sort());
+      expect(Object.keys(esStats).sort()).toEqual(Object.keys(COPY).sort());
+    });
+
+    it('uses the same {placeholders} in en and es for every stats key', () => {
+      for (const key of Object.keys(COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['stats.setComplete'])).toEqual(['{n}', '{percent}', '{set}', '{total}']);
+      expect(placeholders(en['stats.yearsTopOther'])).toEqual(['{decade}', '{n}']);
+      expect(placeholders(en['stats.yearsTopOne'])).toEqual(['{decade}']);
+      expect(placeholders(en['stats.metalTopOther'])).toEqual(['{metal}', '{n}']);
+      expect(placeholders(en['stats.perWeekNoteMany'])).toEqual(['{days}', '{min}']);
+      expect(placeholders(en['stats.tileCoinsOne'])).toEqual([]);
+    });
+
+    it('uses curly quotes where the brief does', () => {
+      expect(en['stats.errorTitle']).toContain('’');
+      expect(en['stats.setNoneOwned']).toContain('’');
+      expect(en['stats.belowMinLink']).toContain('“');
+      expect(en['stats.belowMinLink']).toContain('”');
+      expect(es['stats.belowMinLink']).toContain('“');
+    });
+
+    it('translates the stats copy into Spanish text that differs from the English, apart from a few shared words', () => {
+      const SAME = ['stats.colTotal'];
+      for (const key of Object.keys(COPY)) {
+        if (SAME.includes(key)) continue;
+        expect(es[key], key).not.toBe(en[key]);
+      }
+    });
+
+    it('does not name the stats page in any other area, and reuses grade.short.* for grades', () => {
+      for (const area of ['common', 'collection', 'want-list'] as const) {
+        const stray = Object.keys(EN_AREAS[area]).filter((key) => key.startsWith('stats.'));
+        expect(stray, `stats keys in ${area}`).toEqual([]);
+      }
+      expect(en['grade.short.UNC']).toBe('UNC');
     });
   });
 });

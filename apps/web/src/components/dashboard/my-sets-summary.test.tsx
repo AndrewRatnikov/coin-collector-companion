@@ -3,9 +3,11 @@
  * Contract source: runs/run_20261018_105617/plan.md § Interface Contract → Component: MySetsSummary
  *                   runs/run_20261120_215525/plan.md § Interface Contract → Component: MySetsSummary (MODIFY)
  *                   runs/run_20261129_232630/plan.md § Interface Contract → Component: MySetsSummary (MODIFY)
+ *                   runs/run_20261219_180632/plan.md § Interface Contract → Component: MySetsSummary (MODIFY)
  * Covers criteria: #4 (three tiles, closest excludes complete, complete state) (from prd.md);
  *                  #13 (run_20261120_215525: the tile link opens /want-list whenever uniqueMissingCount > 0)
  *                  #2 (run_20261129_232630: the desktop strip keeps the tiles; the phone strip is new)
+ *                  #21a (run_20261219_180632: "See your stats" in the third tile and last in the phone strip)
  * Fixture-only change (run_20261102_194108): the UserSetListItem factory gains `minGrade: null`.
  * run_20261120_215525: the four link tests are rewritten to the uniqueMissingCount rule; the rest is unchanged.
  * run_20261129_232630: every earlier test is unchanged (the desktop strip keeps every tile testid); a new
@@ -309,5 +311,59 @@ describe('MySetsSummary: phone strip (run_20261129_232630 criterion 2)', () => {
 
     expect(screen.getByTestId('dashboard-strip-missing')).toBeInTheDocument();
     expect(screen.queryByTestId('dashboard-strip-closest')).not.toBeInTheDocument();
+  });
+});
+
+describe('MySetsSummary: stats links (run_20261219_180632 criterion 21a)', () => {
+  const ONE_SET = [makeSet({ id: 's1', name: 'Set', ownedCount: 1, totalCount: 4 })];
+
+  it('shows "See your stats" in the third tile, next to the Collection link', () => {
+    renderSummary(ONE_SET);
+
+    const tile = screen.getByTestId('dashboard-tile-collection');
+    const link = within(tile).getByTestId('dashboard-tile-stats-link');
+    expect(link).toHaveAttribute('href', '/dashboard/stats');
+    expect(link).toHaveTextContent('See your stats');
+    expect(within(tile).getByTestId('dashboard-tile-collection-link')).toHaveAttribute('href', '/collection');
+  });
+
+  it('keeps the two tile links distinct', () => {
+    renderSummary(ONE_SET);
+
+    expect(screen.getByTestId('dashboard-tile-stats-link')).not.toBe(
+      screen.getByTestId('dashboard-tile-collection-link'),
+    );
+    expect(screen.getByTestId('dashboard-tile-collection-link')).toHaveTextContent('Open Collection');
+  });
+
+  it('shows the strip link last in the phone strip', () => {
+    renderSummary(ONE_SET);
+
+    const strip = screen.getByTestId('dashboard-strip-phone');
+    const link = within(strip).getByTestId('dashboard-strip-stats-link');
+    expect(link).toHaveAttribute('href', '/dashboard/stats');
+    expect(link).toHaveTextContent('See your stats');
+    const missing = screen.getByTestId('dashboard-strip-missing');
+    expect(missing.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const closest = screen.getByTestId('dashboard-strip-closest');
+    expect(closest.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows both links with no condition of their own: nothing owned, nothing missing', () => {
+    renderSummary([makeSet({ id: 'e', name: 'Empty', ownedCount: 0, totalCount: 0 })], {
+      uniqueMissingCount: 0,
+      collectionCount: 0,
+      suggestedSet: null,
+    });
+
+    expect(screen.getByTestId('dashboard-tile-stats-link')).toHaveAttribute('href', '/dashboard/stats');
+    expect(screen.getByTestId('dashboard-strip-stats-link')).toHaveAttribute('href', '/dashboard/stats');
+  });
+
+  it('shows both links when every set is complete', () => {
+    renderSummary([makeSet({ id: 'done', name: 'Done', ownedCount: 5, totalCount: 5 })]);
+
+    expect(screen.getByTestId('dashboard-tile-stats-link')).toBeInTheDocument();
+    expect(screen.getByTestId('dashboard-strip-stats-link')).toBeInTheDocument();
   });
 });

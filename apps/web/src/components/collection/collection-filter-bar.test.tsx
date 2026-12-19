@@ -1,7 +1,8 @@
 /**
  * Tests for: CollectionFilterBar (Spares chip, and the existing chips it must keep)
  * Contract source: plan.md § Interface Contract → Component: CollectionFilterBar
- * Covers criteria: #19 (from prd.md)
+ *                   runs/run_20261219_180632/plan.md § Page: /collection (MODIFY), yearsInitiallyOpen
+ * Covers criteria: #19 (from prd.md); #14 (run_20261219_180632: Years row open from a link)
  *
  * CONTRACT_GAPS: none
  */
@@ -124,5 +125,37 @@ describe('CollectionFilterBar: existing controls', () => {
     expect(screen.getByTestId('collection-search')).toBeInTheDocument();
     expect(screen.getByTestId('collection-country-chip-all')).toHaveTextContent('9');
     expect(screen.getByTestId('collection-country-chip')).toHaveAttribute('data-country', 'USA');
+  });
+});
+
+describe('CollectionFilterBar: yearsInitiallyOpen (run_20261219_180632)', () => {
+  it('starts with the Years row closed by default', () => {
+    setup();
+    expect(screen.getByTestId('collection-years-toggle')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('collection-years').className).toContain('max-[899px]:hidden');
+  });
+
+  it('starts with the Years row open when yearsInitiallyOpen is true', () => {
+    setup({ yearsInitiallyOpen: true });
+    expect(screen.getByTestId('collection-years-toggle')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('collection-years').className).not.toContain('max-[899px]:hidden');
+  });
+
+  it('is only the initial value: the toggle still closes the row', async () => {
+    const user = userEvent.setup();
+    setup({ yearsInitiallyOpen: true });
+
+    await user.click(screen.getByTestId('collection-years-toggle'));
+
+    expect(screen.getByTestId('collection-years-toggle')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('shows the filled-in years from the filters', () => {
+    setup({
+      yearsInitiallyOpen: true,
+      filters: { ...EMPTY_COLLECTION_FILTERS, yearFrom: '1940', yearTo: '1949' },
+    });
+    expect(screen.getByTestId('collection-year-from')).toHaveValue('1940');
+    expect(screen.getByTestId('collection-year-to')).toHaveValue('1949');
   });
 });

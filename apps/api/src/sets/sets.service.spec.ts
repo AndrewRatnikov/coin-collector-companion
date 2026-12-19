@@ -359,6 +359,89 @@ describe('SetsService', () => {
     });
   });
 
+  describe('getMemberships (criterion #4 from run_20261219_180632/prd.md)', () => {
+    it('makes exactly one Prisma call: userSet.findMany scoped to the caller with the contract select', async () => {
+      mockPrismaService.userSet.findMany.mockResolvedValue([]);
+
+      await service.getMemberships('user-1');
+
+      expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.userSet.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        select: { id: true, name: true, minGrade: true, coins: { select: { coinId: true } } },
+      });
+      expect(mockPrismaService.userSetCoin.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.ownership.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes the query to whichever user is asking', async () => {
+      mockPrismaService.userSet.findMany.mockResolvedValue([]);
+
+      await service.getMemberships('user-2');
+
+      const call = mockPrismaService.userSet.findMany.mock.calls[0][0];
+      expect(call.where).toEqual({ userId: 'user-2' });
+    });
+
+    it('maps each row to exactly id, name, minGrade and coinIds', async () => {
+      mockPrismaService.userSet.findMany.mockResolvedValue([
+        {
+          id: 'set-1',
+          name: 'Wheat',
+          minGrade: 'VF',
+          coins: [{ coinId: 'coin-a' }, { coinId: 'coin-b' }],
+        },
+        { id: 'set-2', name: 'Other', minGrade: null, coins: [{ coinId: 'coin-c' }] },
+      ]);
+
+      const result = await service.getMemberships('user-1');
+
+      expect(result).toEqual([
+        { id: 'set-1', name: 'Wheat', minGrade: 'VF', coinIds: ['coin-a', 'coin-b'] },
+        { id: 'set-2', name: 'Other', minGrade: null, coinIds: ['coin-c'] },
+      ]);
+      for (const entry of result) {
+        expect(Object.keys(entry).sort()).toEqual(['coinIds', 'id', 'minGrade', 'name']);
+      }
+    });
+
+    it('does not leak extra fields of the row', async () => {
+      mockPrismaService.userSet.findMany.mockResolvedValue([
+        { id: 'set-1', name: 'Wheat', minGrade: null, userId: 'user-1', createdAt: new Date(), coins: [] },
+      ]);
+
+      const [entry] = await service.getMemberships('user-1');
+
+      expect(entry).not.toHaveProperty('userId');
+      expect(entry).not.toHaveProperty('createdAt');
+      expect(entry).not.toHaveProperty('coins');
+    });
+
+    it('gives a set with no coins an empty coinIds list', async () => {
+      mockPrismaService.userSet.findMany.mockResolvedValue([
+        { id: 'set-1', name: 'Empty', minGrade: null, coins: [] },
+      ]);
+
+      const result = await service.getMemberships('user-1');
+
+      expect(result).toEqual([{ id: 'set-1', name: 'Empty', minGrade: null, coinIds: [] }]);
+    });
+
+    it('returns an empty list for a user with no sets, and keeps one query for many sets', async () => {
+      mockPrismaService.userSet.findMany.mockResolvedValue([]);
+      expect(await service.getMemberships('user-1')).toEqual([]);
+
+      mockPrismaService.userSet.findMany.mockClear();
+      mockPrismaService.userSet.findMany.mockResolvedValue(
+        Array.from({ length: 25 }, (_, i) => ({ id: `s${i}`, name: `S${i}`, minGrade: null, coins: [] })),
+      );
+      const result = await service.getMemberships('user-1');
+
+      expect(result).toHaveLength(25);
+      expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('getSummary (criteria #3, #7 from run_20261018_105617/prd.md)', () => {
     const canonical = (id: string, name: string, coins: number) => ({
       id,

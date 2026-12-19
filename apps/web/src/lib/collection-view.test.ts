@@ -2,12 +2,15 @@
  * Tests for: lib/collection-view (pure filter, chip-count, grouping, subgroup-open and session-merge logic)
  * Contract source: runs/run_20261019_073415/plan.md § Interface Contract → Module: collection-view
  *                   runs/run_20261212_220243/plan.md § Interface Contract → Web lib: collection view
- * Covers criteria: #2, #3, #4, #5, #6, #8 (from runs/run_20261019_073415/prd.md); #18, #19 (from runs/run_20261212_220243/prd.md)
+ *                   runs/run_20261219_180632/plan.md § Interface Contract → Page: /collection (MODIFY)
+ * Covers criteria: #2, #3, #4, #5, #6, #8 (from runs/run_20261019_073415/prd.md); #18, #19 (from runs/run_20261212_220243/prd.md);
+ *                  #14 (run_20261219_180632: filtersFromSearch, stripFilterParams)
  * Fixture-only change (run_20261102_194108): the OwnershipItem factory gains `grade: null`.
  * run_20261121_170400: groupCollection orders denomination subgroups by face value (criterion #9).
  * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  * run_20261212_220243: EMPTY_COLLECTION_FILTERS gains sparesOnly; new blocks for isSpare, getSparesCount,
  * the Spares filter in filterCollection/getCountryChips, and getCollectionTotals.
+ * run_20261219_180632: new blocks for filtersFromSearch and stripFilterParams at the end.
  *
  * CONTRACT_GAPS: none
  */
@@ -18,6 +21,7 @@ import {
   DEFAULT_OPEN_SUBGROUPS,
   EMPTY_COLLECTION_FILTERS,
   filterCollection,
+  filtersFromSearch,
   getCollectionTotals,
   getCountryChips,
   getSparesCount,
@@ -30,6 +34,7 @@ import {
   matchesCollectionSearch,
   mergeSessionRemoved,
   sanitizeYearInput,
+  stripFilterParams,
   type CollectionViewFilters,
 } from '@/lib/collection-view';
 
@@ -624,5 +629,99 @@ describe('isSubgroupOpen', () => {
   it('only applies an override to its own key', () => {
     expect(isSubgroupOpen(5, 'other', false, { k: true })).toBe(false);
     expect(isSubgroupOpen(0, 'other', false, { k: false })).toBe(true);
+  });
+});
+
+describe('filtersFromSearch (run_20261219_180632, R28)', () => {
+  const COUNTRIES = ['Ukraine', 'USA', 'Côte d’Ivoire'];
+
+  it('returns the empty filters for an empty search', () => {
+    expect(filtersFromSearch('', COUNTRIES)).toEqual(EMPTY_COLLECTION_FILTERS);
+    expect(filtersFromSearch('?', COUNTRIES)).toEqual(EMPTY_COLLECTION_FILTERS);
+  });
+
+  it('reads a country that matches exactly, with or without the leading ?', () => {
+    expect(filtersFromSearch('?country=USA', COUNTRIES)).toEqual({ ...EMPTY_COLLECTION_FILTERS, country: 'USA' });
+    expect(filtersFromSearch('country=Ukraine', COUNTRIES)).toEqual({ ...EMPTY_COLLECTION_FILTERS, country: 'Ukraine' });
+  });
+
+  it('reads an encoded country name', () => {
+    expect(filtersFromSearch(`?country=${encodeURIComponent('Côte d’Ivoire')}`, COUNTRIES).country).toBe('Côte d’Ivoire');
+  });
+
+  it('ignores a country that is not in the list, without repairing it', () => {
+    expect(filtersFromSearch('?country=usa', COUNTRIES).country).toBeNull();
+    expect(filtersFromSearch('?country=Canada', COUNTRIES).country).toBeNull();
+    expect(filtersFromSearch('?country=USA%20', COUNTRIES).country).toBeNull();
+  });
+
+  it('reads both years when each is exactly four digits', () => {
+    expect(filtersFromSearch('?yearFrom=1940&yearTo=1949', COUNTRIES)).toEqual({
+      ...EMPTY_COLLECTION_FILTERS,
+      yearFrom: '1940',
+      yearTo: '1949',
+    });
+  });
+
+  it('reads a single year on its own', () => {
+    expect(filtersFromSearch('?yearTo=1889', COUNTRIES)).toEqual({ ...EMPTY_COLLECTION_FILTERS, yearTo: '1889' });
+    expect(filtersFromSearch('?yearFrom=2001', COUNTRIES)).toEqual({ ...EMPTY_COLLECTION_FILTERS, yearFrom: '2001' });
+  });
+
+  it.each(['19a0', '194', '19400', '', ' 1940', '-194', '1940.0'])('ignores the year %j', (value) => {
+    const result = filtersFromSearch(`?yearFrom=${encodeURIComponent(value)}&yearTo=${encodeURIComponent(value)}`, COUNTRIES);
+    expect(result.yearFrom).toBe('');
+    expect(result.yearTo).toBe('');
+  });
+
+  it('judges each parameter on its own: a bad year does not drop a good country or the other year', () => {
+    expect(filtersFromSearch('?country=USA&yearFrom=19a0&yearTo=1949', COUNTRIES)).toEqual({
+      ...EMPTY_COLLECTION_FILTERS,
+      country: 'USA',
+      yearTo: '1949',
+    });
+    expect(filtersFromSearch('?country=Nowhere&yearFrom=1940', COUNTRIES)).toEqual({
+      ...EMPTY_COLLECTION_FILTERS,
+      yearFrom: '1940',
+    });
+  });
+
+  it('never sets query or sparesOnly, and ignores other parameters', () => {
+    const result = filtersFromSearch('?query=cent&sparesOnly=true&section=grades&country=USA', COUNTRIES);
+    expect(result.query).toBe('');
+    expect(result.sparesOnly).toBe(false);
+    expect(result.country).toBe('USA');
+  });
+
+  it('matches against the list it is given', () => {
+    expect(filtersFromSearch('?country=USA', ['Ukraine']).country).toBeNull();
+    expect(filtersFromSearch('?country=USA', []).country).toBeNull();
+  });
+});
+
+describe('stripFilterParams (run_20261219_180632, R28)', () => {
+  it('returns an empty string when nothing is left', () => {
+    expect(stripFilterParams('?country=USA&yearFrom=1940&yearTo=1949')).toBe('');
+    expect(stripFilterParams('country=USA')).toBe('');
+    expect(stripFilterParams('')).toBe('');
+    expect(stripFilterParams('?')).toBe('');
+  });
+
+  it('removes each of the three parameters on their own', () => {
+    expect(stripFilterParams('?country=USA&x=1')).toBe('?x=1');
+    expect(stripFilterParams('?yearFrom=1940&x=1')).toBe('?x=1');
+    expect(stripFilterParams('?x=1&yearTo=1949')).toBe('?x=1');
+  });
+
+  it('keeps every other parameter, in order', () => {
+    expect(stripFilterParams('?a=1&country=USA&b=2&yearFrom=1940&c=3')).toBe('?a=1&b=2&c=3');
+  });
+
+  it('returns the search unchanged when it has none of the three', () => {
+    expect(stripFilterParams('?a=1&b=2')).toBe('?a=1&b=2');
+  });
+
+  it('strips a value that filtersFromSearch would have ignored too', () => {
+    expect(stripFilterParams('?country=Nowhere&yearFrom=19a0')).toBe('');
   });
 });

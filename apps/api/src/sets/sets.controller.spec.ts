@@ -4,10 +4,12 @@
  *                   runs/run_20260720_070901/plan.md § Interface Contract (Controller: SetsController)
  *                   runs/run_20260720_142942/plan.md § Interface Contract (Controller: SetsController — new handler)
  *                   runs/run_20261018_105617/plan.md § Interface Contract (API: GET /api/v1/sets/summary)
+ *                   runs/run_20261219_180632/plan.md § Interface Contract (Endpoint: GET /api/v1/sets/memberships)
  * Covers criteria: #1, #2, #8, #9 (from runs/run_20260719_200109/prd.md)
  *                   #1, #2, #7, #8, #9, #10, #11, #12 (from runs/run_20260720_070901/prd.md)
  *                   #9 (from runs/run_20260720_142942/prd.md)
  *                   #3 (from runs/run_20261018_105617/prd.md)
+ *                   #4 (from runs/run_20261219_180632/prd.md: getMemberships)
  *
  * CONTRACT_GAP: none.
  *
@@ -21,6 +23,9 @@
  * matching, which a direct controller-instance unit test (no HTTP layer) cannot exercise; the
  * `GET /sets/summary` route is exercised over HTTP in test/sets-summary.e2e-spec.ts. No real
  * network/DB call anywhere in this file.
+ *
+ * run_20261219_180632: the route path and its position among the handlers are read from the Nest route
+ * metadata (the 'path' key), which needs no HTTP server; the e2e spec covers the real matching.
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
@@ -39,6 +44,7 @@ describe('SetsController', () => {
   let mockSetsService: {
     findAllForUser: jest.Mock;
     getSummary: jest.Mock;
+    getMemberships: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
     remove: jest.Mock;
@@ -56,6 +62,7 @@ describe('SetsController', () => {
     mockSetsService = {
       findAllForUser: jest.fn(),
       getSummary: jest.fn(),
+      getMemberships: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       remove: jest.fn(),
@@ -135,6 +142,14 @@ describe('SetsController', () => {
     });
   });
 
+  describe('@Public() metadata — getMemberships (criterion #4 from run_20261219_180632/prd.md)', () => {
+    const reflector = new Reflector();
+
+    it('does NOT mark getMemberships as public — the memberships are the caller own', () => {
+      expect(reflector.get<boolean>(IS_PUBLIC_KEY, controller.getMemberships)).toBeFalsy();
+    });
+  });
+
   describe('findAll (criterion #1 from run_20260719_200109/prd.md)', () => {
     it('delegates the caller userId to setsService.findAllForUser and returns its result unchanged', async () => {
       const serviceResult = [{ id: 'set-1', userId: 'user-1', name: 'My Set' }];
@@ -172,6 +187,54 @@ describe('SetsController', () => {
       expect(mockSetsService.getSummary).toHaveBeenCalledWith('user-2');
       expect(mockSetsService.getSummary).not.toHaveBeenCalledWith('user-1');
       expect(result).toBe(serviceResult);
+    });
+  });
+
+  describe('getMemberships (criterion #4 from run_20261219_180632/prd.md)', () => {
+    it('delegates the caller userId to setsService.getMemberships and returns its result unchanged', async () => {
+      const serviceResult = [{ id: 'set-1', name: 'Wheat', minGrade: 'VF', coinIds: ['c1', 'c2'] }];
+      mockSetsService.getMemberships.mockResolvedValue(serviceResult);
+
+      const result = await controller.getMemberships(user);
+
+      expect(mockSetsService.getMemberships).toHaveBeenCalledTimes(1);
+      expect(mockSetsService.getMemberships).toHaveBeenCalledWith('user-1');
+      expect(result).toBe(serviceResult);
+    });
+
+    it('passes the userId of whichever caller made the request', async () => {
+      const otherUser: AuthenticatedUser = { userId: 'user-2', email: 'b@example.com' };
+      mockSetsService.getMemberships.mockResolvedValue([]);
+
+      await controller.getMemberships(otherUser);
+
+      expect(mockSetsService.getMemberships).toHaveBeenCalledWith('user-2');
+      expect(mockSetsService.getMemberships).not.toHaveBeenCalledWith('user-1');
+    });
+
+    it('is routed at GET /sets/memberships', () => {
+      expect(Reflect.getMetadata('path', controller.getMemberships)).toBe('memberships');
+      // RequestMethod.GET is 0 in Nest.
+      expect(Reflect.getMetadata('method', controller.getMemberships)).toBe(0);
+    });
+
+    it('is declared after getWantList and before every route that starts with a :id parameter', () => {
+      const proto = SetsController.prototype as unknown as Record<string, unknown>;
+      const names = Object.getOwnPropertyNames(proto).filter(
+        (name) => name !== 'constructor' && typeof proto[name] === 'function',
+      );
+      const pathOf = (name: string): string | undefined =>
+        Reflect.getMetadata('path', proto[name] as object) as string | undefined;
+
+      const memberships = names.indexOf('getMemberships');
+      const wants = names.indexOf('getWantList');
+      const idRoutes = names.filter((name) => (pathOf(name) ?? '').startsWith(':'));
+
+      expect(memberships).toBeGreaterThan(wants);
+      expect(idRoutes.length).toBeGreaterThan(0);
+      for (const name of idRoutes) {
+        expect(memberships).toBeLessThan(names.indexOf(name));
+      }
     });
   });
 

@@ -4,8 +4,10 @@
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Type: AnalyticsEvents['catalog_no_results']
  *                   runs/run_20261202_211025/plan.md § Interface Contract → Analytics: analytics.ts
  *                   runs/run_20261211_063437/plan.md § AnalyticsEvents['collection_import_confirmed']
+ *                   runs/run_20261219_180632/plan.md § Interface Contract → Analytics (stats_viewed)
  * Covers criteria: #4, #5, #6, #7, #9 (first touch), #13 (from prd.md), and #1 of run_20261123_220432,
- *                  #22 of run_20261202_211025 (user_signed_up carries method), #26 of run_20261211_063437
+ *                  #22 of run_20261202_211025 (user_signed_up carries method), #26 of run_20261211_063437,
+ *                  #3 of run_20261219_180632 (stats_viewed carries no properties)
  *
  * CONTRACT_GAP: none.
  *
@@ -149,6 +151,14 @@ describe('stripUrlQuery', () => {
 
     expect(mod.stripUrlQuery('https://example.com/auth/callback?returnTo=%2Fsets&new=1')).toBe(
       'https://example.com/auth/callback',
+    );
+  });
+
+  it('drops the section key of the stats page URL', async () => {
+    const { mod } = await load();
+
+    expect(mod.stripUrlQuery('https://example.com/dashboard/stats?section=spending')).toBe(
+      'https://example.com/dashboard/stats',
     );
   });
 });
@@ -308,6 +318,16 @@ describe('initAnalytics: on with a token', () => {
     expect(posthog.capture).toHaveBeenNthCalledWith(2, 'coins_marked_owned', { via: 'bulk', count: 7 });
   });
 
+  it('track captures stats_viewed with an empty property object', async () => {
+    const { mod, posthog } = await load();
+    await mod.initAnalytics();
+
+    mod.track('stats_viewed', {});
+
+    expect(posthog.capture).toHaveBeenCalledTimes(1);
+    expect(posthog.capture).toHaveBeenCalledWith('stats_viewed', {});
+  });
+
   it('track captures user_signed_up with the exact channel and method', async () => {
     const { mod, posthog } = await load();
     await mod.initAnalytics();
@@ -361,6 +381,18 @@ describe('event typing', () => {
     mod.track('unknown_event', {});
     // @ts-expect-error name is not a property of set_created
     mod.track('set_created', { method: 'blank', coin_count: 1, name: 'x' });
+
+    expect(true).toBe(true);
+  });
+
+  it('stats_viewed takes no properties at all (run_20261219_180632)', async () => {
+    const { mod } = await load();
+
+    mod.track('stats_viewed', {});
+    // @ts-expect-error stats_viewed carries no numbers, so coins is not allowed
+    mod.track('stats_viewed', { coins: 12 });
+    // @ts-expect-error properties are required, even if empty
+    mod.track('stats_viewed');
 
     expect(true).toBe(true);
   });
