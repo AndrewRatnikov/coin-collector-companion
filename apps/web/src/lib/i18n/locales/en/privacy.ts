@@ -14,7 +14,7 @@ const privacy = {
     'When something breaks, an error report goes to Sentry. It carries no email, IP address, cookies, form contents or page addresses with their query part. Some visits also send a replay of the page layout with all text, inputs and images hidden.',
   'privacy.analyticsHeading': 'Visit counts',
   'privacy.analyticsBody':
-    'PostHog counts visits and a few actions (signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only). For a catalog search that finds nothing it receives only the filters and the search text, shortened to 40 characters. It sets no cookies, stores nothing in your browser, and never receives your email, account id or set names.',
+    'PostHog counts visits and a few actions (signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers). For a catalog search that finds nothing it receives only the filters and the search text, shortened to 40 characters. It sets no cookies, stores nothing in your browser, and never receives your email, account id or set names.',
 } as const;
 
 export default privacy;

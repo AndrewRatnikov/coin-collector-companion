@@ -5,6 +5,7 @@ import type {
   CanonicalSetSummary,
   GapViewResponse,
   PublicSetsResponse,
+  SetMembership,
   SetSourceUpdates,
   UserSetCoinSummary,
   UserSetDetail,
@@ -62,6 +63,13 @@ export class SetsController {
   @ApiOkResponse({ description: "Want list across all of the caller's sets" })
   getWantList(@CurrentUser() user: AuthenticatedUser): Promise<WantListResponse> {
     return this.setsService.getWantList(user.userId);
+  }
+
+  @Get('memberships')
+  @ApiOperation({ summary: "Which coins each of the caller's sets holds (coin ids only)" })
+  @ApiOkResponse({ description: "The caller's sets with id, name, minGrade and coinIds; sets with no coins included" })
+  getMemberships(@CurrentUser() user: AuthenticatedUser): Promise<SetMembership[]> {
+    return this.setsService.getMemberships(user.userId);
   }
 
   @Public()

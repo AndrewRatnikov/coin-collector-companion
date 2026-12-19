@@ -125,6 +125,9 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-15](2026-12-15-report-shown-value-stored-raw-and-language-free.md) | A report's shown value is stored raw and language-free, as text or JSON | Accepted |
 | [2026-12-15](2026-12-15-admin-report-queue-caps-reports-then-groups-by-coin.md) | The admin report queue takes the 200 oldest reports, then groups them by coin | Accepted |
 | [2026-12-15](2026-12-15-sheet-right-side-opts-in-to-focus-footer-and-wide-size.md) | `Sheet`'s right side can opt in to focus handling, a footer, a description and a wide size | Accepted |
+| [2026-12-19](2026-12-19-stats-computed-in-browser-from-collection-and-set-memberships.md) | The stats page computes everything in the browser from the cached collection and one ids-only endpoint | Accepted |
+| [2026-12-19](2026-12-19-stats-charts-are-hand-written-svg-with-pure-layout.md) | Stats charts are hand-written SVG with pure layout functions, not a chart library | Accepted |
+| [2026-12-19](2026-12-19-collection-reads-link-filters-from-url-once.md) | Collection reads country and year filters from its URL once, and drops them on the first filter change | Accepted |
 
 ## Where else decisions live
 

@@ -4,6 +4,7 @@ import type {
   CreateSetRequestBody,
   GapViewResponse,
   PatchSetCoinsRequest,
+  SetMembership,
   SetSourceUpdates,
   UserSetCoinSummary,
   UserSetListItem,
@@ -24,6 +25,11 @@ export async function getSetsSummary(): Promise<UserSetsSummaryResponse> {
 /** The combined want list across every set the caller owns. */
 export async function getWantList(): Promise<WantListResponse> {
   return apiFetch<WantListResponse>('/sets/wants');
+}
+
+/** Which coins each of the caller's sets holds (coin ids only). */
+export async function getSetMemberships(): Promise<SetMembership[]> {
+  return apiFetch<SetMembership[]>('/sets/memberships');
 }
 
 export async function createSet(body: CreateSetRequestBody): Promise<UserSetSummary> {

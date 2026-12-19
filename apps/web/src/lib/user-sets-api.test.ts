@@ -5,10 +5,12 @@
  *                   runs/run_20261103_192441/plan.md § Interface Contract → Module: user-sets-api (MODIFY)
  *                   runs/run_20261109_220451/plan.md § Interface Contract → Function: getCanonicalSetGaps
  *                   runs/run_20261120_215525/plan.md § Interface Contract → Module: user-sets-api.ts (MODIFY)
+ *                   runs/run_20261219_180632/plan.md § Interface Contract → Web data
  * Covers criteria: #1 (from prd.md); #2, #3 (from run_20261018_105617's prd.md);
  *                  #2 (run_20261103_192441: updateSetMinGrade payloads, untranslated codes);
  *                  #2 (run_20261109_220451: getCanonicalSetGaps);
- *                  #1 (run_20261120_215525: getWantList)
+ *                  #1 (run_20261120_215525: getWantList);
+ *                  #4, #5 (run_20261219_180632: getSetMemberships)
  *
  * This file supersedes the prior run's version of the same file, adding
  * patchSetCoins coverage alongside the existing getUserSets/createSet/renameSet/
@@ -16,6 +18,7 @@
  * run_20261103_192441 adds updateSetMinGrade.
  * run_20261109_220451 adds getCanonicalSetGaps.
  * run_20261120_215525 adds getWantList.
+ * run_20261219_180632 adds getSetMemberships.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +28,7 @@ import {
   deleteSet,
   getCanonicalSetGaps,
   getSetGaps,
+  getSetMemberships,
   getSetsSummary,
   getUserSets,
   getWantList,
@@ -157,6 +161,41 @@ describe('user-sets-api', () => {
     it('propagates a rejection when the request fails', async () => {
       stubFetchResolving(500, { message: 'Internal error' });
       await expect(getWantList()).rejects.toThrow();
+    });
+  });
+
+  describe('run_20261219_180632 criterion 4: getSetMemberships calls GET /sets/memberships', () => {
+    it('requests /sets/memberships with a plain GET and returns the body unchanged', async () => {
+      const body = [
+        { id: 'u1', name: 'Wheat', minGrade: 'VF', coinIds: ['c1', 'c2'] },
+        { id: 'u2', name: 'Empty', minGrade: null, coinIds: [] },
+      ];
+      const fetchMock = stubFetchResolving(200, body);
+      const result = await getSetMemberships();
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit | undefined];
+      expect(url.endsWith('/sets/memberships')).toBe(true);
+      expect(init?.method ?? 'GET').toBe('GET');
+      expect(init?.body).toBeUndefined();
+      expect(result).toEqual(body);
+    });
+
+    it('does not request /sets, /sets/wants or /sets/summary', async () => {
+      const fetchMock = stubFetchResolving(200, []);
+      await getSetMemberships();
+      const [url] = fetchMock.mock.calls[0] as [string];
+      expect(url.endsWith('/sets')).toBe(false);
+      expect(url.endsWith('/sets/wants')).toBe(false);
+      expect(url.endsWith('/sets/summary')).toBe(false);
+    });
+
+    it('returns an empty list for a collector with no sets', async () => {
+      stubFetchResolving(200, []);
+      expect(await getSetMemberships()).toEqual([]);
+    });
+
+    it('propagates a rejection when the request fails', async () => {
+      stubFetchResolving(500, { message: 'Internal error' });
+      await expect(getSetMemberships()).rejects.toThrow();
     });
   });
 

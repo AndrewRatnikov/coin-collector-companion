@@ -12,6 +12,7 @@ import privacy from './privacy';
 import reports from './reports';
 import setNew from './set-new';
 import sets from './sets';
+import stats from './stats';
 import wantList from './want-list';
 
 // The keys live in one file per area (`./<area>.ts`), each explicitly typed
@@ -38,6 +39,7 @@ const esShape: Record<MessageKey, string> = {
   ...wantList,
   ...privacy,
   ...reports,
+  ...stats,
 };
 
 const es: Record<string, string> = esShape;

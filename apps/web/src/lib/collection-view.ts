@@ -73,6 +73,38 @@ export function hasActiveFilters(filters: CollectionViewFilters): boolean {
   );
 }
 
+const LINK_YEAR_PATTERN = /^\d{4}$/;
+const LINK_FILTER_PARAMS: readonly string[] = ['country', 'yearFrom', 'yearTo'];
+
+/**
+ * Filters from ?country=, ?yearFrom= and ?yearTo= (links from the stats page). The country must be
+ * in `countries` exactly and a year must be exactly four digits. Each parameter is judged on its
+ * own; a bad value is ignored, not repaired.
+ */
+export function filtersFromSearch(search: string, countries: readonly string[]): CollectionViewFilters {
+  const params = new URLSearchParams(search);
+  const country = params.get('country');
+  const year = (key: 'yearFrom' | 'yearTo'): string => {
+    const value = params.get(key) ?? '';
+    return LINK_YEAR_PATTERN.test(value) ? value : '';
+  };
+  return {
+    ...EMPTY_COLLECTION_FILTERS,
+    country: country !== null && countries.includes(country) ? country : null,
+    yearFrom: year('yearFrom'),
+    yearTo: year('yearTo'),
+  };
+}
+
+/** `search` without those three parameters ('' when nothing is left). The rest keeps its exact text. */
+export function stripFilterParams(search: string): string {
+  const kept = search
+    .replace(/^\?/, '')
+    .split('&')
+    .filter((part) => part !== '' && ![...new URLSearchParams(part).keys()].some((key) => LINK_FILTER_PARAMS.includes(key)));
+  return kept.length === 0 ? '' : `?${kept.join('&')}`;
+}
+
 /** More than one copy. A missing quantity (older API) is one copy. */
 export function isSpare(item: OwnershipItem): boolean {
   return (item.quantity ?? 1) > 1;

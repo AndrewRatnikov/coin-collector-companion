@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { WantListResponse } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
@@ -22,6 +22,9 @@ const ACTION_CLASSES =
 
 const SECTION_HEADING_CLASSES =
   'font-[family-name:var(--font-heading)] text-[24px] font-semibold leading-tight text-text';
+
+// Links to the upgrade section (the stats page) use this hash; the heading has the same id.
+const UPGRADE_HASH = '#want-list-heading-upgrade';
 
 const TITLE_CLASSES =
   'm-0 font-[family-name:var(--font-heading)] text-[40px] font-semibold leading-[1.1] text-text max-[719px]:text-[30px]';
@@ -70,6 +73,17 @@ function WantListContent() {
   const { t } = useTranslation();
   const { data, isLoading, isError, refetch } = useWantList();
   const slow = useSlowLoading(isLoading);
+  const upgradeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const hashHandledRef = useRef(false);
+
+  // The browser looks for the hash before the data has rendered the heading, so do its job once.
+  useEffect(() => {
+    const heading = upgradeHeadingRef.current;
+    if (hashHandledRef.current || !heading || window.location.hash !== UPGRADE_HASH) return;
+    hashHandledRef.current = true;
+    heading.scrollIntoView?.({ block: 'start' });
+    heading.focus({ preventScroll: true });
+  }, [data]);
 
   const title = (
     <h1 data-testid="want-list-title" className={TITLE_CLASSES}>
@@ -231,7 +245,12 @@ function WantListContent() {
                 aria-labelledby="want-list-heading-upgrade"
                 className="flex flex-col gap-3"
               >
-                <h2 id="want-list-heading-upgrade" className={SECTION_HEADING_CLASSES}>
+                <h2
+                  ref={upgradeHeadingRef}
+                  id="want-list-heading-upgrade"
+                  tabIndex={-1}
+                  className={`${SECTION_HEADING_CLASSES} scroll-mt-[72px] min-[900px]:scroll-mt-[88px] ${FOCUS_RING}`}
+                >
                   {t('wantList.sectionUpgrade')}{' '}
                   <span
                     data-testid="want-list-section-upgrade-count"

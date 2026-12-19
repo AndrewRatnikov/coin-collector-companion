@@ -6,8 +6,10 @@
  *              runs/run_20261103_192441/plan.md § Interface Contract → Hook: useUpdateSetMinGrade
  *              runs/run_20261109_220451/plan.md § Interface Contract → Hook: useCanonicalSetGaps
  *              runs/run_20261120_215525/plan.md § Interface Contract → Hook: useWantList
+ *              runs/run_20261219_180632/plan.md § Interface Contract → Web data (useSetMemberships)
  * Covers criteria: #1, #2 (run_20260721_171115); #12 (run_20261017_210503); #3, #10 (run_20261018_105617);
- *                  #3, #9 (run_20261103_192441); #2 (run_20261109_220451); #2 (run_20261120_215525)
+ *                  #3, #9 (run_20261103_192441); #2 (run_20261109_220451); #2 (run_20261120_215525);
+ *                  #4, #20 (run_20261219_180632)
  *
  * All earlier tests are kept unchanged. Added: optimistic remove in usePatchSetCoins, the extra
  * ['user-sets'] invalidation, useAddCoinsToSet, and useSetsSummary.
@@ -16,6 +18,7 @@
  * run_20261103_192441 adds useUpdateSetMinGrade (non-optimistic, pending until the gap view refetched).
  * run_20261109_220451 adds useCanonicalSetGaps (and getCanonicalSetGaps to the api mock factory).
  * run_20261120_215525 adds useWantList (and getWantList to the api mock factory).
+ * run_20261219_180632 adds useSetMemberships (and getSetMemberships to the api mock factory).
  * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  */
 
@@ -23,7 +26,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NO_COIN_PHOTOS } from '@coin-collector/shared';
-import type { CatalogCoin, GapViewResponse, WantListResponse } from '@coin-collector/shared';
+import type { CatalogCoin, GapViewResponse, SetMembership, WantListResponse } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
 import {
   useAddCoinsToSet,
@@ -33,6 +36,7 @@ import {
   usePatchSetCoins,
   useRenameSet,
   useSetGaps,
+  useSetMemberships,
   useSetsSummary,
   useUpdateSetMinGrade,
   useUserSets,
@@ -43,6 +47,7 @@ import {
   deleteSet,
   getCanonicalSetGaps,
   getSetGaps,
+  getSetMemberships,
   getSetsSummary,
   getUserSets,
   getWantList,
@@ -55,6 +60,7 @@ vi.mock('@/lib/user-sets-api', () => ({
   getUserSets: vi.fn(),
   getSetsSummary: vi.fn(),
   getWantList: vi.fn(),
+  getSetMemberships: vi.fn(),
   createSet: vi.fn(),
   renameSet: vi.fn(),
   updateSetMinGrade: vi.fn(),
@@ -67,6 +73,7 @@ vi.mock('@/lib/user-sets-api', () => ({
 const getUserSetsMock = vi.mocked(getUserSets);
 const getSetsSummaryMock = vi.mocked(getSetsSummary);
 const getWantListMock = vi.mocked(getWantList);
+const getSetMembershipsMock = vi.mocked(getSetMemberships);
 const createSetMock = vi.mocked(createSet);
 const renameSetMock = vi.mocked(renameSet);
 const updateSetMinGradeMock = vi.mocked(updateSetMinGrade);
@@ -154,6 +161,7 @@ describe('use-user-sets hooks', () => {
     getUserSetsMock.mockReset();
     getSetsSummaryMock.mockReset();
     getWantListMock.mockReset();
+    getSetMembershipsMock.mockReset();
     createSetMock.mockReset();
     renameSetMock.mockReset();
     updateSetMinGradeMock.mockReset();
@@ -310,6 +318,83 @@ describe('use-user-sets hooks', () => {
       const { result } = renderHook(() => useWantList(), { wrapper });
 
       await waitFor(() => expect(result.current.isError).toBe(true));
+    });
+  });
+
+  describe('run_20261219_180632 criterion 4: useSetMemberships wraps getSetMemberships under ["user-sets", "memberships"]', () => {
+    const MEMBERSHIPS: SetMembership[] = [
+      { id: 'u1', name: 'Wheat', minGrade: 'VF', coinIds: ['coin-1', 'coin-2'] },
+      { id: 'u2', name: 'Empty', minGrade: null, coinIds: [] },
+    ];
+
+    it('calls getSetMemberships and exposes the resolved list as data', async () => {
+      getSetMembershipsMock.mockResolvedValue(MEMBERSHIPS);
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useSetMemberships(), { wrapper });
+
+      await waitFor(() => expect(result.current.data).toEqual(MEMBERSHIPS));
+      expect(getSetMembershipsMock).toHaveBeenCalledTimes(1);
+      expect(getUserSetsMock).not.toHaveBeenCalled();
+      expect(getWantListMock).not.toHaveBeenCalled();
+    });
+
+    it('stores the result under exactly ["user-sets", "memberships"]', async () => {
+      getSetMembershipsMock.mockResolvedValue(MEMBERSHIPS);
+      const { queryClient, wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useSetMemberships(), { wrapper });
+
+      await waitFor(() => expect(result.current.data).toEqual(MEMBERSHIPS));
+      expect(queryClient.getQueryData(['user-sets', 'memberships'])).toEqual(MEMBERSHIPS);
+      expect(queryClient.getQueryData(['user-sets'])).toBeUndefined();
+      expect(queryClient.getQueryData(['user-sets', 'wants'])).toBeUndefined();
+      expect(queryClient.getQueryData(['memberships'])).toBeUndefined();
+    });
+
+    it('refetches when the ["user-sets"] prefix is invalidated (how set and ownership changes refresh it)', async () => {
+      getSetMembershipsMock.mockResolvedValueOnce(MEMBERSHIPS);
+      getSetMembershipsMock.mockResolvedValueOnce([MEMBERSHIPS[0]]);
+      const { queryClient, wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useSetMemberships(), { wrapper });
+      await waitFor(() => expect(result.current.data).toHaveLength(2));
+
+      await act(async () => {
+        await queryClient.invalidateQueries({ queryKey: ['user-sets'] });
+      });
+
+      await waitFor(() => expect(result.current.data).toHaveLength(1));
+      expect(getSetMembershipsMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('exposes an error, with no data, when getSetMemberships rejects', async () => {
+      getSetMembershipsMock.mockRejectedValue(new ApiError(500, 'Internal server error'));
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useSetMemberships(), { wrapper });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.data).toBeUndefined();
+    });
+
+    it('is not patched by the gaps cache updates of the ["user-sets", id, "gaps"] keys', async () => {
+      getSetMembershipsMock.mockResolvedValue(MEMBERSHIPS);
+      patchSetCoinsMock.mockResolvedValue([] as never);
+      const { queryClient, wrapper } = makeWrapper();
+      queryClient.setQueryData(['user-sets', 'u1', 'gaps'], makeGaps('u1', ['coin-1']));
+
+      const { result } = renderHook(() => ({ memberships: useSetMemberships(), patch: usePatchSetCoins('u1') }), {
+        wrapper,
+      });
+      await waitFor(() => expect(result.current.memberships.data).toEqual(MEMBERSHIPS));
+
+      act(() => {
+        result.current.patch.mutate({ remove: ['coin-2'] });
+      });
+      await waitFor(() => expect(result.current.patch.isSuccess).toBe(true));
+
+      expect(queryClient.getQueryData(['user-sets', 'memberships'])).toEqual(MEMBERSHIPS);
     });
   });
 

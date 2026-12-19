@@ -11,6 +11,7 @@ import privacy from './privacy';
 import reports from './reports';
 import setNew from './set-new';
 import sets from './sets';
+import stats from './stats';
 import wantList from './want-list';
 
 // English is the source of truth: every value here must stay byte-identical to
@@ -46,6 +47,7 @@ const enShape = {
   ...wantList,
   ...privacy,
   ...reports,
+  ...stats,
 } satisfies Record<string, string>;
 
 const en: Record<string, string> = enShape;
