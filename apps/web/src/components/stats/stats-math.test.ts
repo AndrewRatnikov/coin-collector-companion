@@ -742,13 +742,15 @@ describe('countMetals', () => {
     expect(out.without).toBe(2);
   });
 
-  it('keeps a lowercase spelling when it is the most frequent but not the first', () => {
+  it('keeps a lowercase spelling when it is the most frequent but neither first nor last', () => {
     const items = [
       own(coin('a', { material: 'Copper' }), d(2026, 1, 1)),
       own(coin('b', { material: 'copper' }), d(2026, 1, 1)),
       own(coin('c', { material: 'copper' }), d(2026, 1, 1)),
+      own(coin('d', { material: 'copper' }), d(2026, 1, 1)),
+      own(coin('e', { material: 'Copper' }), d(2026, 1, 1)),
     ];
-    expect(countMetals(items).rows).toEqual([{ name: 'copper', count: 3 }]);
+    expect(countMetals(items).rows).toEqual([{ name: 'copper', count: 5 }]);
   });
 
   it('counts coins, not copies', () => {
