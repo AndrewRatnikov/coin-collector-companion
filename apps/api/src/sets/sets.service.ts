@@ -16,6 +16,7 @@ import type {
   PublicSetOrigin,
   PublicSetSort,
   PublicSetsResponse,
+  SetMembership,
   SetSourceUpdates,
   SuggestedCanonicalSet,
   UserSetCoinSummary,
@@ -270,6 +271,20 @@ export class SetsService {
       }),
     ]);
     return buildWantList(setCount, slots, ownerships);
+  }
+
+  /** Which coins each of the caller's sets holds: ids only, one call whatever the number of sets. */
+  async getMemberships(userId: string): Promise<SetMembership[]> {
+    const sets = await this.prisma.userSet.findMany({
+      where: { userId },
+      select: { id: true, name: true, minGrade: true, coins: { select: { coinId: true } } },
+    });
+    return sets.map(({ id, name, minGrade, coins }) => ({
+      id,
+      name,
+      minGrade,
+      coinIds: coins.map((slot) => slot.coinId),
+    }));
   }
 
   async create(userId: string, dto: CreateSetDto): Promise<UserSetSummary> {

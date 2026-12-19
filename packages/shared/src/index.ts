@@ -381,6 +381,14 @@ export interface WantListResponse {
   upgrades: UpgradeWant[];
 }
 
+// GET /sets/memberships: which coins each of the caller's sets holds. Ids only.
+export interface SetMembership {
+  id: string;
+  name: string;
+  minGrade: CoinGrade | null;
+  coinIds: string[]; // [] for a set with no coins
+}
+
 export interface UserSetCoinItem {
   id: string;
   position: number;
