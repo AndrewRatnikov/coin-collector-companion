@@ -19,6 +19,8 @@ export interface CollectionFilterBarProps {
   sparesCount: number;
   /** Any displayed item is a spare, or the Spares filter is on. */
   showSpares: boolean;
+  /** The Years row starts open (phones): a year came from the page's link. */
+  yearsInitiallyOpen?: boolean;
 }
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
@@ -70,10 +72,11 @@ export function CollectionFilterBar({
   onClear,
   sparesCount,
   showSpares,
+  yearsInitiallyOpen = false,
 }: CollectionFilterBarProps) {
   const { t } = useTranslation();
   const yearsId = useId();
-  const [yearsOpen, setYearsOpen] = useState(false);
+  const [yearsOpen, setYearsOpen] = useState(yearsInitiallyOpen);
   const active = hasActiveFilters(filters);
 
   return (

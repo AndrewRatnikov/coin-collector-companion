@@ -21,6 +21,7 @@ import { UndoToastProvider, useUndoToast } from '@/components/ui/undo-toast';
 import {
   EMPTY_COLLECTION_FILTERS,
   filterCollection,
+  filtersFromSearch,
   getCollectionTotals,
   getCountryChips,
   getSparesCount,
@@ -29,6 +30,7 @@ import {
   isSpare,
   isSubgroupOpen,
   mergeSessionRemoved,
+  stripFilterParams,
   type CollectionLayout,
   type CollectionViewFilters,
 } from '@/lib/collection-view';
@@ -119,6 +121,19 @@ function CollectionList() {
   const [failedCoinIds, setFailedCoinIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const [filters, setFilters] = useState<CollectionViewFilters>(EMPTY_COLLECTION_FILTERS);
+  // ?country=, ?yearFrom= and ?yearTo= (links from the stats page) are read once, with the first
+  // data, during render so the unfiltered list never paints.
+  const [linkRead, setLinkRead] = useState(false);
+  const [yearsFromLink, setYearsFromLink] = useState(false);
+  if (data && !linkRead) {
+    const linked = filtersFromSearch(
+      window.location.search,
+      data.map((item) => item.coin.country),
+    );
+    setLinkRead(true);
+    setFilters(linked);
+    setYearsFromLink(linked.yearFrom !== '' || linked.yearTo !== '');
+  }
   const [openOverrides, setOpenOverrides] = useState<Record<string, boolean>>({});
   const [layout, setLayout] = useState<CollectionLayout>('cards');
   const [exporting, setExporting] = useState(false);
@@ -240,6 +255,10 @@ function CollectionList() {
   function updateFilters(next: CollectionViewFilters) {
     setFilters(next);
     setOpenOverrides({});
+    // The link's parameters no longer describe the page, so a reload starts unfiltered.
+    const { pathname, search, hash } = window.location;
+    const stripped = stripFilterParams(search);
+    if (stripped !== search) window.history.replaceState(null, '', `${pathname}${stripped}${hash}`);
   }
 
   function clearFilters() {
@@ -310,6 +329,15 @@ function CollectionList() {
             <p data-testid="collection-totals" className="text-[15px] text-neutral-700">
               {totalsParts.join(' · ')}
             </p>
+          )}
+          {data && owned.length > 0 && (
+            <Link
+              data-testid="collection-stats-link"
+              href="/dashboard/stats"
+              className={`-mt-[8px] -mb-[8px] inline-flex min-h-11 w-fit items-center text-sm text-accent-700 underline underline-offset-2 hover:text-accent-800 ${FOCUS_RING}`}
+            >
+              {t('stats.openLink')}
+            </Link>
           )}
         </div>
 
@@ -404,6 +432,7 @@ function CollectionList() {
             onClear={clearFilters}
             sparesCount={sparesCount}
             showSpares={showSpares}
+            yearsInitiallyOpen={yearsFromLink}
           />
 
           <p data-testid="collection-shown-status" role="status" aria-live="polite" className="sr-only">
