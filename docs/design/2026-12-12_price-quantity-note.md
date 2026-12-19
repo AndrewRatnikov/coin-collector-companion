@@ -87,6 +87,7 @@ A coin without details is removed in one tap, as today. A coin with details asks
 - **R20. ×N badge** shows only when quantity is above 1 and the coin is owned: "×2", with the full number ("×9,999"). Its accessible name is "{n} copies". The note mark's accessible name is "Has a note".
 - **R21. Totals line** covers the whole collection, whatever the filters say, and ignores coins removed on this page. Copies is the sum of quantities. Paid is one sum per currency, joined as a list in the page language ("$1,639.50 and €95.00"), ordered by the number of coins priced in that currency, then by R5's order. The line is hidden when no coin has details; the copies part is hidden when every coin has 1 copy; the paid part is hidden when no coin has a price.
 - **R22. Spares** means quantity above 1. It combines with the other filters (a coin must match all). Its count is the number of coins that match every other filter and are spares; country counts also respect Spares when it is on. The chip is hidden when the collection has no spares, unless it is on. Clear turns it off. Like the other filters it is not kept on reload and is not in the URL. Export still exports everything.
+  - Changed 2026-12-19 for opening the page only: Collection reads `country`, `yearFrom` and `yearTo` from its URL once when it opens. Filters set by hand still don't go in the URL. See R28 of [the stats page brief](2026-12-19_stats-page.md).
 - **R23.** Search on the collection page doesn't look in notes.
 
 **Removing and undo**
@@ -241,6 +242,7 @@ Changed strings:
 
 - Separate records per copy, a price or grade per copy, a purchase date, sellers, storage places, photos.
 - Market values, currency conversion, profit and loss, charts of spending.
+  - Since 2026-12-19, charts of spending are covered by [the stats page brief](2026-12-19_stats-page.md). The rest of this line is still out of scope.
 - Prices or notes on the collection page, a table view, sorting by price or copies, searching notes.
 - Any sharing of spares (trade lists, matching).
 - Undo on the coin page, and restoring "Owned since".
