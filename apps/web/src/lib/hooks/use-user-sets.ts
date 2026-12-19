@@ -4,6 +4,7 @@ import type {
   CreateSetRequestBody,
   GapViewResponse,
   PatchSetCoinsRequest,
+  SetMembership,
   UserSetCoinSummary,
   UserSetSummary,
   WantListResponse,
@@ -15,6 +16,7 @@ import {
   deleteSet,
   getCanonicalSetGaps,
   getSetGaps,
+  getSetMemberships,
   getSetsSummary,
   getUserSets,
   getWantList,
@@ -49,6 +51,15 @@ export function useWantList() {
   return useQuery<WantListResponse>({
     queryKey: ['user-sets', 'wants'],
     queryFn: getWantList,
+  });
+}
+
+// Which coins each set holds (the stats page). Under the ['user-sets'] prefix with a 2-part key,
+// for the same reasons as useWantList.
+export function useSetMemberships() {
+  return useQuery<SetMembership[]>({
+    queryKey: ['user-sets', 'memberships'],
+    queryFn: getSetMemberships,
   });
 }
 

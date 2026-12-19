@@ -32,6 +32,8 @@ export interface AnalyticsEvents {
   };
   /** One report a collector sent (201 only): the category, never the note, link, value or coin. */
   data_report_sent: { category: DataReportCategory };
+  /** The stats page was opened (once per mount). Carries no numbers from the collection. */
+  stats_viewed: Record<string, never>;
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
