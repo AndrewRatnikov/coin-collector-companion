@@ -221,7 +221,8 @@ describe('getHeadline', () => {
   it('counts added this year differently for a different now', () => {
     const items = [own(coin('a'), d(2026, 1, 2)), own(coin('b'), d(2025, 12, 31))];
     expect(getHeadline(items, d(2026, 9, 14)).addedThisYear).toBe(1);
-    expect(getHeadline(items, d(2025, 12, 31)).addedThisYear).toBe(1);
+    // the 2026-01-02 coin is after this "today", so it counts as 2025-12-31: both coins are in 2025
+    expect(getHeadline(items, d(2025, 12, 31)).addedThisYear).toBe(2);
     expect(getHeadline(items, d(2025, 12, 31)).coins).toBe(2);
   });
 
