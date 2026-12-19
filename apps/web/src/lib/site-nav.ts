@@ -40,8 +40,10 @@ export function getActiveNavItem(pathname: string | null, isAuthenticated: boole
   return null;
 }
 
-// First match wins, so the more specific `/sets/*` entries sit before `/sets`.
+// First match wins, so `/dashboard/stats` and the more specific `/sets/*` entries sit before
+// `/dashboard` and `/sets`.
 const MOBILE_TITLES: { base: string; key: MessageKey }[] = [
+  { base: '/dashboard/stats', key: 'stats.title' },
   { base: '/dashboard', key: 'nav.mySets' },
   { base: '/collection', key: 'nav.collection' },
   { base: '/catalog', key: 'nav.catalog' },
