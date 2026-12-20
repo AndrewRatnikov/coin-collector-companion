@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Tests for: pnpm-lock.yaml security floors (next, postcss, sharp, handlebars, source-map-js, body-parser, multer, qs, deepmerge-ts, vitest, @vitest/mocker, tinypool)
+ * Tests for: pnpm-lock.yaml security floors (next, postcss, sharp, handlebars, source-map-js, body-parser, multer, qs, deepmerge-ts, vitest, @vitest/mocker, tinypool, vite, cross-spawn, ws, dompurify, terser)
  * Contract source: runs/run_20261107_163405/plan.md § Interface Contract → Test file: lockfile security floors
  * Covers criteria: #1, #7 (from prd.md)
  *
@@ -27,6 +27,11 @@ const FLOORS: Record<string, string> = {
   vitest: '4.1.11',
   '@vitest/mocker': '4.1.12',
   tinypool: '2.1.2',
+  vite: '8.3.7',
+  'cross-spawn': '7.1.1',
+  ws: '8.23.0',
+  dompurify: '3.5.0',
+  terser: '5.51.3',
 };
 
 function compareVersions(a: string, b: string): -1 | 0 | 1 {

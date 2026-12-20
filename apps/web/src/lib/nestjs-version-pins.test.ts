@@ -31,16 +31,16 @@ function apiPackage(): ApiPackage {
 }
 
 const NEST_12: Array<[string, string]> = [
-  ['@nestjs/common', '^12.3.2'],
-  ['@nestjs/core', '^12.3.2'],
-  ['@nestjs/platform-express', '^12.3.2'],
-  ['@nestjs/testing', '^12.3.2'],
-  ['@nestjs/swagger', '^12.0.5'],
-  ['@nestjs/config', '^12.0.1'],
-  ['@nestjs/jwt', '^12.0.3'],
-  ['@nestjs/passport', '^12.0.0'],
-  ['@nestjs/cli', '^12.0.11'],
-  ['@nestjs/schematics', '^12.0.12'],
+  ['@nestjs/common', '^12.6.3'],
+  ['@nestjs/core', '^12.6.3'],
+  ['@nestjs/platform-express', '^12.6.3'],
+  ['@nestjs/testing', '^12.6.3'],
+  ['@nestjs/swagger', '^12.1.3'],
+  ['@nestjs/config', '^12.1.1'],
+  ['@nestjs/jwt', '^12.0.5'],
+  ['@nestjs/passport', '^12.0.2'],
+  ['@nestjs/cli', '^12.0.15'],
+  ['@nestjs/schematics', '^12.0.17'],
 ];
 
 function apiImporterEntry(lock: string, name: string): { specifier: string; version: string } {
@@ -88,7 +88,7 @@ describe('NestJS 12 in apps/api', () => {
   });
 
   it('keeps @nestjs/throttler on 6.x (no 12.x line exists)', () => {
-    expect(apiPackage().dependencies['@nestjs/throttler']).toBe('^6.7.1');
+    expect(apiPackage().dependencies['@nestjs/throttler']).toBe('^6.8.0');
     const { version } = apiImporterEntry(read('pnpm-lock.yaml'), '@nestjs/throttler');
     expect(version).toMatch(/^6\.\d+\.\d+\(/);
   });

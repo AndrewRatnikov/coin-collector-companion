@@ -113,7 +113,7 @@ describe('R2 image hosting docs and config', () => {
       dependencies: Record<string, string>;
       scripts: Record<string, string>;
     };
-    expect(pkg.dependencies['@aws-sdk/client-s3']).toBe('3.1176.0');
+    expect(pkg.dependencies['@aws-sdk/client-s3']).toBe('3.1189.0');
     expect(pkg.scripts['upload-images']).toContain('upload-images.ts');
     for (const other of ['apps/api/package.json', 'apps/web/package.json']) {
       expect(read(other)).not.toContain('@aws-sdk/client-s3');
