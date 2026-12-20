@@ -77,8 +77,10 @@ export class AiService {
       temperature: 0,
       maxOutputTokens: 500,
       providerOptions: { google: { thinkingConfig: { thinkingLevel: 'minimal' } } },
-      onChunk: () => {
-        firstChunkMs ??= Date.now() - start;
+      // Time to the first words, not to the first stream part: start/start-step parts arrive
+      // within milliseconds, before the model has produced any text.
+      onChunk: ({ chunk }) => {
+        if (chunk.type === 'text-delta') firstChunkMs ??= Date.now() - start;
       },
       onFinish: ({ totalUsage: u }) => {
         this.logger.log(
