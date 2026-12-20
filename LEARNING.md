@@ -7,9 +7,9 @@
 
 ## Week 1: first call and streaming
 
-- Built:
-- Surprised me:
-- Number:
+- Built: a "Describe this coin" button on the coin page that streams a Gemini description from `POST /ai/coins/:id/description`, with loading, error and Stop states behind a flag.
+- Surprised me: the first call after a restart took about 5 s to its first chunk; the next ones took about 0.8 s.
+- Number: about $0.0002 and about 1 second per description.
 
 ## Week 1 - Day 3
 
