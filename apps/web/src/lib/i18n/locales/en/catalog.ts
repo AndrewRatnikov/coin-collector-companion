@@ -1,4 +1,4 @@
-// English dictionary, catalog area: catalog, coinDetail, submitCoinForm, submissionConfirmation, mySubmissions and admin keys.
+// English dictionary, catalog area: catalog, coinDetail, submitCoinForm, submissionConfirmation, mySubmissions, admin and aiDescription keys.
 // Merged into the full dictionary by `./index.ts` (see that file for the typing).
 const catalog = {
   // catalog
@@ -187,6 +187,12 @@ const catalog = {
   'admin.showMoreGroupsOne': 'Show 1 more group',
   'admin.showMoreGroupsOther': 'Show {count} more groups',
   'admin.fromImport': 'From import',
+
+  // aiDescription
+  'aiDescription.button': 'Describe this coin',
+  'aiDescription.loading': 'Thinking…',
+  'aiDescription.stop': 'Stop',
+  'aiDescription.error': 'Could not get a description. Try again in a minute.',
 } satisfies Record<string, string>;
 
 export default catalog;

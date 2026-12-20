@@ -189,6 +189,12 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'admin.showMoreGroupsOne': 'Mostrar 1 grupo más',
   'admin.showMoreGroupsOther': 'Mostrar {count} grupos más',
   'admin.fromImport': 'De importación',
+
+  // aiDescription
+  'aiDescription.button': 'Describir esta moneda',
+  'aiDescription.loading': 'Pensando…',
+  'aiDescription.stop': 'Detener',
+  'aiDescription.error': 'No se pudo obtener la descripción. Inténtalo de nuevo en un minuto.',
 };
 
 export default catalog;

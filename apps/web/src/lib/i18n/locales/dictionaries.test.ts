@@ -111,7 +111,7 @@ import esWantList from '@/lib/i18n/locales/es/want-list';
 const AREA_PREFIXES: Record<string, readonly string[]> = {
   common: ['nav', 'footer', 'languageSwitcher', 'home', 'common', 'ui', 'notFound'],
   account: ['login', 'signup', 'forgotPassword', 'resetPassword', 'settings', 'googleSignIn', 'authCallback'],
-  catalog: ['catalog', 'coinDetail', 'submitCoinForm', 'submissionConfirmation', 'mySubmissions', 'admin'],
+  catalog: ['catalog', 'coinDetail', 'submitCoinForm', 'submissionConfirmation', 'mySubmissions', 'admin', 'aiDescription'],
   sets: ['setPage', 'setEditor', 'setAlbum', 'setProgress', 'missingList'],
   'set-new': ['setNew'],
   'add-coins': ['addCoins'],
