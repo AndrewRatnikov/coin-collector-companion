@@ -27,13 +27,13 @@ describe('google-auth-library pin', () => {
       devDependencies?: Record<string, string>;
     };
 
-    expect(pkg.dependencies['google-auth-library']).toBe('11.3.4');
+    expect(pkg.dependencies['google-auth-library']).toBe('11.4.0');
     expect(pkg.dependencies['google-auth-library']).toMatch(/^\d+\.\d+\.\d+$/);
     expect(pkg.devDependencies?.['google-auth-library']).toBeUndefined();
   });
 
   it('has a matching package entry in pnpm-lock.yaml', () => {
-    expect(read('pnpm-lock.yaml')).toMatch(/^ {2}google-auth-library@11\.3\.4:/m);
+    expect(read('pnpm-lock.yaml')).toMatch(/^ {2}google-auth-library@11\.4\.0:/m);
   });
 });
 

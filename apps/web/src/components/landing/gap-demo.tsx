@@ -205,40 +205,56 @@ export function GapDemo({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-7 gap-y-[22px] min-[600px]:grid-cols-2">
-        {groups.map((group) => (
-          <section key={group.year} data-testid="gap-demo-group" data-year={group.year} aria-label={String(group.year)}>
-            <div className="mb-2 flex items-baseline gap-3 border-b border-neutral-300 pb-1">
-              <span className="font-mono text-[17px] font-medium text-text">{group.year}</span>
-              <span data-testid="gap-demo-group-summary" className="text-xs text-neutral-700">
-                {fill(t('landing.groupSummary'), { owned: group.owned, total: group.slots.length })}
-              </span>
-            </div>
-            <ul className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-4">
-              {group.shown.map((slot) => {
-                const label = collectorLabel(slot.coin);
-                return (
-                  <li key={slot.id}>
-                    <CoinCard
-                      coin={slot.coin}
-                      owned={slot.owned}
-                      density="compact"
-                      titleOverride={label}
-                      linkToCoin={false}
-                      readOnly={!interactive}
-                      ownedStatusLabel={t('landing.statusOwned')}
-                      missingStatusLabel={t('landing.statusMissing')}
-                      toggleLabel={fill(t(slot.owned ? 'landing.markMissing' : 'landing.markOwned'), { coin: label })}
-                      onToggle={() => handleToggle(slot.coin.id)}
-                      swapped={coinSwap.isSwapped(slot.coin.id)}
-                      onSwap={() => coinSwap.toggle(slot.coin.id)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+      {/* Two year groups per row only when each still fits two ~100px cards: 2 × (2 × 100 + 8)
+          plus the 28px column gap = 444px of panel. */}
+      <div className="@container">
+        <div data-testid="gap-demo-groups" className="grid grid-cols-1 gap-x-7 gap-y-[22px] @min-[444px]:grid-cols-2">
+          {groups.map((group) => (
+            <section
+              key={group.year}
+              data-testid="gap-demo-group"
+              data-year={group.year}
+              aria-label={String(group.year)}
+              className="@container"
+            >
+              <div className="mb-2 flex items-baseline gap-3 border-b border-neutral-300 pb-1">
+                <span className="font-mono text-[17px] font-medium text-text">{group.year}</span>
+                <span data-testid="gap-demo-group-summary" className="text-xs text-neutral-700">
+                  {fill(t('landing.groupSummary'), { owned: group.owned, total: group.slots.length })}
+                </span>
+              </div>
+              {/* Columns follow the group's own width, so a compact card is never narrower than ~100px
+                  (the Spanish "★ Fecha clave" badge needs that): 3 columns from 316px (3 × 100 + 2 gaps),
+                  4 from 424px. */}
+              <ul
+                data-testid="gap-demo-cards"
+                className="grid grid-cols-2 gap-2 @min-[316px]:grid-cols-3 @min-[424px]:grid-cols-4"
+              >
+                {group.shown.map((slot) => {
+                  const label = collectorLabel(slot.coin);
+                  return (
+                    <li key={slot.id}>
+                      <CoinCard
+                        coin={slot.coin}
+                        owned={slot.owned}
+                        density="compact"
+                        titleOverride={label}
+                        linkToCoin={false}
+                        readOnly={!interactive}
+                        ownedStatusLabel={t('landing.statusOwned')}
+                        missingStatusLabel={t('landing.statusMissing')}
+                        toggleLabel={fill(t(slot.owned ? 'landing.markMissing' : 'landing.markOwned'), { coin: label })}
+                        onToggle={() => handleToggle(slot.coin.id)}
+                        swapped={coinSwap.isSwapped(slot.coin.id)}
+                        onSwap={() => coinSwap.toggle(slot.coin.id)}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       </div>
 
       {interactive && tapped && (
