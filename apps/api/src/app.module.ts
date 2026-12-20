@@ -13,6 +13,7 @@ import { CollectionImportModule } from './collection-import/collection-import.mo
 import { FeedbackModule } from './feedback/feedback.module';
 import { AdminModule } from './admin/admin.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { AiModule } from './ai/ai.module';
 
 // v2 domain modules (Catalog, Sets, Collection) land per docs/build-roadmap.md — Auth is
 // back early as hand-rolled JWT (CLAUDE.md Architecture section), restored from the v1
@@ -31,6 +32,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     CollectionImportModule,
     FeedbackModule,
     AdminModule,
+    AiModule,
   ],
   controllers: [HealthController],
   providers: [
