@@ -40,6 +40,7 @@ import { CoinOwnershipPanel } from '@/components/catalog/coin-ownership-panel';
 import { YourCoinCard } from '@/components/catalog/your-coin-card';
 import { RemoveDetailsDialog } from '@/components/ui/remove-details-dialog';
 import { AddToSetMenu, type AddToSetMenuSet } from '@/components/catalog/add-to-set-menu';
+import { CoinAiDescription } from '@/components/catalog/coin-ai-description';
 import { CoinPlate } from '@/components/catalog/coin-plate';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
@@ -436,6 +437,21 @@ export function CoinDetailView({
               ) : (
                 addToSetMenu
               ))}
+
+            {/* The API describes approved coins only, for signed-in users. Keyed by coin so one coin's
+                text never shows on another. */}
+            {isLoggedIn && coin.status === 'approved' && (
+              <CoinAiDescription
+                key={coin.id}
+                coinId={coin.id}
+                labels={{
+                  button: t('aiDescription.button'),
+                  loading: t('aiDescription.loading'),
+                  stop: t('aiDescription.stop'),
+                  error: t('aiDescription.error'),
+                }}
+              />
+            )}
 
             <section aria-labelledby="coin-detail-specs-heading" className="flex flex-col gap-3">
               <h2 id="coin-detail-specs-heading" className={SECTION_HEADING}>
