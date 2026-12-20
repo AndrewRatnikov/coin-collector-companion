@@ -167,6 +167,25 @@ describe('GapDemo: variant A (read-only, default)', () => {
     expect(groups[0]).toHaveAttribute('aria-label', '1909');
   });
 
+  it('sizes the year groups and card columns by container width, not by the window', () => {
+    // At a 1024px window the old viewport rule (min-[900px]:grid-cols-4) put four cards in a
+    // ~210px group, ~45px each. jsdom has no layout, so this pins the container-query classes:
+    // the thresholds keep every compact card at ~100px or wider (see the comments in gap-demo.tsx).
+    renderDemo();
+
+    const groupsGrid = screen.getByTestId('gap-demo-groups');
+    expect(groupsGrid.parentElement).toHaveClass('@container');
+    expect(groupsGrid).toHaveClass('grid-cols-1', '@min-[444px]:grid-cols-2');
+
+    for (const group of screen.getAllByTestId('gap-demo-group')) {
+      expect(group).toHaveClass('@container');
+      const cards = within(group).getByTestId('gap-demo-cards');
+      expect(cards).toHaveClass('grid-cols-2', '@min-[316px]:grid-cols-3', '@min-[424px]:grid-cols-4');
+      expect(cards.className).not.toMatch(/(^|\s)min-\[\d+px\]:grid-cols-/);
+    }
+    expect(groupsGrid.className).not.toMatch(/(^|\s)min-\[\d+px\]:grid-cols-/);
+  });
+
   it('writes the subtitle with shown and total, and a short one with the year range when compact', () => {
     const { unmount } = renderDemo({ setCoinCount: 142 });
     expect(screen.getByTestId('gap-demo-subtitle')).toHaveTextContent(
