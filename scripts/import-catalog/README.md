@@ -54,12 +54,14 @@ For each fixture file (shape: `../fixtures/README.md`):
   file-level `specs` object is the default, and a coin's own `specs` overrides it field by field
   (e.g. the 1943 steel cent). Per-coin `mintage` and `isKeyDate` are written as-is. Anything
   missing imports as `null` (or `false` for `isKeyDate`) and is simply not shown in the UI
+- works out each coin's silver or gold content (`metal`, `purity`, `pureMetalOzt`) from those specs
+  and a table of known US issues (see [Metal content](#metal-content))
 - matches coins by their natural key (`country`, `denomination`, `year`, `mintMark`, `variety`)
   in batches, per file:
   1. one `findMany` reads every existing coin for the file's (`country`, `denomination`);
   2. a pure planner (`lib/plan.ts`, `planCoinImport`) sorts the file's coins into rows to
-     create, rows whose name, photo fields, `defaultSide` or spec fields changed, and unchanged rows
-     (`null` and a missing value count as equal). If a key appears twice in one file, the
+     create, rows whose name, photo fields, `defaultSide`, spec or metal fields changed, and
+     unchanged rows (`null` and a missing value count as equal). If a key appears twice in one file, the
      last entry wins. A fourth outcome is a **conflict**: a coin already stored on a fixture
      key whose `status` is not exactly `approved` (a pending or rejected user submission, or a
      missing status) is never updated and never created over, only reported (see
@@ -79,9 +81,47 @@ For each fixture file (shape: `../fixtures/README.md`):
 - conflicts don't stop the file or later files; after the last file the run prints how many
   conflicts it found and exits 1 if there was any, so the operator notices
 
-The unit tests live in `apps/api/scripts/import-catalog-plan.spec.ts` (the planner) and
+The unit tests live in `apps/api/scripts/import-catalog-plan.spec.ts` (the planner),
+`apps/api/scripts/import-catalog-metal.spec.ts` (metal content) and
 `apps/api/scripts/import-catalog-import-coins.spec.ts` (arguments, write and check modes, exit
 code, against a mocked Prisma client), and run with `pnpm --filter api test`.
+
+## Metal content
+
+`lib/metal.ts` fills three columns that the API uses for a coin's melt value: `metal` (`silver`,
+`gold` or `none`), `purity` (0.9 for 90%) and `pureMetalOzt` (pure metal in troy ounces, 4
+decimals). Fixtures don't list them. For each coin, the first rule that applies wins:
+
+1. **A known US issue** from the table below (`country` is `USA`, exact denomination). It needs
+   no weight and wins over the material text.
+2. **The material text and weight.** The text must give one percentage directly before the metal,
+   as in `Silver (90% silver, 10% copper)`; the pure weight is `weightG` × purity / 31.1034768.
+   When both silver and gold have a percentage, the text must start with the main one.
+3. **Otherwise `none`**, with no purity or weight. That covers coins without silver or gold,
+   plated coins, "Silver" with no percentage, two percentages for the same metal (clad layers),
+   and a missing weight.
+
+| Known US issue | Years | Purity | Pure ozt | Source values |
+|---|---|---|---|---|
+| Dime | 1874-1964 | 0.9 | 0.0723 | 2.5 g, 90% ([Roosevelt dime](https://en.wikipedia.org/wiki/Roosevelt_dime)) |
+| Quarter | 1874-1964 | 0.9 | 0.1808 | 6.25 g, 90% ([Washington quarter](https://en.wikipedia.org/wiki/Washington_quarter)) |
+| Half Dollar | 1874-1964 | 0.9 | 0.3617 | 12.50 g ([Kennedy half dollar](https://en.wikipedia.org/wiki/Kennedy_half_dollar)); 0.36169 ozt ([Franklin half dollar](https://en.wikipedia.org/wiki/Franklin_half_dollar)) |
+| Half Dollar (Kennedy, 40%) | 1965-1970 | 0.4 | 0.1479 | 11.50 g, 40% silver overall ([Kennedy half dollar](https://en.wikipedia.org/wiki/Kennedy_half_dollar)) |
+| Nickel (wartime alloy) | 1942-1945 | 0.35 | 0.0563 | 5.000 g, 35% silver ([Jefferson nickel](https://en.wikipedia.org/wiki/Jefferson_nickel)) |
+| Dollar (Morgan, Peace) | 1878-1935 | 0.9 | 0.7734 | 412.5 grains, 0.77344 ozt ([Morgan dollar](https://en.wikipedia.org/wiki/Morgan_dollar), [Peace dollar](https://en.wikipedia.org/wiki/Peace_dollar)) |
+
+The sources were read on 2026-12-21. Wikipedia is the only outside reference used so far; a check
+against a second one (such as the Red Book) is still to be done by hand.
+
+- 1874 is the lower bound because these weights date from the Coinage Act of 1873. Earlier coins
+  weigh slightly less, so they use rule 2 with their own weight.
+- Nickels were struck in both alloys in 1942, so the nickel rule also needs a material text that
+  says 35% silver. The copper-nickel coins get `none`.
+- The dollar rule needs "Morgan" or "Peace" in the coin's name. Its weight is listed rather than
+  derived because 26.73 g is itself rounded and would give 0.7735.
+
+A change to these rules reaches stored coins on the next import, as an update of the changed
+columns. Conflicts are skipped as usual, so user submissions that aren't approved keep `none`.
 
 ## Conflicts with user submissions
 

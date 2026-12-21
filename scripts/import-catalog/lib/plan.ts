@@ -1,4 +1,5 @@
 import type { CoinImageFields } from './image';
+import type { MetalFields } from './metal';
 import type { CoinSpecFields } from './specs';
 
 // Pure planning step of the catalog import: given the coins a fixture file wants and the
@@ -20,11 +21,11 @@ export interface CoinNaturalKey {
   variety: string;
 }
 
-// The columns the import writes and compares. Exactly these seventeen (name, the ten photo
-// columns, defaultSide and the specs), nothing else.
+// The columns the import writes and compares. Exactly these twenty-one (name, the ten photo
+// columns, defaultSide, the six specs and the three metal columns), nothing else.
 export type CoinContentFields = { name: string } & CoinImageFields & {
   defaultSide: 'obverse' | 'reverse';
-} & CoinSpecFields;
+} & CoinSpecFields & MetalFields;
 
 // One coin as the fixture file wants it (the shape passed to createMany as-is).
 export type DesiredCoinRow = CoinNaturalKey & CoinContentFields;
@@ -74,6 +75,9 @@ const CONTENT_FIELDS = [
   'material',
   'mintage',
   'isKeyDate',
+  'metal',
+  'purity',
+  'pureMetalOzt',
 ] as const satisfies readonly (keyof CoinContentFields)[];
 
 function keyOf(row: CoinNaturalKey): string {
@@ -106,6 +110,9 @@ function toCreateRow(row: DesiredCoinRow): DesiredCoinRow {
     material: row.material,
     mintage: row.mintage,
     isKeyDate: row.isKeyDate,
+    metal: row.metal,
+    purity: row.purity,
+    pureMetalOzt: row.pureMetalOzt,
   };
 }
 
