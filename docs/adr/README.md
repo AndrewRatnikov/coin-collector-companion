@@ -128,6 +128,12 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-19](2026-12-19-stats-computed-in-browser-from-collection-and-set-memberships.md) | The stats page computes everything in the browser from the cached collection and one ids-only endpoint | Accepted |
 | [2026-12-19](2026-12-19-stats-charts-are-hand-written-svg-with-pure-layout.md) | Stats charts are hand-written SVG with pure layout functions, not a chart library | Accepted |
 | [2026-12-19](2026-12-19-collection-reads-link-filters-from-url-once.md) | Collection reads country and year filters from its URL once, and drops them on the first filter change | Accepted |
+| [2026-12-21](2026-12-21-metals-dev-is-the-spot-price-provider.md) | metals.dev is the spot price provider | Accepted |
+| [2026-12-21](2026-12-21-spot-prices-fetched-by-daily-cron-in-the-api.md) | Spot prices are fetched by a daily cron inside the API process, with a catch-up at startup | Accepted |
+| [2026-12-21](2026-12-21-melt-value-computed-on-read-with-three-key-states.md) | Melt value is computed on read, and the `melt` key is absent, null or an object | Accepted |
+| [2026-12-21](2026-12-21-metal-content-stored-as-float-columns-on-coin.md) | Metal content is stored as plain Float columns on Coin and returned by every catalog read | Accepted |
+| [2026-12-21](2026-12-21-collection-melt-totals-from-a-separate-endpoint.md) | Collection melt totals come from GET /collection/melt, and a missing price makes a total null | Accepted |
+| [2026-12-21](2026-12-21-browser-rechecks-melt-of-a-cached-coin-page.md) | The browser re-checks the melt value of a cached coin page | Accepted |
 
 ## Where else decisions live
 
