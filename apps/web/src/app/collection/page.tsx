@@ -12,6 +12,7 @@ import {
 import { RequireAuth } from '@/components/auth/require-auth';
 import { CollectionEmpty } from '@/components/collection/collection-empty';
 import { CollectionFilterBar } from '@/components/collection/collection-filter-bar';
+import { CollectionMelt } from '@/components/collection/collection-melt';
 import { CollectionSubgroupSection } from '@/components/collection/collection-subgroup';
 import { SEGMENT_BUTTON_CLASSNAME, SEGMENT_GROUP_CLASSNAME } from '@/components/sets/set-view-switch';
 import type { CoinCardStatus } from '@/components/ui/coin-card';
@@ -330,6 +331,7 @@ function CollectionList() {
               {totalsParts.join(' · ')}
             </p>
           )}
+          {data && owned.length > 0 && <CollectionMelt />}
           {data && owned.length > 0 && (
             <Link
               data-testid="collection-stats-link"

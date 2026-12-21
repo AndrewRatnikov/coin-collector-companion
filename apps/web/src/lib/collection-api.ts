@@ -1,5 +1,6 @@
 import type {
   BulkSetOwnershipResponse,
+  CollectionMelt,
   OwnershipItem,
   OwnershipPatch,
   SetOwnershipResponse,
@@ -19,6 +20,11 @@ export async function getCollection(filters: CollectionFilters = {}): Promise<Ow
   }
   const query = params.toString();
   return apiFetch<OwnershipItem[]>(`/collection${query ? `?${query}` : ''}`);
+}
+
+/** Metal value of the caller's silver and gold coins, counting copies. */
+export async function getCollectionMelt(): Promise<CollectionMelt> {
+  return apiFetch<CollectionMelt>('/collection/melt');
 }
 
 /**

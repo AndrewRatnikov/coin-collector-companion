@@ -8,6 +8,7 @@ import {
 } from '@nestjs/swagger';
 import type {
   BulkSetOwnershipResponse,
+  CollectionMelt,
   OwnershipItem,
   SetOwnershipResponse,
 } from '@coin-collector/shared';
@@ -32,6 +33,18 @@ export class CollectionController {
     @Query() query: FindCollectionQueryDto,
   ): Promise<OwnershipItem[]> {
     return this.collectionService.findAll(user.userId, query);
+  }
+
+  @Get('melt')
+  @ApiOperation({
+    summary: "Metal value of the current user's silver and gold coins at the latest spot prices, counting copies",
+  })
+  @ApiOkResponse({
+    description:
+      'Totals in USD per metal and overall, with each spot price; a total is null when coins are owned but no price is stored',
+  })
+  getMelt(@CurrentUser() user: AuthenticatedUser): Promise<CollectionMelt> {
+    return this.collectionService.getMelt(user.userId);
   }
 
   @Patch()

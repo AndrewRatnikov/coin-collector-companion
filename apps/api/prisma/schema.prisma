@@ -62,6 +62,19 @@ enum CoinImageHalf {
   right
 }
 
+// Precious metal of a coin; `none` covers everything else (copper, nickel, clad, unknown).
+enum CoinMetal {
+  silver
+  gold
+  none
+}
+
+// Metals with a stored spot price.
+enum SpotMetal {
+  silver
+  gold
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -169,6 +182,12 @@ model Coin {
   thicknessMm       Float?
   material          String?
   mintage           Float?
+  // Metal content, filled by the catalog import (scripts/import-catalog/lib/metal.ts). Purity is
+  // a fraction (0.9), pureMetalOzt is troy ounces of pure metal. Melt value is computed on read
+  // from the latest SpotPrice, never stored. Float for the same reason as the specs above.
+  metal             CoinMetal  @default(none)
+  purity            Float?
+  pureMetalOzt      Float?
   isKeyDate         Boolean    @default(false)
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
@@ -181,6 +200,18 @@ model Coin {
   submitter         User?              @relation("CoinSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
 
   @@unique([country, denomination, year, mintMark, variety])
+}
+
+// Daily spot prices in USD per troy ounce. Append-only: the latest row per metal is the current
+// price, so a failed fetch leaves the last good one in place.
+model SpotPrice {
+  id             String    @id @default(uuid())
+  metal          SpotMetal
+  pricePerOztUsd Decimal   @db.Decimal(12, 4)
+  fetchedAt      DateTime
+  source         String
+
+  @@index([metal, fetchedAt])
 }
 
 model CanonicalSet {

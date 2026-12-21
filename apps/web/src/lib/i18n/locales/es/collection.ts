@@ -41,6 +41,14 @@ const collection: Record<keyof typeof enCollection, string> = {
   'collection.spares': 'Repetidas',
   'collection.totalsCopies': '{n} ejemplares',
   'collection.totalsPaid': '{amounts} pagados',
+  'collection.meltTotal': 'Valor del metal: {value}',
+  'collection.meltSilver': 'Plata',
+  'collection.meltGold': 'Oro',
+  'collection.meltSpot': 'a {price}/oz el {date}',
+  'collection.meltStale': 'Precio desactualizado',
+  'collection.meltNoPrice': 'Aún sin precio',
+  'collection.meltNote':
+    'Valor del metal de todas tus monedas de plata y oro, contando las copias. No es el valor de colección.',
 
   // collection import
   'import.title': 'Importar tu colección',

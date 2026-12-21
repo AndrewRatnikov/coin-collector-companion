@@ -121,6 +121,7 @@
       "visitor-set": "signed in as another user; /sets/render-set is the owner's public 'Wheat Cents 1941-1945' (15 coins), the visitor owns 3 of them",
       "set-load-error": "signed in as the owner; /sets/render-set is 'Wheat Cents 1941-1945' but GET /sets/render-set/gaps answers 500, so the page shows its load error",
       "new-set-sources": "signed in as the owner (3 sets of their own); 2 curated checklists 'Lincoln Wheat Cents 1941-1945' and '1946-1950' (15 coins each) and 3 public user sets exist",
+      "owner-melt": "signed in as a third user who owns 3 silver Morgan dollars (1921), 1 silver Washington quarter (1964) and 1 gold Indian Head half eagle (1909); silver spot price 42.04 fetched now, gold 4000 fetched 10 days ago, so gold shows the stale marker. Use /collection, or a coin page such as /catalog/7e57c011-0000-4000-8000-000000000385 (Morgan) and /catalog/7e57c011-0000-4000-8000-000000000387 (half eagle). On a branch without the melt columns the coins exist but have no melt value",
       "signed-out": "nobody is signed in (no access token, no refresh cookie); the seeded coins, the 2 curated checklists and the owner's sets exist. Use real ids or made-up ones in the route: there is no /sets/render-set alias here"
     }
   }

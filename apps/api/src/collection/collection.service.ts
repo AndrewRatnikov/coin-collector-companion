@@ -3,6 +3,7 @@ import { Prisma } from '../generated/prisma/client';
 import type {
   BulkSetOwnershipResponse,
   CoinGrade,
+  CollectionMelt,
   OwnershipCurrency,
   OwnershipItem,
   OwnershipPatch,
@@ -11,6 +12,7 @@ import type {
   SetOwnershipResponse,
 } from '@coin-collector/shared';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
+import { collectionMelt, createMeltAdder, loadLatestSpotPrices } from '../melt/melt';
 import { PrismaService } from '../prisma/prisma.service';
 import { FindCollectionQueryDto } from './dto/find-collection-query.dto';
 
@@ -209,7 +211,27 @@ export class CollectionService {
       },
       orderBy: { ownedAt: 'desc' },
     });
+    const addMelt = await createMeltAdder(
+      this.prisma,
+      rows.map((row) => row.coin),
+    );
     // The price leaves as a 2-decimal string, never as Prisma's Decimal.
-    return rows.map((row) => ({ ...row, ...valuesOf(row) }));
+    return rows.map((row) => ({
+      ...row,
+      ...valuesOf(row),
+      coin: addMelt ? addMelt(row.coin) : row.coin,
+    }));
+  }
+
+  /** Metal value of everything the user owns in silver and gold, at the latest spot prices. */
+  async getMelt(userId: string): Promise<CollectionMelt> {
+    const [rows, prices] = await Promise.all([
+      this.prisma.ownership.findMany({
+        where: { userId, coin: { metal: { in: ['silver', 'gold'] } } },
+        select: { quantity: true, coin: { select: { metal: true, pureMetalOzt: true } } },
+      }),
+      loadLatestSpotPrices(this.prisma),
+    ]);
+    return collectionMelt(rows, prices);
   }
 }

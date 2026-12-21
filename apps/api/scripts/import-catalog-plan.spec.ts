@@ -2,6 +2,9 @@ import { APPROVED_STATUS, chunk, planCoinImport } from '../../../scripts/import-
 import type { DesiredCoinRow, ExistingCoinRow } from '../../../scripts/import-catalog/lib/plan';
 
 // CONTRACT_GAPs: none
+//
+// run_20261221_212338 (melt value): desiredRow carries metal 'none', purity null and pureMetalOzt null, as the
+// import now writes them. The create-columns test now lists 26 columns. A new block covers the three metal fields.
 
 function desiredRow(overrides: Partial<DesiredCoinRow> = {}): DesiredCoinRow {
   return {
@@ -28,6 +31,9 @@ function desiredRow(overrides: Partial<DesiredCoinRow> = {}): DesiredCoinRow {
     material: 'Bronze',
     mintage: 72702618,
     isKeyDate: false,
+    metal: 'none',
+    purity: null,
+    pureMetalOzt: null,
     ...overrides,
   };
 }
@@ -246,7 +252,7 @@ describe('planCoinImport', () => {
     expect(plan.conflicts).toEqual([]);
   });
 
-  it('does not mutate its inputs and returns only the 23 write columns for creates', () => {
+  it('does not mutate its inputs and returns only the 26 write columns for creates', () => {
     const desired = [desiredRow({ name: 'A' }), desiredRow({ name: 'B' })];
     const existing = [existingRow({ name: 'Old' })];
     const desiredCopy = structuredClone(desired);
@@ -282,10 +288,73 @@ describe('planCoinImport', () => {
         'material',
         'mintage',
         'isKeyDate',
+        'metal',
+        'purity',
+        'pureMetalOzt',
       ].sort(),
     );
     expect(Object.keys(created)).not.toContain('imageUrl');
     expect(plan.toUpdate[0].data).toEqual({ name: 'B' });
+  });
+});
+
+describe('planCoinImport metal fields (melt value)', () => {
+  const silverDime = { metal: 'silver', purity: 0.9, pureMetalOzt: 0.0723 } as const;
+
+  it('creates a row with the three metal fields', () => {
+    const plan = planCoinImport([desiredRow({ year: 1950, ...silverDime })], []);
+    expect(plan.toCreate).toHaveLength(1);
+    expect(plan.toCreate[0].metal).toBe('silver');
+    expect(plan.toCreate[0].purity).toBe(0.9);
+    expect(plan.toCreate[0].pureMetalOzt).toBe(0.0723);
+  });
+
+  it('updates an existing approved coin from none to silver with all three fields, and nothing else', () => {
+    const plan = planCoinImport(
+      [desiredRow(silverDime)],
+      [existingRow({ metal: 'none', purity: null, pureMetalOzt: null })],
+    );
+    expect(plan.toUpdate).toHaveLength(1);
+    expect(plan.toUpdate[0].data).toEqual({ metal: 'silver', purity: 0.9, pureMetalOzt: 0.0723 });
+  });
+
+  it('updates only the pure weight when only it changed', () => {
+    const plan = planCoinImport(
+      [desiredRow({ ...silverDime, pureMetalOzt: 0.7734 })],
+      [existingRow(silverDime)],
+    );
+    expect(plan.toUpdate).toHaveLength(1);
+    expect(plan.toUpdate[0].data).toEqual({ pureMetalOzt: 0.7734 });
+  });
+
+  it('writes null (not undefined) when purity and pure weight go back to null', () => {
+    const plan = planCoinImport([desiredRow()], [existingRow(silverDime)]);
+    expect(plan.toUpdate).toHaveLength(1);
+    expect(plan.toUpdate[0].data).toEqual({ metal: 'none', purity: null, pureMetalOzt: null });
+    expect(plan.toUpdate[0].data.purity).toBeNull();
+    expect(plan.toUpdate[0].data.pureMetalOzt).toBeNull();
+  });
+
+  it('plans nothing on the second run once the metal fields are stored', () => {
+    const desired = [desiredRow({ year: 1950, ...silverDime })];
+    const first = planCoinImport(desired, [existingRow({ year: 1950 })]);
+    expect(first.toUpdate).toHaveLength(1);
+
+    const stored = existingRow({ year: 1950, ...silverDime });
+    const second = planCoinImport(desired, [stored]);
+    expect(second.toCreate).toEqual([]);
+    expect(second.toUpdate).toEqual([]);
+    expect(second.unchanged).toEqual([stored]);
+  });
+
+  it('leaves a non-approved coin alone as a conflict, even when its metal fields differ', () => {
+    const plan = planCoinImport(
+      [desiredRow(silverDime)],
+      [existingRow({ status: 'pending', metal: 'none', purity: null, pureMetalOzt: null })],
+    );
+    expect(plan.conflicts).toHaveLength(1);
+    expect(plan.toUpdate).toEqual([]);
+    expect(plan.toCreate).toEqual([]);
   });
 });
 

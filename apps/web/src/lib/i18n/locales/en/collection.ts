@@ -39,6 +39,14 @@ const collection = {
   'collection.spares': 'Spares',
   'collection.totalsCopies': '{n} copies',
   'collection.totalsPaid': '{amounts} paid',
+  'collection.meltTotal': 'Melt value: {value}',
+  'collection.meltSilver': 'Silver',
+  'collection.meltGold': 'Gold',
+  'collection.meltSpot': 'at {price}/oz on {date}',
+  'collection.meltStale': 'Price is out of date',
+  'collection.meltNoPrice': 'No price yet',
+  'collection.meltNote':
+    'Metal value of every silver and gold coin you own, counting copies. Not the collector value.',
 
   // collection import
   'import.title': 'Import your collection',

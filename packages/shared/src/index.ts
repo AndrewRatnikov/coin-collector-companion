@@ -37,6 +37,46 @@ export type CoinSide = (typeof COIN_SIDES)[number];
 // Which half of a combined two-sided photo holds the obverse.
 export type CoinImageHalf = 'left' | 'right';
 
+// What a coin's melt value is based on; 'none' means no silver or gold.
+export const COIN_METALS = ['silver', 'gold', 'none'] as const;
+export type CoinMetal = (typeof COIN_METALS)[number];
+// The metals with a spot price.
+export const PRECIOUS_METALS = ['silver', 'gold'] as const;
+export type PreciousMetal = (typeof PRECIOUS_METALS)[number];
+
+/** 72 hours. A price is stale only when it is older than this, not at exactly 72 h. */
+export const SPOT_PRICE_STALE_AFTER_MS = 259_200_000;
+
+/** True when a spot price is too old to show without a mark. */
+export function isSpotPriceStale(fetchedAt: Date | string, now: Date): boolean {
+  return now.getTime() - new Date(fetchedAt).getTime() > SPOT_PRICE_STALE_AFTER_MS;
+}
+
+export interface SpotPriceInfo {
+  pricePerOztUsd: number;
+  fetchedAt: string; // ISO 8601
+  stale: boolean;
+}
+
+/** One coin's metal value: pure weight x latest spot price, computed on read and never stored. */
+export interface CoinMelt {
+  metal: PreciousMetal;
+  valueUsd: number; // rounded to cents
+  spot: SpotPriceInfo;
+}
+
+export interface CollectionMeltMetal {
+  totalUsd: number | null; // 0 when none owned; null when owned but no price
+  spot: SpotPriceInfo | null;
+}
+
+/** GET /collection/melt: metal value of the caller's owned coins, counting every copy. */
+export interface CollectionMelt {
+  silver: CollectionMeltMetal;
+  gold: CollectionMeltMetal;
+  totalUsd: number | null; // null when either metal's total is null
+}
+
 export interface CatalogCoin {
   id: string;
   country: string;
@@ -62,6 +102,12 @@ export interface CatalogCoin {
   thicknessMm: number | null;
   material: string | null;
   mintage: number | null;
+  // Optional, so a response from an API without these fields still fits.
+  metal?: CoinMetal;
+  purity?: number | null; // 0.9 = 90%
+  pureMetalOzt?: number | null; // pure metal weight in troy ounces
+  // Absent: no silver or gold, or a route without melt values. null: no spot price stored yet.
+  melt?: CoinMelt | null;
   isKeyDate: boolean;
   status: CoinStatus;
   submittedAt: Date | null;

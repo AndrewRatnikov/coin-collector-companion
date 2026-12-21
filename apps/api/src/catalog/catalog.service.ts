@@ -9,6 +9,7 @@ import type {
   PaginatedResponse,
   SubmittedCoin,
 } from '@coin-collector/shared';
+import { createMeltAdder } from '../melt/melt';
 import { PrismaService } from '../prisma/prisma.service';
 import { FindCatalogQueryDto } from './dto/find-catalog-query.dto';
 import { CreateCoinDto } from './dto/create-coin.dto';
@@ -44,6 +45,9 @@ export const CATALOG_COIN_SELECT = {
   thicknessMm: true,
   material: true,
   mintage: true,
+  metal: true,
+  purity: true,
+  pureMetalOzt: true,
   isKeyDate: true,
   status: true,
   submittedAt: true,
@@ -202,7 +206,8 @@ export class CatalogService {
     if (!coin) {
       throw new NotFoundException('Coin not found');
     }
-    return coin;
+    const addMelt = await createMeltAdder(this.prisma, [coin]);
+    return addMelt ? addMelt(coin) : coin;
   }
 
   async create(userId: string, dto: CreateCoinDto): Promise<CatalogCoin> {

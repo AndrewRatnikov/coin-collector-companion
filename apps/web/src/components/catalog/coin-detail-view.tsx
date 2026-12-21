@@ -41,6 +41,7 @@ import { CoinOwnershipPanel } from '@/components/catalog/coin-ownership-panel';
 import { YourCoinCard } from '@/components/catalog/your-coin-card';
 import { RemoveDetailsDialog } from '@/components/ui/remove-details-dialog';
 import { AddToSetMenu, type AddToSetMenuSet } from '@/components/catalog/add-to-set-menu';
+import { CoinMeltValue } from '@/components/catalog/coin-melt-value';
 import { CoinPlate } from '@/components/catalog/coin-plate';
 import { ReportDrawer } from '@/components/reports/report-drawer';
 import { ReportIssueLink } from '@/components/reports/report-issue-link';
@@ -484,6 +485,8 @@ export function CoinDetailView({
               ) : (
                 addToSetMenu
               ))}
+
+            {coin.melt !== undefined && <CoinMeltValue coinId={coin.id} melt={coin.melt} />}
 
             <section aria-labelledby="coin-detail-specs-heading" className="flex flex-col gap-3">
               <h2 id="coin-detail-specs-heading" className={SECTION_HEADING}>

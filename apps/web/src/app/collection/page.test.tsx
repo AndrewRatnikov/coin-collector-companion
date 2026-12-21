@@ -21,6 +21,10 @@
  * Fixture-only change (run_20261102_194108): the OwnershipItem factory `own()` gains `grade: null`.
  * Fixture-only change (run_20261203_215929): BASE spreads NO_COIN_PHOTOS.
  *
+ * run_20261221_212338: the page now mounts CollectionMelt, which owns a query, so `use-collection-melt` is
+ * mocked (no data by default, as this page renders without a QueryClientProvider). One new describe at the
+ * end checks the melt block shows with data and ignores the filters. Nothing else changes.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -30,6 +34,7 @@ import userEvent from '@testing-library/user-event';
 import {
   NO_COIN_PHOTOS,
   type CatalogCoin,
+  type CollectionMelt,
   type OwnershipItem,
   type SetOwnershipResponse,
 } from '@coin-collector/shared';
@@ -41,6 +46,7 @@ import {
   type SetOwnershipVariables,
   type UseSetOwnershipOptions,
 } from '@/lib/hooks/use-collection';
+import { useCollectionMelt } from '@/lib/hooks/use-collection-melt';
 import { setStoredToken } from '@/lib/auth-token';
 
 const replaceMock = vi.fn();
@@ -54,8 +60,13 @@ vi.mock('@/lib/hooks/use-collection', () => ({
   useSetOwnership: vi.fn(),
 }));
 
+vi.mock('@/lib/hooks/use-collection-melt', () => ({
+  useCollectionMelt: vi.fn(() => ({ data: undefined })),
+}));
+
 const useCollectionMock = vi.mocked(useCollection);
 const useSetOwnershipMock = vi.mocked(useSetOwnership);
+const useCollectionMeltMock = vi.mocked(useCollectionMelt);
 
 const mutateMock = vi.fn();
 let ownershipOptions: UseSetOwnershipOptions | undefined;
@@ -219,6 +230,8 @@ describe('CollectionPage', () => {
       ownershipOptions = options;
       return { mutate: mutateMock } as never;
     });
+    useCollectionMeltMock.mockReset();
+    useCollectionMeltMock.mockReturnValue({ data: undefined } as never);
   });
 
   describe('auth gating', () => {
@@ -1677,6 +1690,94 @@ describe('CollectionPage', () => {
       expect(card('donetsk')).toHaveAttribute('data-state', 'owned');
       expect(within(card('donetsk')).getByTestId('coin-card-copies')).toHaveTextContent('×3');
       expect(within(card('donetsk')).getByTestId('coin-card-note')).toBeInTheDocument();
+    });
+  });
+
+  // ---- run_20261221_212338: melt value block ----
+
+  describe('melt value block', () => {
+    const SILVER_ONLY_MELT: CollectionMelt = {
+      silver: {
+        totalUsd: 69.61,
+        spot: { pricePerOztUsd: 30, fetchedAt: '2026-12-21T06:00:01.000Z', stale: false },
+      },
+      gold: { totalUsd: 0, spot: null },
+      totalUsd: 69.61,
+    };
+
+    function setMelt(data: CollectionMelt | undefined) {
+      useCollectionMeltMock.mockReturnValue({ data, isLoading: false, isError: false } as never);
+    }
+
+    it('shows the block, with the total and the silver amount, when the user owns coins and the totals loaded', async () => {
+      setData(SMALL);
+      setMelt(SILVER_ONLY_MELT);
+      await renderPage();
+
+      expect(screen.getByTestId('collection-melt')).toBeInTheDocument();
+      expect(screen.getByTestId('collection-melt-total')).toHaveTextContent('$69.61');
+      expect(screen.getByTestId('collection-melt-silver-amount')).toHaveTextContent('$69.61');
+      expect(screen.getByTestId('collection-melt-note')).toBeInTheDocument();
+    });
+
+    it('sits in the header, after the totals line when there is one', async () => {
+      setData(WITH_DETAILS);
+      setMelt(SILVER_ONLY_MELT);
+      await renderPage();
+
+      const totals = screen.getByTestId('collection-totals');
+      const melt = screen.getByTestId('collection-melt');
+      expect(totals.compareDocumentPosition(melt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('is not rendered while the totals have not loaded', async () => {
+      setData(SMALL);
+      setMelt(undefined);
+      await renderPage();
+
+      expect(screen.queryByTestId('collection-melt')).not.toBeInTheDocument();
+    });
+
+    it('is not rendered when the user owns nothing, even if the hook has data', async () => {
+      setData([]);
+      setMelt(SILVER_ONLY_MELT);
+      await renderPage();
+
+      expect(screen.getByTestId('collection-empty')).toBeInTheDocument();
+      expect(screen.queryByTestId('collection-melt')).not.toBeInTheDocument();
+    });
+
+    it('stays the same when a filter is on: it covers the whole collection', async () => {
+      setData(SMALL);
+      setMelt(SILVER_ONLY_MELT);
+      await renderPage();
+      const before = screen.getByTestId('collection-melt').textContent;
+      expect(before).toContain('$69.61');
+
+      search('odesa');
+      fireEvent.click(chip('Ukraine'));
+      setYears('2026', '');
+
+      expect(cardIds()).toEqual(['odesa']);
+      expect(screen.getByTestId('collection-melt')).toBeInTheDocument();
+      expect(screen.getByTestId('collection-melt').textContent).toBe(before);
+
+      search('zzzz');
+      expect(screen.getByTestId('collection-no-results')).toBeInTheDocument();
+      expect(screen.getByTestId('collection-melt').textContent).toBe(before);
+    });
+
+    it('follows the data it is given', async () => {
+      setData(SMALL);
+      setMelt({
+        ...SILVER_ONLY_MELT,
+        silver: { ...SILVER_ONLY_MELT.silver, totalUsd: 12.34 },
+        totalUsd: 12.34,
+      });
+      await renderPage();
+
+      expect(screen.getByTestId('collection-melt-total')).toHaveTextContent('$12.34');
+      expect(screen.getByTestId('collection-melt-total').textContent).not.toContain('69.61');
     });
   });
 });

@@ -9,6 +9,7 @@ import { sanitizeIdentityField } from '@coin-collector/shared';
 import { toCoinImageFields, toDefaultSide } from './lib/image';
 import type { ImageHosting } from './lib/image';
 import { MANIFEST_FILE, loadImageHosting } from './lib/image-manifest';
+import { toMetalFields } from './lib/metal';
 import { toSpecFields } from './lib/specs';
 import { chunk, planCoinImport } from './lib/plan';
 import type { CoinImportConflict, DesiredCoinRow } from './lib/plan';
@@ -16,7 +17,7 @@ import type { RawFixtureFile } from './lib/types';
 
 const FIXTURES_DIR = join(__dirname, 'fixtures');
 
-// 23 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
+// 26 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
 const CREATE_CHUNK_SIZE = 1000;
 // Room for thousands of per-row updates at Neon round-trip latency (e.g. after a spec
 // field is added to every row of a file).
@@ -52,6 +53,9 @@ export const EXISTING_COIN_SELECT = {
   material: true,
   mintage: true,
   isKeyDate: true,
+  metal: true,
+  purity: true,
+  pureMetalOzt: true,
 } as const;
 
 // Only what the import uses, so a spec can pass a plain mock.
@@ -126,19 +130,30 @@ export async function importFixtureFile(
 ): Promise<FileImportResult> {
   const raw = JSON.parse(readFileSync(filePath, 'utf-8')) as RawFixtureFile;
 
-  const desired: DesiredCoinRow[] = raw.coins.map((entry) => ({
-    country: raw.country,
-    denomination: raw.denomination,
-    year: entry.year,
-    mintMark: sanitizeIdentityField(entry.mintMark),
-    variety: sanitizeIdentityField(entry.variety),
-    name: raw.name,
-    // Throws FixtureImageError on photo keys that can't be imported, which stops the run
-    // like any other bad file.
-    ...toCoinImageFields(entry, options.imageHosting),
-    defaultSide: toDefaultSide(raw, entry),
-    ...toSpecFields(raw, entry),
-  }));
+  const desired: DesiredCoinRow[] = raw.coins.map((entry) => {
+    const specs = toSpecFields(raw, entry);
+    return {
+      country: raw.country,
+      denomination: raw.denomination,
+      year: entry.year,
+      mintMark: sanitizeIdentityField(entry.mintMark),
+      variety: sanitizeIdentityField(entry.variety),
+      name: raw.name,
+      // Throws FixtureImageError on photo keys that can't be imported, which stops the run
+      // like any other bad file.
+      ...toCoinImageFields(entry, options.imageHosting),
+      defaultSide: toDefaultSide(raw, entry),
+      ...specs,
+      ...toMetalFields({
+        country: raw.country,
+        denomination: raw.denomination,
+        name: raw.name,
+        year: entry.year,
+        material: specs.material,
+        weightG: specs.weightG,
+      }),
+    };
+  });
 
   // One read for the whole file: every coin already stored for its (country, denomination).
   const existing = await prisma.coin.findMany({
