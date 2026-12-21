@@ -8,6 +8,7 @@ import type {
 import { track } from '@/lib/analytics';
 import { ApiError } from '@/lib/api-client';
 import { confirmImport, previewImport } from '@/lib/collection-import-api';
+import { COLLECTION_MELT_KEY } from '@/lib/hooks/use-collection-melt';
 
 // Preview is read-only on the server, so it invalidates nothing.
 export function usePreviewImport() {
@@ -33,6 +34,7 @@ export function useConfirmImport() {
       // Ownership is global, so every collection, set and gap view (the dashboard reads
       // ['user-sets', id, 'gaps']) may have changed.
       queryClient.invalidateQueries({ queryKey: ['collection'] });
+      queryClient.invalidateQueries({ queryKey: COLLECTION_MELT_KEY });
       queryClient.invalidateQueries({ queryKey: ['user-sets'] });
       queryClient.invalidateQueries({ queryKey: ['public-sets'] });
       queryClient.invalidateQueries({ queryKey: ['canonical-sets'] });

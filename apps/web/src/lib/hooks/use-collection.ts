@@ -27,6 +27,7 @@ import {
   setOwnershipBulk,
   type CollectionFilters,
 } from '@/lib/collection-api';
+import { COLLECTION_MELT_KEY } from '@/lib/hooks/use-collection-melt';
 import { writeLastCurrency } from '@/lib/last-currency';
 import {
   applyOwnershipToCatalogPage,
@@ -238,6 +239,7 @@ function invalidateOwnershipQueries(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['user-sets'] }),
     queryClient.invalidateQueries({ queryKey: ['collection'] }),
+    queryClient.invalidateQueries({ queryKey: COLLECTION_MELT_KEY }),
     queryClient.invalidateQueries({
       queryKey: ['catalog'],
       predicate: (query) => isHideOwnedCatalogListKey(query.queryKey),
