@@ -11,8 +11,8 @@
  * The page is built with renderToString and the data TanStack hooks are NOT mocked: the coin must be
  * in the HTML without any client fetch. The API is mocked at the server helper (serverApiGet), with
  * the real ServerApiError class, and routed by path (coin, checklist list, checklist details).
- * Only the collection and user-sets hooks are wrapped so the hydration test can give them an idle
- * result; every other test runs the real hooks. getStoredToken is wrapped the same way.
+ * Only the collection, user-sets and data-reports hooks are wrapped so the hydration test can give
+ * them an idle result; every other test runs the real hooks. getStoredToken is wrapped the same way.
  *
  * run_20261128_165203: the title is "{coinPageName} · {country display name} · Coin Companion" (USA is
  * shown as United States, the denomination is added only when the heading lacks it); the last breadcrumb
@@ -53,11 +53,17 @@ vi.mock('@/lib/hooks/use-user-sets', async (importOriginal) => {
   return { ...actual, useUserSets: vi.fn(actual.useUserSets) };
 });
 
+vi.mock('@/lib/hooks/use-data-reports', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/hooks/use-data-reports')>();
+  return { ...actual, useMyDataReports: vi.fn(actual.useMyDataReports) };
+});
+
 import CoinDetailPage, { generateMetadata } from '@/app/catalog/[coinId]/page';
 import { QueryProvider } from '@/components/providers/query-provider';
 import { getStoredToken } from '@/lib/auth-token';
 import { COIN_FALLBACK_DESCRIPTION, COIN_FALLBACK_TITLE } from '@/lib/catalog-seo';
 import { useCollection } from '@/lib/hooks/use-collection';
+import { useMyDataReports } from '@/lib/hooks/use-data-reports';
 import { useUserSets } from '@/lib/hooks/use-user-sets';
 import { ServerApiError, serverApiGet } from '@/lib/server-api';
 import { defaultOpenGraphImage, defaultTwitterImage } from '@/lib/set-page-seo';
@@ -66,6 +72,7 @@ const serverApiGetMock = vi.mocked(serverApiGet);
 const getStoredTokenMock = vi.mocked(getStoredToken);
 const useCollectionMock = vi.mocked(useCollection);
 const useUserSetsMock = vi.mocked(useUserSets);
+const useMyDataReportsMock = vi.mocked(useMyDataReports);
 
 const ORIGIN = 'https://site.example';
 const ID = '7e57c011-0000-4000-8000-000000000001';
@@ -203,6 +210,7 @@ beforeEach(() => {
   getStoredTokenMock.mockReturnValue(null);
   useCollectionMock.mockReset();
   useUserSetsMock.mockReset();
+  useMyDataReportsMock.mockReset();
   fetchSpy = vi.spyOn(globalThis, 'fetch');
 });
 
@@ -722,6 +730,9 @@ describe('/catalog/[coinId] hydration with a stored token (criterion 3)', () => 
     useUserSetsMock.mockImplementation(
       () => ({ data: [], isLoading: false, isError: false }) as unknown as ReturnType<typeof useUserSets>,
     );
+    useMyDataReportsMock.mockImplementation(
+      () => ({ data: [], isLoading: false, isError: false }) as unknown as ReturnType<typeof useMyDataReports>,
+    );
     const container = dom(html);
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const onRecoverableError = vi.fn();
@@ -736,5 +747,7 @@ describe('/catalog/[coinId] hydration with a stored token (criterion 3)', () => 
     expect(within(container).queryByTestId('coin-detail-login-prompt')).not.toBeInTheDocument();
     expect(within(container).getByTestId('coin-detail-label')).toHaveTextContent('1909-S VDB');
     expect(within(container).getAllByTestId('coin-detail-checklist-link')).toHaveLength(2);
+    // A request still in flight when the file ends updates React after jsdom is gone and fails the run.
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
