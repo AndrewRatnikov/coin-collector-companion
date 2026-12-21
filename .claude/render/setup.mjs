@@ -14,7 +14,7 @@
  *
  * How it signs in:
  *   The web app keeps its JWT access token in localStorage ("ccc-auth-token") and RequireAuth
- *   only checks that it is there. seed() registers two test users through the real API
+ *   only checks that it is there. seed() registers three test users through the real API
  *   (POST /auth/register, /auth/login; throwaway addresses, fixed test password), then writes
  *   the access token into localStorage before the target route is opened. Tokens are cached
  *   per side and refreshed after 10 minutes (they expire after 15; login is throttled 5/min).
@@ -38,6 +38,10 @@
  *                     F, VG and ungraded below VF (to upgrade), XF, VF, AU meeting it
  *       EMPTY_SET     "Empty set", no coins
  *   - Visitor (render-visitor@example.com): owns 3 of OWNER_SET's coins, no sets.
+ *   - Melt (render-melt@example.com): no sets; owns 3 silver Morgan dollars (1921), 1 silver
+ *     Washington quarter (1964) and 1 gold Indian Head half eagle (1909). Their metal columns
+ *     and the two spot prices (silver now, gold 10 days old, so stale) are written only when the
+ *     database has the melt columns (the original branch may not).
  *
  * The "render-set" alias: render targets open /sets/render-set, but the API validates set
  * ids as UUIDs. seed() installs a page.route on the API origin that rewrites "/render-set"
@@ -51,6 +55,7 @@
  *   visitor-set          visitor, alias -> OWNER_SET (someone else's public set)
  *   set-load-error       owner, alias -> OWNER_SET, GET /sets/render-set/gaps answered with 500
  *   new-set-sources      owner; the canonical sets above and every user set exist
+ *   owner-melt           melt user (/collection and the three coins' pages); alias -> OWNER_SET
  *   signed-out           nobody signed in (no token, no cookies); same data, no alias
  *
  * Adding a fixture: add rows to buildSql() if it needs new data (fixed UUIDs, ON CONFLICT DO
@@ -71,6 +76,7 @@ const PASSWORD = 'render-test-password-1'
 const USERS = {
   owner: 'render-owner@example.com',
   visitor: 'render-visitor@example.com',
+  melt: 'render-melt@example.com',
 }
 const PG = { user: 'render', password: 'render', db: 'ccc_render' }
 const FIXED_TS = '2026-10-01 12:00:00'
@@ -90,6 +96,7 @@ const FIXTURES = {
   'visitor-set': { user: 'visitor', setId: OWNER_SET },
   'set-load-error': { user: 'owner', setId: OWNER_SET, failGaps: true },
   'new-set-sources': { user: 'owner', setId: OWNER_SET },
+  'owner-melt': { user: 'melt', setId: OWNER_SET },
   'signed-out': { user: null },
 }
 
@@ -160,6 +167,7 @@ export async function start() {
       TRUST_PROXY_HOPS: '0',
       RESEND_API_KEY: '',
       EMAIL_LOG_RESET_LINKS: '',
+      METALS_DEV_API_KEY: '',
       NEXT_TELEMETRY_DISABLED: '1',
     },
     cookies: [],
@@ -185,6 +193,25 @@ const EARLY = coinsFor(1941, 1945, 1) // 15 coins, OWNER_SET
 const LATE = coinsFor(1946, 1950, 101) // 15 coins, MIN_GRADE_SET
 const pick = (list, year, mint) => list.find((c) => c.year === year && c.mint === mint).id
 const DELAWARE = uuid('c011', 900) // 1999 Delaware quarter, in no set
+
+// Silver and gold coins of the melt user, in no set. `metal` etc. go in through meltSql().
+const MELT_COINS = [
+  {
+    id: uuid('c011', 901), denomination: 'Dollar', year: 1921, name: 'Morgan Dollar',
+    diameterMm: 38.1, weightG: 26.73, material: 'Silver (90% silver, 10% copper)',
+    metal: 'silver', purity: 0.9, pureMetalOzt: 0.7734, quantity: 3,
+  },
+  {
+    id: uuid('c011', 902), denomination: 'Quarter', year: 1964, name: 'Washington Quarter',
+    diameterMm: 24.3, weightG: 6.25, material: 'Silver (90% silver, 10% copper)',
+    metal: 'silver', purity: 0.9, pureMetalOzt: 0.1808, quantity: 1,
+  },
+  {
+    id: uuid('c011', 903), denomination: 'Half Eagle', year: 1909, name: 'Indian Head Half Eagle',
+    diameterMm: 21.6, weightG: 8.359, material: 'Gold (90% gold, 10% copper)',
+    metal: 'gold', purity: 0.9, pureMetalOzt: 0.2419, quantity: 1,
+  },
+]
 
 // Inline SVG photos (no network): a disc marked with a letter, or two discs side by side (2:1).
 const svgUrl = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
@@ -237,9 +264,28 @@ function photoSql() {
   ]
 }
 
+// Metal columns and spot prices, guarded like photoSql(): the original branch lacks them.
+function meltSql() {
+  const price = (n, metal, usd, fetchedAt) =>
+    `    INSERT INTO "SpotPrice" (id, metal, "pricePerOztUsd", "fetchedAt", source) VALUES ` +
+    `(${q(uuid('5b07', n))}, ${q(metal)}, ${usd}, ${fetchedAt}, 'metals.dev') ON CONFLICT DO NOTHING;`
+  return [
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns`,
+    `  WHERE table_name = 'Coin' AND column_name = 'metal') THEN`,
+    ...MELT_COINS.map(
+      (c) =>
+        `    UPDATE "Coin" SET metal = ${q(c.metal)}, purity = ${c.purity}, "pureMetalOzt" = ${c.pureMetalOzt} WHERE id = ${q(c.id)};`,
+    ),
+    price(1, 'silver', 42.04, 'now()'),
+    price(2, 'gold', 4000, `now() - interval '10 days'`),
+    `END IF; END $$;`,
+  ]
+}
+
 function buildSql() {
   const owner = `(SELECT id FROM "User" WHERE email = ${q(USERS.owner)})`
   const visitor = `(SELECT id FROM "User" WHERE email = ${q(USERS.visitor)})`
+  const melt = `(SELECT id FROM "User" WHERE email = ${q(USERS.melt)})`
   const lines = ['BEGIN;']
 
   for (const c of [...EARLY, ...LATE]) {
@@ -255,6 +301,15 @@ function buildSql() {
       `(${q(DELAWARE)}, 'USA', 'Quarter', 1999, '', 'Delaware', '50 State Quarters', 24.26, 5.67, 'Copper-nickel clad copper', false, 'approved', ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`,
   )
   lines.push(...photoSql())
+
+  for (const c of MELT_COINS) {
+    lines.push(
+      `INSERT INTO "Coin" (id, country, denomination, year, "mintMark", variety, name, "diameterMm", "weightG", material, "isKeyDate", status, "createdAt", "updatedAt") VALUES ` +
+        `(${q(c.id)}, 'USA', ${q(c.denomination)}, ${c.year}, '', '', ${q(c.name)}, ${c.diameterMm}, ${c.weightG}, ${q(c.material)}, false, 'approved', ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`,
+      `INSERT INTO "Ownership" ("userId", "coinId", quantity, "ownedAt") VALUES (${melt}, ${q(c.id)}, ${c.quantity}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`,
+    )
+  }
+  lines.push(...meltSql())
 
   const canon = [
     [CANON_EARLY, 'Lincoln Wheat Cents 1941-1945', 'Every Lincoln Wheat Cent year and mint mark from 1941 to 1945.', EARLY, 1],
