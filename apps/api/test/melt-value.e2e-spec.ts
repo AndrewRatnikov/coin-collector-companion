@@ -1,9 +1,9 @@
 /**
  * Tests for: melt value on GET /catalog/:id, GET /collection, GET /collection/melt, GET /sets/canonical/:id
- * and GET /sets/canonical/:id/gaps (e2e)
+ * and GET /sets/canonical/:id/gaps, and the daily spot price job's registration in the running app (e2e)
  * Contract source: runs/run_20261221_212338/plan.md § Interface Contract → API: melt.ts, GET /collection/melt,
- *                  Tester notes (API)
- * Covers criteria: #5, #9, #10, #11, #12 (from prd.md)
+ *                  API: spot-prices.service.ts (the 'spot-prices' cron job), Tester notes (API)
+ * Covers criteria: #5, #7 (the job is scheduled daily), #9, #10, #11, #12 (from prd.md)
  *
  * CONTRACT_GAPs: none
  *
@@ -13,6 +13,7 @@
  */
 
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -144,6 +145,17 @@ describe('Melt value (e2e)', () => {
     await prisma.spotPrice.deleteMany({ where: { id: { in: priceIds } } });
     await prisma.user.deleteMany({ where: { email: { in: [email, otherEmail, centOnlyEmail] } } });
     await app.close();
+  });
+
+  describe('the daily spot price job', () => {
+    // getCronJob throws when the job isn't registered: no @Cron, no ScheduleModule or no SpotPricesModule in AppModule.
+    it('is registered in the running app and next runs at 06:00 UTC, within a day', () => {
+      const job = app.get(SchedulerRegistry).getCronJob('spot-prices');
+
+      const next = job.nextDate().toUTC();
+      expect([next.hour, next.minute]).toEqual([6, 0]);
+      expect(next.toMillis() - Date.now()).toBeLessThanOrEqual(DAY_MS);
+    });
   });
 
   describe('GET /catalog/:id', () => {

@@ -1,22 +1,25 @@
 /**
- * Tests for: CoinMeltValue (the melt block on the coin page) and its useCoinMelt refresh
+ * Tests for: CoinMeltValue (the melt block on the coin page), its useCoinMelt refresh, and its place in CoinDetailView
  * Contract source: runs/run_20261221_212338/plan.md § Interface Contract → Component: CoinMeltValue,
- *                  Web: hooks (useCoinMelt), Copy
- * Covers criteria: #9 (stale marker, a cached stale price is checked in the browser), #13 (value, silver or gold
- *                  at a price on a date, metal-value-only note), #14 (English and Spanish copy) (from prd.md)
+ *                  Web: hooks (useCoinMelt), Copy; § Approach → 5. Web (CoinDetailView mounts the block)
+ * Covers criteria: #5 (nothing shown for a coin with no precious metal), #9 (stale marker, a cached stale price is
+ *                  checked in the browser), #13 (value, silver or gold at a price on a date, metal-value-only note,
+ *                  shown on the coin page itself), #14 (English and Spanish copy) (from prd.md)
  *
  * CONTRACT_GAPs: none
  *
  * The real component and hook run inside a QueryClientProvider (retry off). `@/lib/catalog-api` (getCoin) is
  * mocked, so no request is made. Times are relative to the real clock, apart from the fixed old date in the
- * stale tests.
+ * stale tests. The coin page tests render the real CoinDetailView signed out (no token in localStorage), so its
+ * signed-in queries stay disabled.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, CoinMelt } from '@coin-collector/shared';
+import { CoinDetailView } from '@/components/catalog/coin-detail-view';
 import { CoinMeltValue } from '@/components/catalog/coin-melt-value';
 import { getCoin } from '@/lib/catalog-api';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
@@ -80,8 +83,20 @@ function renderBlock(value: CoinMelt | null, locale: 'en' | 'es' = 'en') {
   );
 }
 
+function renderCoinPage(coin: CatalogCoin) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider initialLocale="en">
+        <CoinDetailView coinId="coin-morgan" initialCoin={coin} />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
 beforeEach(() => {
   getCoinMock.mockReset();
+  window.localStorage.clear();
 });
 
 describe('CoinMeltValue with a fresh price', () => {
@@ -244,5 +259,46 @@ describe('CoinMeltValue with no price yet', () => {
       expect(getCoinMock).toHaveBeenCalledTimes(1);
     });
     expect(screen.queryByTestId('coin-melt-value')).not.toBeInTheDocument();
+  });
+});
+
+describe('the melt block on the coin page (CoinDetailView, signed out)', () => {
+  it('shows the melt value of a silver coin, above the specifications', async () => {
+    renderCoinPage(coinWith(melt()));
+
+    const block = await screen.findByTestId('coin-melt-value');
+    expect(block).toHaveTextContent('$23.20');
+    expect(block).toHaveTextContent('silver at $30.00/oz');
+    const specs = screen.getByTestId('coin-detail-specs');
+    expect(block.compareDocumentPosition(specs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows the melt value of a gold coin', async () => {
+    renderCoinPage(coinWith(melt({ metal: 'gold', valueUsd: 967.6, price: 4000 })));
+
+    const block = await screen.findByTestId('coin-melt-value');
+    expect(block).toHaveTextContent('$967.60');
+    expect(block).toHaveTextContent('gold at $4,000.00/oz');
+  });
+
+  it('shows no block for a coin with no melt key, and does not load the coin again', async () => {
+    // A block mounted by mistake would load this coin and show its value.
+    getCoinMock.mockResolvedValue(coinWith(melt()));
+    renderCoinPage(coinWith(undefined));
+
+    expect(await screen.findByTestId('coin-detail-specs')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByTestId('coin-melt-value')).not.toBeInTheDocument();
+    expect(getCoinMock).not.toHaveBeenCalled();
+  });
+
+  it('mounts the block for a null melt too, so a price stored since the page was cached shows up', async () => {
+    getCoinMock.mockResolvedValue(coinWith(melt()));
+    renderCoinPage(coinWith(null));
+
+    expect(await screen.findByTestId('coin-melt-amount')).toHaveTextContent('$23.20');
+    expect(getCoinMock).toHaveBeenCalledWith('coin-morgan');
   });
 });
