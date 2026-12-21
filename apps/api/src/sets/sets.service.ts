@@ -28,6 +28,8 @@ import type {
 } from '@coin-collector/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
+import { createMeltAdder } from '../melt/melt';
+import type { MeltCoinFields } from '../melt/melt';
 import { buildWantList } from './want-list';
 import { CreateSetDto } from './dto/create-set.dto';
 import { UpdateSetDto } from './dto/update-set.dto';
@@ -491,7 +493,7 @@ export class SetsService {
     if (!set) {
       throw new NotFoundException('Canonical set not found');
     }
-    return set;
+    return this.withMelt(set);
   }
 
   async findAllPublic(query: FindPublicSetsQueryDto): Promise<PublicSetsResponse> {
@@ -554,7 +556,7 @@ export class SetsService {
     if (!set) {
       throw new NotFoundException('Set not found');
     }
-    return set;
+    return this.withMelt(set);
   }
 
   async getGaps(callerId: string, setId: string): Promise<GapViewResponse> {
@@ -586,10 +588,11 @@ export class SetsService {
       throw new NotFoundException('Set not found');
     }
 
+    const { coins } = await this.withMelt(set);
     return buildGapView(
       setId,
       set.minGrade,
-      set.coins.map(({ id, position, coin: { ownerships, ...coin } }) => ({
+      coins.map(({ id, position, coin: { ownerships, ...coin } }) => ({
         id,
         position,
         coin,
@@ -622,17 +625,30 @@ export class SetsService {
       throw new NotFoundException('Canonical set not found');
     }
 
+    const { coins } = await this.withMelt(set);
     // Checklists have no minGrade, so the view carries no upgrade fields.
     return buildGapView(
       checklistId,
       null,
-      set.coins.map(({ id, position, coin: { ownerships, ...coin } }) => ({
+      coins.map(({ id, position, coin: { ownerships, ...coin } }) => ({
         id,
         position,
         coin,
         ownership: ownerships[0] ?? null,
       })),
     );
+  }
+
+  /** The set with `melt` on its silver and gold coins; the same object when it has none. */
+  private async withMelt<C extends MeltCoinFields, S extends { coin: C }, T extends { coins: S[] }>(
+    set: T & { coins: S[] },
+  ) {
+    const addMelt = await createMeltAdder(
+      this.prisma,
+      set.coins.map((slot) => slot.coin),
+    );
+    if (!addMelt) return set;
+    return { ...set, coins: set.coins.map((slot) => ({ ...slot, coin: addMelt(slot.coin) })) };
   }
 
   /**
