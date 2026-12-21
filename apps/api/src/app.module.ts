@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
@@ -13,6 +14,7 @@ import { CollectionImportModule } from './collection-import/collection-import.mo
 import { FeedbackModule } from './feedback/feedback.module';
 import { AdminModule } from './admin/admin.module';
 import { ReportsModule } from './reports/reports.module';
+import { SpotPricesModule } from './spot-prices/spot-prices.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 // v2 domain modules (Catalog, Sets, Collection) land per docs/build-roadmap.md — Auth is
@@ -24,6 +26,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     SentryModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
+    ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,
     CatalogModule,
@@ -33,6 +36,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     FeedbackModule,
     AdminModule,
     ReportsModule,
+    SpotPricesModule,
   ],
   controllers: [HealthController],
   providers: [
