@@ -3,10 +3,12 @@
  * Tests for: render.yaml lists every env var the API needs
  * Contract source: runs/run_20261121_160034/plan.md § Interface Contract → render.yaml env vars
  *                   runs/run_20261202_211025/plan.md § Approach 3e (render.yaml)
+ *                   runs/run_20261221_212338/plan.md § Interface Contract → Env var
  *
  * CONTRACT_GAPs: none
  *
  * run_20261202_211025: the three GOOGLE_* vars are listed once each as sync: false.
+ * run_20261221_212338: METALS_DEV_API_KEY (the spot price provider key) is listed once as sync: false.
  */
 
 import { readFileSync } from 'node:fs';
@@ -34,6 +36,7 @@ describe('render.yaml env vars', () => {
     'GOOGLE_CLIENT_ID',
     'GOOGLE_CLIENT_SECRET',
     'GOOGLE_REDIRECT_URI',
+    'METALS_DEV_API_KEY',
   ])('lists %s once as sync: false', (name) => {
     const idx = keyLineIndexes(name);
     expect(idx).toHaveLength(1);

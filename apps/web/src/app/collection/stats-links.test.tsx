@@ -5,6 +5,9 @@
  *
  * The collection hooks are mocked as in page.test.tsx. The URL is set with history.replaceState before render.
  *
+ * run_20261221_212338: the page now mounts CollectionMelt, which owns a query, so `use-collection-melt` is mocked
+ * (no data), as these pages render without a QueryClientProvider. Nothing else changes.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -22,6 +25,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/hooks/use-collection', () => ({
   useCollection: vi.fn(),
   useSetOwnership: vi.fn(),
+}));
+
+vi.mock('@/lib/hooks/use-collection-melt', () => ({
+  useCollectionMelt: vi.fn(() => ({ data: undefined })),
 }));
 
 const useCollectionMock = vi.mocked(useCollection);

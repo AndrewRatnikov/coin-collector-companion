@@ -4,12 +4,17 @@
  *                  (Module: import-coins, Docs needles)
  *                  runs/run_20261201_200915/plan.md § Interface Contract
  *                  (Module: import-coins.ts, imageHosting option)
+ *                  runs/run_20261221_212338/plan.md § Interface Contract
+ *                  (Import: lib/metal.ts, EXISTING_COIN_SELECT gains metal, purity, pureMetalOzt)
  *
  * CONTRACT_GAPs: none
  *
  * Prisma is a plain mock; node:fs readFileSync is mocked for fixture reads. The docs
  * assertions read repo markdown through the real fs (jest.requireActual), which is the
  * documented way to check the docs needles.
+ *
+ * run_20261221_212338 (melt value): storedRow carries metal 'none', purity null and pureMetalOzt null (without
+ * them every stored row would count as changed). A new block checks the three fields on created and updated rows.
  */
 
 import type { CoinImportConflict } from '../../../scripts/import-catalog/lib/plan';
@@ -100,6 +105,9 @@ function storedRow(
     material: 'Bronze',
     mintage: null,
     isKeyDate: false,
+    metal: 'none',
+    purity: null,
+    pureMetalOzt: null,
     ...overrides,
   };
 }
@@ -169,6 +177,12 @@ describe('import-coins', () => {
       }
       for (const column of ['imageUrl', 'imageSource', 'imageLicense']) {
         expect(keys).not.toContain(column);
+      }
+    });
+
+    it('selects the three metal columns', () => {
+      for (const column of ['metal', 'purity', 'pureMetalOzt']) {
+        expect(EXISTING_COIN_SELECT).toHaveProperty(column, true);
       }
     });
   });
@@ -416,6 +430,111 @@ describe('import-coins', () => {
         .join('\n');
       expect(output).not.toContain('user-secret-1');
       expect(output).not.toContain('submittedByUserId');
+    });
+  });
+
+  describe('importFixtureFile metal fields (melt value)', () => {
+    const path = '/fx/dime.json';
+
+    function dimeFixture(years: number[]): Fixture {
+      return {
+        ...fixture(years, 'Dime', 'Roosevelt Dime'),
+        specs: {
+          diameterMm: 17.91,
+          weightG: 2.5,
+          thicknessMm: 1.35,
+          material: 'Silver (90% silver, 10% copper)',
+        },
+      };
+    }
+
+    it('creates a 90% silver dime with metal, purity and pure weight', async () => {
+      serveFixtures({ [path]: dimeFixture([1950]) });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const created = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(created).toHaveLength(1);
+      expect(created[0].metal).toBe('silver');
+      expect(created[0].purity).toBe(0.9);
+      expect(created[0].pureMetalOzt).toBe(0.0723);
+    });
+
+    it('creates a bronze cent with metal none and no purity or pure weight', async () => {
+      serveFixtures({ [path]: fixture([1909]) });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const created = (createMany.mock.calls[0][0] as { data: Record<string, unknown>[] }).data;
+      expect(created[0].metal).toBe('none');
+      expect(created[0].purity).toBeNull();
+      expect(created[0].pureMetalOzt).toBeNull();
+    });
+
+    it('a re-import fills the three fields on a stored approved coin, and only those', async () => {
+      serveFixtures({ [path]: dimeFixture([1950]) });
+      const { prisma, findMany, update } = makeMock();
+      findMany.mockResolvedValue([
+        storedRow(1950, {
+          denomination: 'Dime',
+          name: 'Roosevelt Dime',
+          diameterMm: 17.91,
+          weightG: 2.5,
+          thicknessMm: 1.35,
+          material: 'Silver (90% silver, 10% copper)',
+        }),
+      ]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'coin-1950' },
+        data: { metal: 'silver', purity: 0.9, pureMetalOzt: 0.0723 },
+      });
+    });
+
+    it('a second re-import over stored metal fields writes nothing', async () => {
+      serveFixtures({ [path]: dimeFixture([1950]) });
+      const { prisma, findMany, transaction, update } = makeMock();
+      findMany.mockResolvedValue([
+        storedRow(1950, {
+          denomination: 'Dime',
+          name: 'Roosevelt Dime',
+          diameterMm: 17.91,
+          weightG: 2.5,
+          thicknessMm: 1.35,
+          material: 'Silver (90% silver, 10% copper)',
+          metal: 'silver',
+          purity: 0.9,
+          pureMetalOzt: 0.0723,
+        }),
+      ]);
+
+      const result = await importFixtureFile(prisma, path, { check: false });
+
+      expect(transaction).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+      expect(result.unchanged).toBe(1);
+      expect(result.updated).toBe(0);
+    });
+
+    it('leaves a pending submission on the same key alone, never writing metal to it', async () => {
+      serveFixtures({ [path]: dimeFixture([1950]) });
+      const { prisma, findMany, update, createMany } = makeMock();
+      findMany.mockResolvedValue([
+        storedRow(1950, { status: 'pending', denomination: 'Dime', name: 'User Dime' }),
+      ]);
+
+      const result = await importFixtureFile(prisma, path, { check: false });
+
+      expect(result.conflicts).toHaveLength(1);
+      expect(update).not.toHaveBeenCalled();
+      expect(createMany).not.toHaveBeenCalled();
     });
   });
 

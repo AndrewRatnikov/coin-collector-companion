@@ -10,6 +10,9 @@
  * run_20261212_220243: the header has four more columns and every row four more cells (Quantity is always written,
  * 1 included); one test exports a coin with copies, a price and a note from the cached collection.
  *
+ * run_20261221_212338: the page now mounts CollectionMelt, which owns a query, so `use-collection-melt` is mocked
+ * (no data), as these pages render without a QueryClientProvider. Nothing else changes.
+ *
  * CONTRACT_GAPs: none
  */
 
@@ -29,6 +32,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/hooks/use-collection', () => ({
   useCollection: vi.fn(),
   useSetOwnership: vi.fn(),
+}));
+
+vi.mock('@/lib/hooks/use-collection-melt', () => ({
+  useCollectionMelt: vi.fn(() => ({ data: undefined })),
 }));
 
 vi.mock('@/lib/collection-api', () => ({
