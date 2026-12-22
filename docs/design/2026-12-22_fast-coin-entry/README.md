@@ -1,6 +1,6 @@
 # Fast coin entry: write-up
 
-**Design only, not for merging.** Nothing in `apps/` or the database is changed.
+**Design only: nothing is built yet.** Nothing in `apps/` or the database is changed.
 
 - **Try it:** download [`prototype.html`](prototype.html) and open it in a browser. It counts your taps. On a wide screen, "Show phone size" switches to the phone layout, and "Fail saves" shows the error states.
 - **See every screen:** [`screenshots/`](screenshots) or the [design canvas](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH) (private to its owner).
@@ -27,15 +27,15 @@ How these were counted:
 2. **The sheet stays open.** After an add, the search text is selected, so you can type the next coin immediately.
 3. **Rolls add up and never overwrite.** "+3, have 1" means you will have 4. The whole roll is saved or none of it.
 4. **The same grid works for state quarters.** When coins differ by design rather than date, each row is a design.
-5. **Set pages keep today's taps,** as you chose: the check marks a coin owned and the card opens the coin page. New are the toast with "Undo" and "Add details", and long press for details.
+5. **Set pages keep today's taps,** as you chose: the check marks a coin owned and the card opens the coin page. New is the toast with "Undo" and "Add details".
 6. **It's called "Quick add", not "Add coins".** Set pages already have an "Add coins" button that does something else: it adds coins to the set's list without marking them owned.
 
 ## What building it would need
 
 New API endpoints: a search that understands year and mint mark, a list of coin types, and saving quantities for many coins at once. The app has none of these today. Making a retry safe after a lost connection might need a small database change.
 
-## Open questions for you
+## Settled after review
 
-1. **Long press:** keep it, or is "Add details" in the toast enough? It is hard to discover, and the design works without it.
-2. **Recent sets** are remembered per device. Is that enough, or should they follow your account? That would need a database change.
-3. **Popular coin types** for new users are Lincoln Wheat Cent, 50 State Quarters, Morgan Dollar and Jefferson Nickel. Are those the right four, given that the catalog also has Ukrainian coins?
+1. **No long press.** "Add details" in the toast covers it.
+2. **Recent sets are remembered per device** to start with.
+3. **Popular coin types stay the four US ones,** because most users are expected to come from the US: Lincoln Wheat Cent, 50 State Quarters, Morgan Dollar and Jefferson Nickel.

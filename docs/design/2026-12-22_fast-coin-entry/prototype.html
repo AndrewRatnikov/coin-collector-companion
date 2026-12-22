@@ -180,7 +180,7 @@ function sheet(){
 }
 function page(){
   if(S.page==='sets')return `<h1 class="hf" style="font-size:36px;line-height:1.1">My sets</h1><ul class="box" style="margin-top:20px">${S.sets.map(([n,l],i)=>`<li><button class="setrow" data-a="set" data-i="${i}"><span class="line"><b style="font-size:15px;font-weight:600">${n}</b><span class="mono" style="font-size:13px;color:#605d5d;white-space:nowrap">${own(l)} of ${l.length}</span></span><span class="pb" style="display:block"><i style="width:${own(l)/l.length*100}%"></i></span></button></li>`).join('')}</ul>`;
-  const [n,l]=S.sets[S.page];return `<button class="lnk" style="margin:-12px 0 0 -8px" data-a="home">‹ My sets</button><h1 class="hf" style="font-size:30px;line-height:1.1">${n}</h1><p class="mono" style="font-size:13px;color:#605d5d;margin-top:6px">${own(l)} of ${l.length} owned · ${Math.round(own(l)/l.length*100)}%</p><div class="pb"><i style="width:${own(l)/l.length*100}%"></i></div><ul class="grid">${l.map(c=>`<li class="card ${c.q?'o':''}" data-hold="${c.id}"><div class="im">${disc(c)}</div><button class="ck" data-a="own" data-id="${c.id}" aria-pressed="${!!c.q}" aria-label="Mark ${esc(full(c))} as ${c.q?'missing':'owned'}"><i>✓</i></button><div class="tx">${TYPES[c.t][0]}<b>${esc(short(c))}</b>${c.q?'In collection'+(c.q>1?` ×${c.q}`:''):'Missing'}</div></li>`).join('')}</ul>`;
+  const [n,l]=S.sets[S.page];return `<button class="lnk" style="margin:-12px 0 0 -8px" data-a="home">‹ My sets</button><h1 class="hf" style="font-size:30px;line-height:1.1">${n}</h1><p class="mono" style="font-size:13px;color:#605d5d;margin-top:6px">${own(l)} of ${l.length} owned · ${Math.round(own(l)/l.length*100)}%</p><div class="pb"><i style="width:${own(l)/l.length*100}%"></i></div><ul class="grid">${l.map(c=>`<li class="card ${c.q?'o':''}"><div class="im">${disc(c)}</div><button class="ck" data-a="own" data-id="${c.id}" aria-pressed="${!!c.q}" aria-label="Mark ${esc(full(c))} as ${c.q?'missing':'owned'}"><i>✓</i></button><div class="tx">${TYPES[c.t][0]}<b>${esc(short(c))}</b>${c.q?'In collection'+(c.q>1?` ×${c.q}`:''):'Missing'}</div></li>`).join('')}</ul>`;
 }
 function draw(){
   const ph=framed||innerWidth<900,m=app.querySelector('main'),y=m?m.scrollTop:0,b=app.querySelector('.body'),by=b?b.scrollTop:0,was=app.dataset.v;
@@ -195,14 +195,13 @@ const focusQ=sel=>{const q=$('#q');if(q){q.focus({preventScroll:true});if(sel)q.
 function gridUpd(ids){ids.forEach(i=>{const e=app.querySelector(`[data-a=cell][data-id="${i}"]`);if(e){e.className=cellCls(C[i]);e.innerHTML=cellIn(C[i]);e.setAttribute('aria-label',cellLbl(C[i]))}});$('#rf').innerHTML=rollFoot();$('#taps').textContent=taps}
 function setN(id,n){const was=S.roll.sel;S.roll.n[id]=Math.max(0,Math.min(9999-C[id].q,n));if(!S.roll.n[id])delete S.roll.n[id];S.roll.sel=id;S.roll.err=false;gridUpd([was,id].filter(x=>x!=null))}
 function leave(next){if(S.saving)return;if(S.sheet==='roll'&&sum()){S.dlg=true;S.next=next;draw();return}next();draw()}
-function shut(){if(S.sheet==='details')markToast();S.sheet=null;S.det=null;S.q='';S.added={};S.failed={};S.n=0;S.tab='one';S.roll=null}
-function openDet(id,from,mark){S.det={id,from,mark,saved:(S.det&&S.det.saved)||{}};S.toast=null;S.sheet='details'}
+function shut(){S.sheet=null;S.det=null;S.q='';S.added={};S.failed={};S.n=0;S.tab='one';S.roll=null}
+function openDet(id,from){S.det={id,from,saved:(S.det&&S.det.saved)||{}};S.toast=null;S.sheet='details'}
 function startToast(id,q){S.toast={id,q};clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(!S.sheet)draw()},8000)}
-function markToast(){if(S.det&&S.det.mark&&!S.det.from)startToast(S.det.id,0)}
 const A={
   open(){S.toast=null;S.sheet='add';S.tab='one';S.q='';draw();focusQ()},
   close(){leave(shut)},
-  back(){if(S.sheet==='details'){S.sheet=S.det.from;markToast();draw();return}leave(()=>{S.tab=S.sheet==='roll'?'roll':'one';S.sheet='add';S.roll=null;S.q=''})},
+  back(){if(S.sheet==='details'){S.sheet=S.det.from;draw();return}leave(()=>{S.tab=S.sheet==='roll'?'roll':'one';S.sheet='add';S.roll=null;S.q=''})},
   tab(e){S.tab=e.i;S.q='';draw();focusQ()},
   type(e){S.q=TYPES[e.i][0]+' ';draw();const q=$('#q');q.focus();q.setSelectionRange(99,99)},
   miss(e){S.miss={i:+e.i,l:S.sets[e.i][1].filter(c=>!c.q)};S.sheet='miss';draw()},
@@ -224,11 +223,7 @@ const A={
   undotoast(){C[S.toast.id].q=S.toast.q;S.toast=null;draw()},notoast(){S.toast=null;draw()},
   stub(){alert('In the app this opens the existing “Add a coin to the catalog” page.')}
 };
-let held=false,holdT;
-app.addEventListener('pointerdown',e=>{held=false;const h=e.target.closest('[data-hold]');if(h&&!S.sheet)holdT=setTimeout(()=>{held=true;taps++;const c=C[h.dataset.hold];const mk=!c.q;if(mk)c.q=1;openDet(c.id,null,mk);draw()},500)});
-['pointerup','pointercancel','pointermove'].forEach(n=>app.addEventListener(n,e=>{if(n!=='pointermove'||Math.abs(e.movementX)+Math.abs(e.movementY)>4)clearTimeout(holdT)}));
-app.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault()});
-app.addEventListener('click',e=>{if(held){held=false;return}const b=e.target.closest('[data-a]');if(b&&!b.disabled){taps++;A[b.dataset.a](b.dataset)}});
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){taps++;A[b.dataset.a](b.dataset)}});
 app.addEventListener('input',e=>{
   if(e.target.id==='q'){S.q=e.target.value;S.added={};S.failed={};if(S.tab==='roll'){$('#res').innerHTML=typeList();return}S.busy=!!S.q.trim();const me=++seq;$('#res').innerHTML=results();setTimeout(()=>{if(me!==seq)return;S.busy=false;if(S.sheet==='add'&&S.tab==='one')$('#res').innerHTML=results()},250)}
   if(e.target.id==='goy'&&e.target.value){const r=app.querySelector(`tr[data-y="${e.target.value}"]`),g=$('#gr');g.scrollTop=r.offsetTop-34;e.target.value=''}

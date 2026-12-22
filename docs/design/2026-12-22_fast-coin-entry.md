@@ -36,7 +36,7 @@ Slow coin entry is the most common complaint in reviews of coin collecting apps.
 ### Tap to own on your set page
 
 - The check on a card marks the coin owned in one tap, as today. New: a toast, "1922 No D owned", with "Add details" and "Undo" ([phone](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH#artboard-A-settap-phone), [desktop](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH#artboard-A-settap-desktop)).
-- Long press on a card marks it owned if it was missing, and opens its details ([phone](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH#artboard-A-sethold-phone), [desktop](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH#artboard-A-sethold-desktop)). Tapping the rest of the card still opens the coin page.
+- "Add details" opens the details form for that coin ([phone](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH#artboard-A-setdetails-phone), [desktop](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH#artboard-A-setdetails-desktop)). Tapping the rest of the card still opens the coin page, which has the same form.
 
 ## Rules
 
@@ -98,7 +98,6 @@ Slow coin entry is the most common complaint in reviews of coin collecting apps.
 - **R32. The toast** appears after marking and after unmarking one coin, for 8 seconds, one at a time, like the existing undo toast. "Add details" is shown only after marking.
 - **R33. Undo restores.** Undo after unmarking brings back grade, copies, price, currency and note; "owned since" starts again. This extends R25 of `2026-12-12_price-quantity-note.md`, which today covers only the collection page and Mark missing.
 - **R34. Coins with saved details** still ask before being unmarked, as today. Everything else has no dialog.
-- **R35. Long press** is 500 ms without moving, on touch only, and never also triggers a tap. If it marked the coin and the form is closed without saving, the toast from R32 appears then. If details were saved, there is no toast. It is a shortcut: the toast and the coin page reach the same form.
 
 ## States
 
@@ -232,6 +231,8 @@ The Architect must not decide differently on: saving on tap (R12), numbers that 
 
 ## Open questions
 
-1. **Long press:** keep it, or is "Add details" in the toast enough? Long press is hard to discover, and this design works without it.
-2. **Recent sets** are remembered per device. Is that enough, or should they follow the account? That would need a database change.
-3. **Popular coin types** for new users are a fixed list of four US types. Are they the right four, given that the catalog also has Ukrainian coins?
+None. Settled on 2026-12-22:
+
+- **Long press** was dropped. "Add details" in the toast and the coin page both reach the details form.
+- **Recent sets** are remembered per device for now (R18). Following the account can come later.
+- **Popular coin types** stay the four US types (R19), because most users are expected to come from the US.
