@@ -75,6 +75,20 @@ describe('render.yaml buildCommand applies migrations', () => {
   });
 });
 
+describe('render.yaml buildCommand installs pnpm outside the system folder', () => {
+  // Render's own Node lives on a read-only /usr, so a plain `npm install -g` fails with EROFS.
+  it('installs the pinned pnpm under $HOME and puts it on PATH before using it', () => {
+    const { packageManager } = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { packageManager: string };
+    expect(buildSteps().slice(0, 3)).toEqual([
+      `npm install -g --prefix "$HOME/.local" ${packageManager}`,
+      'export PATH="$HOME/.local/bin:$PATH"',
+      'pnpm install --frozen-lockfile',
+    ]);
+  });
+});
+
 describe('render.yaml rest of the service is unchanged', () => {
   it('has no preDeployCommand key (free plan)', () => {
     expect(readRenderYaml()).not.toMatch(/preDeployCommand/);

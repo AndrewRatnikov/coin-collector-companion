@@ -5,7 +5,9 @@ services:
     region: oregon
     plan: free
     rootDir: apps/api
-    buildCommand: npm install -g pnpm@11.5.0 && pnpm install --frozen-lockfile && pnpm --filter api exec prisma generate && pnpm --filter api exec prisma migrate deploy && pnpm --filter @coin-collector/shared build && pnpm --filter api build
+    # pnpm goes into $HOME because npm's default global folder (/usr/lib/node_modules) can be
+    # read-only on Render; a plain `npm install -g` then fails the build with EROFS.
+    buildCommand: npm install -g --prefix "$HOME/.local" pnpm@11.5.0 && export PATH="$HOME/.local/bin:$PATH" && pnpm install --frozen-lockfile && pnpm --filter api exec prisma generate && pnpm --filter api exec prisma migrate deploy && pnpm --filter @coin-collector/shared build && pnpm --filter api build
     startCommand: node dist/main
     healthCheckPath: /api/v1/health
     envVars:
