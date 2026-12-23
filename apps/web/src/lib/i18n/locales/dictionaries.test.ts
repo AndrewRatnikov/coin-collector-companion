@@ -15,6 +15,7 @@
  *                   runs/run_20261212_220243/plan.md § Interface Contract → Copy (the brief's two tables)
  *                   runs/run_20261215_071823/plan.md § Approach › i18n and § Interface Contract → i18n
  *                   runs/run_20261219_180632/plan.md § Interface Contract → Copy
+ *                   runs/run_20261223_071218/plan.md § Approach §11 Copy
  * Covers criteria: #1, #2, #5 (from prd.md), plus #6, #7 of run_20261110_062926
  *                  and #3, #19 of run_20261117_063301, and #15 of run_20261120_215525,
  *                  and #14 of run_20261120_225014, and #7 of run_20261123_220432,
@@ -24,7 +25,8 @@
  *                  and #30 of run_20261211_063437,
  *                  and #6, #24 of run_20261212_220243,
  *                  and #22 of run_20261215_071823,
- *                  and #3, #22 of run_20261219_180632
+ *                  and #3, #22 of run_20261219_180632,
+ *                  and #29 of run_20261223_071218
  *
  * Note: key-parity between en/es is also enforced at compile time, per area, by each
  * es/<area>.ts's `Record<keyof typeof en<Area>, string>` annotation and for the whole
@@ -90,6 +92,9 @@
  * privacy.analyticsBody (the last test of the run_20261215_071823 block) changes to the new text: an expected
  * change, not a regression. Every other assertion is unchanged.
  *
+ * run_20261223_071218: the new `quick-add` area (prefix quickAdd) joins AREA_PREFIXES, EN_AREAS and ES_AREAS, and a
+ * new block at the end pins its copy and the two new setPage.* toast keys. Existing assertions are untouched.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -105,6 +110,7 @@ import enGlossary from '@/lib/i18n/locales/en/glossary';
 import enGrades from '@/lib/i18n/locales/en/grades';
 import enLanding from '@/lib/i18n/locales/en/landing';
 import enPrivacy from '@/lib/i18n/locales/en/privacy';
+import enQuickAdd from '@/lib/i18n/locales/en/quick-add';
 import enReports from '@/lib/i18n/locales/en/reports';
 import enSetNew from '@/lib/i18n/locales/en/set-new';
 import enSets from '@/lib/i18n/locales/en/sets';
@@ -121,6 +127,7 @@ import esGlossary from '@/lib/i18n/locales/es/glossary';
 import esGrades from '@/lib/i18n/locales/es/grades';
 import esLanding from '@/lib/i18n/locales/es/landing';
 import esPrivacy from '@/lib/i18n/locales/es/privacy';
+import esQuickAdd from '@/lib/i18n/locales/es/quick-add';
 import esReports from '@/lib/i18n/locales/es/reports';
 import esSetNew from '@/lib/i18n/locales/es/set-new';
 import esSets from '@/lib/i18n/locales/es/sets';
@@ -143,6 +150,7 @@ const AREA_PREFIXES: Record<string, readonly string[]> = {
   privacy: ['privacy'],
   reports: ['report', 'myReports', 'adminReports'],
   stats: ['stats'],
+  'quick-add': ['quickAdd'],
 };
 
 const EN_AREAS: Record<string, object> = {
@@ -161,6 +169,7 @@ const EN_AREAS: Record<string, object> = {
   privacy: enPrivacy,
   reports: enReports,
   stats: enStats,
+  'quick-add': enQuickAdd,
 };
 
 const ES_AREAS: Record<string, object> = {
@@ -179,6 +188,7 @@ const ES_AREAS: Record<string, object> = {
   privacy: esPrivacy,
   reports: esReports,
   stats: esStats,
+  'quick-add': esQuickAdd,
 };
 
 function placeholders(text: string): string[] {
@@ -1844,6 +1854,176 @@ describe('locale dictionaries', () => {
         expect(stray, `stats keys in ${area}`).toEqual([]);
       }
       expect(en['grade.short.UNC']).toBe('UNC');
+    });
+  });
+
+  describe('run_20261223_071218 criterion 29: Quick add copy and the set page toast', () => {
+    const QUICK_ADD_COPY: Record<string, { en: string; es: string }> = {
+      'quickAdd.title': { en: 'Quick add', es: 'Añadir rápido' },
+      'quickAdd.tabOne': { en: 'One coin', es: 'Una moneda' },
+      'quickAdd.tabRoll': { en: 'A roll or pile', es: 'Un rollo o montón' },
+      'quickAdd.searchLabel': { en: 'Find a coin', es: 'Buscar una moneda' },
+      'quickAdd.searchPlaceholder': { en: 'Try 1921 D or morgan 1921', es: 'Prueba 1921 D o morgan 1921' },
+      'quickAdd.typeLabel': { en: 'Find a coin type', es: 'Buscar un tipo de moneda' },
+      'quickAdd.typePlaceholder': { en: 'Coin type, e.g. Lincoln', es: 'Tipo de moneda, p. ej. Lincoln' },
+      'quickAdd.recentTypes': { en: 'Recent coin types', es: 'Tipos de moneda recientes' },
+      'quickAdd.recentSets': { en: 'Recent sets', es: 'Colecciones recientes' },
+      'quickAdd.popularTypes': { en: 'Popular coin types', es: 'Tipos de moneda populares' },
+      'quickAdd.allTypes': { en: 'All coin types', es: 'Todos los tipos de moneda' },
+      'quickAdd.hintTitle': { en: 'Type what is on the coin', es: 'Escribe lo que pone en la moneda' },
+      'quickAdd.hintBody': {
+        en: 'A year, a mint mark or a name, in any order.',
+        es: 'Un año, una ceca o un nombre, en cualquier orden.',
+      },
+      'quickAdd.ownedOf': { en: '{owned} of {total} owned', es: '{owned} de {total} en posesión' },
+      'quickAdd.missingOne': { en: '1 missing', es: 'Falta 1' },
+      'quickAdd.missing': { en: '{n} missing', es: 'Faltan {n}' },
+      'quickAdd.missingHint': { en: 'Add the ones you have.', es: 'Añade las que tengas.' },
+      'quickAdd.nothingMissing': {
+        en: 'Nothing missing. This set is complete.',
+        es: 'No falta nada. Esta colección está completa.',
+      },
+      'quickAdd.bestMatch': { en: 'Best match', es: 'Mejor resultado' },
+      'quickAdd.moreFrom': { en: 'More from {year}', es: 'Más de {year}' },
+      'quickAdd.otherFrom': { en: 'Other coins from {year}', es: 'Otras monedas de {year}' },
+      'quickAdd.coinsOne': { en: '1 coin', es: '1 moneda' },
+      'quickAdd.coins': { en: '{n} coins', es: '{n} monedas' },
+      'quickAdd.narrow': {
+        en: 'Showing 20 of {n}. Add a year to narrow it down.',
+        es: 'Mostrando 20 de {n}. Añade un año para acotar.',
+      },
+      'quickAdd.noMintMark': { en: 'no mint mark', es: 'sin ceca' },
+      'quickAdd.add': { en: 'Add', es: 'Añadir' },
+      'quickAdd.addLabel': { en: 'Add {coin}', es: 'Añadir {coin}' },
+      'quickAdd.plusOneLabel': { en: 'Add another copy of {coin}', es: 'Añadir otro ejemplar de {coin}' },
+      'quickAdd.added': { en: '✓ Added', es: '✓ Añadida' },
+      'quickAdd.owned': { en: '✓ Owned', es: '✓ En posesión' },
+      'quickAdd.rowFailed': { en: 'Couldn’t save this coin', es: 'No se pudo guardar esta moneda' },
+      'quickAdd.footerEmpty': { en: 'Each coin is saved as you add it.', es: 'Cada moneda se guarda al añadirla.' },
+      'quickAdd.footerOne': { en: '1 coin added.', es: '1 moneda añadida.' },
+      'quickAdd.footer': { en: '{n} coins added.', es: '{n} monedas añadidas.' },
+      'quickAdd.footerSaved': { en: 'Saved as you go.', es: 'Se guarda al momento.' },
+      'quickAdd.done': { en: 'Done', es: 'Listo' },
+      'quickAdd.noMatch': { en: 'No coin matches “{q}”', es: 'Ninguna moneda coincide con «{q}»' },
+      'quickAdd.noMatchBody': {
+        en: 'Check the mint mark, or add the coin to the catalog yourself.',
+        es: 'Revisa la ceca o añade tú la moneda al catálogo.',
+      },
+      'quickAdd.noTypeMatch': { en: 'No coin type matches “{q}”', es: 'Ningún tipo de moneda coincide con «{q}»' },
+      'quickAdd.loadFailed': { en: 'Couldn’t load this.', es: 'No se pudo cargar.' },
+      'quickAdd.undoBody': {
+        en: 'The details you saved for this coin are deleted too.',
+        es: 'También se borran los detalles que guardaste para esta moneda.',
+      },
+      'quickAdd.detailsHint': {
+        en: 'Already saved to your collection. Everything here is optional.',
+        es: 'Ya está guardada en tu colección. Todo esto es opcional.',
+      },
+      'quickAdd.saveDetails': { en: 'Save details', es: 'Guardar detalles' },
+      'quickAdd.rollHintDate': {
+        en: 'Tap a date once for each coin in your pile.',
+        es: 'Toca una fecha una vez por cada moneda del montón.',
+      },
+      'quickAdd.rollHintDesign': {
+        en: 'Tap a design once for each coin in your pile.',
+        es: 'Toca un diseño una vez por cada moneda del montón.',
+      },
+      'quickAdd.changeType': { en: 'Change coin type', es: 'Cambiar tipo de moneda' },
+      'quickAdd.goToYear': { en: 'Go to year', es: 'Ir al año' },
+      'quickAdd.colYear': { en: 'Year', es: 'Año' },
+      'quickAdd.colDesign': { en: 'Design', es: 'Diseño' },
+      'quickAdd.colNoMark': { en: 'No mark', es: 'Sin ceca' },
+      'quickAdd.have': { en: 'have {n}', es: 'tienes {n}' },
+      'quickAdd.willHave': { en: 'You have {n}, will have {m}', es: 'Tienes {n}, tendrás {m}' },
+      'quickAdd.newToYou': { en: 'New to you', es: 'Nueva para ti' },
+      'quickAdd.save': { en: 'Save', es: 'Guardar' },
+      'quickAdd.saveOne': { en: 'Save 1 coin', es: 'Guardar 1 moneda' },
+      'quickAdd.saveMany': { en: 'Save {n} coins', es: 'Guardar {n} monedas' },
+      'quickAdd.saving': { en: 'Saving…', es: 'Guardando…' },
+      'quickAdd.rollFailed': {
+        en: 'Couldn’t save. Your numbers are still here. Check your connection and try again.',
+        es: 'No se pudo guardar. Tus cantidades siguen aquí. Revisa tu conexión e inténtalo de nuevo.',
+      },
+      'quickAdd.savedOne': { en: '1 coin added', es: '1 moneda añadida' },
+      'quickAdd.saved': { en: '{n} coins added', es: '{n} monedas añadidas' },
+      'quickAdd.savedDates': {
+        en: '{type} · {n} dates, {m} new to you',
+        es: '{type} · {n} fechas, {m} nuevas para ti',
+      },
+      'quickAdd.savedDesigns': {
+        en: '{type} · {n} designs, {m} new to you',
+        es: '{type} · {n} diseños, {m} nuevos para ti',
+      },
+      'quickAdd.another': { en: 'Add another roll', es: 'Añadir otro rollo' },
+      'quickAdd.discardOne': { en: 'Discard 1 coin?', es: '¿Descartar 1 moneda?' },
+      'quickAdd.discard': { en: 'Discard {n} coins?', es: '¿Descartar {n} monedas?' },
+      'quickAdd.discardBody': { en: 'You haven’t saved this roll yet.', es: 'Aún no has guardado este rollo.' },
+      // Extra keys (plan.md § Approach §11, assumption 7).
+      'quickAdd.savedDatesOne': {
+        en: '{type} · 1 date, {m} new to you',
+        es: '{type} · 1 fecha, {m} nuevas para ti',
+      },
+      'quickAdd.savedDesignsOne': {
+        en: '{type} · 1 design, {m} new to you',
+        es: '{type} · 1 diseño, {m} nuevos para ti',
+      },
+      'quickAdd.capReached': {
+        en: 'Nothing was saved: a coin would go past 9,999 copies. The numbers were lowered to what fits.',
+        es: 'No se guardó nada: una moneda pasaría de 9.999 ejemplares. Hemos bajado las cantidades a lo que cabe.',
+      },
+      'quickAdd.undoFailed': { en: 'Couldn’t undo. Try again.', es: 'No se pudo deshacer. Inténtalo de nuevo.' },
+      'quickAdd.cellLabel': {
+        en: '{coin}: {n} in this roll, you have {have}',
+        es: '{coin}: {n} en este rollo, tienes {have}',
+      },
+      'quickAdd.minusLabel': { en: 'Remove one {coin}', es: 'Quitar una: {coin}' },
+      'quickAdd.plusLabel': { en: 'Add one {coin}', es: 'Añadir una: {coin}' },
+      'quickAdd.countLabel': { en: 'Number of {coin} in this roll', es: 'Cantidad de {coin} en este rollo' },
+    };
+
+    const SET_PAGE_COPY: Record<string, { en: string; es: string }> = {
+      'setPage.toastOwned': { en: '{coin} owned', es: '{coin} en posesión' },
+      'setPage.toastUnowned': { en: '{coin} marked as missing', es: '{coin} marcada como faltante' },
+    };
+
+    const ALL_COPY = { ...QUICK_ADD_COPY, ...SET_PAGE_COPY };
+
+    it('has exactly the brief Copy table keys and the extra keys in both quick-add files', () => {
+      const keys = Object.keys(QUICK_ADD_COPY).sort();
+      expect(Object.keys(enQuickAdd).sort()).toEqual(keys);
+      expect(Object.keys(esQuickAdd).sort()).toEqual(keys);
+    });
+
+    it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
+      for (const [key, text] of Object.entries(ALL_COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('keeps the two setPage.toast* keys in the sets area files', () => {
+      for (const [key, text] of Object.entries(SET_PAGE_COPY)) {
+        expect((enSets as Record<string, string>)[key], `en ${key}`).toBe(text.en);
+        expect((esSets as Record<string, string>)[key], `es ${key}`).toBe(text.es);
+      }
+    });
+
+    it('uses the same {placeholders} in en and es for every key', () => {
+      for (const key of Object.keys(ALL_COPY)) {
+        expect(placeholders(es[key]), `placeholders of ${key}`).toEqual(placeholders(en[key]));
+      }
+      expect(placeholders(en['quickAdd.ownedOf'])).toEqual(['{owned}', '{total}']);
+      expect(placeholders(en['quickAdd.savedDates'])).toEqual(['{m}', '{n}', '{type}']);
+      expect(placeholders(en['quickAdd.savedDatesOne'])).toEqual(['{m}', '{type}']);
+      expect(placeholders(en['quickAdd.cellLabel'])).toEqual(['{coin}', '{have}', '{n}']);
+      expect(placeholders(en['quickAdd.footerOne'])).toEqual([]);
+    });
+
+    it('never calls the feature "Add coins"', () => {
+      for (const key of Object.keys(QUICK_ADD_COPY)) {
+        expect(en[key], `en ${key}`).not.toMatch(/add coins/i);
+        expect(es[key], `es ${key}`).not.toMatch(/añadir monedas/i);
+      }
     });
   });
 });
