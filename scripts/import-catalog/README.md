@@ -308,8 +308,9 @@ Rules 9 and 10 were added on 2026-12-24, after 7 of 16 photos turned out to be o
 
 **What is written.** `"image": { "url", "source", "license", "copyrighted",
 "attributionRequired" }`, inserted after the coin's last member without reformatting anything
-else in the file. `url` is Commons' 500 px thumbnail on `upload.wikimedia.org` (the original file
-when there is no thumbnail): it stays in the fixture as the record of the image's origin, and
+else in the file. `url` is Commons' 500 px thumbnail, as the API returns it: on `thumb.wikimedia.org`, or
+on `upload.wikimedia.org` for a file too small to scale (the original file when there is no
+thumbnail): it stays in the fixture as the record of the image's origin, and
 the web app hotlinks it until `pnpm run upload-images` has copied it to R2 (see below). `source` is the
 file's Artist (or its Credit when there is no Artist), HTML stripped; `license` is its
 LicenseShortName; empty fields are left out. `find-images` still writes this legacy single
@@ -321,7 +322,8 @@ does"). To give a coin both sides, or a combined photo, edit the fixture by hand
 image) counts, how many of the none were rejected by the licence gate, then three lists to work
 through by hand: ambiguous coins with their candidate files, coins rejected by the licence gate
 with the files, and coins with no file (`no-match`, `not-single-side` when only composites
-were found, or `other-country`).
+were found, `other-country`, or `unknown-host` when Commons served the file from a host the matcher
+doesn't know).
 
 **Manual steps (pending).** The tests (`apps/api/scripts/import-catalog-commons.spec.ts`,
 `import-catalog-image-match.spec.ts`, `import-catalog-image-match-wrong-photos.spec.ts`,

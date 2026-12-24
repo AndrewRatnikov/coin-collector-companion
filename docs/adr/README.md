@@ -138,6 +138,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-23](2026-12-23-quick-add-retry-and-undo-use-a-collection-addition-table.md) | Safe retry and exact Undo for Quick add rest on a `CollectionAddition` table keyed by a UUID the client generates | Accepted |
 | [2026-12-23](2026-12-23-quick-add-search-folds-accents-in-sql.md) | Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension | Accepted |
 | [2026-12-24](2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md) | A Commons file is never used when it names another country, and is listed for a human when it names a subject the circulation coin doesn't have | Accepted |
+| [2026-12-24](2026-12-24-commons-thumbnails-accepted-from-thumb-wikimedia-org.md) | Commons thumbnails are accepted from thumb.wikimedia.org and stored as the API returns them | Accepted |
 
 ## Where else decisions live
 

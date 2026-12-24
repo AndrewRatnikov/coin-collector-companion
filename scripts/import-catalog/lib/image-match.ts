@@ -13,6 +13,8 @@ export const MIN_ASPECT = 0.8;
 export const MAX_ASPECT = 1.25;
 
 const COMMONS_UPLOAD_PREFIX = 'https://upload.wikimedia.org/';
+// Scaled thumbnails moved here in 2026; originals, and files too small to scale, stay on upload.
+const COMMONS_THUMB_PREFIX = 'https://thumb.wikimedia.org/';
 
 export type CoinSide = 'reverse' | 'obverse' | 'both' | 'unknown';
 export type DenominationUnit = 'hryvnia' | 'kopiyka';
@@ -43,7 +45,7 @@ export interface CoinQuery {
 
 export type TextMatch = { kind: 'candidates'; titles: string[] } | { kind: 'ambiguous'; titles: string[] };
 
-export type NoneReason = 'no-match' | 'licence-gate' | 'not-single-side' | 'other-country';
+export type NoneReason = 'no-match' | 'licence-gate' | 'not-single-side' | 'other-country' | 'unknown-host';
 
 export type MatchOutcome =
   | { kind: 'matched'; title: string; image: RawCoinImage }
@@ -359,7 +361,9 @@ function checkFile(info: CommonsImageInfo | undefined): Check {
     return 'country';
   }
   const image = toRawCoinImage(info);
-  const hostOk = image.url.startsWith(COMMONS_UPLOAD_PREFIX) && info.url.startsWith(COMMONS_UPLOAD_PREFIX);
+  const hostOk =
+    info.url.startsWith(COMMONS_UPLOAD_PREFIX) &&
+    [COMMONS_UPLOAD_PREFIX, COMMONS_THUMB_PREFIX].some((prefix) => image.url.startsWith(prefix));
   const aspect = info.height > 0 ? info.width / info.height : Number.NaN;
   const shapeOk = aspect >= MIN_ASPECT && aspect <= MAX_ASPECT;
   const gateOk = toImageFields(image).imageUrl !== null;
@@ -387,7 +391,9 @@ export function chooseImage(titles: readonly string[], infos: ReadonlyMap<string
         ? 'not-single-side'
         : failures.has('country')
           ? 'other-country'
-          : 'no-match';
+          : failures.has('host')
+            ? 'unknown-host'
+            : 'no-match';
     return { kind: 'none', reason, candidates: [...titles] };
   }
 
