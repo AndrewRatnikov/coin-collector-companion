@@ -11,6 +11,8 @@ export interface UndoToastOptions {
   onUndo?: () => void;
   onCommit?: () => void;
   actionLabel?: string;
+  /** An optional button before Undo: it closes the toast, commits it, then runs `onClick`. */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 interface UndoToastApi {
@@ -106,6 +108,12 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
     close()?.onUndo?.();
   }, [close]);
 
+  const runSecondary = useCallback(() => {
+    const options = close();
+    options?.onCommit?.();
+    options?.secondaryAction?.onClick();
+  }, [close]);
+
   useEffect(() => clearTimer, [clearTimer]);
 
   const api = useMemo<UndoToastApi>(() => ({ show, dismiss: commit }), [show, commit]);
@@ -135,11 +143,21 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
               focusedRef.current = false;
               resumeIfIdle();
             }}
-            className="fixed bottom-[76px] min-[900px]:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3.5 rounded-lg bg-bar py-2 pr-2 pl-4 text-sm text-on-bar shadow-lg max-w-[calc(100%-32px)]"
+            className="fixed bottom-[calc(76px+var(--quick-add-lift,0px)+var(--quick-add-clearance,0px))] min-[900px]:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3.5 rounded-lg bg-bar py-2 pr-2 pl-4 text-sm text-on-bar shadow-lg max-w-[calc(100%-32px)]"
           >
             <span data-testid="undo-toast-message" className="min-w-0">
               {toast.options.message}
             </span>
+            {toast.options.secondaryAction && (
+              <button
+                type="button"
+                data-testid="undo-toast-secondary"
+                onClick={runSecondary}
+                className="min-h-9 cursor-pointer px-2.5 font-semibold text-on-bar-accent underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-bar-accent"
+              >
+                {toast.options.secondaryAction.label}
+              </button>
+            )}
             <button
               type="button"
               data-testid="undo-toast-undo"
