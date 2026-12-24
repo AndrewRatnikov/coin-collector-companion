@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B state: unknown column names, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.f{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--div)}.f select{height:44px;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:390px;min-height:1050px">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 140px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl">Step 1 of 3 · Review</p>
+<h1 style="font-size:28px">Import your collection</h1>
+<p class="xs muted">my-coins.csv · <span class="mono">1,840</span> rows · <span class="nw">A spreadsheet</span></p>
+<section aria-labelledby="pc" class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:8px"><h2 id="pc" style="font-size:19px">Columns</h2><span class="xs" style="color:var(--danger);font-weight:500">! <span class="nw">1 needed</span></span></div>
+<div class="err" role="alert" style="margin-top:6px"><b class="nw">Still needed: Denomination.</b> <span class="nw">Choose the column that holds it. Rows are matched once it is set.</span></div>
+<div class="f"><label for="sd" style="font-weight:500">Denomination</label><select id="sd" aria-invalid="true" style="border:2px solid var(--danger)"><option>Not mapped</option></select><span class="xs muted nw">“Wert” holds 1 Cent · 1 Dollar · 10 Kopiyok</span></div>
+<div class="f"><label for="sc" style="font-weight:500">Country</label><select id="sc"><option>Land</option></select><span class="xs mono muted">USA · USA · Ukraine</span></div>
+<div class="f"><label for="sy" style="font-weight:500">Year</label><select id="sy"><option>Jahr</option></select><span class="xs mono muted">1921 · 1943 · 1909</span></div>
+<div class="f"><label for="sm" style="font-weight:500">Mint mark <span class="xs muted">(optional)</span></label><select id="sm"><option>Münzzeichen</option></select><span class="xs mono muted">D · S · (blank)</span></div>
+<button type="button" class="btn btnt nw" style="align-self:flex-start;padding:0">Show 7 more fields</button>
+<span class="btn btnp nw" aria-disabled="true" style="opacity:.5;margin-top:6px">Use these columns</span>
+</section>
+<p class="xs muted nw">Your rows show here once the needed columns are set.</p>
+</main>
+<div class="bar"><span style="flex:1" class="xs nw">1 field still needed</span><a href="#" class="btn baro">Start over</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1050}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

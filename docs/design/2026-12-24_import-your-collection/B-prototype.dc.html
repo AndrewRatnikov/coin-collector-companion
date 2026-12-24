@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: clickable prototype, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.src{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid var(--n4);border-radius:4px;background:var(--card);font:inherit;font-size:14px;color:var(--text);text-align:left;cursor:pointer}.pill{display:flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--n4);border-radius:4px;background:var(--card);font:inherit;font-size:14px;color:var(--text);width:100%;text-align:left;cursor:pointer}.scroll{position:absolute;top:56px;left:0;right:0;bottom:0;overflow-y:auto}</style>
+</helmet>
+<div class="root {{theme}}" style="width:390px;height:844px;overflow:hidden">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+
+<sc-if value="{{isStart}}" hint-placeholder-val="{{ true }}">
+<div class="scroll"><main style="padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px">
+<h1 style="font-size:28px">Import your collection</h1>
+<p class="sm muted">Upload a CSV of the coins you own. Nothing is saved until you confirm.</p>
+<h2 id="pp1" style="font-size:21px">Where is your list from?</h2>
+<div role="radiogroup" aria-labelledby="pp1" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{s.on}}" class="src" style="{{s.style}}" onClick="{{s.pick}}"><span class="dot" style="{{s.dot}}"></span>{{s.name}}</button></sc-for>
+</div>
+<details class="card" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:500">{{howTitle}}</summary><p class="sm" style="margin-top:8px">{{howBody}}</p></details>
+<a href="#" class="sm">Download an example file</a>
+<h2 style="font-size:21px">Choose your file</h2>
+<button type="button" onClick="{{chooseFile}}" style="display:flex;align-items:center;gap:12px;min-height:64px;border:2px dashed var(--n4);border-radius:7px;background:var(--card);padding:12px 14px;font:inherit;color:var(--text);text-align:left;cursor:pointer"><span style="display:flex;flex-direction:column"><span style="font-weight:500">{{fileName}}</span><span class="xs muted">{{fileMeta}}</span></span></button>
+<p class="xs muted">CSV only, up to 5 MB and 2,000 rows.</p>
+<button type="button" class="btn btnp" style="width:100%;min-height:48px;{{readStyle}}" onClick="{{read}}">Read my file</button>
+</main></div>
+</sc-if>
+
+<sc-if value="{{isReading}}" hint-placeholder-val="{{ false }}">
+<div class="scroll"><main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<p class="lbl">Step 1 of 3 · Review</p><h1 style="font-size:28px">Import your collection</h1>
+<p role="status" class="sm">Reading your file…</p>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px"><div class="skel" style="height:72px"></div><div class="skel" style="height:140px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div></div>
+<button type="button" class="btn btno" onClick="{{finishReading}}">Show the result (prototype)</button>
+</main></div>
+</sc-if>
+
+<sc-if value="{{isReview}}" hint-placeholder-val="{{ false }}">
+<div class="scroll"><main style="padding:16px 16px 130px;display:flex;flex-direction:column;gap:12px">
+<p class="lbl">Step 1 of 3 · Review</p><h1 style="font-size:28px">Import your collection</h1>
+<p class="xs muted">my-coins.csv · <span class="mono">1,840</span> rows · from {{sourceName}}</p>
+<section class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px"><h2 style="font-size:19px">Columns</h2><span class="xs" style="color:var(--ok)">✓ All needed found</span></div><p class="xs" style="line-height:1.7"><b>Country</b> <span class="mono muted">USA · Ukraine</span> · <b>Denomination</b> <span class="mono muted">Cent · Dollar</span> · <b>Year</b> <span class="mono muted">1922 · 1955</span></p></section>
+<button type="button" class="sech" aria-expanded="true" style="border-top:1px solid var(--div)"><h2 style="font-size:20px;flex:1">Needs your decision</h2><span class="cnt cnta">{{leftCount}}</span></button>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span style="font-weight:500">{{r.label}}</span><span class="xs mono muted">Line {{r.line}}</span></div>
+<div role="radiogroup" aria-label="Line {{r.line}}" style="display:flex;flex-direction:column;gap:6px"><sc-for list="{{r.opts}}" as="o" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{o.on}}" class="pill" style="{{o.style}}" onClick="{{o.pick}}">{{o.text}}</button></sc-for></div>
+<div style="display:flex;justify-content:flex-end"><button type="button" class="btn btnt" onClick="{{r.skip}}">{{r.skipText}}</button></div>
+</div>
+</sc-for>
+<div>
+<button type="button" class="sech" aria-expanded="{{readyOpen}}" onClick="{{toggleReady}}" style="border-top:1px solid var(--div)"><span style="font-weight:500;flex:1">{{readyChevron}} Ready to import</span><span class="cnt">{{readyCount}}</span></button>
+<sc-if value="{{readyOpen}}" hint-placeholder-val="{{ false }}"><div style="padding:0 0 10px;display:flex;flex-direction:column;gap:6px" class="sm"><input class="in" aria-label="Find a row" placeholder="Find a row: 1943, Morgan, line 52"><span>1909 VDB Lincoln cent <span class="xs muted">· line 2</span></span><span>1943 Steel Lincoln cent <span class="xs muted">· line 3</span></span><span>1921 D Morgan dollar <span class="xs muted">· line 4</span></span><button type="button" class="btn btnt" style="align-self:flex-start;padding:0">Show 50 more</button></div></sc-if>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div)"><span style="font-weight:500;flex:1">› Not in the catalog</span><span class="cnt">40</span></button>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div);border-bottom:1px solid var(--div)"><span style="font-weight:500;flex:1">› Already owned</span><span class="cnt">82</span></button>
+</div>
+</main></div>
+<div class="bar" style="flex-wrap:wrap"><span role="status" style="flex:1 1 100%" class="xs"><span class="mono">{{readyCount}}</span> ready · <span class="mono">40</span> not in catalog · <b>{{leftText}}</b></span><button type="button" class="btn baro" onClick="{{restart}}">Start over</button><button type="button" class="btn barp" style="flex:1" onClick="{{toOwn}}">Next: your own coins</button></div>
+</sc-if>
+
+<sc-if value="{{isOwn}}" hint-placeholder-val="{{ false }}">
+<div class="scroll"><main style="padding:16px 16px 130px;display:flex;flex-direction:column;gap:12px">
+<p class="lbl">Step 2 of 3 · Add your own coins</p><h1 style="font-size:26px">Add your own coins</h1>
+<p class="sm muted">40 rows aren’t in the catalog. Add them as your own coins: owned at once, private to you until a reviewer adds them to the catalog.</p>
+<label style="display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;border-top:1px solid var(--div);border-bottom:1px solid var(--div);min-height:64px;cursor:pointer"><span style="display:flex;justify-content:center"><input type="checkbox" checked="{{ownOn}}" onChange="{{toggleOwn}}"></span><span><span style="font-weight:500;display:block">Kanada · 1 Cent</span><span class="xs muted">Canada · 1 Cent · <span class="mono">{{ownSel}}/40</span></span></span></label>
+<a href="#" class="sm">Download rows not imported (CSV)</a>
+</main></div>
+<div class="bar"><span role="status" style="flex:1" class="xs"><span class="mono">{{ownSel}}</span> of 200 selected · plus {{readyCount}} matched</span><button type="button" class="btn baro" onClick="{{toReview}}">Back</button><button type="button" class="btn barp" onClick="{{confirm}}">Confirm import</button></div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div class="scroll"><main style="padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px">
+<h1 style="font-size:28px">Import complete</h1>
+<p class="sm">Imported <b class="mono">{{readyCount}}</b> · Your coins <b class="mono">{{ownSel}}</b> · Already owned <b class="mono">82</b></p>
+<h2 style="font-size:22px">Your coins already start 3 checklists</h2>
+<sc-for list="{{checklists}}" as="c" hint-placeholder-count="3"><article class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px">{{c.name}}</h3><p class="sm">You own <b class="mono">{{c.owned}}</b> of <span class="mono">{{c.total}}</span></p><div class="prog" aria-hidden="true"><i style="width:{{c.pct}}"></i></div><button type="button" class="btn btno" onClick="{{c.start}}">{{c.label}}</button></article></sc-for>
+<button type="button" class="btn btnt" style="align-self:flex-start;padding:0" onClick="{{restart}}">Import another file</button>
+</main></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = this.fresh(); }
+fresh(){ return { screen:'start', source:'sheet', file:false, picks:{}, skipped:{}, readyOpen:false, ownOn:false, started:{} }; }
+renderVals() {
+const st = this.state;
+const SRC = [['sheet','A spreadsheet'],['on','OpenNumismat'],['co','Colnect'],['uc','uCoin']];
+const how = { sheet:'One coin per row with a header row. Excel: File › Save As › CSV UTF-8. Google Sheets: File › Download › Comma-separated values.', on:'[Export steps for OpenNumismat, written from a real export: backlog 7.1]', co:'[Export steps for Colnect, written from a real export: backlog 7.1]', uc:'[Export steps for uCoin, written from a real export: backlog 7.1]' };
+const ROWS = [ {line:14,label:'USA · Cent · 1922',opts:['1922 D','1922 No D']}, {line:87,label:'USA · Cent · 1955',opts:['1955, no mint mark','1955 Doubled Die']}, {line:211,label:'USA · Dollar · 1921',opts:['1921 Morgan','1921 Peace']} ];
+const set = (o) => this.setState(o);
+const decided = ROWS.filter(r => st.picks[r.line] || st.skipped[r.line]).length;
+const picked = ROWS.filter(r => st.picks[r.line]).length;
+const left = ROWS.length - decided;
+const name = (SRC.find(s => s[0] === st.source) || SRC[0])[1];
+const CL = [['Jefferson Nickels 1938-2025',61,194],['Lincoln Wheat Cents',38,142],['Morgan Dollars 1878-1921',12,95]];
+return {
+theme: this.props.theme ?? 'light',
+isStart: st.screen === 'start', isReading: st.screen === 'reading', isReview: st.screen === 'review', isOwn: st.screen === 'own', isDone: st.screen === 'done',
+sources: SRC.map(([k,n]) => ({ name:n, on: st.source === k ? 'true' : 'false', style: st.source === k ? 'border:2px solid var(--a7);background:var(--a1);font-weight:500' : '', dot: st.source === k ? 'border:5px solid var(--a7)' : '', pick: () => set({ source:k }) })),
+howTitle: 'How do I get a CSV from ' + (st.source === 'sheet' ? 'a spreadsheet' : name) + '?', howBody: how[st.source],
+fileName: st.file ? 'my-coins.csv' : 'Choose a CSV file', fileMeta: st.file ? '412 KB · tap to change' : 'Tap to pick (prototype picks my-coins.csv)',
+chooseFile: () => set({ file:true }), readStyle: st.file ? '' : 'opacity:.5',
+read: () => { if (st.file) set({ screen:'reading' }); }, finishReading: () => set({ screen:'review' }),
+sourceName: name,
+rows: ROWS.filter(r => !st.skipped[r.line]).map(r => ({ line:r.line, label:r.label,
+  skipText: st.picks[r.line] ? 'Undo' : 'Skip',
+  skip: () => { if (st.picks[r.line]) { const p = Object.assign({}, st.picks); delete p[r.line]; set({ picks:p }); } else { set({ skipped:Object.assign({}, st.skipped, {[r.line]:true}) }); } },
+  opts: r.opts.map(o => ({ text: (st.picks[r.line] === o ? '✓ ' : '') + o, on: st.picks[r.line] === o ? 'true' : 'false', style: st.picks[r.line] === o ? 'border:2px solid var(--a7);background:var(--a1)' : '', pick: () => set({ picks:Object.assign({}, st.picks, {[r.line]:o}) }) })) })),
+leftCount: String(left), leftText: left === 0 ? 'nothing left to decide' : (left === 1 ? '1 needs a decision' : left + ' need a decision'),
+readyCount: (1700 + picked).toLocaleString('en-US'),
+readyOpen: st.readyOpen, readyChevron: st.readyOpen ? '⌄' : '›', toggleReady: () => set({ readyOpen: !st.readyOpen }),
+toOwn: () => set({ screen:'own' }), toReview: () => set({ screen:'review' }),
+ownOn: st.ownOn, ownSel: st.ownOn ? 40 : 0, toggleOwn: () => set({ ownOn: !st.ownOn }),
+confirm: () => set({ screen:'done' }), restart: () => this.setState(this.fresh()),
+checklists: CL.map(([n,o,t]) => ({ name:n, owned:o, total:t, pct: Math.round(o / t * 100) + '%', label: st.started[n] ? '✓ Started · Open your set' : 'Start this set', start: () => set({ started:Object.assign({}, st.started, {[n]:true}) }) }))
+};
+}
+}
+</script>
+</body>
+</html>

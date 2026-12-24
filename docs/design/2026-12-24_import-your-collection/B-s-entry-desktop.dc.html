@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: entry points to the import</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.panel{display:flex;flex-direction:column;gap:12px;padding:22px;border:1px solid var(--div);border-radius:7px;background:var(--bg)}.cap{font-size:12px;color:var(--muted)}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:1280px;height:900px;padding:40px;background:var(--surface);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+<section class="panel" aria-labelledby="e1">
+<p id="e1" class="lbl">1 · Empty collection (/collection)</p>
+<h2 style="font-size:28px">Your collection is empty</h2>
+<p class="sm muted">[collection.emptyBody, unchanged]</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><span class="btn btnp" style="min-height:48px">Go to My sets</span><span class="btn btno nw" style="min-height:48px">Import your collection</span></div>
+<p class="xs muted nw">From a spreadsheet, OpenNumismat, Colnect or uCoin.</p>
+<p class="cap">Changed: the button says “Import your collection” instead of “Import from CSV”, with one line naming the sources.</p>
+</section>
+<section class="panel" aria-labelledby="e2">
+<p id="e2" class="lbl">2 · Collection page header</p>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="font-size:28px;flex:1">Collection</h2><span class="btn btno" style="min-height:36px;font-size:13px"><svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span class="nw">Import</span></span><span class="btn btno" style="min-height:36px;font-size:13px">Export</span></div>
+<p class="cap">Changed: “Import” next to “Export”, the same weight, so the pair reads as a round trip. On a phone the header keeps today’s layout; only the label changes.</p>
+</section>
+<section class="panel" aria-labelledby="e3">
+<p id="e3" class="lbl">3 · Stats page (/dashboard/stats)</p>
+<div style="display:flex;flex-direction:column;gap:8px"><h2 style="font-size:28px">Your stats</h2><div class="skel" style="height:90px" aria-hidden="true"></div></div>
+<p class="sm"><span class="nw">Keep some coins in a spreadsheet or another app?</span> <a href="#" class="nw">Import them</a></p>
+<p class="cap">New: one line under the charts when the user has data (today the link shows only in the empty state, which stays as it is).</p>
+</section>
+<section class="panel" aria-labelledby="e4">
+<p id="e4" class="lbl">4 · Account menu</p>
+<div class="card" role="menu" aria-label="Account" style="width:280px;padding:6px 0;box-shadow:0 3px 10px rgba(45,43,43,.16)">
+<span role="menuitem" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px" class="sm">Settings</span>
+<span role="menuitem" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px" class="sm">My submissions</span>
+<span role="menuitem" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px;background:var(--a1)" class="sm"><svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span class="nw">Import your collection</span></span>
+<span role="menuitem" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px" class="sm">Language</span>
+</div>
+<p class="cap">Changed: label only (“Import your collection” instead of “Import from CSV”).</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

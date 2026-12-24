@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B state: server waking up, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.f{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--div)}.f select{height:44px;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:390px;min-height:900px">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 140px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl">Step 1 of 3 · Review</p>
+<h1 style="font-size:28px">Import your collection</h1>
+<p class="xs muted">my-coins.csv · <span class="nw">from OpenNumismat</span></p>
+<p role="status" class="sm">Reading your file…</p>
+<div class="notea" role="status">Waking the server. This can take up to a minute on the first visit.</div>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px">
+<div class="skel" style="height:72px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:140px"></div><div class="skel" style="height:140px"></div><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div>
+</div>
+</main>
+<div class="bar"><span style="flex:1" class="xs">Reading your file…</span><span class="btn barp" aria-disabled="true" style="opacity:.5">Next</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

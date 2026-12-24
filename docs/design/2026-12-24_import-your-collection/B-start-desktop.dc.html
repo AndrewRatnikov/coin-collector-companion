@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: source and file on one screen, desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.src{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--n4);border-radius:4px;background:var(--card);font-size:14px}.src.on{border:2px solid var(--a7);background:var(--a1);font-weight:500}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="min-height:960px">
+<header class="navd"><span class="logo"></span><nav aria-label="Main" style="display:flex;gap:24px;font-size:14px"><span>My sets</span><span>Catalog</span><span style="font-weight:600">Collection</span><span>Want list</span></nav><span style="flex:1"></span><span class="btn btnp" style="min-height:36px">Quick add</span></header>
+<main style="max-width:1120px;margin:0 auto;padding:36px 40px 60px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:40px">Import your collection</h1><p class="muted">Upload a CSV of the coins you own. Nothing is saved until you confirm.</p></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start">
+<section aria-labelledby="s1" style="display:flex;flex-direction:column;gap:14px">
+<h2 id="s1" style="font-size:24px"><span class="mono" style="font-size:16px;color:var(--muted)">1</span> <span class="nw">Where is your list from?</span></h2>
+<div role="radiogroup" aria-labelledby="s1" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<label class="src on"><span class="dot"></span><span class="nw">A spreadsheet</span></label>
+<label class="src"><span class="dot"></span>OpenNumismat</label>
+<label class="src"><span class="dot"></span>Colnect</label>
+<label class="src"><span class="dot"></span>uCoin</label>
+<sc-if value="{{showNumista}}" hint-placeholder-val="{{ false }}"><label class="src"><span class="dot"></span><span style="display:flex;flex-direction:column"><span>Numista</span><span class="xs" style="color:var(--danger)">Needs a PRD decision</span></span></label></sc-if>
+</div>
+<details open="" class="card" style="padding:14px 16px">
+<summary style="cursor:pointer;font-weight:500" class="nw">How do I get a CSV from a spreadsheet?</summary>
+<ol style="margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px" class="sm nw">
+<li>One coin per row, with a header row on top.</li>
+<li>Country, denomination and year are needed. Mint mark, variety, grade, copies, price and notes are optional.</li>
+<li>Excel: File › Save As › CSV UTF-8. Google Sheets: File › Download › Comma-separated values.</li>
+</ol>
+<p class="sm" style="margin-top:10px"><a href="#" class="nw">Download an example file</a> <span class="xs muted nw">· the same columns as Export</span></p>
+</details>
+</section>
+<section aria-labelledby="s2" style="display:flex;flex-direction:column;gap:14px">
+<h2 id="s2" style="font-size:24px"><span class="mono" style="font-size:16px;color:var(--muted)">2</span> <span class="nw">Choose your file</span></h2>
+<label style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:220px;border:2px dashed var(--n4);border-radius:7px;background:var(--card);text-align:center;padding:24px">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font-weight:500" class="nw">Drop a CSV file here, or choose one</span>
+<span class="btn btno">CSV file</span>
+<span class="xs muted">CSV only, up to 5 MB and 2,000 rows.</span>
+</label>
+<span class="btn btnp nw" aria-disabled="true" style="align-self:flex-start;opacity:.5">Read my file</span>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"showNumista":{"editor":"boolean","default":false},"markNew":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', showNumista: this.props.showNumista ?? false, newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

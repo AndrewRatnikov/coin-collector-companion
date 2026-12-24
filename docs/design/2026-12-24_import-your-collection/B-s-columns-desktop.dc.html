@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B state: unknown column names, desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.sel{height:36px;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit;font-size:13px;width:100%}.miss .sel{border:2px solid var(--danger)}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="min-height:1000px">
+<header class="navd"><span class="logo"></span><nav aria-label="Main" style="display:flex;gap:24px;font-size:14px"><span>My sets</span><span>Catalog</span><span style="font-weight:600">Collection</span><span>Want list</span></nav><span style="flex:1"></span><span class="btn btnp" style="min-height:36px">Quick add</span></header>
+<main style="max-width:1120px;margin:0 auto;padding:32px 40px 120px;display:flex;flex-direction:column;gap:20px">
+<h1 style="font-size:40px">Import your collection</h1>
+<ol aria-label="Import steps" style="list-style:none;margin:0;padding:0;display:flex;gap:6px;font-size:13px"><li aria-current="step" style="padding:6px 12px;border-radius:999px;background:var(--a1);border:1px solid var(--a2);color:var(--a8);font-weight:500"><span class="mono">1</span> <span class="nw">Review</span></li><li style="padding:6px 12px;color:var(--muted)"><span class="mono">2</span> Add your own coins</li><li style="padding:6px 12px;color:var(--muted)"><span class="mono">3</span> Done</li></ol>
+<p class="sm muted">my-coins.csv · <span class="mono">1,840</span> rows · <span class="nw">A spreadsheet</span> · <a href="#" class="nw">Choose another file</a></p>
+<section class="card" aria-labelledby="hc" style="padding:18px;display:flex;flex-direction:column;gap:14px"><div style="display:flex;align-items:center;gap:12px"><h2 id="hc" style="font-size:22px">Columns</h2><span class="xs" style="color:var(--danger);font-weight:500">! <span class="nw">1 needed</span></span></div>
+<div class="err" role="alert" style="display:flex;gap:10px;align-items:flex-start"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"></circle><path d="M8 4.5v4M8 11v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span><b class="nw">Still needed: Denomination.</b> <span class="nw">Choose the column that holds it. Without it no row can be matched.</span></span></div>
+<table class="t" style="background:var(--card);border:1px solid var(--div);border-radius:7px">
+<thead><tr><th scope="col" style="width:20%">Field</th><th scope="col" style="width:26%">Column in your file</th><th scope="col" style="width:40%" class="nw">First values in that column</th><th scope="col" style="width:14%">Status</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight:500;padding:10px">Country</th><td><select class="sel" aria-label="Column for Country"><option>Land</option></select></td><td class="mono">USA · USA · Ukraine</td><td style="color:var(--ok)">✓ <span class="nw">Found</span></td></tr>
+<tr class="miss"><th scope="row" style="font-weight:500;padding:10px">Denomination</th><td><select class="sel" aria-label="Column for Denomination" aria-invalid="true"><option>Not mapped</option></select></td><td class="muted xs nw">Pick a column to see its values. “Wert” holds: 1 Cent · 1 Dollar · 10 Kopiyok</td><td style="color:var(--danger);font-weight:500">! <span class="nw">Needed</span></td></tr>
+<tr><th scope="row" style="font-weight:500;padding:10px">Year</th><td><select class="sel" aria-label="Column for Year"><option>Jahr</option></select></td><td class="mono">1921 · 1943 · 1909</td><td style="color:var(--ok)">✓ <span class="nw">Found</span></td></tr>
+<tr><th scope="row" style="font-weight:500;padding:10px">Mint mark <span class="xs muted">(optional)</span></th><td><select class="sel" aria-label="Column for Mint mark"><option>Münzzeichen</option></select></td><td class="mono">D · S · <span class="muted nw">(blank)</span></td><td style="color:var(--ok)">✓ <span class="nw">Found</span></td></tr>
+<tr><th scope="row" style="font-weight:500;padding:10px">Grade <span class="xs muted">(optional)</span></th><td><select class="sel" aria-label="Column for Grade"><option>Erhaltung</option></select></td><td class="mono">VF · XF · F</td><td style="color:var(--ok)">✓ <span class="nw">Found</span></td></tr>
+<tr><th scope="row" style="font-weight:500;padding:10px">Copies <span class="xs muted">(optional)</span></th><td><select class="sel" aria-label="Column for Copies"><option>Anzahl</option></select></td><td class="mono">1 · 2 · 1</td><td style="color:var(--ok)">✓ <span class="nw">Found</span></td></tr>
+<tr><th scope="row" style="font-weight:500;padding:10px">Variety <span class="xs muted">(optional)</span></th><td><select class="sel" aria-label="Column for Variety"><option>Not mapped</option></select></td><td class="muted xs">—</td><td class="muted xs nw">Not used</td></tr>
+</tbody>
+</table>
+<p class="sm muted"><span class="nw">Also in your file, not used:</span> Wert (1 Cent · 1 Dollar · 10 Kopiyok), Kaufdatum (2024-05-01 · 2023-11-12 · 2024-02-03). <a href="#" class="nw">Show the other fields (Coin, Total paid, Currency, Private note)</a></p>
+<span class="btn btnp nw" aria-disabled="true" style="align-self:flex-start;opacity:.5">Use these columns</span></section>
+<p class="sm muted nw">Your rows show here once the needed columns are set.</p>
+</main>
+<div class="bar" style="padding:14px 40px"><span style="flex:1" class="nw">1 field still needed</span><a href="#" class="btn baro" style="min-height:40px">Start over</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>
