@@ -663,6 +663,44 @@ describe('import-coins', () => {
       expect(rows[1].combinedImageUrl).toBe('https://img.example.com/coins/bb.jpg');
     });
 
+    // A photo that turned out to be of another coin is fixed by deleting its block from the
+    // fixture, so the next import has to clear what the first one stored, on either side and
+    // whether the stored URL is the Commons one or the R2 one.
+    it.each([
+      ['reverse', 'Reverse', pdUrl],
+      ['reverse, already served from R2', 'Reverse', 'https://img.example.com/coins/aa.jpg'],
+      ['obverse', 'Obverse', pdUrl],
+    ])('clears the URL, source and license when the photo is removed from the fixture (%s)', async (_, side, url) => {
+      const prefix = side === 'Obverse' ? 'obverseImage' : 'reverseImage';
+      serveFixtures({ [path]: fixture([1909, 1910]) });
+      const { prisma, findMany, createMany, update } = makeMock();
+      findMany.mockResolvedValue([
+        storedRow(1909, {
+          [`${prefix}Url`]: url,
+          [`${prefix}Source`]: 'Commons Pd.jpg',
+          [`${prefix}License`]: 'Public domain',
+        }),
+        storedRow(1910),
+      ]);
+
+      const result = await importFixtureFile(prisma, path, {
+        check: false,
+        imageHosting: { baseUrl: 'https://img.example.com', manifest: new Map([[pdUrl, entryFor('aa')]]) },
+      });
+
+      expect(result).toMatchObject({ created: 0, updated: 1, unchanged: 1 });
+      expect(createMany).not.toHaveBeenCalled();
+      expect(update.mock.calls).toEqual([
+        [
+          {
+            where: { id: 'coin-1909' },
+            // null, not undefined: Prisma reads undefined as "leave unchanged".
+            data: { [`${prefix}Url`]: null, [`${prefix}Source`]: null, [`${prefix}License`]: null },
+          },
+        ],
+      ]);
+    });
+
     it('never imports a CC BY image, even when its URL is in the manifest', async () => {
       const rows = await createdRows({
         baseUrl: 'https://img.example.com',

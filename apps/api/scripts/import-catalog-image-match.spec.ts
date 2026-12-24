@@ -590,13 +590,29 @@ describe('chooseImage', () => {
     expect(outcome).toMatchObject({ kind: 'matched', title: REVERSE });
   });
 
-  it('rejects a URL that is not on upload.wikimedia.org', () => {
-    const outcome = chooseImage(
-      [REVERSE],
-      mapOf(info(REVERSE, PUBLIC_DOMAIN, { url: 'https://example.com/Coin.jpg' })),
-    );
+  // As the API answered on 2026-12-24: a scaled thumbnail on its own host, the original on upload.
+  it('accepts a thumbnail on thumb.wikimedia.org and stores that URL unchanged', () => {
+    const thumburl =
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/1-hryvnia-coin-2005-front.jpg/500px-1-hryvnia-coin-2005-front.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail';
 
-    expect(outcome.kind).toBe('none');
+    expect(chooseImage([REVERSE], mapOf(info(REVERSE, PUBLIC_DOMAIN, { thumburl })))).toMatchObject({
+      kind: 'matched',
+      image: { url: thumburl },
+    });
+  });
+
+  it.each([
+    ['an original elsewhere', { url: 'https://example.com/Coin.jpg' }],
+    ['an original on the thumbnail host', { url: 'https://thumb.wikimedia.org/Coin.jpg' }],
+    ['a thumbnail elsewhere', { thumburl: 'https://example.com/500px-Coin.jpg' }],
+    ['a look-alike host', { thumburl: 'https://thumb.wikimedia.org.example.com/500px-Coin.jpg' }],
+    ['plain http', { thumburl: 'http://thumb.wikimedia.org/500px-Coin.jpg' }],
+  ])('rejects %s and says it was the host', (_, over) => {
+    expect(chooseImage([REVERSE], mapOf(info(REVERSE, PUBLIC_DOMAIN, over)))).toEqual({
+      kind: 'none',
+      reason: 'unknown-host',
+      candidates: [REVERSE],
+    });
   });
 
   it('treats a title missing from the imageinfo as no candidate', () => {

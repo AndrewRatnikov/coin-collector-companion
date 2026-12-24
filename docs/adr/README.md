@@ -70,7 +70,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-21](2026-11-21-canonical-template-changes-ship-as-a-new-version-file.md) | A changed canonical template ships as a new `.vN+1.json` file, and `seed:canonical` seeds only the newest version of each template | Accepted. [2026-11-26-mint-mark-is-what-is-struck-null-when-unmarked](2026-11-26-mint-mark-is-what-is-struck-null-when-unmarked.md) records an exception: a template never seeded in production is corrected in place in its v1 file |
 | [2026-11-22](2026-11-22-commons-images-found-by-one-category-crawl.md) | Ukrainian coin images are found by crawling Category:Coins of Ukraine once and matching file names locally | Accepted |
 | [2026-11-22](2026-11-22-image-url-is-the-commons-500px-thumbnail.md) | The stored image url is Commons' 500 px thumbnail, not the original file | Accepted |
-| [2026-11-22](2026-11-22-commons-image-match-is-strict-and-lists-the-rest.md) | A Commons file is written to a fixture only on a strict match; everything else is listed for a human | Accepted |
+| [2026-11-22](2026-11-22-commons-image-match-is-strict-and-lists-the-rest.md) | A Commons file is written to a fixture only on a strict match; everything else is listed for a human | Superseded by [2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects](2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md) |
 | [2026-11-22](2026-11-22-commons-requests-paced-and-retried-with-a-cap.md) | Commons requests are paced at 1 s and retried on 429, 5xx and network failures, with at most 4 attempts and 60 s per wait | Accepted |
 | [2026-11-23](2026-11-23-empty-catalog-searches-sent-to-posthog-with-search-text.md) | Empty catalog searches are sent to PostHog as `catalog_no_results`, with the filters and a 40-character search text | Accepted |
 | [2026-11-23](2026-11-23-no-results-event-fires-once-per-sent-properties-per-page-mount.md) | The `catalog_no_results` event fires once per distinct set of sent properties per page mount, never from placeholder data | Accepted |
@@ -137,6 +137,8 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-23](2026-12-23-quick-add-has-its-own-endpoints.md) | Quick add searches, lists coin types and adds copies through its own endpoints, leaving `GET /catalog` and `PATCH /collection` unchanged | Accepted |
 | [2026-12-23](2026-12-23-quick-add-retry-and-undo-use-a-collection-addition-table.md) | Safe retry and exact Undo for Quick add rest on a `CollectionAddition` table keyed by a UUID the client generates | Accepted |
 | [2026-12-23](2026-12-23-quick-add-search-folds-accents-in-sql.md) | Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension | Accepted |
+| [2026-12-24](2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md) | A Commons file is never used when it names another country, and is listed for a human when it names a subject the circulation coin doesn't have | Accepted |
+| [2026-12-24](2026-12-24-commons-thumbnails-accepted-from-thumb-wikimedia-org.md) | Commons thumbnails are accepted from thumb.wikimedia.org and stored as the API returns them | Accepted |
 
 ## Where else decisions live
 

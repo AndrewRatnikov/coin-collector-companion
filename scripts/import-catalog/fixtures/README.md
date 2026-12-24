@@ -615,11 +615,12 @@ the other series coins. The checklists that list them get new template versions:
 `seed/templates/ukraine-we-are-strong-we-are-together.v2.json` (15 coins) and
 `seed/templates/ukraine-circulating-commemoratives.v3.json` (49 coins).
 
-**Images.** None yet. Ukrainian coins are excluded from copyright (Commons tags such files
+**Images.** 10 coins of the Ukrainian files have a photo, each checked by hand against its Commons
+page and picture on 2026-12-24 (8 in `ukraine-commemorative-10-hryvnias.json`, 2 in
+`ukraine-1-hryvnia.json`); 7 photos were removed that day because they showed another coin. Ukrainian coins are excluded from copyright (Commons tags such files
 `{{PD-UAGov-Money}}`), but a photo can carry its own licence, so each file still needs the
 Commons `extmetadata` check. `pnpm run find-images` (see `../README.md`, "Finding images") adds
-an `image` block only where one Commons file clears that check; running it is a pending manual
-step.
+an `image` block only where one Commons file clears that check and the matching rules.
 
 ## `ukraine-<denomination>.json` (10 files: 1 kopiyka through 10 hryvnias)
 

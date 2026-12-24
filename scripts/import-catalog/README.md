@@ -257,7 +257,7 @@ or isn't Ukrainian (`country` other than `Ukraine`), before any request is made.
 **The requests.** One breadth-first crawl of `Category:Coins of Ukraine` and its subcategories
 (4 levels deep, `list=categorymembers`, 500 per page, following `continue`), then
 `prop=imageinfo` with `extmetadata` (Artist, Credit, LicenseShortName, Copyrighted,
-AttributionRequired) for the candidate files only, at most 5 files per request. Requests go one
+AttributionRequired, Categories) for the candidate files only, at most 5 files per request. Requests go one
 at a time and carry the same `User-Agent` as the generator (add a contact with
 `WIKIPEDIA_CONTACT`). Each request waits 1 s before it is sent, so Wikimedia's rate limiter isn't
 tripped; a full crawl of a few hundred categories takes a few minutes. HTTP 429, HTTP 5xx and
@@ -289,11 +289,28 @@ is safe).
    `AttributionRequired` false. Anything else (e.g. CC BY-SA) is rejected and listed.
 8. Of what's left the reverse (the design side: "reverse", "rev", "реверс" in the title) wins;
    with no reverse, any side. One file left is a match; several are listed for a human.
+9. A file that names another country is never used: in its title, in a category it was found in,
+   in any of its Commons categories, or in its author or credit (`other-country` in the output
+   when only the last two say so). Country names are read in English, Ukrainian and Russian. A
+   category that names Ukraine too ("Russian invasion of Ukraine") doesn't count.
+10. A circulation coin never takes a file that names a subject the coin doesn't have. Every word
+   of the title, and of the categories it was found in, must be generic (the year, the
+   denomination, "coin", "reverse", "Ukraine", "National Bank", …) or belong to the coin's own
+   `variety`; a gold or silver category always counts as a subject. If any file left has such a
+   word, the coin is **ambiguous** and all its files are listed for a human: leaving out only the
+   doubtful file could turn a tie into a match. This is an allowlist
+   (`GENERIC_WORDS` in `lib/image-match.ts`) because the subjects of collector coins can't be
+   listed in advance: a harmless new word costs a look, not a wrong photo. It can't help with a
+   collector coin whose title and categories are all generic, so still look at the picture.
+
+Rules 9 and 10 were added on 2026-12-24, after 7 of 16 photos turned out to be of other coins
+(`docs/adr/2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md`).
 
 **What is written.** `"image": { "url", "source", "license", "copyrighted",
 "attributionRequired" }`, inserted after the coin's last member without reformatting anything
-else in the file. `url` is Commons' 500 px thumbnail on `upload.wikimedia.org` (the original file
-when there is no thumbnail): it stays in the fixture as the record of the image's origin, and
+else in the file. `url` is Commons' 500 px thumbnail, as the API returns it: on `thumb.wikimedia.org`, or
+on `upload.wikimedia.org` for a file too small to scale (the original file when there is no
+thumbnail): it stays in the fixture as the record of the image's origin, and
 the web app hotlinks it until `pnpm run upload-images` has copied it to R2 (see below). `source` is the
 file's Artist (or its Credit when there is no Artist), HTML stripped; `license` is its
 LicenseShortName; empty fields are left out. `find-images` still writes this legacy single
@@ -304,11 +321,13 @@ does"). To give a coin both sides, or a combined photo, edit the fixture by hand
 **Output.** Per file and in total, `matched`, `ambiguous`, `none` and `skipped` (already had an
 image) counts, how many of the none were rejected by the licence gate, then three lists to work
 through by hand: ambiguous coins with their candidate files, coins rejected by the licence gate
-with the files, and coins with no file (`no-match`, or `not-single-side` when only composites
-were found).
+with the files, and coins with no file (`no-match`, `not-single-side` when only composites
+were found, `other-country`, or `unknown-host` when Commons served the file from a host the matcher
+doesn't know).
 
 **Manual steps (pending).** The tests (`apps/api/scripts/import-catalog-commons.spec.ts`,
-`import-catalog-image-match.spec.ts`, `import-catalog-fixture-writer.spec.ts`,
+`import-catalog-image-match.spec.ts`, `import-catalog-image-match-wrong-photos.spec.ts`,
+`import-catalog-fixture-writer.spec.ts`,
 `import-catalog-find-images.spec.ts`, run offline by `pnpm --filter api test` on recorded
 responses in `apps/api/scripts/__fixtures__/commons/`) never touch the network. The real run is
 done on Andrew's machine:
@@ -316,7 +335,9 @@ done on Andrew's machine:
 1. Run it with `WIKIPEDIA_CONTACT` set and `--dry-run`, read the three lists, then run it again
    without `--dry-run`.
 2. Review the fixture diff: only `image` blocks should be added. Open a few URLs to check each
-   is the right coin and side. Add an ambiguous coin's image by hand if you want it.
+   is the right coin and side: read the description and categories on its Commons page and look at
+   the picture, since a file name can be wrong either way. Add an ambiguous coin's image by hand
+   if you want it.
 3. Commit the fixtures, then run the production import (`pnpm run import`) under growth 2.9.
 4. Check a Ukrainian coin page, the catalog list, the collection and a set album on a phone
    (320-390 px): round photos, not stretched, and the footer's Wikipedia credit still there.

@@ -1,6 +1,6 @@
 # The stored image url is Commons' 500 px thumbnail, not the original file
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended 2026-12-24: the thumbnail may be on `thumb.wikimedia.org` ([2026-12-24-commons-thumbnails-accepted-from-thumb-wikimedia-org](2026-12-24-commons-thumbnails-accepted-from-thumb-wikimedia-org.md))
 - **Date:** 2026-11-22
 - **Source:** orchestrator run `run_20261122_084533` (images for the Ukrainian part of the catalog; the task's scope firewall said no re-hosting, `imageUrl` stays a Commons URL)
 - **Code:** `scripts/import-catalog/lib/commons.ts`, `apps/web/src/components/ui/placeholder-coin.tsx`
