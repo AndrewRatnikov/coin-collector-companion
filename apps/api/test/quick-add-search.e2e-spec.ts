@@ -116,7 +116,7 @@ describe('Quick add search and coin types (e2e)', () => {
     await makeCoin('morgan', { name: 'Morgan Dollar', year: 1703 });
     await makeCoin('morganD', { name: 'Morgan Dollar', year: 1703, mintMark: 'D' });
     await makeCoin('morganS', { name: 'Morgan Dollar', year: 1703, mintMark: 'S' });
-    await makeCoin('peace', { name: 'Peace Dollar', year: 1703 });
+    await makeCoin('peace', { name: 'Peace Dollar', denomination: 'Silver Dollar', year: 1703 });
     await makeCoin('centP', { name: 'Lincoln Cent', denomination: 'Cent', year: 1704, mintMark: 'P' });
     await makeCoin('centPlain', { name: 'Lincoln Cent', denomination: 'Cent', year: 1704 });
     await makeCoin('centD', { name: 'Lincoln Cent', denomination: 'Cent', year: 1704, mintMark: 'D' });
