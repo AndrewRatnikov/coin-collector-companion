@@ -15,6 +15,7 @@ import { FeedbackModule } from './feedback/feedback.module';
 import { AdminModule } from './admin/admin.module';
 import { ReportsModule } from './reports/reports.module';
 import { SpotPricesModule } from './spot-prices/spot-prices.module';
+import { QuickAddModule } from './quick-add/quick-add.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 // v2 domain modules (Catalog, Sets, Collection) land per docs/build-roadmap.md — Auth is
@@ -37,6 +38,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     AdminModule,
     ReportsModule,
     SpotPricesModule,
+    QuickAddModule,
   ],
   controllers: [HealthController],
   providers: [
