@@ -44,7 +44,7 @@ export function isRetryableStatus(status: number): boolean {
   return status === 429 || (status >= 500 && status <= 599);
 }
 
-const EXTMETADATA_FIELDS = ['Artist', 'Credit', 'LicenseShortName', 'Copyrighted', 'AttributionRequired'];
+const EXTMETADATA_FIELDS = ['Artist', 'Credit', 'LicenseShortName', 'Copyrighted', 'AttributionRequired', 'Categories'];
 
 const NS_FILE = 6;
 const NS_CATEGORY = 14;

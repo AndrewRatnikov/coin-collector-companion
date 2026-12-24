@@ -1,6 +1,6 @@
 # A Commons file is written to a fixture only on a strict match; everything else is listed for a human
 
-- **Status:** Accepted
+- **Status:** Superseded by [2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects](2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md)
 - **Date:** 2026-11-22
 - **Source:** orchestrator run `run_20261122_084533` (images for the Ukrainian part of the catalog; the task said ambiguous matches are listed for a human, not guessed)
 - **Code:** `scripts/import-catalog/lib/image-match.ts`, `scripts/import-catalog/lib/find-images.ts`, `scripts/import-catalog/lib/image.ts`

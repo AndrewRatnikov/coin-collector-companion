@@ -175,7 +175,7 @@ describe('buildImageInfoUrl', () => {
     expect(url.searchParams.get('iiprop')).toBe('url|size|mime|extmetadata');
     expect(url.searchParams.get('iiurlwidth')).toBe('500');
     expect(url.searchParams.get('iiextmetadatafilter')).toBe(
-      'Artist|Credit|LicenseShortName|Copyrighted|AttributionRequired',
+      'Artist|Credit|LicenseShortName|Copyrighted|AttributionRequired|Categories',
     );
     expect(url.searchParams.get('titles')).toBe('File:A.jpg|File:B.jpg');
   });
