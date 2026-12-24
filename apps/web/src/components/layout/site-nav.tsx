@@ -13,6 +13,9 @@ import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { ThemeSwitcher } from '@/components/layout/theme-switcher';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
+import { QuickAddEntry } from '@/components/quick-add/quick-add-entry';
+import { QuickAddSheet } from '@/components/quick-add/quick-add-sheet';
+import { clearRecentSets, currentAccountId } from '@/lib/quick-add-recent-sets';
 
 interface PrimaryItem {
   id: NavItemId;
@@ -49,6 +52,8 @@ export function SiteNav() {
   const { t } = useTranslation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<CurrentUser | null>(null);
+  // The Quick add sheet is mounted only while open, so each opening starts fresh (R4).
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   useEffect(() => {
     setIsAuthenticated(Boolean(getStoredToken()));
@@ -78,7 +83,12 @@ export function SiteNav() {
   // logout() awaits the server call (which revokes the refresh token) and then clears
   // the stored token itself.
   async function handleLogout() {
+    // Read before logout() clears the token: an explicit sign-out forgets this account's
+    // recent sets on this device (R18).
+    const accountId = currentAccountId();
     await logout();
+    clearRecentSets(accountId);
+    setQuickAddOpen(false);
     setIsAuthenticated(false);
     setUser(null);
     router.push('/login');
@@ -154,7 +164,10 @@ export function SiteNav() {
               <LanguageSwitcher />
             </div>
             {isAuthenticated ? (
-              <AccountMenu user={user} onLogout={handleLogout} />
+              <>
+                <QuickAddEntry variant="button" onOpen={() => setQuickAddOpen(true)} />
+                <AccountMenu user={user} onLogout={handleLogout} />
+              </>
             ) : (
               <>
                 <Link
@@ -176,6 +189,8 @@ export function SiteNav() {
           </div>
         </div>
       </header>
+      {isAuthenticated && <QuickAddEntry variant="fab" onOpen={() => setQuickAddOpen(true)} />}
+      {isAuthenticated && quickAddOpen && <QuickAddSheet onClose={() => setQuickAddOpen(false)} />}
       <MobileTabBar isAuthenticated={isAuthenticated} />
     </>
   );

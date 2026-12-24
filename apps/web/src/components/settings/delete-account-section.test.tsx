@@ -19,6 +19,9 @@
  *
  * run_20261215_071823: settings.deleteAccountWhatIsDeleted now also names the data reports, so the "explains what is
  * deleted" test expects the new first sentence (an expected change). The second sentence is unchanged.
+ *
+ * run_20261223_071218: a new block at the end checks that deleting the account clears its recent sets.
+ * Every existing test is unchanged.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +32,7 @@ import { DeleteAccountSection } from '@/components/settings/delete-account-secti
 import { deleteAccount, deleteAccountWithEmail } from '@/lib/auth-api';
 import { ApiError } from '@/lib/api-client';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
+import { readRecentSets, recordRecentSet } from '@/lib/quick-add-recent-sets';
 
 const replaceMock = vi.fn();
 
@@ -319,6 +323,48 @@ describe('DeleteAccountSection', () => {
         );
       });
       expect(screen.getByTestId('settings-delete-account-error')).not.toHaveTextContent("doesn't match");
+    });
+  });
+
+  describe('run_20261223_071218 criterion 15: recent sets are cleared on account deletion', () => {
+    function signIn() {
+      const payload = btoa(JSON.stringify({ sub: 'user-1' })).replace(/=+$/, '');
+      setStoredToken(`h.${payload}.s`);
+      recordRecentSet('user-1', 'set-a');
+      recordRecentSet('user-2', 'set-b');
+    }
+
+    async function submit() {
+      renderSection();
+      const user = await openStep();
+      await user.type(screen.getByTestId('settings-delete-account-password'), 'right-pass-1');
+      await user.click(screen.getByTestId('settings-delete-account-acknowledge'));
+      await user.click(screen.getByTestId('settings-delete-account-submit'));
+    }
+
+    it('clears only the deleted account’s list', async () => {
+      signIn();
+      deleteAccountMock.mockResolvedValue(undefined);
+
+      await submit();
+
+      await waitFor(() => {
+        expect(replaceMock).toHaveBeenCalledWith('/');
+      });
+      expect(readRecentSets('user-1')).toEqual([]);
+      expect(readRecentSets('user-2')).toEqual(['set-b']);
+    });
+
+    it('keeps the list when deletion fails', async () => {
+      signIn();
+      deleteAccountMock.mockRejectedValue(new ApiError(500, 'Internal error'));
+
+      await submit();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-delete-account-error')).toBeInTheDocument();
+      });
+      expect(readRecentSets('user-1')).toEqual(['set-a']);
     });
   });
 });

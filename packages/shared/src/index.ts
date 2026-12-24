@@ -1368,3 +1368,96 @@ export interface AdminDataReportsResponse {
 export interface AdminDataReportsOpenCount {
   open: number;
 }
+
+// Quick add (brief 2026-12-22_fast-coin-entry): search, coin types and adding copies.
+
+/** Mint mark order (R10, R23): none first, then P, D, S, O, CC, W, then any other mark A to Z. */
+export const MINT_MARK_ORDER: readonly string[] = ['', 'P', 'D', 'S', 'O', 'CC', 'W'];
+
+export function compareMintMarks(a: string, b: string): number {
+  const ia = MINT_MARK_ORDER.indexOf(a);
+  const ib = MINT_MARK_ORDER.indexOf(b);
+  if (ia !== -1 || ib !== -1) {
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Results shown at most for a search (R8, R9). */
+export const QUICK_ADD_RESULT_LIMIT = 20;
+/** Different coins in one addition. */
+export const MAX_ADDITION_COINS = 1000;
+
+/** A coin type (R21): country, denomination and name. */
+export interface CoinTypeRef {
+  country: string;
+  denomination: string;
+  name: string;
+}
+
+/** Stable string for a coin type, for React keys and recents. */
+export function coinTypeKey(ref: CoinTypeRef): string {
+  return `${ref.country}\u001f${ref.denomination}\u001f${ref.name}`;
+}
+
+/** A catalog coin with the caller's copies (0 = not owned). Pending own coins have status 'pending'. */
+export type QuickAddCoin = CatalogCoin & { quantity: number };
+
+export interface QuickAddSearchResponse {
+  total: number; // coins matching every part of the text
+  items: QuickAddCoin[]; // the first QUICK_ADD_RESULT_LIMIT, in R10 order
+  year: number | null; // the one year typed; null with none or two or more
+  sameYear: QuickAddCoin[]; // total 1: other coins of `year` (R8 "More from"); total 0: coins of `year` (R9); else []
+}
+
+export interface QuickAddCoinType extends CoinTypeRef {
+  key: string; // coinTypeKey(...)
+  ownedCount: number; // different approved coins of the type the caller owns (not copies)
+  totalCount: number; // approved coins of the type
+  byDesign: boolean; // every coin of the type has a variety (R22)
+}
+
+export interface QuickAddTypesResponse {
+  recent: QuickAddCoinType[]; // at most 3, newest "owned since" first (R17)
+  types: QuickAddCoinType[]; // every type with an approved coin, by name A to Z, then country, denomination
+}
+
+export interface QuickAddTypeCoinsResponse {
+  type: QuickAddCoinType;
+  coins: QuickAddCoin[]; // every approved coin of the type: year, then variety A to Z, then compareMintMarks
+}
+
+export interface CollectionAdditionItemRequest {
+  coinId: string;
+  copies: number; // 1..MAX_COPIES
+}
+
+export interface CollectionAdditionRequest {
+  id: string; // client-generated UUID v4: the retry identity (R26)
+  items: CollectionAdditionItemRequest[]; // 1..MAX_ADDITION_COINS, each coinId once
+}
+
+/** `quantity` is the copies owned now. */
+export interface CollectionAdditionResultItem extends OwnershipValues {
+  coinId: string;
+  added: number; // copies this addition added
+  wasOwned: boolean; // owned before this addition (R15, R29)
+  ownedAt: Date;
+}
+
+export interface CollectionAdditionResponse {
+  id: string;
+  replayed: boolean; // true when this id was already saved: nothing was added this time
+  items: CollectionAdditionResultItem[]; // in request order
+}
+
+export interface UndoCollectionAdditionRequest {
+  removeDetails?: boolean; // default false
+}
+
+export interface UndoCollectionAdditionResponse {
+  id: string;
+  items: { coinId: string; owned: boolean; quantity: number }[]; // quantity 0 when not owned
+}

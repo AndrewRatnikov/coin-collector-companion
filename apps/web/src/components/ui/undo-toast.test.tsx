@@ -11,6 +11,9 @@
  * run_20261206_215505: a "bar tokens" block is added at the end (the toast is never a light bar). Every
  * existing test is unchanged.
  *
+ * run_20261223_071218: a "second action" block is added at the end (criterion #27). Every existing test
+ * is unchanged.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -404,6 +407,47 @@ describe('UndoToast', () => {
       const dismiss = screen.getByTestId('undo-toast-dismiss');
       expect(dismiss).toHaveClass('text-on-bar-muted');
       expect(dismiss).not.toHaveClass('text-neutral-400');
+    });
+  });
+
+  describe('run_20261223_071218 criterion 27: optional second action', () => {
+    it('is not there unless asked for', () => {
+      renderToasts();
+      press('Show first');
+
+      expect(screen.queryByTestId('undo-toast-secondary')).not.toBeInTheDocument();
+    });
+
+    it('shows before Undo with its own label', () => {
+      renderToasts({ first: { message: 'Saved', secondaryAction: { label: 'Add details', onClick: vi.fn() } } });
+      press('Show first');
+
+      const secondary = screen.getByTestId('undo-toast-secondary');
+      const undo = screen.getByTestId('undo-toast-undo');
+      expect(secondary).toHaveTextContent('Add details');
+      expect(secondary.compareDocumentPosition(undo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('closes, commits and then runs the action, without undoing', () => {
+      const calls: string[] = [];
+      const onUndo = vi.fn();
+      renderToasts({
+        first: {
+          message: 'Saved',
+          onUndo,
+          onCommit: () => calls.push('commit'),
+          secondaryAction: { label: 'Add details', onClick: () => calls.push('action') },
+        },
+      });
+      press('Show first');
+
+      fireEvent.click(screen.getByTestId('undo-toast-secondary'));
+
+      expect(calls).toEqual(['commit', 'action']);
+      expect(onUndo).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('undo-toast')).not.toBeInTheDocument();
+      advance(UNDO_TOAST_DURATION_MS * 2);
+      expect(calls).toEqual(['commit', 'action']);
     });
   });
 });

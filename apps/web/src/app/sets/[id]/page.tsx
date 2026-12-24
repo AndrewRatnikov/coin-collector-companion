@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCoinName } from '@coin-collector/shared';
-import type { BulkSetOwnershipResponse, CoinGrade, GapSlot, OwnershipPatch } from '@coin-collector/shared';
+import type {
+  BulkSetOwnershipResponse,
+  CatalogCoin,
+  CoinGrade,
+  GapSlot,
+  OwnershipPatch,
+  OwnershipValues,
+  SetOwnershipResponse,
+} from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { NotFoundContent } from '@/components/ui/not-found-content';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -17,13 +25,17 @@ import {
   useUserSets,
 } from '@/lib/hooks/use-user-sets';
 import { useBulkSetOwnership, useSetOwnership, type RestoreEntry } from '@/lib/hooks/use-collection';
-import { restorePatch } from '@/lib/coin-details';
+import { ownershipValuesOf, restorePatch } from '@/lib/coin-details';
 import { RemoveDetailsDialog, type RemoveDetailsRequest } from '@/components/ui/remove-details-dialog';
 import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { downloadMissingCsv } from '@/lib/missing-list';
 import { track } from '@/lib/analytics';
 import type { CoinCardStatus } from '@/components/ui/coin-card';
 import { UndoToastProvider, useUndoToast } from '@/components/ui/undo-toast';
+import { Sheet } from '@/components/ui/sheet';
+import { QuickAddDetails } from '@/components/quick-add/quick-add-details';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
+import { currentAccountId, recordRecentSet } from '@/lib/quick-add-recent-sets';
 import { AddCoinsSheet } from '@/components/sets/add-coins-sheet';
 import { SelectionActionBar } from '@/components/sets/selection-action-bar';
 import { SetActionsMenu } from '@/components/sets/set-actions-menu';
@@ -56,6 +68,18 @@ function SetEditor({ id }: { id: string }) {
   const { data: gaps, isLoading: gapsLoading, isError: gapsIsError } = gapsQuery;
   const { data: userSets } = useUserSets();
   const isOwner = Boolean(userSets?.some((s) => s.id === id));
+  const isDesktop = useMediaQuery('(min-width: 900px)');
+
+  // R18: the owner's set counts as recently opened in Quick add, once per set id.
+  const recordedSetRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOwner || recordedSetRef.current === id) return;
+    recordedSetRef.current = id;
+    recordRecentSet(currentAccountId(), id);
+  }, [isOwner, id]);
+
+  // "Add details" from the toggle toast (R32): the coin and its values, in a sheet.
+  const [detailsFor, setDetailsFor] = useState<{ coin: CatalogCoin; values: OwnershipValues } | null>(null);
 
   // In-flight coins (single toggles and bulk changes). The ref is the source of truth (a second
   // click can land before the state re-renders); the state copy drives rendering.
@@ -196,6 +220,36 @@ function SetEditor({ id }: { id: string }) {
     return 'idle';
   }
 
+  // R31 to R33: after a single toggle on the owner's set, a toast with Undo (and "Add details"
+  // after marking). Undo after unmarking puts the removed values back.
+  function showToggleToast(coin: CatalogCoin, data: SetOwnershipResponse) {
+    const coinId = coin.id;
+    const title = getCoinName(coin).title;
+    const undo = (vars: { owned: boolean; restore?: OwnershipPatch }) => {
+      if (pendingRef.current.has(coinId)) return;
+      markPending([coinId], true);
+      markFailed([coinId], false);
+      ownershipMutation.mutate({ coinId, coin, ...vars });
+    };
+    if (data.owned) {
+      const values = ownershipValuesOf(data);
+      toast.show({
+        message: fill(t('setPage.toastOwned'), { coin: title }),
+        onUndo: () => undo({ owned: false }),
+        secondaryAction: {
+          label: t('coinDetail.detailsAdd'),
+          onClick: () => setDetailsFor({ coin, values }),
+        },
+      });
+      return;
+    }
+    const restore = data.removed ? restorePatch(data.removed) : null;
+    toast.show({
+      message: fill(t('setPage.toastUnowned'), { coin: title }),
+      onUndo: () => undo(restore ? { owned: true, restore } : { owned: true }),
+    });
+  }
+
   function handleToggle(slot: GapSlot) {
     const coinId = slot.coin.id;
     if (pendingRef.current.has(coinId)) return;
@@ -213,7 +267,10 @@ function SetEditor({ id }: { id: string }) {
       if (pendingRef.current.has(coinId)) return;
       markPending([coinId], true);
       markFailed([coinId], false);
-      ownershipMutation.mutate({ coinId, owned: !slot.owned, coin: slot.coin });
+      ownershipMutation.mutate(
+        { coinId, owned: !slot.owned, coin: slot.coin },
+        isOwner ? { onSuccess: (data) => showToggleToast(slot.coin, data) } : undefined,
+      );
     };
     if (slot.owned && slot.hasDetails === true) {
       setRemoveRequest({ request: { kind: 'one', title: getCoinName(slot.coin).title }, onConfirm: send });
@@ -612,6 +669,23 @@ function SetEditor({ id }: { id: string }) {
         }}
         onCancel={() => setRemoveRequest(null)}
       />
+
+      {detailsFor && (
+        <Sheet
+          open
+          onClose={() => setDetailsFor(null)}
+          title={getCoinName(detailsFor.coin).title}
+          side={isDesktop ? 'right' : 'bottom'}
+          manageFocus
+        >
+          <QuickAddDetails
+            coinId={detailsFor.coin.id}
+            coinTitle={getCoinName(detailsFor.coin).title}
+            values={detailsFor.values}
+            onDone={() => setDetailsFor(null)}
+          />
+        </Sheet>
+      )}
     </main>
   );
 }

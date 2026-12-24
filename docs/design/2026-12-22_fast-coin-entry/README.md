@@ -1,6 +1,6 @@
 # Fast coin entry: write-up
 
-**Design only: nothing is built yet.** Nothing in `apps/` or the database is changed.
+**Approved for implementation on 2026-12-22.**
 
 - **Try it:** download [`prototype.html`](prototype.html) and open it in a browser. It counts your taps. On a wide screen, "Show phone size" switches to the phone layout, and "Fail saves" shows the error states.
 - **See every screen:** [`screenshots/`](screenshots) or the [design canvas](https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH) (private to its owner).

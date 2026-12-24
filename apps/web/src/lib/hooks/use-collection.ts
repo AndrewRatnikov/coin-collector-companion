@@ -235,14 +235,20 @@ function restoreSnapshots(queryClient: QueryClient, context: SetOwnershipContext
 // Broad prefix invalidation, not scoped to one set: a coin's ownership is
 // global (PRD requirement 13), so every currently-mounted set's gap-view
 // query needs to refetch, not just the one the toggle happened in.
-function invalidateOwnershipQueries(queryClient: QueryClient) {
+// `allCatalogLists` (Quick add, which patches no cache) also refetches every catalog list, so
+// their `owned` badges catch up; by default only the "hide owned" lists are refetched.
+export function invalidateOwnershipQueries(
+  queryClient: QueryClient,
+  { allCatalogLists = false }: { allCatalogLists?: boolean } = {},
+) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['user-sets'] }),
     queryClient.invalidateQueries({ queryKey: ['collection'] }),
     queryClient.invalidateQueries({ queryKey: COLLECTION_MELT_KEY }),
     queryClient.invalidateQueries({
       queryKey: ['catalog'],
-      predicate: (query) => isHideOwnedCatalogListKey(query.queryKey),
+      predicate: (query) =>
+        allCatalogLists ? isCatalogListKey(query.queryKey) : isHideOwnedCatalogListKey(query.queryKey),
     }),
   ]);
 }

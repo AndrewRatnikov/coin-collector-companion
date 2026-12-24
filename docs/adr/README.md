@@ -134,6 +134,9 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-21](2026-12-21-metal-content-stored-as-float-columns-on-coin.md) | Metal content is stored as plain Float columns on Coin and returned by every catalog read | Accepted |
 | [2026-12-21](2026-12-21-collection-melt-totals-from-a-separate-endpoint.md) | Collection melt totals come from GET /collection/melt, and a missing price makes a total null | Accepted |
 | [2026-12-21](2026-12-21-browser-rechecks-melt-of-a-cached-coin-page.md) | The browser re-checks the melt value of a cached coin page | Accepted |
+| [2026-12-23](2026-12-23-quick-add-has-its-own-endpoints.md) | Quick add searches, lists coin types and adds copies through its own endpoints, leaving `GET /catalog` and `PATCH /collection` unchanged | Accepted |
+| [2026-12-23](2026-12-23-quick-add-retry-and-undo-use-a-collection-addition-table.md) | Safe retry and exact Undo for Quick add rest on a `CollectionAddition` table keyed by a UUID the client generates | Accepted |
+| [2026-12-23](2026-12-23-quick-add-search-folds-accents-in-sql.md) | Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension | Accepted |
 
 ## Where else decisions live
 

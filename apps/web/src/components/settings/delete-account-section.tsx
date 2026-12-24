@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api-client';
 import { deleteAccount, deleteAccountWithEmail } from '@/lib/auth-api';
 import { clearStoredToken } from '@/lib/auth-token';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { clearRecentSets, currentAccountId } from '@/lib/quick-add-recent-sets';
 
 // hasPassword false (a Google-only account): the confirm step asks for the account email
 // instead of the password, and DELETE /auth/account gets { confirmEmail }.
@@ -63,6 +64,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
     }
 
     // Success: the component is navigating away, so isSubmitting stays true.
+    clearRecentSets(currentAccountId());
     clearStoredToken();
     queryClient.clear();
     markAccountDeleted();

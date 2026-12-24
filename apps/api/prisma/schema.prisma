@@ -91,6 +91,7 @@ model User {
   identities     UserIdentity[]
   dataReports         DataReport[] @relation("DataReportReporter")
   resolvedDataReports DataReport[] @relation("DataReportResolver")
+  collectionAdditions CollectionAddition[]
 }
 
 // A Google account linked to a User. `email` is the address Google reported at link time and
@@ -301,6 +302,20 @@ model Ownership {
   coin Coin @relation(fields: [coinId], references: [id])
 
   @@id([userId, coinId])
+}
+
+// One Quick add save (one coin or a roll). The id is the client's retry identity: repeating it
+// never adds twice (R26). `items` records what was added, so Undo takes back exactly that.
+model CollectionAddition {
+  id        String    @id // client-generated UUID
+  userId    String
+  items     Json      // [{ coinId, added, wasOwned }]
+  createdAt DateTime  @default(now())
+  undoneAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // backlog_password-management.md Step 3 (decision 8) — single-use, short-lived password
