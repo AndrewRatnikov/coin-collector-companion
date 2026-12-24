@@ -39,6 +39,15 @@ function asPrisma(mock: unknown): PrismaService {
   return mock as PrismaService;
 }
 
+// The pinned fetchedAt must stay fresh whatever day the tests run: prices go stale after 72 hours.
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-12-21T07:00:00.000Z') });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe('CATALOG_COIN_SELECT', () => {
   it('selects the three metal columns', () => {
     for (const column of ['metal', 'purity', 'pureMetalOzt']) {
