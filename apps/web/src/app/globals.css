@@ -301,6 +301,32 @@ h6 {
   }
 }
 
+/*
+ * Quick add "+" (phones only, below 900px): it sits above the tab bar (QuickAddEntry's
+ * bottom-[calc(76px+var(--quick-add-lift,0px))]). These rules lift it above the coin page's
+ * sticky ownership bar, hide it while a sheet, dialog or the selection bar is open, and give the
+ * page enough bottom room that its last row can scroll clear of it. The undo toast adds the same
+ * variables to its own bottom offset, so it sits above "+", never over it.
+ */
+@media (max-width: 899.98px) {
+  body:has([data-testid="coin-detail-mobile-bar"]) {
+    --quick-add-lift: 72px;
+  }
+
+  body:has([aria-modal="true"]) [data-testid="quick-add-fab"],
+  body:has([data-testid="selection-bar"]) [data-testid="quick-add-fab"] {
+    display: none;
+  }
+
+  body:has([data-testid="quick-add-fab"]) {
+    --quick-add-clearance: 68px;
+  }
+
+  body:has([data-testid="quick-add-fab"]) [data-testid="site-footer"] {
+    padding-bottom: calc(1rem + 64px + var(--quick-add-clearance, 0px) + var(--quick-add-lift, 0px));
+  }
+}
+
 /* Print: hide site chrome (SiteNav's <nav>, SiteFooter's <footer>) and all buttons. */
 @media print {
   :root {
