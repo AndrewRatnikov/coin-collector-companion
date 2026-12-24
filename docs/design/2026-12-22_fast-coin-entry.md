@@ -1,8 +1,8 @@
 # Quick add: put coins in your collection in a few taps (2026-12-22)
 
-Design brief for adding one coin, or a whole roll, from anywhere in the app. **Design only: nothing here is approved for implementation yet.** The artboards are static drawings with sample ownership numbers; coins, years and mint marks are from the real catalog. Nav bars, coin discs and icons are approximations: keep the real ones. Use the app's tokens, not hexes. Where an artboard and this text differ, this text wins.
+Design brief for adding one coin, or a whole roll, from anywhere in the app. **Approved for implementation on 2026-12-22.** The artboards are static drawings with sample ownership numbers; coins, years and mint marks are from the real catalog. Nav bars, coin discs and icons are approximations: keep the real ones. Use the app's tokens, not hexes. Where an artboard and this text differ, this text wins.
 
-**Status:** Chosen: Option A (Add sheet, saves on tap), 2026-12-22. Canvas: https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH. Other options were explored on the canvas; this brief covers only A.
+**Status:** Approved for implementation, 2026-12-22. Chosen: Option A (Add sheet, saves on tap). Canvas: https://claude.ai/artifact/MHfNbzcUDf2Rp9MQKsEwtH. Other options were explored on the canvas; this brief covers only A.
 
 Clickable prototype: `prototype.html` in this brief's folder. Short write-up for review: `README.md` in the same folder.
 
@@ -215,7 +215,7 @@ With 1 date or design, `savedDates` and `savedDesigns` use the singular: "1 date
 
 ## Handoff for `/run-dev`
 
-Not to be started until this design is approved.
+Approved for implementation on 2026-12-22.
 
 | Route | State | Look for |
 |---|---|---|
