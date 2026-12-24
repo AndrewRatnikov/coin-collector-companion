@@ -103,6 +103,8 @@ const sets: Record<keyof typeof enSets, string> = {
   'setPage.toastMarkedMissing': 'Se marcaron {n} monedas como faltantes.',
   'setPage.toastMarkedMissingOne': 'Se marcó 1 moneda como faltante.',
   'setPage.toastRemoved': 'Se quitó {title} de esta colección.',
+  'setPage.toastOwned': '{coin} en posesión',
+  'setPage.toastUnowned': '{coin} marcada como faltante',
   'setPage.selectedCount': '{n} seleccionadas',
   'setPage.selectionLabel': 'Selección',
   'setPage.markOwned': 'Marcar en posesión',

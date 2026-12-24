@@ -101,6 +101,8 @@ const sets = {
   'setPage.toastMarkedMissing': 'Marked {n} coins as missing.',
   'setPage.toastMarkedMissingOne': 'Marked 1 coin as missing.',
   'setPage.toastRemoved': 'Removed {title} from this set.',
+  'setPage.toastOwned': '{coin} owned',
+  'setPage.toastUnowned': '{coin} marked as missing',
   'setPage.selectedCount': '{n} selected',
   'setPage.selectionLabel': 'Selection',
   'setPage.markOwned': 'Mark owned',

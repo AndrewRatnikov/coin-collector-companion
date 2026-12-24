@@ -9,6 +9,7 @@ import glossary from './glossary';
 import grades from './grades';
 import landing from './landing';
 import privacy from './privacy';
+import quickAdd from './quick-add';
 import reports from './reports';
 import setNew from './set-new';
 import sets from './sets';
@@ -40,6 +41,7 @@ const esShape: Record<MessageKey, string> = {
   ...privacy,
   ...reports,
   ...stats,
+  ...quickAdd,
 };
 
 const es: Record<string, string> = esShape;
