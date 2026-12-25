@@ -25,6 +25,7 @@ vi.mock('next/font/google', () => ({
   IBM_Plex_Mono: () => ({ variable: 'c' }),
 }));
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
+vi.mock('@/lib/server-home', () => ({ loadHomeInitialData: vi.fn(async () => ({})) }));
 
 import Home, { generateMetadata } from '@/app/page';
 import { metadata as layoutMetadata } from '@/app/layout';
@@ -68,12 +69,14 @@ describe('landing page generateMetadata', () => {
     expect(meta).not.toHaveProperty('robots');
   });
 
-  it('is synchronous (a plain object, not a promise) and Home stays a synchronous component', () => {
+  // Home became async on 2026-12-25: it awaits the landing counts from the server's data cache
+  // (ADR 2026-12-25-public-reads-served-from-api-memory). The metadata stays synchronous.
+  it('is synchronous (a plain object, not a promise); Home is an async server component', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://coincompanion.app');
 
     expect(generateMetadata()).not.toBeInstanceOf(Promise);
     expect(typeof Home).toBe('function');
-    expect(Home.constructor.name).not.toBe('AsyncFunction');
+    expect(Home.constructor.name).toBe('AsyncFunction');
   });
 });
 

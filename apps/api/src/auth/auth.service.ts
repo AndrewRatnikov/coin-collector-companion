@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { AccountSignInMethods } from '@coin-collector/shared';
 import { Prisma, Role } from '../generated/prisma/client';
 import * as bcrypt from 'bcrypt';
+import { PublicCacheService } from '../public-cache/public-cache.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
@@ -42,6 +43,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly tokenService: TokenService,
+    private readonly cache: PublicCacheService,
   ) {}
 
   async register(dto: RegisterDto): Promise<RegisteredUser> {
@@ -166,5 +168,7 @@ export class AuthService {
       await tx.userSet.deleteMany({ where: { userId } });
       await tx.user.delete({ where: { id: userId } });
     });
+    // The user's sets are gone, and their clones' origin changed (SetNull).
+    this.cache.invalidate('user-sets');
   }
 }

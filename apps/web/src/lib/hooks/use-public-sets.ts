@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { UserSetDetail } from '@coin-collector/shared';
+import type { PublicSetsResponse, UserSetDetail } from '@coin-collector/shared';
 import { getPublicSet, getPublicSets, type PublicSetsFilters } from '@/lib/public-sets-api';
 
 // Same as OFFLINE_READY in use-user-sets.ts.
@@ -19,12 +19,16 @@ function serverInitialDataOptions<T>(initialData: T | undefined) {
   } as const;
 }
 
-export function usePublicSets(filters: PublicSetsFilters = {}) {
+export function usePublicSets(
+  filters: PublicSetsFilters = {},
+  options?: { initialData?: PublicSetsResponse },
+) {
   return useQuery({
     queryKey: ['public-sets', filters],
     queryFn: () => getPublicSets(filters),
     // A filter, sort or page change keeps showing the previous results (dimmed) until the new ones arrive.
     placeholderData: keepPreviousData,
+    ...serverInitialDataOptions(options?.initialData),
   });
 }
 

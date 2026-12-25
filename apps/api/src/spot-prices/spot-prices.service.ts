@@ -5,6 +5,7 @@ import { Cron } from '@nestjs/schedule';
 import { PRECIOUS_METALS } from '@coin-collector/shared';
 import { loadLatestSpotPrices } from '../melt/melt';
 import { PrismaService } from '../prisma/prisma.service';
+import { PublicCacheService } from '../public-cache/public-cache.service';
 import { METALS_DEV_SOURCE, fetchMetalsDevPrices } from './metals-dev';
 import type { SpotPriceResult } from './metals-dev';
 
@@ -25,6 +26,7 @@ export class SpotPricesService implements OnApplicationBootstrap {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly cache: PublicCacheService,
   ) {}
 
   // Not awaited: a slow provider or database must not delay startup.
@@ -68,6 +70,7 @@ export class SpotPricesService implements OnApplicationBootstrap {
     }
 
     const fetchedAt = new Date();
+    let stored = 0;
     for (const result of results) {
       if ('error' in result) {
         this.logger.error(`The ${result.metal} spot price was not updated: ${result.error}`);
@@ -78,10 +81,13 @@ export class SpotPricesService implements OnApplicationBootstrap {
         await this.prisma.spotPrice.create({
           data: { metal, pricePerOztUsd, fetchedAt, source: METALS_DEV_SOURCE },
         });
+        stored += 1;
       } catch (err) {
         this.logger.error(`The ${metal} spot price was not stored: ${messageOf(err)}`);
       }
     }
+    // The database is awake now: load the new prices into memory for public melt values.
+    if (stored > 0) await this.cache.reloadSpotPrices();
   }
 
   /** The trimmed key, or null (with a warning) when it is unset or blank. */

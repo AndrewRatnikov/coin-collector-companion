@@ -9,6 +9,7 @@
  * PrismaService is mocked with only the three reads the contract names, so any other query throws.
  */
 
+import { publicCacheForTests } from '../public-cache/testing';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
@@ -109,7 +110,7 @@ describe('SetsService.getChecklistProgress', () => {
   it.each([2, 40])('uses exactly three reads with %d checklists', async (count) => {
     const prisma = makePrisma(count);
 
-    const result = await new SetsService(prisma as never).getChecklistProgress('user-1');
+    const result = await new SetsService(prisma as never, publicCacheForTests(prisma)).getChecklistProgress('user-1');
 
     expect(prisma.canonicalSetCoin.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.canonicalSet.findMany).toHaveBeenCalledTimes(1);
@@ -123,7 +124,7 @@ describe('SetsService.getChecklistProgress', () => {
   it.each(['user-1', 'user-2'])('limits the user-scoped reads to %s', async (userId) => {
     const prisma = makePrisma(2);
 
-    await new SetsService(prisma as never).getChecklistProgress(userId);
+    await new SetsService(prisma as never, publicCacheForTests(prisma)).getChecklistProgress(userId);
 
     expect(prisma.canonicalSetCoin.findMany.mock.calls[0][0].where).toEqual({
       coin: { ownerships: { some: { userId } } },

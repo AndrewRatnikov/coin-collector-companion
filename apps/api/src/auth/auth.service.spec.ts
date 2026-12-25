@@ -46,6 +46,8 @@
  * existing test is carried over unchanged. `user.count` is added to the Prisma mock.
  */
 
+import { PublicCacheService } from '../public-cache/public-cache.service';
+import { publicCacheForTests } from '../public-cache/testing';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
@@ -119,6 +121,7 @@ describe('AuthService', () => {
       providers: [
         AuthService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PublicCacheService, useValue: publicCacheForTests(mockPrismaService) },
         { provide: JwtService, useValue: mockJwtService },
         { provide: TokenService, useValue: mockTokenService },
       ],

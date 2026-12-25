@@ -10,6 +10,7 @@ import type {
 } from '@coin-collector/shared';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PublicCacheService } from '../public-cache/public-cache.service';
 import { ApproveImportGroupDto } from './dto/approve-import-group.dto';
 import { FindAdminCoinsQueryDto } from './dto/find-admin-coins-query.dto';
 import { ReviewCoinDto } from './dto/review-coin.dto';
@@ -63,7 +64,10 @@ function sameIdentity(a: IdentityKey, b: IdentityKey): boolean {
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: PublicCacheService,
+  ) {}
 
   async findCoins(query: FindAdminCoinsQueryDto): Promise<PaginatedResponse<AdminCoinListItem>> {
     const page = query.page;
@@ -118,6 +122,7 @@ export class AdminService {
       },
       data: { status: 'approved', rejectionReason: null },
     });
+    if (count > 0) this.cache.invalidate('coins');
     return { count };
   }
 
@@ -154,6 +159,8 @@ export class AdminService {
         data,
         select: ADMIN_COIN_SELECT,
       });
+      // Approved, rejected or edited: the catalog and every set showing the coin change.
+      this.cache.invalidate('coins');
       return toAdminCoin(row);
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {

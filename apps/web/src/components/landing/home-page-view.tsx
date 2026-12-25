@@ -15,8 +15,13 @@ import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { usePublicSets } from '@/lib/hooks/use-public-sets';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
 import { getCoverageCounts, getFullChecklistHref } from '@/lib/landing/landing-data';
+import type { HomeInitialData } from '@/lib/server-home';
 
-export function HomePageView() {
+/**
+ * `initialData`: the counts the server read from its data cache. A count that arrived is used as is
+ * and never refetched in the browser; only a missing one is fetched client-side.
+ */
+export function HomePageView({ initialData = {} }: { initialData?: HomeInitialData }) {
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
 
@@ -34,9 +39,9 @@ export function HomePageView() {
     }
   }, [router]);
 
-  const catalog = useCatalog({ page: 1, limit: 1 });
-  const canonicalSets = useCanonicalSets();
-  const publicSets = usePublicSets({ page: 1, limit: 1 });
+  const catalog = useCatalog({ page: 1, limit: 1 }, { initialData: initialData.catalog });
+  const canonicalSets = useCanonicalSets({ initialData: initialData.canonicalSets });
+  const publicSets = usePublicSets({ page: 1, limit: 1 }, { initialData: initialData.publicSets });
 
   const showWaking = useSlowLoading(catalog.isLoading || canonicalSets.isLoading || publicSets.isLoading);
   const compact = useMediaQuery('(max-width: 899px)');

@@ -7,6 +7,8 @@
  * CONTRACT_GAP: none.
  */
 
+import { PublicCacheService } from '../public-cache/public-cache.service';
+import { publicCacheForTests } from '../public-cache/testing';
 import { NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -150,7 +152,8 @@ describe('SetsService.getCanonicalGaps', () => {
       ownership: { findMany: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SetsService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [SetsService, { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PublicCacheService, useValue: publicCacheForTests(mockPrismaService) }],
     }).compile();
     service = module.get(SetsService);
   });

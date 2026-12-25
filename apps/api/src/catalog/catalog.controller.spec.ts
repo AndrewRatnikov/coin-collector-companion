@@ -97,9 +97,9 @@ describe('CatalogController', () => {
       const serviceResult = { items: [{ id: 'coin-1' }], page: 1, limit: 20, total: 1 };
       mockCatalogService.findAll.mockResolvedValue(serviceResult);
 
-      const result = await controller.findAll(query, undefined);
+      const result = await controller.findAll(query, undefined, true);
 
-      expect(mockCatalogService.findAll).toHaveBeenCalledWith(query, undefined);
+      expect(mockCatalogService.findAll).toHaveBeenCalledWith(query, undefined, true);
       expect(result).toBe(serviceResult);
     });
 
@@ -108,9 +108,9 @@ describe('CatalogController', () => {
       const serviceResult = { items: [{ id: 'coin-pending' }], page: 1, limit: 20, total: 1 };
       mockCatalogService.findAll.mockResolvedValue(serviceResult);
 
-      const result = await controller.findAll(query, AUTH_USER);
+      const result = await controller.findAll(query, AUTH_USER, false);
 
-      expect(mockCatalogService.findAll).toHaveBeenCalledWith(query, AUTH_USER.userId);
+      expect(mockCatalogService.findAll).toHaveBeenCalledWith(query, AUTH_USER.userId, false);
       expect(result).toBe(serviceResult);
     });
   });
@@ -132,24 +132,24 @@ describe('CatalogController', () => {
       const serviceResult = { countries: ['Ukraine', 'USA'], denominations: ['5 Kopiyok'] };
       mockCatalogService.findFacets.mockResolvedValue(serviceResult);
 
-      const result = await controller.findFacets(query);
+      const result = await controller.findFacets(query, true);
 
-      expect(mockCatalogService.findFacets).toHaveBeenCalledWith('Ukraine');
+      expect(mockCatalogService.findFacets).toHaveBeenCalledWith('Ukraine', true);
       expect(result).toBe(serviceResult);
     });
 
     it('passes undefined when no country is given', async () => {
       mockCatalogService.findFacets.mockResolvedValue({ countries: [], denominations: [] });
 
-      await controller.findFacets(new CatalogFacetsQueryDto());
+      await controller.findFacets(new CatalogFacetsQueryDto(), true);
 
-      expect(mockCatalogService.findFacets).toHaveBeenCalledWith(undefined);
+      expect(mockCatalogService.findFacets).toHaveBeenCalledWith(undefined, true);
     });
 
     it('does not touch findAll or findOne', async () => {
       mockCatalogService.findFacets.mockResolvedValue({ countries: [], denominations: [] });
 
-      await controller.findFacets(new CatalogFacetsQueryDto());
+      await controller.findFacets(new CatalogFacetsQueryDto(), true);
 
       expect(mockCatalogService.findAll).not.toHaveBeenCalled();
       expect(mockCatalogService.findOne).not.toHaveBeenCalled();
@@ -162,9 +162,9 @@ describe('CatalogController', () => {
       const serviceResult = { id, name: 'Lincoln Wheat Cent' };
       mockCatalogService.findOne.mockResolvedValue(serviceResult);
 
-      const result = await controller.findOne(id);
+      const result = await controller.findOne(id, true);
 
-      expect(mockCatalogService.findOne).toHaveBeenCalledWith(id);
+      expect(mockCatalogService.findOne).toHaveBeenCalledWith(id, true);
       expect(result).toBe(serviceResult);
     });
   });

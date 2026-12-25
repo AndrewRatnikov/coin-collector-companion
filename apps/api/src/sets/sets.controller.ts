@@ -17,6 +17,7 @@ import type {
 } from '@coin-collector/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { AnonymousRequest } from '../public-cache/anonymous-request.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { SetsService } from './sets.service';
 import { CreateSetDto } from './dto/create-set.dto';
@@ -87,16 +88,19 @@ export class SetsController {
   @Get('canonical')
   @ApiOperation({ summary: 'List all canonical sets', security: [] })
   @ApiOkResponse({ description: 'All CanonicalSet rows' })
-  findAllCanonical(): Promise<CanonicalSetSummary[]> {
-    return this.setsService.findAllCanonical();
+  findAllCanonical(@AnonymousRequest() anonymous: boolean): Promise<CanonicalSetSummary[]> {
+    return this.setsService.findAllCanonical(anonymous);
   }
 
   @Public()
   @Get('canonical/:id')
   @ApiOperation({ summary: 'Get a canonical set with its ordered coin list', security: [] })
   @ApiOkResponse({ description: 'Canonical set detail' })
-  findCanonicalById(@Param('id', ParseUUIDPipe) id: string): Promise<CanonicalSetDetail> {
-    return this.setsService.findCanonicalById(id);
+  findCanonicalById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @AnonymousRequest() anonymous: boolean,
+  ): Promise<CanonicalSetDetail> {
+    return this.setsService.findCanonicalById(id, anonymous);
   }
 
   @Get('canonical/:id/gaps')
@@ -123,16 +127,20 @@ export class SetsController {
   })
   findAllPublic(
     @Query() query: FindPublicSetsQueryDto,
+    @AnonymousRequest() anonymous: boolean,
   ): Promise<PublicSetsResponse> {
-    return this.setsService.findAllPublic(query);
+    return this.setsService.findAllPublic(query, anonymous);
   }
 
   @Public()
   @Get('public/:id')
   @ApiOperation({ summary: 'Get a public set with its ordered coin list', security: [] })
   @ApiOkResponse({ description: 'Public set detail' })
-  findPublicById(@Param('id', ParseUUIDPipe) id: string): Promise<UserSetDetail> {
-    return this.setsService.findPublicById(id);
+  findPublicById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @AnonymousRequest() anonymous: boolean,
+  ): Promise<UserSetDetail> {
+    return this.setsService.findPublicById(id, anonymous);
   }
 
   @Patch(':id')

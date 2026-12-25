@@ -22,6 +22,7 @@ import {
   parseTemplateVersion,
   loadTemplate,
   seedTemplateFile,
+  runSeed,
   SeedPrismaClient,
   SeedTemplate,
 } from './seed-canonical-sets';
@@ -396,6 +397,48 @@ describe('seed-canonical-sets', () => {
         expect(prisma.canonicalSetCoin.update).not.toHaveBeenCalled();
         expect(result).toEqual({ name: template.name, created: 0, updated: 0, total: 2 });
       });
+    });
+  });
+
+  describe('runSeed refreshes the API and web caches after a successful seed', () => {
+    const template: SeedTemplate = {
+      name: 'Lincoln Wheat Cents',
+      coins: [{ country: 'USA', denomination: 'Cent', year: 1909, mintMark: '', variety: 'VDB' }],
+    };
+
+    beforeEach(() => {
+      mockedReadFileSync.mockReturnValue(JSON.stringify(template));
+    });
+
+    it('seeds every file, then refreshes once', async () => {
+      const prisma = makeMockPrisma();
+      const order: string[] = [];
+      prisma.canonicalSet.findFirst.mockResolvedValue(null);
+      prisma.canonicalSet.create.mockImplementation(async () => {
+        order.push('seed');
+        return { id: 'set-1', name: template.name };
+      });
+      prisma.coin.findUnique.mockResolvedValue({ id: 'coin-1', status: 'approved' });
+      prisma.canonicalSetCoin.findMany.mockResolvedValue([]);
+      prisma.canonicalSetCoin.createMany.mockResolvedValue({ count: 1 });
+      const refresh = jest.fn(async () => {
+        order.push('refresh');
+      });
+
+      await runSeed(prisma as unknown as SeedPrismaClient, ['/t/a.v1.json', '/t/b.v1.json'], refresh);
+
+      expect(order).toEqual(['seed', 'seed', 'refresh']);
+    });
+
+    it('does not refresh when a file fails', async () => {
+      const prisma = makeMockPrisma();
+      prisma.canonicalSet.findFirst.mockResolvedValue(null);
+      prisma.canonicalSet.create.mockResolvedValue({ id: 'set-1', name: template.name });
+      prisma.coin.findUnique.mockResolvedValue(null);
+      const refresh = jest.fn(async () => undefined);
+
+      await expect(runSeed(prisma as unknown as SeedPrismaClient, ['/t/a.v1.json'], refresh)).rejects.toThrow('Coin not found');
+      expect(refresh).not.toHaveBeenCalled();
     });
   });
 });

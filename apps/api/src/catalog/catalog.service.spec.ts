@@ -63,6 +63,8 @@
  * expectation changes on purpose) and CATALOG_COIN_SELECT must not.
  */
 
+import { PublicCacheService } from '../public-cache/public-cache.service';
+import { publicCacheForTests } from '../public-cache/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../generated/prisma/client';
@@ -125,7 +127,8 @@ describe('CatalogService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [CatalogService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [CatalogService, { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PublicCacheService, useValue: publicCacheForTests(mockPrismaService) }],
     }).compile();
 
     service = module.get(CatalogService);

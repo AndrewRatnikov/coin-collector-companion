@@ -72,6 +72,8 @@
  * or note. Another block pins that getCanonicalGaps keeps `select: { grade: true }` and its response.
  */
 
+import { PublicCacheService } from '../public-cache/public-cache.service';
+import { publicCacheForTests } from '../public-cache/testing';
 import { isDeepStrictEqual } from 'node:util';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -164,7 +166,8 @@ describe('SetsService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SetsService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [SetsService, { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PublicCacheService, useValue: publicCacheForTests(mockPrismaService) }],
     }).compile();
 
     service = module.get(SetsService);

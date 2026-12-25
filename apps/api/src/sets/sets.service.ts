@@ -29,8 +29,9 @@ import type {
 } from '@coin-collector/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
-import { createMeltAdder } from '../melt/melt';
+import { createMeltAdder, hasPreciousContent, meltAdderFor } from '../melt/melt';
 import type { MeltCoinFields } from '../melt/melt';
+import { PublicCacheService } from '../public-cache/public-cache.service';
 import { buildWantList } from './want-list';
 import { buildChecklistProgress } from './checklist-progress';
 import { CreateSetDto } from './dto/create-set.dto';
@@ -40,6 +41,17 @@ import { ApplySourceUpdatesDto } from './dto/apply-source-updates.dto';
 import { FindPublicSetsQueryDto } from './dto/find-public-sets-query.dto';
 
 const MAX_LIMIT = 100;
+
+/** The cache key of an anonymous GET /sets/public: the effective query, in a fixed order. */
+export function publicSetsCacheKey(query: FindPublicSetsQueryDto): string {
+  return `sets:public:list:${JSON.stringify([
+    query.page,
+    Math.min(query.limit, MAX_LIMIT),
+    (query.q ?? '').trim(),
+    query.origin ?? null,
+    query.sort ?? DEFAULT_PUBLIC_SET_SORT,
+  ])}`;
+}
 
 // Read-only Prisma access shared by the plain client and an interactive transaction.
 type PrismaReader = Pick<Prisma.TransactionClient, 'canonicalSet' | 'canonicalSetCoin' | 'userSet' | 'userSetCoin'>;
@@ -163,7 +175,10 @@ export function buildGapView(
 
 @Injectable()
 export class SetsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: PublicCacheService,
+  ) {}
 
   async findAllForUser(userId: string): Promise<UserSetListItem[]> {
     const rows = await this.prisma.userSet.findMany({
@@ -313,7 +328,7 @@ export class SetsService {
 
   async create(userId: string, dto: CreateSetDto): Promise<UserSetSummary> {
     if (!dto.cloneFrom) {
-      return this.prisma.userSet.create({
+      const blank = await this.prisma.userSet.create({
         data: {
           userId,
           name: dto.name,
@@ -321,11 +336,13 @@ export class SetsService {
           clonedFromUserSetId: null,
         },
       });
+      this.cache.invalidate('user-sets');
+      return blank;
     }
 
     const { type, id } = dto.cloneFrom;
 
-    return this.prisma.$transaction(async (tx) => {
+    const clone = await this.prisma.$transaction(async (tx) => {
       const sourceCoins =
         type === 'canonical'
           ? await tx.canonicalSetCoin.findMany({ where: { canonicalSetId: id } })
@@ -352,6 +369,8 @@ export class SetsService {
 
       return created;
     });
+    this.cache.invalidate('user-sets');
+    return clone;
   }
 
   async update(userId: string, id: string, dto: UpdateSetDto): Promise<UserSetSummary> {
@@ -360,18 +379,22 @@ export class SetsService {
       throw new BadRequestException('Send name and/or minGrade');
     }
     await this.getOwnedSetOrThrow(userId, id);
-    return this.prisma.userSet.update({
+    const updated = await this.prisma.userSet.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.minGrade !== undefined ? { minGrade: dto.minGrade } : {}),
       },
     });
+    this.cache.invalidate('user-sets');
+    return updated;
   }
 
   async remove(userId: string, id: string): Promise<void> {
     await this.getOwnedSetOrThrow(userId, id);
     await this.prisma.userSet.delete({ where: { id } });
+    // Also changes the origin of its clones (SetNull), so every public set entry goes.
+    this.cache.invalidate('user-sets');
   }
 
   async patchCoins(
@@ -433,6 +456,8 @@ export class SetsService {
       }
     }
 
+    if (toAdd.length > 0 || toRemove.length > 0) this.cache.invalidate('user-sets');
+
     return this.prisma.userSetCoin.findMany({
       where: { userSetId: id },
       orderBy: { position: 'asc' },
@@ -461,7 +486,7 @@ export class SetsService {
 
     const set = await this.getOwnedSetOrThrow(userId, id);
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const current = await this.findSourceUpdates(tx, userId, id, set);
       const offered = new Set(current.coins.map((coin) => coin.id));
       if ([...add, ...dismiss].some((coinId) => !offered.has(coinId))) {
@@ -497,9 +522,19 @@ export class SetsService {
 
       return this.findSourceUpdates(tx, userId, id, set);
     });
+    this.cache.invalidate('user-sets');
+    return result;
   }
 
-  async findAllCanonical(): Promise<CanonicalSetSummary[]> {
+  /** `cacheable` only from the anonymous public route; the signed-in summaries read it fresh. */
+  async findAllCanonical(cacheable = false): Promise<CanonicalSetSummary[]> {
+    if (cacheable) {
+      return this.cache.remember('sets:canonical:list', ['checklists'], () => this.queryAllCanonical());
+    }
+    return this.queryAllCanonical();
+  }
+
+  private async queryAllCanonical(): Promise<CanonicalSetSummary[]> {
     const rows = await this.prisma.canonicalSet.findMany({
       orderBy: { name: 'asc' },
       include: { _count: { select: { coins: true } } },
@@ -507,7 +542,19 @@ export class SetsService {
     return rows.map(({ _count, ...set }) => ({ ...set, coinCount: _count.coins }));
   }
 
-  async findCanonicalById(id: string): Promise<CanonicalSetDetail> {
+  // Cached without `melt`: melt and its `stale` flag are computed per request from the prices
+  // in memory, so a cached set never shows an old price.
+  async findCanonicalById(id: string, cacheable = false): Promise<CanonicalSetDetail> {
+    if (cacheable) {
+      const set = await this.cache.remember(`sets:canonical:${id}`, ['checklists', 'coins'], () =>
+        this.queryCanonicalById(id),
+      );
+      return this.withCachedMelt(set);
+    }
+    return this.withMelt(await this.queryCanonicalById(id));
+  }
+
+  private async queryCanonicalById(id: string) {
     const set = await this.prisma.canonicalSet.findUnique({
       where: { id },
       include: { coins: { orderBy: { position: 'asc' }, include: { coin: true } } },
@@ -515,10 +562,17 @@ export class SetsService {
     if (!set) {
       throw new NotFoundException('Canonical set not found');
     }
-    return this.withMelt(set);
+    return set;
   }
 
-  async findAllPublic(query: FindPublicSetsQueryDto): Promise<PublicSetsResponse> {
+  async findAllPublic(query: FindPublicSetsQueryDto, cacheable = false): Promise<PublicSetsResponse> {
+    if (cacheable) {
+      return this.cache.remember(publicSetsCacheKey(query), ['user-sets'], () => this.queryAllPublic(query));
+    }
+    return this.queryAllPublic(query);
+  }
+
+  private async queryAllPublic(query: FindPublicSetsQueryDto): Promise<PublicSetsResponse> {
     const page = query.page;
     const limit = Math.min(query.limit, MAX_LIMIT);
     const q = (query.q ?? '').trim();
@@ -570,7 +624,17 @@ export class SetsService {
     return { items, page, limit, total, counts: { all, checklist, collector, blank } };
   }
 
-  async findPublicById(id: string): Promise<UserSetDetail> {
+  async findPublicById(id: string, cacheable = false): Promise<UserSetDetail> {
+    if (cacheable) {
+      const set = await this.cache.remember(`sets:public:${id}`, ['user-sets', 'coins'], () =>
+        this.queryPublicById(id),
+      );
+      return this.withCachedMelt(set);
+    }
+    return this.withMelt(await this.queryPublicById(id));
+  }
+
+  private async queryPublicById(id: string) {
     const set = await this.prisma.userSet.findUnique({
       where: { id },
       include: { coins: { orderBy: { position: 'asc' }, include: { coin: true } } },
@@ -578,7 +642,7 @@ export class SetsService {
     if (!set) {
       throw new NotFoundException('Set not found');
     }
-    return this.withMelt(set);
+    return set;
   }
 
   async getGaps(callerId: string, setId: string): Promise<GapViewResponse> {
@@ -670,6 +734,15 @@ export class SetsService {
       set.coins.map((slot) => slot.coin),
     );
     if (!addMelt) return set;
+    return { ...set, coins: set.coins.map((slot) => ({ ...slot, coin: addMelt(slot.coin) })) };
+  }
+
+  /** Like withMelt, with the spot prices kept in memory; never changes the cached set itself. */
+  private async withCachedMelt<C extends MeltCoinFields, S extends { coin: C }, T extends { coins: S[] }>(
+    set: T & { coins: S[] },
+  ) {
+    if (!hasPreciousContent(set.coins.map((slot) => slot.coin))) return set;
+    const addMelt = meltAdderFor(await this.cache.latestSpotPrices());
     return { ...set, coins: set.coins.map((slot) => ({ ...slot, coin: addMelt(slot.coin) })) };
   }
 

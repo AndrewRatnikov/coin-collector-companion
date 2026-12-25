@@ -11,6 +11,7 @@
  * `new Service(prismaMock)`.
  */
 
+import { publicCacheForTests } from '../public-cache/testing';
 import { Reflector } from '@nestjs/core';
 import { CATALOG_COIN_SELECT, CatalogService } from '../catalog/catalog.service';
 import { CollectionController } from '../collection/collection.controller';
@@ -61,7 +62,7 @@ describe('CatalogService.findOne melt', () => {
     const findFirst = priceMock(SILVER_ROW, null);
     const prisma = { coin: { findUnique: jest.fn().mockResolvedValue({ ...MORGAN }) }, spotPrice: { findFirst } };
 
-    const result = await new CatalogService(asPrisma(prisma)).findOne('coin-morgan');
+    const result = await new CatalogService(asPrisma(prisma), publicCacheForTests(prisma)).findOne('coin-morgan');
 
     expect(result).toMatchObject({ id: 'coin-morgan' });
     expect((result as { melt?: unknown }).melt).toEqual({ metal: 'silver', valueUsd: 23.2, spot: SILVER_SPOT });
@@ -71,7 +72,7 @@ describe('CatalogService.findOne melt', () => {
     const findFirst = priceMock({ pricePerOztUsd: new Prisma.Decimal('40'), fetchedAt: FETCHED_AT }, null);
     const prisma = { coin: { findUnique: jest.fn().mockResolvedValue({ ...MORGAN }) }, spotPrice: { findFirst } };
 
-    const result = await new CatalogService(asPrisma(prisma)).findOne('coin-morgan');
+    const result = await new CatalogService(asPrisma(prisma), publicCacheForTests(prisma)).findOne('coin-morgan');
 
     expect((result as { melt?: { valueUsd: number } }).melt?.valueUsd).toBe(30.94);
   });
@@ -80,7 +81,7 @@ describe('CatalogService.findOne melt', () => {
     const findFirst = priceMock(null, null);
     const prisma = { coin: { findUnique: jest.fn().mockResolvedValue({ ...MORGAN }) }, spotPrice: { findFirst } };
 
-    const result = await new CatalogService(asPrisma(prisma)).findOne('coin-morgan');
+    const result = await new CatalogService(asPrisma(prisma), publicCacheForTests(prisma)).findOne('coin-morgan');
 
     expect('melt' in result).toBe(true);
     expect((result as { melt?: unknown }).melt).toBeNull();
@@ -91,7 +92,7 @@ describe('CatalogService.findOne melt', () => {
     const findFirst = jest.fn();
     const prisma = { coin: { findUnique: jest.fn().mockResolvedValue(cent) }, spotPrice: { findFirst } };
 
-    const result = await new CatalogService(asPrisma(prisma)).findOne('coin-cent');
+    const result = await new CatalogService(asPrisma(prisma), publicCacheForTests(prisma)).findOne('coin-cent');
 
     expect(result).toBe(cent);
     expect('melt' in result).toBe(false);
@@ -260,7 +261,7 @@ describe('SetsService melt on the four detail reads', () => {
       spotPrice: { findFirst },
     };
 
-    const result = await new SetsService(asPrisma(prisma)).findCanonicalById('c1');
+    const result = await new SetsService(asPrisma(prisma), publicCacheForTests(prisma)).findCanonicalById('c1');
 
     expect((result.coins[0].coin as { melt?: { valueUsd: number } }).melt?.valueUsd).toBe(23.2);
     expect('melt' in result.coins[1].coin).toBe(false);
@@ -275,7 +276,7 @@ describe('SetsService melt on the four detail reads', () => {
       spotPrice: { findFirst },
     };
 
-    await new SetsService(asPrisma(prisma)).findCanonicalById('c1');
+    await new SetsService(asPrisma(prisma), publicCacheForTests(prisma)).findCanonicalById('c1');
 
     expect(findFirst).not.toHaveBeenCalled();
   });
@@ -293,7 +294,7 @@ describe('SetsService melt on the four detail reads', () => {
       spotPrice: { findFirst },
     };
 
-    const result = await new SetsService(asPrisma(prisma)).findPublicById('s1');
+    const result = await new SetsService(asPrisma(prisma), publicCacheForTests(prisma)).findPublicById('s1');
 
     expect('melt' in result.coins[0].coin).toBe(true);
     expect((result.coins[0].coin as { melt?: unknown }).melt).toBeNull();
@@ -315,7 +316,7 @@ describe('SetsService melt on the four detail reads', () => {
       spotPrice: { findFirst },
     };
 
-    const result = await new SetsService(asPrisma(prisma)).getGaps('user-1', 's1');
+    const result = await new SetsService(asPrisma(prisma), publicCacheForTests(prisma)).getGaps('user-1', 's1');
 
     expect(result.slots).toHaveLength(2);
     expect((result.slots[0].coin as { melt?: { valueUsd: number } }).melt?.valueUsd).toBe(23.2);
@@ -336,7 +337,7 @@ describe('SetsService melt on the four detail reads', () => {
       spotPrice: { findFirst },
     };
 
-    await new SetsService(asPrisma(prisma)).getGaps('user-1', 's1');
+    await new SetsService(asPrisma(prisma), publicCacheForTests(prisma)).getGaps('user-1', 's1');
 
     expect(findFirst).not.toHaveBeenCalled();
   });
@@ -354,7 +355,7 @@ describe('SetsService melt on the four detail reads', () => {
       spotPrice: { findFirst },
     };
 
-    const result = await new SetsService(asPrisma(prisma)).getCanonicalGaps('user-1', 'c1');
+    const result = await new SetsService(asPrisma(prisma), publicCacheForTests(prisma)).getCanonicalGaps('user-1', 'c1');
 
     expect((result.slots[0].coin as { melt?: { metal: string; valueUsd: number } }).melt).toMatchObject({
       metal: 'gold',

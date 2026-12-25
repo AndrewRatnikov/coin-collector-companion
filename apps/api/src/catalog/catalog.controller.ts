@@ -20,6 +20,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { OptionalCurrentUser } from '../auth/decorators/optional-current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
+import { AnonymousRequest } from '../public-cache/anonymous-request.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { CatalogService } from './catalog.service';
 import { FindCatalogQueryDto } from './dto/find-catalog-query.dto';
@@ -40,8 +41,9 @@ export class CatalogController {
   findAll(
     @Query() query: FindCatalogQueryDto,
     @OptionalCurrentUser() user: AuthenticatedUser | undefined,
+    @AnonymousRequest() anonymous: boolean,
   ): Promise<PaginatedResponse<CatalogListItem | SubmittedCoin>> {
-    return this.catalogService.findAll(query, user?.userId);
+    return this.catalogService.findAll(query, user?.userId, anonymous);
   }
 
   // Must stay declared before findOne: Nest registers routes in declaration order, and
@@ -53,16 +55,22 @@ export class CatalogController {
     security: [],
   })
   @ApiOkResponse({ description: 'Facet lists: countries A–Z, denominations (scoped to ?country=) by numeral' })
-  findFacets(@Query() query: CatalogFacetsQueryDto): Promise<CatalogFacets> {
-    return this.catalogService.findFacets(query.country);
+  findFacets(
+    @Query() query: CatalogFacetsQueryDto,
+    @AnonymousRequest() anonymous: boolean,
+  ): Promise<CatalogFacets> {
+    return this.catalogService.findFacets(query.country, anonymous);
   }
 
   @Public()
   @Get(':id')
   @ApiOperation({ summary: 'Get a single catalog coin by id', security: [] })
   @ApiOkResponse({ description: 'Catalog coin detail' })
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<CatalogCoin> {
-    return this.catalogService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @AnonymousRequest() anonymous: boolean,
+  ): Promise<CatalogCoin> {
+    return this.catalogService.findOne(id, anonymous);
   }
 
   // Anti-spam: 20 coin submissions per hour per client IP.

@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import {
+  cacheTagsFor,
   COIN_REVALIDATE_SECONDS,
   LIST_REVALIDATE_SECONDS,
   SERVER_FETCH_TIMEOUT_MS,
@@ -105,6 +106,23 @@ describe('ServerApiError', () => {
   });
 });
 
+describe('cacheTagsFor', () => {
+  it.each([
+    ['/catalog', ['catalog']],
+    ['/catalog?page=2&limit=100', ['catalog']],
+    ['/catalog/3fa85f64-5717-4562-b3fc-2c963f66afa6', ['catalog']],
+    ['/catalog/facets?country=USA', ['catalog']],
+    ['/sets/canonical', ['sets']],
+    ['/sets/canonical/abc', ['sets']],
+    ['/sets/public?page=1', ['sets']],
+    ['/catalogue', []],
+    ['/setsx', []],
+    ['/health', []],
+  ])('tags %s with %j', (path, tags) => {
+    expect(cacheTagsFor(path)).toEqual(tags);
+  });
+});
+
 describe('serverApiGet', () => {
   it('fetches base + path and returns the parsed JSON', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ items: [1, 2] }));
@@ -126,14 +144,14 @@ describe('serverApiGet', () => {
     await serverApiGet('/sets/canonical');
     const init = fetchMock.mock.calls[0][1];
     expect(init.headers).toEqual({ Accept: 'application/json' });
-    expect(init.next).toEqual({ revalidate: 3600 });
+    expect(init.next).toEqual({ revalidate: 3600, tags: ['sets'] });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('passes a custom revalidate through', async () => {
     fetchMock.mockResolvedValue(jsonResponse({}));
     await serverApiGet('/catalog/abc', { revalidate: COIN_REVALIDATE_SECONDS });
-    expect(fetchMock.mock.calls[0][1].next).toEqual({ revalidate: 86400 });
+    expect(fetchMock.mock.calls[0][1].next).toEqual({ revalidate: 86400, tags: ['catalog'] });
   });
 
   it('never sends credentials, Authorization or Cookie', async () => {

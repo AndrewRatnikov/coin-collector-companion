@@ -121,6 +121,19 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck (including the keep-warm wo
 - **Migrations:** the Render build applies pending migrations. `render.yaml`'s `buildCommand` runs `pnpm --filter api exec prisma migrate deploy` after `prisma generate` and before the API build, so code can't go live ahead of its schema. If a migration fails, the build fails and the previous deploy keeps serving. Migrations run before the new code is live, while the old code is still serving, so a destructive or non-backward-compatible change still needs an expand/contract sequence (add, ship, remove in a later migration). A Render rollback doesn't undo a migration.
 - **Cold starts:** Render's free tier sleeps after 15 minutes idle, and the first request after that takes 30–60 seconds, so the API is kept warm by the keep-warm worker (below). Only Neon's autosuspend, a few hundred milliseconds on the first query after idle, is an accepted trade-off.
 
+### Public cache
+
+Once warm, the API answers anonymous catalog, checklist and public set reads from its own memory, so crawlers and landing-page visits don't wake the Neon database ([ADR](docs/adr/2026-12-25-public-reads-served-from-api-memory.md)). Requests with a signed-in user, or with any `Authorization` header, still query. Entries last 24 hours and are cleared at once by the writes that change them (a coin reviewed, a user set changed, an account deleted). The offline catalog import and `seed:canonical` write behind the API's back, so after a run that wrote they call the API's `POST /api/v1/cache/clear` and then the web app's `POST /api/revalidate`. A failed call prints a warning; the run still succeeds, and the pages then refresh within 24 hours.
+
+| Variable | Render (API) | Vercel (web) | Local `apps/api/.env` |
+|---|---|---|---|
+| `CACHE_REFRESH_SECRET` | the secret; turns on `POST /cache/clear` (404 while unset) | the same secret; turns on `POST /api/revalidate` (404 while unset) | the same secret, read by the import and the seed |
+| `CACHE_REFRESH_API_URL` | no | no | the API base with `/api/v1`, e.g. `https://api.coincompanion.app/api/v1` |
+| `CACHE_REFRESH_WEB_URL` | no | no | the site's origin, e.g. `https://coincompanion.app` |
+| `PUBLIC_CACHE` | optional: `off` turns the cache off (every read queries) | no | optional |
+
+Generate the secret once with `openssl rand -hex 32` and paste the same value in all three places. It is sent only as a `Bearer` header and never printed. Both routes compare it in constant time and allow 5 calls a minute. The cache relies on a single API instance: a second instance would keep its own copy and miss the other's clears.
+
 ### Keep-warm worker
 
 `apps/keep-warm` is a Cloudflare Worker (`coin-companion-keep-warm`) with a cron trigger every 10 minutes (`*/10 * * * *`) and no routes. Each run requests `GET https://api.coincompanion.app/api/v1/health` (the `HEALTH_URL` var in `wrangler.jsonc`) with a 60-second timeout and logs the status and duration. A non-200, a timeout or a network failure is logged as an error line, never thrown. The health route runs no database query, so the ping keeps Render awake but lets Neon sleep ([ADR](docs/adr/2026-11-29-render-api-kept-warm-by-cloudflare-cron.md)). It must stay the only free web service in the Render workspace: 24/7 uses 720-744 of the 750 free hours a month.

@@ -10,6 +10,7 @@
  * mock (as in email.service.spec.ts), so no request ever leaves the test. Logger.prototype.error / .warn are spied.
  */
 
+import { publicCacheForTests } from '../public-cache/testing';
 import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client';
@@ -56,7 +57,7 @@ describe('SpotPricesService and metals.dev', () => {
 
   function serviceWith(values: Record<string, string | undefined>): SpotPricesService {
     const config = { get: (key: string) => values[key] } as unknown as ConfigService;
-    return new SpotPricesService(prisma, config);
+    return new SpotPricesService(prisma, config, publicCacheForTests(prisma));
   }
 
   const withKey = (): SpotPricesService => serviceWith({ METALS_DEV_API_KEY: API_KEY });

@@ -16,6 +16,7 @@ import { AdminModule } from './admin/admin.module';
 import { ReportsModule } from './reports/reports.module';
 import { SpotPricesModule } from './spot-prices/spot-prices.module';
 import { QuickAddModule } from './quick-add/quick-add.module';
+import { PublicCacheModule } from './public-cache/public-cache.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 // v2 domain modules (Catalog, Sets, Collection) land per docs/build-roadmap.md — Auth is
@@ -29,6 +30,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
     ScheduleModule.forRoot(),
     PrismaModule,
+    PublicCacheModule,
     AuthModule,
     CatalogModule,
     SetsModule,
