@@ -2,6 +2,7 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testEnvironment": "node",
+  "setupFiles": ["<rootDir>/support/public-cache-off.js"],
   "testRegex": ".e2e-spec.ts$",
   "transform": {
     "packages/shared/src/.*\\.ts$": "<rootDir>/support/shared-esm-transformer.js",
