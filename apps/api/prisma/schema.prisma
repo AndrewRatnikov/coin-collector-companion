@@ -171,6 +171,13 @@ model Coin {
   combinedImageSource  String?
   combinedImageLicense String?
   combinedObverseHalf  CoinImageHalf @default(left)
+  // The year and mint mark of the coin a side's photo actually shows, when the catalog import
+  // knows it (a design's shared example photo always records it). Null year: not recorded, the
+  // photo is taken to show this coin. Mint mark uses '' for "no mark", like Coin.mintMark.
+  obverseImageYear     Int?
+  obverseImageMintMark String?
+  reverseImageYear     Int?
+  reverseImageMintMark String?
   // The side a coin shows first (design series show their reverse).
   defaultSide          CoinSide      @default(obverse)
   // Physical specs + mintage. Float (Postgres double precision), not Decimal/BigInt:

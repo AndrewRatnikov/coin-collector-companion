@@ -31,6 +31,38 @@
     "weightG": 2.5,
     "material": "Silver (90% silver, 10% copper)"
   },
+  "designs": [
+    {
+      "name": "Roosevelt dime",
+      "years": {
+        "from": 1946,
+        "to": 2025
+      },
+      "note": "A 2005-P dime (P above the date), United States Mint photo of an uncirculated coin. The 1946 design is unchanged on silver (1946-1964) and clad (1965 on) dimes, so both files share this pair. Obverse: https://commons.wikimedia.org/wiki/File:2005_Dime_Obv_Unc_P.png Reverse: https://commons.wikimedia.org/wiki/File:2005_Dime_Rev_Unc_P.png",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/2005_Dime_Obv_Unc_P.png/500px-2005_Dime_Obv_Unc_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "United States Mint",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 2005,
+          "mintMark": "P"
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/2005_Dime_Rev_Unc_P.png/500px-2005_Dime_Rev_Unc_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "United States Mint",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 2005,
+          "mintMark": "P"
+        }
+      }
+    }
+  ],
   "coins": [
     {
       "year": 1946,

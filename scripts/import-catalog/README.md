@@ -46,6 +46,9 @@ For each fixture file (shape: `../fixtures/README.md`):
 - reads a legacy single `image` block (what `find-images` writes) as one side: the obverse when
   its Commons file name has an obverse word (`obverse`, `obv`, `avers`, `аверс`) and no reverse
   word, the reverse otherwise (`legacyImageSide` in `lib/image.ts`)
+- fills each side a coin doesn't set itself from its **design's shared photo** (the file-level
+  `designs`, see [Shared design photos](#shared-design-photos)), and records the year and mint
+  mark the photo shows (`obverseImageYear`/`MintMark`, `reverseImageYear`/`MintMark`)
 - sets `defaultSide`, the side the app shows first: the coin's own `defaultSide`, else the
   file-level `defaultSide`, else `"obverse"`. Any other value stops the run. The design-series
   files (50 State, America the Beautiful, Presidential, …) set `"defaultSide": "reverse"` at file
@@ -85,6 +88,58 @@ The unit tests live in `apps/api/scripts/import-catalog-plan.spec.ts` (the plann
 `apps/api/scripts/import-catalog-metal.spec.ts` (metal content) and
 `apps/api/scripts/import-catalog-import-coins.spec.ts` (arguments, write and check modes, exit
 code, against a mocked Prisma client), and run with `pnpm --filter api test`.
+
+## Shared design photos
+
+Most US coins have no verified photo of their own year and mint mark, but they share a handful
+of designs. A fixture lists each design once, with one obverse and one reverse photo, and every
+coin of the design gets them ([ADR](../../docs/adr/2026-12-25-design-photos-shared-in-fixtures-with-shown-coin-per-side.md)):
+
+```json
+"designs": [
+  {
+    "name": "Morgan dollar",
+    "years": { "from": 1878, "to": 1921 },
+    "note": "Why this photo, what it shows, its Commons pages (ignored by the import)",
+    "obverseImage": { "url": "…", "source": "…", "license": "…", "copyrighted": false,
+                      "attributionRequired": false, "shows": { "year": 1880, "mintMark": "S" } },
+    "reverseImage": { "…": "…", "shows": { "year": 1880, "mintMark": "S" } }
+  }
+]
+```
+
+- **Which coins.** A coin belongs to the design whose `years` range (inclusive) contains its
+  year. Ranges may nest, and the narrowest wins: the 1976 Bicentennial designs sit inside the
+  quarter's and the Eisenhower dollar's ranges. Ranges that partly overlap or are equal, a design
+  without `name` or a valid range, a photo key other than `obverseImage`/`reverseImage`, or a
+  design photo without `shows` stop the import with a `FixtureImageError` before any database call.
+- **A design without photos** is allowed. Its coins get no shared photo, which keeps an outer
+  design's photo off a design that looks different (the 1976 quarters, for which no verified
+  photo exists).
+- **The coin's own photo wins, side by side.** `obverseImage`, `reverseImage`, or a legacy `image`
+  on the side its file name names, replaces the design's photo for that side only, even when the
+  licence gate drops it. A coin with a `combinedImage` gets no design photo.
+- **`shows`** is the year and mint mark of the coin in the photo (`mintMark` null or absent: no
+  mark). It is required on a design photo and optional on a coin's own photo (not allowed on
+  `combinedImage`). It is stored with the photo, and the coin page shows "Example photo: 1880-S
+  Morgan Dollar" when it differs from the coin's own year or mint mark. Variety is not compared.
+- **Same gate, stored per coin.** A design photo goes through `toImageFields` and the R2 manifest
+  like any other photo, and the import writes it into each coin's photo columns. Changing or
+  removing a design updates or clears every coin of the design on the next import. A photo the
+  gate drops clears its `shows` columns too.
+- **One pair per design.** A design that spans two files (Lincoln Memorial cents in the bronze
+  and zinc files, Roosevelt dimes, Washington quarters) repeats the same pair in both;
+  `upload-images` still fetches each URL once.
+
+The tests are `apps/api/scripts/import-catalog-design-photos.spec.ts` (rules, import, clearing,
+upload) and `apps/api/scripts/us-design-photos-fixtures.spec.ts` (the US fixtures: which files
+carry designs, the licence gate, which coins end up with photos).
+
+**Adding a design photo by hand.** Don't extend the matcher. Search Commons, open each picture,
+and keep a file only if it is one side of a real circulation coin (no proof, replica, drawing or
+promotional rendering), sharp, roughly square, and passes the licence gate. Record what it shows
+in `shows`, and the reasons and both Commons page links in the design's `note`. A wrong picture is
+worse than none.
 
 ## Metal content
 
@@ -355,10 +410,11 @@ longer depends on Wikimedia Commons to serve them
 (`docs/adr/2026-12-01-catalog-images-hosted-in-cloudflare-r2.md`). It is the only code that
 uploads anything: nothing in `apps/api` or `apps/web` does.
 
-**What it selects.** Every coin whose `image` passes the licence gate, `toImageFields` in
+**What it selects.** Every coin photo and every design's shared photo (see
+[Shared design photos](#shared-design-photos)) that passes the licence gate, `toImageFields` in
 `lib/image.ts` (the same function the import uses, not a copy), so a CC BY or CC BY-SA image is
-never uploaded (`docs/catalog-data-licensing.md` §4). The same URL used by several coins is
-handled once.
+never uploaded (`docs/catalog-data-licensing.md` §4). The same URL used by several coins, designs
+or files is handled once.
 
 **What it does per image, one at a time.**
 
