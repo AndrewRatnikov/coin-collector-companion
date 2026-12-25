@@ -155,14 +155,6 @@ body {
   font-variant-numeric: lining-nums;
 }
 
-/* A phone on its side: keep the page clear of the notch. */
-@media screen {
-  body {
-    padding-right: var(--safe-right);
-    padding-left: var(--safe-left);
-  }
-}
-
 h1,
 h2,
 h3,
@@ -313,6 +305,14 @@ h6 {
     --color-on-danger: #1a1815;
     --color-success: #7fc28f;
     --color-scrim: rgb(0 0 0 / 60%);
+  }
+}
+
+/* A phone on its side: keep the page clear of the notch. */
+@media screen {
+  body {
+    padding-right: var(--safe-right);
+    padding-left: var(--safe-left);
   }
 }
 
