@@ -84,7 +84,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-11-26](2026-11-26-manual-source-files-can-be-a-fixtures-cited-source.md) | A hand-entered manual source file under `sources/` can be a fixture's cited source, as a further `sources[]` entry and as `keyDates.source` | Accepted |
 | [2026-11-26](2026-11-26-only-named-key-dates-are-flagged-scarce-dates-left-out.md) | Only the dates a source names as key dates are flagged and listed; the scarce dates the sources also list are left out | Accepted |
 | [2026-11-26](2026-11-26-public-pages-server-rendered-with-cached-api-data.md) | Public pages render on the server, fetching the API over HTTP through one server-only helper with Next's data cache (1 h lists, 1 day coin pages) and a 5 s timeout | Accepted |
-| [2026-11-27](2026-11-27-robots-allows-all-crawlers-including-ai-training-bots.md) | robots.txt allows every crawler, AI training bots included, with one explicit group per named bot that repeats the disallow list | Accepted |
+| [2026-11-27](2026-11-27-robots-allows-all-crawlers-including-ai-training-bots.md) | robots.txt allows every crawler, AI training bots included, with one explicit group per named bot that repeats the disallow list | Accepted; amended by [2026-12-25-public-reads-served-from-api-memory](2026-12-25-public-reads-served-from-api-memory.md) (SEO tool crawlers blocked) |
 | [2026-11-27](2026-11-27-set-pages-pass-server-data-to-client-views-as-initial-data.md) | The set pages are server components that pass their data to client views as TanStack initialData, with no refetch in the browser | Accepted |
 | [2026-11-27](2026-11-27-set-page-loads-map-api-outcomes-to-ok-not-found-unavailable.md) | Set page loaders map API outcomes to ok, not-found (404 and 400) or unavailable, shared per request through React cache | Accepted |
 | [2026-11-27](2026-11-27-set-pages-share-one-title-format-and-repeat-the-social-image.md) | Set pages share one title format and their Open Graph and Twitter metadata repeat the static social image explicitly | Accepted |
@@ -147,6 +147,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-25](2026-12-25-saved-want-lists-in-localstorage-per-account.md) | Offline want-list data is kept in `localStorage`, one entry per account and list, cut down to the fields the list pages use | Accepted |
 | [2026-12-25](2026-12-25-only-a-rejected-refresh-ends-the-session.md) | Only a refresh the server rejects, or a 401 that survives a successful refresh, ends a session, and one refresh runs at a time | Accepted |
 | [2026-12-25](2026-12-25-sign-out-works-offline-server-logout-sent-later.md) | Signing out always succeeds on the device, and a server logout that could not be sent is sent later | Accepted |
+| [2026-12-25](2026-12-25-public-reads-served-from-api-memory.md) | Anonymous public reads are served from the API's memory (24-hour entries cleared by writes, the import and the seed), so crawlers and landing visits don't wake Neon | Accepted |
 
 ## Where else decisions live
 

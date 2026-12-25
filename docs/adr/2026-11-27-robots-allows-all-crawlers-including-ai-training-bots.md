@@ -1,6 +1,6 @@
 # robots.txt allows every crawler, AI training bots included, with one explicit group per named bot that repeats the disallow list
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [2026-12-25-public-reads-served-from-api-memory](2026-12-25-public-reads-served-from-api-memory.md), which blocks five SEO tool crawlers (serpstatbot, AhrefsBot, SemrushBot, MJ12bot, DotBot) from the whole site
 - **Date:** 2026-11-27
 - **Source:** orchestrator run `run_20261127_065505` (search visibility phase 1, growth backlog 3.9; the allow-everything policy and the named bot list came from the task brief)
 - **Code:** `apps/web/src/app/robots.ts`, `apps/web/src/app/robots.test.ts`
