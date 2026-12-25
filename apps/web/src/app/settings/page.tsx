@@ -7,6 +7,7 @@ import { FormField } from '@/components/auth/form-field';
 import { ListSkeleton } from '@/components/ui/list-skeleton';
 import { SettingsTabs } from '@/components/layout/settings-tabs';
 import { DeleteAccountSection } from '@/components/settings/delete-account-section';
+import { InstallAppSection } from '@/components/settings/install-app-section';
 import { useCurrentUser } from '@/lib/hooks/use-current-user';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { changePassword, setPassword } from '@/lib/auth-api';
@@ -201,6 +202,8 @@ function SettingsContent() {
           void refetch();
         }}
       />
+
+      <InstallAppSection />
 
       <DeleteAccountSection hasPassword={hasPassword} />
     </main>

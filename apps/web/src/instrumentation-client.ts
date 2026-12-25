@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { initAnalytics } from '@/lib/analytics';
+import { captureInstallPrompt } from '@/lib/pwa/install-prompt';
 import { SENTRY_DATA_COLLECTION } from '@/lib/sentry-data-collection';
 
 // Without NEXT_PUBLIC_SENTRY_DSN the SDK stays disabled (tests, CI, local runs without it).
@@ -18,5 +19,8 @@ Sentry.init({
 
 // Cookieless product analytics; stays off without NEXT_PUBLIC_POSTHOG_TOKEN.
 void initAnalytics();
+
+// Before hydration: the browser may offer the install early. Settings shows the button.
+captureInstallPrompt();
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
