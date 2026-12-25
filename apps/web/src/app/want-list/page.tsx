@@ -4,12 +4,13 @@ import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { WantListResponse } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { SavedListMissing, SavedListNotice } from '@/components/pwa/saved-list-notice';
 import { ServerWakingNotice } from '@/components/ui/server-waking-notice';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WantListSetsDisclosure } from '@/components/want-list/want-list-sets-disclosure';
 import { WantListTable } from '@/components/want-list/want-list-table';
+import { useWantListView } from '@/lib/hooks/use-saved-list';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
-import { useWantList } from '@/lib/hooks/use-user-sets';
 import { track } from '@/lib/analytics';
 import { buildWantGroups, downloadWantListCsv } from '@/lib/missing-list';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -71,8 +72,8 @@ function renderSubtitle(template: string, data: WantListResponse): ReactNode[] {
 
 function WantListContent() {
   const { t } = useTranslation();
-  const { data, isLoading, isError, refetch } = useWantList();
-  const slow = useSlowLoading(isLoading);
+  const { status, data, notice, retry } = useWantListView();
+  const slow = useSlowLoading(status === 'loading');
   const upgradeHeadingRef = useRef<HTMLHeadingElement>(null);
   const hashHandledRef = useRef(false);
 
@@ -91,7 +92,7 @@ function WantListContent() {
     </h1>
   );
 
-  if (isError) {
+  if (status === 'error') {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
@@ -108,7 +109,7 @@ function WantListContent() {
           <button
             type="button"
             data-testid="want-list-retry"
-            onClick={() => void refetch()}
+            onClick={retry}
             className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-neutral-400 bg-card px-3 text-[13px] font-medium text-text hover:border-accent ${FOCUS_RING}`}
           >
             {t('wantList.retry')}
@@ -118,7 +119,16 @@ function WantListContent() {
     );
   }
 
-  if (isLoading || !data) {
+  if (status === 'not-saved') {
+    return (
+      <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
+        {title}
+        <SavedListMissing />
+      </main>
+    );
+  }
+
+  if (status !== 'ready') {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
@@ -141,6 +151,7 @@ function WantListContent() {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
+        {notice && <SavedListNotice notice={notice} />}
         <div data-testid="want-list-no-sets" className="flex flex-col gap-2 text-sm text-text">
           <p>{t('wantList.noSets')}</p>
           <p>
@@ -167,6 +178,7 @@ function WantListContent() {
   return (
     <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
       <div data-testid="want-list-print-region" data-print-region="" className="flex flex-col gap-6">
+        {notice && <SavedListNotice notice={notice} />}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             {title}
