@@ -110,6 +110,6 @@ describe('both entry points', () => {
 
     fireEvent.click(screen.getByTestId('quick-add-fab'));
 
-    expect(screen.getByTestId('quick-add-offline-note')).toHaveTextContent('Para añadir monedas necesitas conexión.');
+    expect(screen.getByTestId('quick-add-offline-note')).toHaveTextContent('Añadir rápido necesita conexión.');
   });
 });

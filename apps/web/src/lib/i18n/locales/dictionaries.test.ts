@@ -1990,7 +1990,7 @@ describe('locale dictionaries', () => {
       'quickAdd.plusLabel': { en: 'Add one {coin}', es: 'Añadir una: {coin}' },
       'quickAdd.countLabel': { en: 'Number of {coin} in this roll', es: 'Cantidad de {coin} en este rollo' },
       // run_20261225_144813: shown when Quick add is tapped offline.
-      'quickAdd.offline': { en: 'Quick add needs a connection.', es: 'Para añadir monedas necesitas conexión.' },
+      'quickAdd.offline': { en: 'Quick add needs a connection.', es: 'Añadir rápido necesita conexión.' },
     };
 
     const SET_PAGE_COPY: Record<string, { en: string; es: string }> = {
@@ -2034,11 +2034,7 @@ describe('locale dictionaries', () => {
     it('never calls the feature "Add coins"', () => {
       for (const key of Object.keys(QUICK_ADD_COPY)) {
         expect(en[key], `en ${key}`).not.toMatch(/add coins/i);
-        // run_20261225_144813: the Spanish offline sentence says "añadir monedas" as an action,
-        // not as the feature's name (plan.md Approach 9 gives this exact text).
-        if (key !== 'quickAdd.offline') {
-          expect(es[key], `es ${key}`).not.toMatch(/añadir monedas/i);
-        }
+        expect(es[key], `es ${key}`).not.toMatch(/añadir monedas/i);
       }
     });
   });
@@ -2079,7 +2075,7 @@ describe('locale dictionaries', () => {
         en: 'The installed app has its own storage: sign in there and open each list once while you’re online.',
         es: 'La app instalada tiene su propio almacenamiento: inicia sesión en ella y abre cada lista una vez con conexión.',
       },
-      'quickAdd.offline': { en: 'Quick add needs a connection.', es: 'Para añadir monedas necesitas conexión.' },
+      'quickAdd.offline': { en: 'Quick add needs a connection.', es: 'Añadir rápido necesita conexión.' },
       'privacy.savedListsBody': {
         en: 'Want lists you open are saved on your device and removed when you sign out.',
         es: 'Las listas de faltantes que abres se guardan en tu dispositivo y se eliminan al cerrar sesión.',
