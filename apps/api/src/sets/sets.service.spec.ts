@@ -1220,7 +1220,7 @@ describe('SetsService', () => {
 
       expect(mockPrismaService.canonicalSet.findUnique).toHaveBeenCalledWith({
         where: { id: uuidC },
-        include: { coins: { orderBy: { position: 'asc' }, include: { coin: true } } },
+        include: { coins: { orderBy: { position: 'asc' }, include: { coin: { select: CATALOG_COIN_SELECT } } } },
       });
       expect(result).toBe(detail);
     });
@@ -1687,7 +1687,7 @@ describe('SetsService', () => {
 
       expect(mockPrismaService.userSet.findUnique).toHaveBeenCalledWith({
         where: { id: uuidC },
-        include: { coins: { orderBy: { position: 'asc' }, include: { coin: true } } },
+        include: { coins: { orderBy: { position: 'asc' }, include: { coin: { select: CATALOG_COIN_SELECT } } } },
       });
       expect(result).toBe(detail);
       expect(result.minGrade).toBe('XF');

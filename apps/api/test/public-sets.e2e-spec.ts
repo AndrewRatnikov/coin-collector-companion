@@ -245,6 +245,42 @@ describe('Public sets search, origin, sort and counts (e2e)', () => {
     });
   });
 
+  // Named without `token`, so the q/sort/count checks above never see this set.
+  describe('coin fields on public set pages', () => {
+    const LEAKY_FIELDS = ['submittedByUserId', 'rejectionReason', 'submissionSource'];
+
+    it("never shows a coin's submitter id, rejection reason or submission source", async () => {
+      const rejected = await prisma.coin.create({
+        data: {
+          country,
+          denomination: 'Dime',
+          year: 1999,
+          mintMark: '',
+          variety: '',
+          name: 'E2E Public Rejected Coin',
+          status: 'rejected',
+          rejectionReason: 'Not a real coin',
+          submissionSource: 'import',
+          submittedByUserId: userId,
+          submittedAt: new Date(),
+        },
+      });
+      const set = await prisma.userSet.create({
+        data: { userId, name: `Leak check ${stamp}`, coins: { create: [{ coinId: rejected.id, position: 1 }] } },
+      });
+      await prisma.canonicalSetCoin.create({ data: { canonicalSetId: canonicalId, coinId: rejected.id, position: 1 } });
+
+      for (const path of [`${PUBLIC}/${set.id}`, `/api/v1/sets/canonical/${canonicalId}`]) {
+        const res = await request(app.getHttpServer()).get(path).expect(200);
+        const coin = res.body.coins.find((slot: { coin: { id: string } }) => slot.coin.id === rejected.id)?.coin;
+        expect({ path, found: Boolean(coin) }).toEqual({ path, found: true });
+        for (const field of LEAKY_FIELDS) {
+          expect({ path, field, present: field in coin }).toEqual({ path, field, present: false });
+        }
+      }
+    });
+  });
+
   describe('validation (criterion #4)', () => {
     it.each(['origin=bogus', 'origin=Blank', 'sort=oldest', 'sort=NEWEST'])('answers 400 for %s', async (query) => {
       await list(`?${query}`).expect(400);
