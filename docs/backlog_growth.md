@@ -121,9 +121,20 @@ Raised in priority after the competitor check: a year-and-mint-mark want list is
 - [x] 5.1 Missing-coins page (`/sets/[id]/missing`) groups by denomination and year with mint marks on one line (for example "1914: D, S"), so it reads like a show list. Print and CSV follow the same order. Done 2026-11-19: the page is a "Want list" grouped by (country, denomination) then year through the shared `WantListTable` (the landing sample uses it too), with Print and Download CSV; the CSV follows the page order and gains `Want,Grade,Target grade` columns (backlog_want-list.md Phase 1). 390px and print preview are a pending manual pass.
 - [x] 5.2 When the set has a minimum grade, the want list gets a second section, "Upgrade wanted", listing owned coins below it with their current grade. Check first what the page shows today for those coins. Done 2026-11-19: before this, owned coins below the minimum appeared nowhere on the page (it listed unowned coins only); they now show under "Upgrade wanted" as e.g. "D (F → VF)", and in the CSV as `upgrade` rows after the missing ones.
 - [x] 5.3 One combined want list across all of the user's sets, deduplicated by coin, with the same grouping, print and CSV export. Done 2026-11-20: `/want-list` lists every coin missing from any of the user's sets once (deduplicated by coin, server-side `GET /sets/wants`), plus an "Upgrade wanted" section for owned coins below a set's minimum grade, with a "Which sets?" disclosure, Print and a CSV with a final `Sets` column; the dashboard tile links to it. Live manual pass pending as want-list 3.7.
-- [ ] 5.4 Web app manifest and icons so the app installs to a phone home screen, and offline read access to the want lists the user has opened (cache the last response and show its date).
+- [x] 5.4 Web app manifest and icons so the app installs to a phone home screen, and offline read access to the want lists the user has opened (cache the last response and show its date). Done 2026-12-25: a manifest, icons and an "Install the app" section in Settings; `/want-list` and the 20 most recently opened `/sets/[id]/missing` lists are saved on the device per account and open without a connection, with the date they were saved, from a new `/offline` page when the app starts offline. A hand-written service worker (`apps/web/public/sw.js`) stores only the pages and their static files, never API responses. Signing out, also offline, removes the lists. A lost connection during a token refresh no longer signs the user out. Quick add is disabled offline with a short note. Decisions are in [docs/adr/](adr/README.md); how to switch the worker off is in [apps/web/README.md](../apps/web/README.md). The pass on real phones is 5.6.
 - [ ] 5.5 Mark a coin owned while offline; sync on reconnect (queue on top of the optimistic ownership hook). Cut this first if the step runs long.
-- [ ] 5.6 Manual pass on a phone in airplane mode.
+- [ ] 5.6 Manual pass on a phone in airplane mode. Pending manual pass, after 5.4 is deployed. On iPhone the installed app has its own storage, separate from Safari, so sign in there and open each list once while online.
+  - iPhone:
+    - [ ] Add the app to the home screen from Safari (Share, then Add to Home Screen), open it from the icon and sign in there.
+    - [ ] Online, open `/want-list` and one set's want list.
+    - [ ] Turn on airplane mode, close the app and open it again from the icon: it starts on the offline page, and both lists open from there with their saved date and time.
+    - [ ] In portrait and landscape, the top nav, bottom tab bar, "+" button, sheets and selection bars stay clear of the notch and the home indicator.
+    - [ ] Print one list: the saved date is on the page.
+    - [ ] Still offline, sign out: the offline page shows no saved lists.
+  - Android (Chrome):
+    - [ ] Install from Settings with the Install button. The section is gone in the installed app.
+    - [ ] Repeat the online, airplane mode, print and sign-out steps above.
+    - [ ] With a saved list open offline, turn the network back on: the status line disappears once fresh data arrives.
 
 **Checkpoint:** a collector at a dealer's table can open a compact list of what they need and what they want to upgrade, with no signal.
 
