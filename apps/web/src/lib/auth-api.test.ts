@@ -40,8 +40,12 @@ import {
   logout,
   deleteAccount,
   deleteAccountWithEmail,
+  resetPassword,
+  sendPendingLogout,
 } from '@/lib/auth-api';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
+import { saveWantList } from '@/lib/saved-lists';
+import { isLogoutPending, markLogoutPending } from '@/lib/session';
 
 function stubFetchResolving(status: number, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -292,13 +296,161 @@ describe('auth-api', () => {
       expect(getStoredToken()).toBeNull();
     });
 
-    it('propagates a rejection and does NOT clear the token when the server call fails (awaited, not fire-and-forget)', async () => {
+    it('resolves, clears the token and marks the logout pending when the server call fails (run_20261225_144813)', async () => {
       setStoredToken('tok-abc');
       stubFetchResolving(500, { message: 'Internal error' });
 
-      await expect(logout()).rejects.toThrow();
+      await expect(logout()).resolves.toBeUndefined();
 
-      expect(getStoredToken()).toBe('tok-abc');
+      expect(getStoredToken()).toBeNull();
+      expect(isLogoutPending()).toBe(true);
+    });
+  });
+
+  describe('run_20261225_144813 criteria 30, 31: signing out on the device', () => {
+    const SAVED_KEY = 'ccc-saved-list:user-1:all';
+    const OTHER_KEY = 'ccc-saved-list:user-2:all';
+
+    function tokenFor(accountId: string) {
+      const payload = btoa(JSON.stringify({ sub: accountId })).replace(/=+$/, '');
+      return `h.${payload}.s`;
+    }
+
+    function signInWithSavedLists() {
+      for (const account of ['user-2', 'user-1']) {
+        setStoredToken(tokenFor(account));
+        saveWantList({ setCount: 1, missing: [], upgrades: [] }, 1);
+      }
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('deletes only this account’s lists and leaves nothing pending when the server answers', async () => {
+      signInWithSavedLists();
+      stubFetchResolving(204, undefined);
+
+      await logout();
+
+      expect(localStorage.getItem(SAVED_KEY)).toBeNull();
+      expect(localStorage.getItem(OTHER_KEY)).not.toBeNull();
+      expect(isLogoutPending()).toBe(false);
+    });
+
+    it('works offline: resolves, removes the token and lists, and remembers the logout', async () => {
+      signInWithSavedLists();
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+      await expect(logout()).resolves.toBeUndefined();
+
+      expect(getStoredToken()).toBeNull();
+      expect(localStorage.getItem(SAVED_KEY)).toBeNull();
+      expect(isLogoutPending()).toBe(true);
+    });
+
+    it('gives up on a silent server after 5 seconds', async () => {
+      vi.useFakeTimers();
+      signInWithSavedLists();
+      vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+      const settled = vi.fn();
+
+      void logout().then(settled);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(settled).not.toHaveBeenCalled();
+      expect(getStoredToken()).toBe(tokenFor('user-1'));
+
+      await vi.advanceTimersByTimeAsync(1001);
+
+      expect(settled).toHaveBeenCalledTimes(1);
+      expect(getStoredToken()).toBeNull();
+      expect(localStorage.getItem(SAVED_KEY)).toBeNull();
+      expect(isLogoutPending()).toBe(true);
+    });
+
+    it('a new sign-in drops the pending logout', async () => {
+      markLogoutPending();
+      stubFetchResolving(200, { accessToken: tokenFor('user-1') });
+
+      await login({ email: 'a@example.com', password: 'password123' });
+
+      expect(isLogoutPending()).toBe(false);
+    });
+
+    it('a completed password reset deletes the saved lists and the token', async () => {
+      signInWithSavedLists();
+      stubFetchResolving(204, undefined);
+
+      await resetPassword('reset-token', 'new-password-123');
+
+      expect(getStoredToken()).toBeNull();
+      expect(localStorage.getItem(SAVED_KEY)).toBeNull();
+      expect(localStorage.getItem(OTHER_KEY)).not.toBeNull();
+    });
+
+    it('a failed password reset keeps the session and the lists', async () => {
+      signInWithSavedLists();
+      stubFetchResolving(400, { message: 'Invalid or expired token' });
+
+      await expect(resetPassword('bad-token', 'new-password-123')).rejects.toThrow();
+
+      expect(getStoredToken()).toBe(tokenFor('user-1'));
+      expect(localStorage.getItem(SAVED_KEY)).not.toBeNull();
+    });
+
+    describe('sendPendingLogout', () => {
+      it('does nothing without a pending logout', async () => {
+        const fetchMock = stubFetchResolving(204, undefined);
+
+        await sendPendingLogout();
+
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
+
+      it('only drops the flag when someone has signed in since', async () => {
+        markLogoutPending();
+        setStoredToken(tokenFor('user-2'));
+        const fetchMock = stubFetchResolving(204, undefined);
+
+        await sendPendingLogout();
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(isLogoutPending()).toBe(false);
+        expect(getStoredToken()).toBe(tokenFor('user-2'));
+      });
+
+      it.each([204, 401, 400])('posts /auth/logout and drops the flag on a %i answer', async (status) => {
+        markLogoutPending();
+        const fetchMock = stubFetchResolving(status, { message: 'answer' });
+
+        await expect(sendPendingLogout()).resolves.toBeUndefined();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(url).toContain('/auth/logout');
+        expect(init.method).toBe('POST');
+        expect(isLogoutPending()).toBe(false);
+      });
+
+      it('keeps the flag on a 500 answer', async () => {
+        markLogoutPending();
+        stubFetchResolving(500, { message: 'Internal error' });
+
+        await expect(sendPendingLogout()).resolves.toBeUndefined();
+
+        expect(isLogoutPending()).toBe(true);
+      });
+
+      it('keeps the flag while still offline', async () => {
+        markLogoutPending();
+        const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(sendPendingLogout()).resolves.toBeUndefined();
+
+        expect(fetchMock).toHaveBeenCalled();
+        expect(isLogoutPending()).toBe(true);
+      });
     });
   });
 

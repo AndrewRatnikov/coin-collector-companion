@@ -82,7 +82,10 @@ describe('layout.tsx: theme cookie on first paint', () => {
   });
 
   it('does not use Next viewport / themeColor (ThemeProvider renders the theme-color tags)', () => {
-    expect(layoutSource).not.toContain('export const viewport');
+    // run_20261225_144813: a viewport export is allowed, but it may set only viewportFit (safe areas).
+    expect(layoutSource).toMatch(
+      /export const viewport(?:\s*:\s*Viewport)?\s*=\s*\{\s*viewportFit:\s*'cover',?\s*\}(?:\s+satisfies\s+Viewport)?;/,
+    );
     expect(layoutSource).not.toContain('generateViewport');
     expect(layoutSource).not.toContain('themeColor');
   });

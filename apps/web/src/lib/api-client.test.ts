@@ -25,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // fetch is mocked via vi.stubGlobal, not vi.mock(), see vitest.setup.ts
 import { apiFetch, ApiError } from '@/lib/api-client';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
+import { saveWantList } from '@/lib/saved-lists';
 
 function stubFetchResolving(status: number, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -257,6 +258,175 @@ describe('apiFetch', () => {
 
       expect(fetchMock).toHaveBeenCalledTimes(1); // no refresh attempt, no retry
       expect(getStoredToken()).toBe('tok-abc');
+    });
+  });
+
+  describe('run_20261225_144813 criteria 1-3: only a rejected refresh ends the session', () => {
+    const SAVED_KEY = 'ccc-saved-list:user-1:all';
+    const DASHBOARD = 'http://localhost/dashboard';
+
+    function tokenFor(accountId: string, nonce: string) {
+      const payload = btoa(JSON.stringify({ sub: accountId })).replace(/=+$/, '');
+      return `h.${payload}.${nonce}`;
+    }
+    const STALE = tokenFor('user-1', 'stale');
+    const FRESH = tokenFor('user-1', 'fresh');
+
+    function signInWithSavedList() {
+      setStoredToken(STALE);
+      saveWantList({ setCount: 1, missing: [], upgrades: [] }, 1);
+      expect(localStorage.getItem(SAVED_KEY)).not.toBeNull();
+    }
+
+    function respond(status: number, body: unknown = { message: 'status message' }) {
+      return { ok: status >= 200 && status < 300, status, statusText: 'status', json: async () => body };
+    }
+
+    function bearer(init: RequestInit) {
+      return (init.headers as Headers).get('Authorization');
+    }
+
+    /** The stale token gets a 401; `refresh` answers /auth/refresh; `retry` answers any newer token. */
+    function stubSession(refresh: () => unknown, retry: () => unknown = () => respond(200, { data: 'x' })) {
+      const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+        if (url.endsWith('/auth/refresh')) return refresh();
+        return bearer(init) === `Bearer ${STALE}` ? respond(401) : retry();
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    }
+
+    const refreshed = () => respond(200, { accessToken: FRESH });
+
+    function refreshCalls(fetchMock: ReturnType<typeof stubSession>) {
+      return fetchMock.mock.calls.filter(([url]) => url.endsWith('/auth/refresh')).length;
+    }
+
+    function expectSessionKept(token: string) {
+      expect(getStoredToken()).toBe(token);
+      expect(localStorage.getItem(SAVED_KEY)).not.toBeNull();
+      expect(window.location.href).toBe(DASHBOARD);
+    }
+
+    function expectSessionEnded() {
+      expect(getStoredToken()).toBeNull();
+      expect(localStorage.getItem(SAVED_KEY)).toBeNull();
+      expect(window.location.href).toBe('/login');
+    }
+
+    it.each([
+      ['a lost connection', new TypeError('Failed to fetch')],
+      ['a timeout', new DOMException('The operation was aborted.', 'AbortError')],
+    ])('keeps the session and rethrows the fetch error when the refresh gets %s', async (_label, failure) => {
+      signInWithSavedList();
+      stubSession(() => {
+        throw failure;
+      });
+
+      await expect(apiFetch('/protected')).rejects.toBe(failure);
+
+      expectSessionKept(STALE);
+    });
+
+    it.each([
+      [500, 500],
+      [503, 503],
+      [400, 503],
+      [429, 503],
+    ])('keeps the session when the refresh answers %i and rejects with ApiError %i', async (answer, expected) => {
+      signInWithSavedList();
+      stubSession(() => respond(answer));
+
+      await expect(apiFetch('/protected')).rejects.toMatchObject({ name: 'ApiError', status: expected });
+
+      expectSessionKept(STALE);
+    });
+
+    it('keeps the session and rejects with ApiError 503 when a 200 refresh carries no token', async () => {
+      signInWithSavedList();
+      stubSession(() => respond(200, {}));
+
+      await expect(apiFetch('/protected')).rejects.toMatchObject({ name: 'ApiError', status: 503 });
+
+      expectSessionKept(STALE);
+    });
+
+    it.each([401, 403])('deletes the saved lists and redirects when the refresh answers %i', async (answer) => {
+      signInWithSavedList();
+      stubSession(() => respond(answer));
+
+      await expect(apiFetch('/protected')).rejects.toMatchObject({ name: 'ApiError', status: 401 });
+
+      expectSessionEnded();
+    });
+
+    it('ends the session when the retry after a successful refresh is still 401', async () => {
+      signInWithSavedList();
+      stubSession(refreshed, () => respond(401));
+
+      await expect(apiFetch('/protected')).rejects.toMatchObject({ status: 401 });
+
+      expectSessionEnded();
+    });
+
+    it.each([403, 404, 500])('keeps the new token when the retried request answers %i', async (answer) => {
+      signInWithSavedList();
+      stubSession(refreshed, () => respond(answer));
+
+      await expect(apiFetch('/protected')).rejects.toMatchObject({ name: 'ApiError', status: answer });
+
+      expectSessionKept(FRESH);
+    });
+
+    it('keeps the new token when the retried request gets no response', async () => {
+      signInWithSavedList();
+      stubSession(refreshed, () => {
+        throw new TypeError('Failed to fetch');
+      });
+
+      await expect(apiFetch('/protected')).rejects.toBeInstanceOf(TypeError);
+
+      expectSessionKept(FRESH);
+    });
+
+    it('runs one refresh for parallel 401s, and a new one once it has settled', async () => {
+      signInWithSavedList();
+      const fetchMock = stubSession(refreshed);
+
+      await expect(Promise.all([apiFetch('/one'), apiFetch('/two'), apiFetch('/three')])).resolves.toEqual([
+        { data: 'x' },
+        { data: 'x' },
+        { data: 'x' },
+      ]);
+      expect(refreshCalls(fetchMock)).toBe(1);
+
+      setStoredToken(STALE);
+      await apiFetch('/four');
+      expect(refreshCalls(fetchMock)).toBe(2);
+    });
+
+    it.each([
+      ['a new token', () => respond(200, { accessToken: tokenFor('user-1', 'late') })],
+      ['a rejection', () => respond(401)],
+    ])('leaves a newer session alone when the refresh answers late with %s', async (_label, answer) => {
+      signInWithSavedList();
+      const newer = tokenFor('user-1', 'newer');
+      let release!: (value: unknown) => void;
+      const pending = new Promise((resolve) => {
+        release = resolve;
+      });
+      const fetchMock = stubSession(
+        () => pending,
+        () => respond(401),
+      );
+
+      const result = apiFetch('/protected').catch((error: unknown) => error);
+      await vi.waitFor(() => expect(refreshCalls(fetchMock)).toBe(1));
+      setStoredToken(newer);
+      release(answer());
+
+      await expect(result).resolves.toMatchObject({ status: 401 });
+      expectSessionKept(newer);
     });
   });
 });

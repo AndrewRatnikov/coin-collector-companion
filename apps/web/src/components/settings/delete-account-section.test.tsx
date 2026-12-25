@@ -33,6 +33,7 @@ import { deleteAccount, deleteAccountWithEmail } from '@/lib/auth-api';
 import { ApiError } from '@/lib/api-client';
 import { getStoredToken, setStoredToken } from '@/lib/auth-token';
 import { readRecentSets, recordRecentSet } from '@/lib/quick-add-recent-sets';
+import { saveWantList } from '@/lib/saved-lists';
 
 const replaceMock = vi.fn();
 
@@ -365,6 +366,52 @@ describe('DeleteAccountSection', () => {
         expect(screen.getByTestId('settings-delete-account-error')).toBeInTheDocument();
       });
       expect(readRecentSets('user-1')).toEqual(['set-a']);
+    });
+  });
+
+  describe('run_20261225_144813 criterion 31: saved want lists are deleted with the account', () => {
+    const SAVED_KEY = 'ccc-saved-list:user-1:all';
+    const OTHER_KEY = 'ccc-saved-list:user-2:all';
+
+    function signInWithSavedLists() {
+      for (const account of ['user-2', 'user-1']) {
+        const payload = btoa(JSON.stringify({ sub: account })).replace(/=+$/, '');
+        setStoredToken(`h.${payload}.s`);
+        saveWantList({ setCount: 1, missing: [], upgrades: [] }, 1);
+      }
+    }
+
+    async function submit() {
+      renderSection();
+      const user = await openStep();
+      await user.type(screen.getByTestId('settings-delete-account-password'), 'right-pass-1');
+      await user.click(screen.getByTestId('settings-delete-account-acknowledge'));
+      await user.click(screen.getByTestId('settings-delete-account-submit'));
+    }
+
+    it('deletes only the deleted account’s lists', async () => {
+      signInWithSavedLists();
+      deleteAccountMock.mockResolvedValue(undefined);
+
+      await submit();
+
+      await waitFor(() => {
+        expect(replaceMock).toHaveBeenCalledWith('/');
+      });
+      expect(localStorage.getItem(SAVED_KEY)).toBeNull();
+      expect(localStorage.getItem(OTHER_KEY)).not.toBeNull();
+    });
+
+    it('keeps the lists when deletion fails', async () => {
+      signInWithSavedLists();
+      deleteAccountMock.mockRejectedValue(new ApiError(500, 'Internal error'));
+
+      await submit();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-delete-account-error')).toBeInTheDocument();
+      });
+      expect(localStorage.getItem(SAVED_KEY)).not.toBeNull();
     });
   });
 });
