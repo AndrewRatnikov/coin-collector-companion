@@ -77,6 +77,7 @@ const quickAdd = {
   'quickAdd.minusLabel': 'Remove one {coin}',
   'quickAdd.plusLabel': 'Add one {coin}',
   'quickAdd.countLabel': 'Number of {coin} in this roll',
+  'quickAdd.offline': 'Quick add needs a connection.',
 } as const;
 
 export default quickAdd;

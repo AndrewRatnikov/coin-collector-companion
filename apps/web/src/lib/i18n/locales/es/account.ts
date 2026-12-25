@@ -78,6 +78,15 @@ const account: Record<keyof typeof enAccount, string> = {
   'settings.setPasswordSuccess': 'Contraseña creada. Ahora también puedes iniciar sesión con tu correo y esta contraseña.',
   'settings.deleteAccountEmailLabel': 'El correo de tu cuenta',
   'settings.deleteAccountWrongEmail': 'Ese correo no coincide con tu cuenta.',
+  // install the app
+  'settings.installTitle': 'Instalar la app',
+  'settings.installBody':
+    'Abre Coin Companion desde tu pantalla de inicio y lee tus listas de faltantes guardadas sin conexión.',
+  'settings.installButton': 'Instalar',
+  'settings.installStepShare': 'Toca Compartir en tu navegador.',
+  'settings.installStepAdd': 'Elige «Añadir a pantalla de inicio».',
+  'settings.installNote':
+    'La app instalada tiene su propio almacenamiento: inicia sesión en ella y abre cada lista una vez con conexión.',
 };
 
 export default account;

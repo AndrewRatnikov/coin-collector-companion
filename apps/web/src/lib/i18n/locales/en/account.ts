@@ -76,6 +76,15 @@ const account = {
   'settings.setPasswordSuccess': 'Password set. You can now also log in with your email and this password.',
   'settings.deleteAccountEmailLabel': 'Your account email',
   'settings.deleteAccountWrongEmail': "That email doesn't match your account.",
+  // install the app
+  'settings.installTitle': 'Install the app',
+  'settings.installBody':
+    'Open Coin Companion from your home screen and read your saved want lists without a connection.',
+  'settings.installButton': 'Install',
+  'settings.installStepShare': 'Tap Share in your browser.',
+  'settings.installStepAdd': 'Choose “Add to Home Screen”.',
+  'settings.installNote':
+    'The installed app has its own storage: sign in there and open each list once while you’re online.',
 } satisfies Record<string, string>;
 
 export default account;
