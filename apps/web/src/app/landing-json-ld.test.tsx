@@ -10,7 +10,9 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Home from '@/app/page';
+// The page itself is now an async server component that loads the counts (app/home-server-data.test.tsx);
+// these tests render the client view it returns, with no server data, so the mocked hooks drive the counts.
+import { HomePageView as Home } from '@/components/landing/home-page-view';
 import { setStoredToken } from '@/lib/auth-token';
 import { useCanonicalSets } from '@/lib/hooks/use-canonical-sets';
 import { useCatalog } from '@/lib/hooks/use-catalog';

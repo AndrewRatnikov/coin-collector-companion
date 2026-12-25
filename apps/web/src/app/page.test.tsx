@@ -37,7 +37,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import Home from '@/app/page';
+// The page itself is now an async server component that loads the counts (app/home-server-data.test.tsx);
+// these tests render the client view it returns, with no server data, so the mocked hooks drive the counts.
+import { HomePageView as Home } from '@/components/landing/home-page-view';
 import { setStoredToken } from '@/lib/auth-token';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useCanonicalSets } from '@/lib/hooks/use-canonical-sets';
@@ -365,8 +367,9 @@ describe('Home', () => {
     it('calls the data hooks with the cheap total-only parameters', () => {
       render(<Home />);
 
-      expect(useCatalogMock).toHaveBeenCalledWith({ page: 1, limit: 1 });
-      expect(usePublicSetsMock).toHaveBeenCalledWith({ page: 1, limit: 1 });
+      // The second argument carries the server's initial data (none here).
+      expect(useCatalogMock).toHaveBeenCalledWith({ page: 1, limit: 1 }, { initialData: undefined });
+      expect(usePublicSetsMock).toHaveBeenCalledWith({ page: 1, limit: 1 }, { initialData: undefined });
       expect(useCanonicalSetsMock).toHaveBeenCalled();
     });
 

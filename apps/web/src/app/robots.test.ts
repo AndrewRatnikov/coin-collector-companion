@@ -24,6 +24,8 @@ const BOTS = [
   'CCBot',
 ];
 
+const SEO_BOTS = ['serpstatbot', 'AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot'];
+
 const DISALLOWED = [
   '/dashboard',
   '/collection',
@@ -52,14 +54,18 @@ function rulesOf() {
 }
 
 describe('robots rules', () => {
-  it('has the wildcard group first, then one group per named bot in order', () => {
+  it('has the wildcard group first, then one group per named bot in order, then the blocked SEO crawlers', () => {
     const rules = rulesOf();
-    expect(rules).toHaveLength(11);
-    expect(rules.map((r) => r.userAgent)).toEqual(['*', ...BOTS]);
+    expect(rules).toHaveLength(12);
+    expect(rules.map((r) => r.userAgent)).toEqual(['*', ...BOTS, SEO_BOTS]);
   });
 
-  it('allows everything and repeats the disallow list in every group', () => {
-    for (const rule of rulesOf()) {
+  it('blocks the SEO tool crawlers from the whole site', () => {
+    expect(rulesOf()[11]).toEqual({ userAgent: SEO_BOTS, disallow: '/' });
+  });
+
+  it('allows everything and repeats the disallow list in every search engine and AI crawler group', () => {
+    for (const rule of rulesOf().slice(0, 11)) {
       expect(rule.allow).toBe('/');
       expect(rule.disallow).toEqual(DISALLOWED);
     }
@@ -75,8 +81,8 @@ describe('robots rules', () => {
     }
   });
 
-  it('does not block any named bot entirely', () => {
-    for (const rule of rulesOf()) {
+  it('does not block any search engine or AI crawler entirely', () => {
+    for (const rule of rulesOf().slice(0, 11)) {
       expect(rule.disallow).not.toContain('/');
     }
   });
@@ -106,7 +112,9 @@ describe('robots.txt text form', () => {
   it('renders user agents, disallow lines and the sitemap line', () => {
     const text = resolveRobots(robots());
     const userAgents = text.split('\n').filter((l) => l.startsWith('User-Agent:'));
-    expect(userAgents).toEqual(['*', ...BOTS].map((b) => `User-Agent: ${b}`));
+    expect(userAgents).toEqual(['*', ...BOTS, ...SEO_BOTS].map((b) => `User-Agent: ${b}`));
+    // The SEO crawlers share one group that ends in a single site-wide Disallow.
+    expect(text).toContain(`${SEO_BOTS.map((b) => `User-Agent: ${b}`).join('\n')}\nDisallow: /\n`);
     expect(text).toContain('Disallow: /sets/*/missing');
     expect(text).toContain('Disallow: /dashboard');
     expect(text.split('\n').filter((l) => l === 'Disallow: /admin')).toHaveLength(11);

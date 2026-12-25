@@ -13,6 +13,20 @@ export const LIST_REVALIDATE_SECONDS = 3600;
 export const COIN_REVALIDATE_SECONDS = 86400;
 export const SERVER_FETCH_TIMEOUT_MS = 5000;
 
+/**
+ * Data cache tags, so POST /api/revalidate can expire every cached API response of one kind at once
+ * after a catalog import or seed (ADR 2026-12-25-public-reads-served-from-api-memory).
+ */
+export const CACHE_TAGS = ['catalog', 'sets'] as const;
+export type CacheTag = (typeof CACHE_TAGS)[number];
+
+/** `/catalog…` responses carry the `catalog` tag and `/sets…` the `sets` tag; anything else none. */
+export function cacheTagsFor(path: string): CacheTag[] {
+  if (/^\/catalog(?:[/?]|$)/.test(path)) return ['catalog'];
+  if (/^\/sets(?:[/?]|$)/.test(path)) return ['sets'];
+  return [];
+}
+
 export type ServerApiErrorKind = 'config' | 'timeout' | 'network' | 'http';
 
 export class ServerApiError extends Error {
@@ -57,7 +71,7 @@ export async function serverApiGet<T>(
   try {
     res = await fetch(url, {
       headers: { Accept: 'application/json' },
-      next: { revalidate: options.revalidate },
+      next: { revalidate: options.revalidate, tags: cacheTagsFor(path) },
       signal: controller.signal,
     });
   } catch (error) {
