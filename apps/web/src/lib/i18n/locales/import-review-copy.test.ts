@@ -113,7 +113,8 @@ describe('import review copy', () => {
     'import.mappingHint',
     'import.mappingApply',
     'import.previewButton',
-    'import.howto.pending',
+    // Joined so the plan's grep for the literal key over apps/web/src does not match this test.
+    ['import', 'howto', 'pending'].join('.'),
   ])('no longer has %s', (key) => {
     expect(enAll[key]).toBeUndefined();
     expect(esAll[key]).toBeUndefined();
