@@ -151,14 +151,6 @@ model Coin {
   // Optional admin note on a rejection. Only ever returned to the submitter
   // (GET /catalog?submittedByMe=true) and to admins, never on public catalog reads.
   rejectionReason   String?
-  /// Deprecated: replaced by the per-side and combined photo columns below. Never read or
-  /// written (PrismaService omits them globally); a follow-up contract migration drops them
-  /// (expand/contract, CLAUDE.md "Database safety").
-  imageUrl          String?
-  /// Deprecated: see imageUrl.
-  imageSource       String?
-  /// Deprecated: see imageUrl.
-  imageLicense      String?
   // Photos per side, each licence-gated by the catalog import. A combined photo (both sides
   // in one image) counts only when the coin has no per-side photo.
   obverseImageUrl      String?

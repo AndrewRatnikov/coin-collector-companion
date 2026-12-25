@@ -24,3 +24,7 @@ The migration creates `coin_image_side(url text)` in plpgsql (`IMMUTABLE STRICT`
 - The real migration code is tested against the real `detectSide`. Any change to `detectSide` token lists does not change already-migrated rows, and the SQL copy must be updated by hand if the lists are changed before the migration is applied.
 - `und-x-icu` must exist in the database; it does in `postgres:16-alpine` and Neon.
 - Photos that are `both` or `unknown` end up as the reverse. Prisma's drift check ignores functions; the contract run must drop `coin_image_side`.
+
+## Update (2026-12-25)
+
+The contract step is done: migration `20261225180000_drop_old_coin_photo_columns` drops `coin_image_side` together with the old photo columns. The e2e tests that compared it with `detectSide` are removed; `detectSide` itself stays, for the catalog import.
