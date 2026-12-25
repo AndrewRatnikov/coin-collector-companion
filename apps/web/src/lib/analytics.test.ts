@@ -436,15 +436,33 @@ describe('event typing', () => {
     vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
     const { mod, posthog } = await load();
     await mod.initAnalytics();
-    const counts = { matched: 2, submitted: 3, unmatched: 4, skipped: 1, countries: ['Canada'] };
+    const counts = { matched: 2, submitted: 3, unmatched: 4, skipped: 1, countries: ['Canada'], source: 'colnect' as const };
 
     mod.track('collection_import_confirmed', counts);
     // @ts-expect-error file_name is not a property of collection_import_confirmed
     mod.track('collection_import_confirmed', { ...counts, countries: [], file_name: 'a.csv' });
     // @ts-expect-error countries is required
-    mod.track('collection_import_confirmed', { matched: 0, submitted: 0, unmatched: 0, skipped: 0 });
+    mod.track('collection_import_confirmed', { matched: 0, submitted: 0, unmatched: 0, skipped: 0, source: 'ucoin' });
 
     expect(posthog.capture).toHaveBeenNthCalledWith(1, 'collection_import_confirmed', counts);
+  });
+
+  it('requires a source from the four import sources (run_20261225_123215)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
+    const { mod, posthog } = await load();
+    await mod.initAnalytics();
+    const counts = { matched: 1, submitted: 0, unmatched: 0, skipped: 0, countries: [] };
+
+    mod.track('collection_import_confirmed', { ...counts, source: 'openNumismat' });
+    // @ts-expect-error source is required
+    mod.track('collection_import_confirmed', counts);
+    // @ts-expect-error numista is not an import source
+    mod.track('collection_import_confirmed', { ...counts, source: 'numista' });
+
+    expect(vi.mocked(posthog.capture)).toHaveBeenCalledWith('collection_import_confirmed', {
+      ...counts,
+      source: 'openNumismat',
+    });
   });
 });
 

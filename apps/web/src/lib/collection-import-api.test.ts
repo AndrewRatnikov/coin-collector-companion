@@ -122,6 +122,30 @@ describe('collection-import-api', () => {
       expect(JSON.parse(raw as string)).toEqual({ year: 2, country: 0, denomination: 1, mintMark: 3 });
     });
 
+    it.each(['spreadsheet', 'openNumismat', 'colnect', 'ucoin'] as const)(
+      'adds source=%s as its own field, with or without a mapping (run_20261225_123215)',
+      async (source) => {
+        const fetchMock = stubFetchResolving(200, PREVIEW_RESPONSE);
+
+        await previewImport(csvFile(), undefined, source);
+        await previewImport(csvFile(), { year: 0, country: 1, denomination: 2 }, source);
+
+        const [, first] = fetchMock.mock.calls[0] as [string, RequestInit];
+        const [, second] = fetchMock.mock.calls[1] as [string, RequestInit];
+        expect((first.body as FormData).get('source')).toBe(source);
+        expect((first.body as FormData).has('mapping')).toBe(false);
+        expect((second.body as FormData).get('source')).toBe(source);
+        expect((second.body as FormData).has('mapping')).toBe(true);
+      },
+    );
+
+    it('omits the source field when none is given', async () => {
+      const fetchMock = stubFetchResolving(200, PREVIEW_RESPONSE);
+      await previewImport(csvFile(), { year: 0, country: 1, denomination: 2 });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect((init.body as FormData).has('source')).toBe(false);
+    });
+
     it('sends the grade column in the mapping JSON', async () => {
       const fetchMock = stubFetchResolving(200, PREVIEW_RESPONSE);
       await previewImport(csvFile(), { year: 2, country: 0, denomination: 1, grade: 4 });

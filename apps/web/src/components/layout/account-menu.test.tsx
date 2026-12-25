@@ -183,7 +183,7 @@ describe('AccountMenu', () => {
       expect(screen.queryByTestId('site-nav-account-header')).not.toBeInTheDocument();
     });
 
-    it('lists Settings, My submissions, Import from CSV, Log out as menuitems in order for non-admins', async () => {
+    it('lists Settings, My submissions, Import your collection, Log out as menuitems in order for non-admins', async () => {
       const { menu } = await openMenu();
       const items = within(menu).getAllByRole('menuitem');
 
@@ -197,7 +197,7 @@ describe('AccountMenu', () => {
       expect(items[0].getAttribute('href')).toBe('/settings');
       expect(items[1]).toHaveTextContent('My submissions');
       expect(items[1].getAttribute('href')).toBe('/catalog/mine');
-      expect(items[2]).toHaveTextContent('Import from CSV');
+      expect(items[2]).toHaveTextContent('Import your collection');
       expect(items[2].getAttribute('href')).toBe('/collection/import');
       expect(items[3]).toHaveTextContent('Log out');
     });
