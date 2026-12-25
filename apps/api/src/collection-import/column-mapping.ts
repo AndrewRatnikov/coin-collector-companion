@@ -1,4 +1,10 @@
-import { IMPORT_FIELDS, type ImportColumnMapping, type ImportField } from '@coin-collector/shared';
+import {
+  IMPORT_FIELDS,
+  isImportSource,
+  type ImportColumnMapping,
+  type ImportField,
+  type ImportSource,
+} from '@coin-collector/shared';
 import { CsvImportError } from './csv-parser';
 
 // Pure header -> field mapping for the collection import.
@@ -38,16 +44,58 @@ function normalizeHeader(header: string): string {
     .trim();
 }
 
-export function suggestMapping(headers: string[]): ImportColumnMapping {
+export type SourceHeaderPresets = Record<ImportSource, Partial<Record<ImportField, readonly string[]>>>;
+
+// Header names another app writes in its export, tried before the synonyms for that source only.
+// Every list stays empty until a real export file from that app is checked into the repo
+// (growth backlog 7.1, 7.5): never write another app's column names from memory.
+export const SOURCE_HEADER_PRESETS: SourceHeaderPresets = {
+  spreadsheet: {},
+  openNumismat: {},
+  colnect: {},
+  ucoin: {},
+};
+
+// The preview's optional `source`: missing, empty, unknown or wrong-case values become 'spreadsheet'.
+export function importSourceOf(raw: string | undefined): ImportSource {
+  return isImportSource(raw) ? raw : 'spreadsheet';
+}
+
+export function suggestMapping(
+  headers: string[],
+  source: ImportSource = 'spreadsheet',
+  presets: SourceHeaderPresets = SOURCE_HEADER_PRESETS,
+): ImportColumnMapping {
   const mapping: ImportColumnMapping = {};
-  headers.forEach((header, index) => {
-    const normalized = normalizeHeader(header);
+  const usedColumns = new Set<number>();
+  const normalized = headers.map(normalizeHeader);
+
+  // First pass: the source's own header names.
+  const preset = presets[source] ?? {};
+  normalized.forEach((header, index) => {
     const field = IMPORT_FIELDS.find(
       (candidate) =>
-        mapping[candidate] === undefined && HEADER_SYNONYMS[candidate].includes(normalized),
+        mapping[candidate] === undefined &&
+        (preset[candidate] ?? []).some((name) => normalizeHeader(name) === header),
     );
     if (field !== undefined) {
       mapping[field] = index;
+      usedColumns.add(index);
+    }
+  });
+
+  // Second pass: the synonyms, over the columns and fields still free.
+  normalized.forEach((header, index) => {
+    if (usedColumns.has(index)) {
+      return;
+    }
+    const field = IMPORT_FIELDS.find(
+      (candidate) =>
+        mapping[candidate] === undefined && HEADER_SYNONYMS[candidate].includes(header),
+    );
+    if (field !== undefined) {
+      mapping[field] = index;
+      usedColumns.add(index);
     }
   });
   return mapping;

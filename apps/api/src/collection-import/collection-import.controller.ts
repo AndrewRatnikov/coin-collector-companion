@@ -13,6 +13,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   IMPORT_MAX_FILE_BYTES,
+  IMPORT_SOURCES,
   type ImportConfirmResponse,
   type ImportPreviewResponse,
 } from '@coin-collector/shared';
@@ -41,11 +42,17 @@ export class CollectionImportController {
       properties: {
         file: { type: 'string', format: 'binary' },
         mapping: { type: 'string', description: 'Optional JSON column mapping' },
+        source: {
+          type: 'string',
+          enum: [...IMPORT_SOURCES],
+          description: 'Optional: where the list comes from; missing or unknown values mean spreadsheet',
+        },
       },
     },
   })
   @ApiOkResponse({ description: 'Per-row preview and summary' })
-  // Memory storage only (multer's default): the upload never touches disk.
+  // Memory storage only (multer's default): the upload never touches disk. At most two text
+  // fields: `mapping` and `source`.
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: IMPORT_MAX_FILE_BYTES, files: 1, fields: 2, fieldSize: 4096 },
@@ -56,7 +63,7 @@ export class CollectionImportController {
     @UploadedFile() file: UploadedCsvFile | undefined,
     @Body() body: PreviewImportDto,
   ): Promise<ImportPreviewResponse> {
-    return this.collectionImportService.preview(user.userId, file, body.mapping);
+    return this.collectionImportService.preview(user.userId, file, body.mapping, body.source);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
