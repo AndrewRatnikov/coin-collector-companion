@@ -554,10 +554,12 @@ export class SetsService {
     return this.withMelt(await this.queryCanonicalById(id));
   }
 
+  // Public, unauthenticated: coins use CATALOG_COIN_SELECT, never the full row, so a set never
+  // shows a coin's submitter id, rejection reason or submission source.
   private async queryCanonicalById(id: string) {
     const set = await this.prisma.canonicalSet.findUnique({
       where: { id },
-      include: { coins: { orderBy: { position: 'asc' }, include: { coin: true } } },
+      include: { coins: { orderBy: { position: 'asc' }, include: { coin: { select: CATALOG_COIN_SELECT } } } },
     });
     if (!set) {
       throw new NotFoundException('Canonical set not found');
@@ -634,10 +636,12 @@ export class SetsService {
     return this.withMelt(await this.queryPublicById(id));
   }
 
+  // Public, unauthenticated: see queryCanonicalById. A user set can hold its owner's pending or
+  // rejected submission, so this one matters most.
   private async queryPublicById(id: string) {
     const set = await this.prisma.userSet.findUnique({
       where: { id },
-      include: { coins: { orderBy: { position: 'asc' }, include: { coin: true } } },
+      include: { coins: { orderBy: { position: 'asc' }, include: { coin: { select: CATALOG_COIN_SELECT } } } },
     });
     if (!set) {
       throw new NotFoundException('Set not found');

@@ -224,6 +224,12 @@ function makeFakePrisma(data: FakeData) {
     const coin = coinById(id);
     return coin ? { ...coin } : coin;
   };
+  // `include: { coins: { include: { coin: true | { select } } } }`, as Prisma would answer it.
+  const slotCoin = (id: unknown, args: Row) => {
+    const coinArg = (((args.include as Row)?.coins as Row)?.include as Row)?.coin;
+    const coin = fullCoin(id);
+    return coin && typeof coinArg === 'object' ? pick(coin, (coinArg as Row).select as Row) : coin;
+  };
   const userSetCoinCount = (set: Row) => data.userSetCoins.filter((s) => s.userSetId === set.id).length;
 
   const models = {
@@ -258,7 +264,7 @@ function makeFakePrisma(data: FakeData) {
         const coins = data.canonicalSetCoins
           .filter((s) => s.canonicalSetId === set.id)
           .sort((a, b) => (a.position as number) - (b.position as number))
-          .map((slot) => ({ ...slot, coin: fullCoin(slot.coinId) }));
+          .map((slot) => ({ ...slot, coin: slotCoin(slot.coinId, args) }));
         return { ...set, coins };
       },
     },
@@ -279,7 +285,7 @@ function makeFakePrisma(data: FakeData) {
         const coins = data.userSetCoins
           .filter((s) => s.userSetId === set.id)
           .sort((a, b) => (a.position as number) - (b.position as number))
-          .map((slot) => ({ ...slot, coin: fullCoin(slot.coinId) }));
+          .map((slot) => ({ ...slot, coin: slotCoin(slot.coinId, args) }));
         return { ...set, coins };
       },
     },
@@ -681,6 +687,32 @@ describe('public routes served from the cache', () => {
     // Now it's kept.
     await cached.get('/sets/canonical');
     expect(cached.db.queryCount()).toBe(before + 1);
+  });
+
+  it("never shows a coin's submitter id, rejection reason or submission source on a set page, cached or not", async () => {
+    const pending = cached.data.coins.find((c) => c.status === 'pending') as Row;
+    Object.assign(pending, { rejectionReason: 'Duplicate', submissionSource: 'import' });
+    const set = cached.data.userSets[3];
+    cached.data.userSetCoins.push({ id: uuid(5, 99_999), userSetId: set.id, coinId: pending.id, position: 99 });
+    const checklist = `/sets/canonical/${cached.data.canonicalSets[0].id as string}`;
+    const publicSet = `/sets/public/${set.id as string}`;
+
+    const requests: Array<Record<string, string>> = [{}, {}, { Authorization: USER_TOKEN }];
+    for (const headers of requests) {
+      for (const path of [checklist, publicSet]) {
+        const res = await cached.get(path, headers);
+        expect(res.status).toBe(200);
+        for (const slot of res.body.coins as Row[]) {
+          const coin = slot.coin as Row;
+          expect(Object.keys(coin).filter((key) => key !== 'melt').sort()).toEqual(Object.keys(CATALOG_COIN_SELECT).sort());
+          expect(coin).not.toHaveProperty('submittedByUserId');
+          expect(coin).not.toHaveProperty('rejectionReason');
+          expect(coin).not.toHaveProperty('submissionSource');
+        }
+      }
+    }
+    const res = await cached.get(publicSet);
+    expect((res.body.coins as Row[]).some((slot) => (slot.coin as Row).id === pending.id)).toBe(true);
   });
 
   it('does not cache a 404', async () => {
