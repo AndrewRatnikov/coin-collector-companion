@@ -143,6 +143,10 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-25](2026-12-25-import-source-optional-presets-ship-empty.md) | The import preview takes an optional `source` that is never rejected for its value, and per-app header presets ship empty | Accepted |
 | [2026-12-25](2026-12-25-import-source-remembered-in-browser-per-account.md) | The last import source is remembered in the browser, per account id, and cleared by Log out | Accepted |
 | [2026-12-25](2026-12-25-import-review-computed-in-browser.md) | The import's Review page is computed in the browser from the unchanged preview response | Accepted |
+| [2026-12-25](2026-12-25-service-worker-stores-only-want-list-page-shells.md) | A hand-written service worker stores only want-list page shells, and a page it has no shell for falls back to `/offline` | Accepted |
+| [2026-12-25](2026-12-25-saved-want-lists-in-localstorage-per-account.md) | Offline want-list data is kept in `localStorage`, one entry per account and list, cut down to the fields the list pages use | Accepted |
+| [2026-12-25](2026-12-25-only-a-rejected-refresh-ends-the-session.md) | Only a refresh the server rejects, or a 401 that survives a successful refresh, ends a session, and one refresh runs at a time | Accepted |
+| [2026-12-25](2026-12-25-sign-out-works-offline-server-logout-sent-later.md) | Signing out always succeeds on the device, and a server logout that could not be sent is sent later | Accepted |
 
 ## Where else decisions live
 

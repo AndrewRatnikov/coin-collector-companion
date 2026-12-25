@@ -25,6 +25,15 @@ const wantList = {
   'wantList.newSetLink': 'Create a set',
   // link from a set's missing page
   'wantList.allSetsLink': 'Want list for all your sets',
+  // saved copies: the status line on both list pages, and the /offline page
+  'wantList.savedOffline': 'Offline. Saved {date}.',
+  'wantList.savedNotRefreshed': 'Couldn’t refresh. Saved {date}.',
+  'wantList.notSaved': 'This list isn’t saved on this device. Open it once while you’re online.',
+  'wantList.savedListsTitle': 'Saved want lists',
+  'wantList.savedListsIntro': 'You can read these lists without a connection.',
+  'wantList.savedListsEmpty':
+    'No want lists are saved on this device. Open one while you’re online to save it.',
+  'wantList.savedOn': 'Saved {date}',
 } as const;
 
 export default wantList;

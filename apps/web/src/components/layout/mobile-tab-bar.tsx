@@ -97,8 +97,8 @@ export interface MobileTabBarProps {
   isAuthenticated: boolean;
 }
 
-// Fixed bottom tab bar below 900px. SiteFooter carries 64px of extra bottom padding at
-// the same breakpoint so the last content is never hidden behind it.
+// Fixed bottom tab bar below 900px: 64px plus the home indicator's inset. SiteFooter carries the
+// same extra bottom padding at that breakpoint so the last content is never hidden behind it.
 export function MobileTabBar({ isAuthenticated }: MobileTabBarProps) {
   const { t } = useTranslation();
   const pathname = usePathname();
@@ -109,7 +109,7 @@ export function MobileTabBar({ isAuthenticated }: MobileTabBarProps) {
     <nav
       aria-label={t('nav.mainLabel')}
       data-testid="site-nav-tabbar"
-      className={`fixed inset-x-0 bottom-0 z-[9] grid h-16 ${isAuthenticated ? 'grid-cols-4' : 'grid-cols-3'} border-t border-[var(--color-divider)] bg-card min-[900px]:hidden print:hidden`}
+      className={`fixed inset-x-0 bottom-0 z-[9] grid h-[calc(4rem+var(--safe-bottom))] pr-[var(--safe-right)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] ${isAuthenticated ? 'grid-cols-4' : 'grid-cols-3'} border-t border-[var(--color-divider)] bg-card min-[900px]:hidden print:hidden`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === active;

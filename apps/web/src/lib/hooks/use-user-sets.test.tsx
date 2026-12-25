@@ -22,12 +22,14 @@
  * Fixture-only change (run_20261203_215929): makeCoin spreads NO_COIN_PHOTOS.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import type { CatalogCoin, GapViewResponse, SetMembership, WantListResponse } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
+import { setStoredToken } from '@/lib/auth-token';
+import { readSetList, saveSetList } from '@/lib/saved-lists';
 import {
   useAddCoinsToSet,
   useCanonicalSetGaps,
@@ -418,6 +420,120 @@ describe('use-user-sets hooks', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(getSetGapsMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('run_20261225_144813 criteria 14, 20: offline-ready queries', () => {
+    const EMPTY_WANTS: WantListResponse = { setCount: 1, missing: [], upgrades: [] };
+
+    afterEach(() => {
+      onlineManager.setOnline(true);
+    });
+
+    it('useWantList runs while offline and fails at once instead of pausing', async () => {
+      getWantListMock.mockRejectedValue(new TypeError('Failed to fetch'));
+      onlineManager.setOnline(false);
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useWantList(), { wrapper });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(getWantListMock).toHaveBeenCalled();
+      expect(result.current.fetchStatus).toBe('idle');
+    });
+
+    it('useSetGaps with offlineReady runs while offline', async () => {
+      getSetGapsMock.mockRejectedValue(new TypeError('Failed to fetch'));
+      onlineManager.setOnline(false);
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useSetGaps('u1', { offlineReady: true }), { wrapper });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(getSetGapsMock).toHaveBeenCalledWith('u1');
+    });
+
+    it('useSetGaps without the option still pauses while offline', async () => {
+      onlineManager.setOnline(false);
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useSetGaps('u1'), { wrapper });
+
+      await waitFor(() => expect(result.current.fetchStatus).toBe('paused'));
+      expect(getSetGapsMock).not.toHaveBeenCalled();
+    });
+
+    it('both refetch when the connection comes back', async () => {
+      getWantListMock.mockResolvedValue(EMPTY_WANTS);
+      getSetGapsMock.mockResolvedValue(makeGaps('u1', []));
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(
+        () => ({ wants: useWantList(), gaps: useSetGaps('u1', { offlineReady: true }) }),
+        { wrapper },
+      );
+      await waitFor(() => {
+        expect(result.current.wants.isSuccess).toBe(true);
+        expect(result.current.gaps.isSuccess).toBe(true);
+      });
+
+      act(() => {
+        onlineManager.setOnline(false);
+      });
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+
+      await waitFor(() => {
+        expect(getWantListMock).toHaveBeenCalledTimes(2);
+        expect(getSetGapsMock).toHaveBeenCalledTimes(2);
+      });
+    });
+  });
+
+  describe('run_20261225_144813 criterion 18: deleting a set removes its saved copy', () => {
+    function saveTwoSets() {
+      const payload = btoa(JSON.stringify({ sub: 'user-1' })).replace(/=+$/, '');
+      setStoredToken(`h.${payload}.s`);
+      saveSetList('u1', { name: 'One', gaps: makeGaps('u1', []) }, 1);
+      saveSetList('u2', { name: 'Two', gaps: makeGaps('u2', []) }, 2);
+    }
+
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('removes the copy of the deleted set only', async () => {
+      saveTwoSets();
+      deleteSetMock.mockResolvedValue(undefined as never);
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useDeleteSet(), { wrapper });
+      act(() => {
+        result.current.mutate('u1');
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(readSetList('u1')).toBeNull();
+      expect(readSetList('u2')?.data.name).toBe('Two');
+    });
+
+    it('keeps the copy when the delete fails', async () => {
+      saveTwoSets();
+      deleteSetMock.mockRejectedValue(new ApiError(500, 'Internal server error'));
+      const { wrapper } = makeWrapper();
+
+      const { result } = renderHook(() => useDeleteSet(), { wrapper });
+      act(() => {
+        result.current.mutate('u1');
+      });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(readSetList('u1')?.data.name).toBe('One');
     });
   });
 

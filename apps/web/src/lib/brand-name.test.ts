@@ -100,7 +100,12 @@ describe('web and API source', () => {
   });
 
   it('has no "Coin Collector Companion" in any non-test .ts or .tsx file of apps/web/src', () => {
-    expect(filesContainingOldName(walk(WEB_SRC).filter(isSourceFile)).map((f) => path.relative(WEB_SRC, f))).toEqual([]);
+    // run_20261225_144813: the web manifest, and only it, uses the full name as the installed app's name.
+    const exempt = path.join(WEB_SRC, 'app', 'manifest.ts');
+    const files = walk(WEB_SRC)
+      .filter(isSourceFile)
+      .filter((f) => f !== exempt);
+    expect(filesContainingOldName(files).map((f) => path.relative(WEB_SRC, f))).toEqual([]);
   });
 
   it('has no "Coin Collector Companion" in any non-test .ts file of apps/api/src', () => {

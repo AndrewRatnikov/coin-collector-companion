@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { SavedListMissing, SavedListNotice } from '@/components/pwa/saved-list-notice';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WantListTable } from '@/components/want-list/want-list-table';
-import { usePublicSet } from '@/lib/hooks/use-public-sets';
-import { useSetGaps } from '@/lib/hooks/use-user-sets';
+import { useSetListView } from '@/lib/hooks/use-saved-list';
 import { buildWantGroups, downloadMissingCsv, getMissingSlots, getUpgradeSlots } from '@/lib/missing-list';
 import { fill } from '@/lib/fill-template';
 import { track } from '@/lib/analytics';
@@ -25,20 +25,9 @@ const SECTION_HEADING_CLASSES =
 
 function SetMissingList({ id }: { id: string }) {
   const { t, locale } = useTranslation();
-  const { data: set, isLoading: setLoading, isError: setIsError } = usePublicSet(id);
-  const { data: gaps, isLoading: gapsLoading, isError: gapsIsError } = useSetGaps(id);
+  const { status, data, notice } = useSetListView(id);
 
-  if (setLoading || gapsLoading) {
-    return (
-      <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
-        <div data-testid="set-missing-loading">
-          <Skeleton className="h-6 w-48" />
-        </div>
-      </main>
-    );
-  }
-
-  if (setIsError || gapsIsError) {
+  if (status === 'error') {
     return (
       <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
         <p data-testid="set-missing-error" className="text-sm text-danger">
@@ -48,11 +37,26 @@ function SetMissingList({ id }: { id: string }) {
     );
   }
 
-  if (!set || !gaps) {
-    return <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME} />;
+  if (status === 'not-saved') {
+    return (
+      <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
+        <SavedListMissing />
+      </main>
+    );
   }
 
-  const name = resolveLocalizedText(set.name, locale);
+  if (status !== 'ready') {
+    return (
+      <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
+        <div data-testid="set-missing-loading">
+          <Skeleton className="h-6 w-48" />
+        </div>
+      </main>
+    );
+  }
+
+  const { gaps } = data;
+  const name = resolveLocalizedText(data.name, locale);
   const missingSlots = getMissingSlots(gaps);
   const upgradeSlots = getUpgradeSlots(gaps);
   const showUpgrade = Boolean(gaps.minGrade) && (gaps.upgradeCount ?? 0) > 0;
@@ -76,6 +80,7 @@ function SetMissingList({ id }: { id: string }) {
       </p>
 
       <div data-testid="set-missing-print-region" data-print-region="" className="flex flex-col gap-6">
+        {notice && <SavedListNotice notice={notice} />}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <h1
@@ -92,9 +97,12 @@ function SetMissingList({ id }: { id: string }) {
               <span className="font-mono tabular-nums">{gaps.totalCount}</span> {t('common.owned')} ·{' '}
               <span className="font-mono tabular-nums">{gaps.completionPercent}%</span>
             </p>
-            <p data-testid="set-missing-date" className="text-sm text-neutral-700">
-              {`${t('missingList.dateLabel')}: ${today}`}
-            </p>
+            {/* A saved copy has its own date in the notice; today's would be wrong. */}
+            {!notice && (
+              <p data-testid="set-missing-date" className="text-sm text-neutral-700">
+                {`${t('missingList.dateLabel')}: ${today}`}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row print:hidden">
             <button
@@ -214,7 +222,7 @@ export default function SetMissingPage({ params }: { params: Promise<{ id: strin
       {id === null ? (
         <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME} />
       ) : (
-        <SetMissingList id={id} />
+        <SetMissingList key={id} id={id} />
       )}
     </RequireAuth>
   );

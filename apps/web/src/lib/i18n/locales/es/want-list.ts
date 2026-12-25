@@ -26,6 +26,16 @@ const wantList: Record<keyof typeof enWantList, string> = {
   'wantList.newSetLink': 'Crear una colección',
   // link from a set's missing page
   'wantList.allSetsLink': 'Lista de faltantes de todas tus colecciones',
+  // saved copies: the status line on both list pages, and the /offline page
+  'wantList.savedOffline': 'Sin conexión. Guardada el {date}.',
+  'wantList.savedNotRefreshed': 'No se pudo actualizar. Guardada el {date}.',
+  'wantList.notSaved':
+    'Esta lista no está guardada en este dispositivo. Ábrela una vez con conexión.',
+  'wantList.savedListsTitle': 'Listas de faltantes guardadas',
+  'wantList.savedListsIntro': 'Puedes leer estas listas sin conexión.',
+  'wantList.savedListsEmpty':
+    'No hay listas de faltantes guardadas en este dispositivo. Abre una con conexión para guardarla.',
+  'wantList.savedOn': 'Guardada el {date}',
 };
 
 export default wantList;

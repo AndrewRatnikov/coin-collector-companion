@@ -261,7 +261,7 @@ export function AddCoinsSheet({ setId, setName, slots, onClose }: AddCoinsSheetP
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-y-0 right-0 flex w-[min(560px,100%)] flex-col bg-bg shadow-lg max-[899px]:w-full max-[899px]:shadow-none"
+        className="absolute inset-y-0 right-0 flex w-[min(560px,100%)] flex-col bg-bg pt-[var(--safe-top)] pr-[var(--safe-right)] pb-[var(--safe-bottom)] shadow-lg max-[899px]:w-full max-[899px]:pl-[var(--safe-left)] max-[899px]:shadow-none"
       >
         <AddCoinsHeader titleId={titleId} setName={setName} onClose={onClose} />
 

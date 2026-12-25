@@ -111,6 +111,52 @@ describe('ThemeProvider', () => {
     });
   });
 
+  describe('run_20261225_144813 criterion 26: the stored theme wins over an older saved page', () => {
+    it.each([
+      ['dark', 'light', 'dark'],
+      ['light', 'dark', 'light'],
+    ] as const)('applies the %s cookie over initialPreference="%s"', (cookie, initial, expected) => {
+      document.cookie = `ccc-theme=${cookie}; path=/`;
+
+      render(
+        <ThemeProvider initialPreference={initial}>
+          <Consumer />
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByText(`Current: ${expected}`)).toBeInTheDocument();
+      expect(document.documentElement.getAttribute('data-theme')).toBe(expected);
+      expect(themeColorMetas()).toHaveLength(1);
+    });
+
+    it('applies a system cookie over an older dark page', () => {
+      document.cookie = 'ccc-theme=system; path=/';
+
+      render(
+        <ThemeProvider initialPreference="dark">
+          <Consumer />
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByText('Current: system')).toBeInTheDocument();
+      expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+      expect(themeColorMetas()).toHaveLength(2);
+    });
+
+    it('ignores a cookie that is not a valid preference', () => {
+      document.cookie = 'ccc-theme=purple; path=/';
+
+      render(
+        <ThemeProvider initialPreference="dark">
+          <Consumer />
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByText('Current: dark')).toBeInTheDocument();
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    });
+  });
+
   describe('theme-color meta tags', () => {
     it('renders one tag with no media attribute for dark', () => {
       render(

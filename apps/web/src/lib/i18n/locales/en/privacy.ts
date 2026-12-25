@@ -6,6 +6,8 @@ const privacy = {
   'privacy.storedHeading': 'What the app stores',
   'privacy.storedBody':
     'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. If you report a data issue on a coin, we keep the report (its category, your note, any link and suggested value) with your account; only you and the catalog editors see it, and it is deleted with your account. Nothing else.',
+  'privacy.savedListsBody':
+    'Want lists you open are saved on your device and removed when you sign out.',
   'privacy.googleHeading': 'Signing in with Google',
   'privacy.googleBody':
     'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',

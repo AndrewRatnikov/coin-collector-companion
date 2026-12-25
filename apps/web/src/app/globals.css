@@ -122,6 +122,13 @@
 :root {
   /* Semibold is the ceiling for headings; bold is never used, per design-spec.md. */
   --font-heading-weight: 600;
+
+  /* Room taken by the notch, status bar and home indicator; 0 on other devices. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  scroll-padding-top: var(--safe-top);
 }
 
 /*
@@ -301,16 +308,29 @@ h6 {
   }
 }
 
+/* A phone on its side: keep the page clear of the notch. */
+@media screen {
+  body {
+    padding-right: var(--safe-right);
+    padding-left: var(--safe-left);
+  }
+}
+
 /*
  * Quick add "+" (phones only, below 900px): it sits above the tab bar (QuickAddEntry's
  * bottom-[calc(76px+var(--quick-add-lift,0px))]). These rules lift it above the coin page's
  * sticky ownership bar, hide it while a sheet, dialog or the selection bar is open, and give the
  * page enough bottom room that its last row can scroll clear of it. The undo toast adds the same
- * variables to its own bottom offset, so it sits above "+", never over it.
+ * variables to its own bottom offset, so it sits above "+", never over it. The lift starts at the
+ * bottom safe area, because the tab bar is that much taller.
  */
 @media (max-width: 899.98px) {
+  body {
+    --quick-add-lift: var(--safe-bottom);
+  }
+
   body:has([data-testid="coin-detail-mobile-bar"]) {
-    --quick-add-lift: 72px;
+    --quick-add-lift: calc(72px + var(--safe-bottom));
   }
 
   body:has([aria-modal="true"]) [data-testid="quick-add-fab"],

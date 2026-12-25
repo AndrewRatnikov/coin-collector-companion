@@ -371,6 +371,14 @@ describe('locale dictionaries', () => {
       'wantList.noSets',
       'wantList.newSetLink',
       'wantList.allSetsLink',
+      // run_20261225_144813: saved want lists.
+      'wantList.savedOffline',
+      'wantList.savedNotRefreshed',
+      'wantList.notSaved',
+      'wantList.savedListsTitle',
+      'wantList.savedListsIntro',
+      'wantList.savedListsEmpty',
+      'wantList.savedOn',
     ];
 
     it('has exactly the contract keys in both want-list files', () => {
@@ -424,9 +432,11 @@ describe('locale dictionaries', () => {
       'privacy.errorsBody',
       'privacy.analyticsHeading',
       'privacy.analyticsBody',
+      // run_20261225_144813
+      'privacy.savedListsBody',
     ];
 
-    it('has exactly the ten contract keys in both privacy files', () => {
+    it('has exactly the eleven contract keys in both privacy files', () => {
       expect(Object.keys(enPrivacy).sort()).toEqual([...KEYS].sort());
       expect(Object.keys(esPrivacy).sort()).toEqual([...KEYS].sort());
     });
@@ -1984,6 +1994,8 @@ describe('locale dictionaries', () => {
       'quickAdd.minusLabel': { en: 'Remove one {coin}', es: 'Quitar una: {coin}' },
       'quickAdd.plusLabel': { en: 'Add one {coin}', es: 'Añadir una: {coin}' },
       'quickAdd.countLabel': { en: 'Number of {coin} in this roll', es: 'Cantidad de {coin} en este rollo' },
+      // run_20261225_144813: shown when Quick add is tapped offline.
+      'quickAdd.offline': { en: 'Quick add needs a connection.', es: 'Añadir rápido necesita conexión.' },
     };
 
     const SET_PAGE_COPY: Record<string, { en: string; es: string }> = {
@@ -2028,6 +2040,58 @@ describe('locale dictionaries', () => {
       for (const key of Object.keys(QUICK_ADD_COPY)) {
         expect(en[key], `en ${key}`).not.toMatch(/add coins/i);
         expect(es[key], `es ${key}`).not.toMatch(/añadir monedas/i);
+      }
+    });
+  });
+
+  describe('run_20261225_144813 criterion 34: offline want lists and install copy', () => {
+    const COPY: Record<string, { en: string; es: string }> = {
+      'wantList.savedOffline': { en: 'Offline. Saved {date}.', es: 'Sin conexión. Guardada el {date}.' },
+      'wantList.savedNotRefreshed': {
+        en: 'Couldn’t refresh. Saved {date}.',
+        es: 'No se pudo actualizar. Guardada el {date}.',
+      },
+      'wantList.notSaved': {
+        en: 'This list isn’t saved on this device. Open it once while you’re online.',
+        es: 'Esta lista no está guardada en este dispositivo. Ábrela una vez con conexión.',
+      },
+      'wantList.savedListsTitle': { en: 'Saved want lists', es: 'Listas de faltantes guardadas' },
+      'wantList.savedListsIntro': {
+        en: 'You can read these lists without a connection.',
+        es: 'Puedes leer estas listas sin conexión.',
+      },
+      'wantList.savedListsEmpty': {
+        en: 'No want lists are saved on this device. Open one while you’re online to save it.',
+        es: 'No hay listas de faltantes guardadas en este dispositivo. Abre una con conexión para guardarla.',
+      },
+      'wantList.savedOn': { en: 'Saved {date}', es: 'Guardada el {date}' },
+      'settings.installTitle': { en: 'Install the app', es: 'Instalar la app' },
+      'settings.installBody': {
+        en: 'Open Coin Companion from your home screen and read your saved want lists without a connection.',
+        es: 'Abre Coin Companion desde tu pantalla de inicio y lee tus listas de faltantes guardadas sin conexión.',
+      },
+      'settings.installButton': { en: 'Install', es: 'Instalar' },
+      'settings.installStepShare': { en: 'Tap Share in your browser.', es: 'Toca Compartir en tu navegador.' },
+      'settings.installStepAdd': {
+        en: 'Choose “Add to Home Screen”.',
+        es: 'Elige «Añadir a pantalla de inicio».',
+      },
+      'settings.installNote': {
+        en: 'The installed app has its own storage: sign in there and open each list once while you’re online.',
+        es: 'La app instalada tiene su propio almacenamiento: inicia sesión en ella y abre cada lista una vez con conexión.',
+      },
+      'quickAdd.offline': { en: 'Quick add needs a connection.', es: 'Añadir rápido necesita conexión.' },
+      'privacy.savedListsBody': {
+        en: 'Want lists you open are saved on your device and removed when you sign out.',
+        es: 'Las listas de faltantes que abres se guardan en tu dispositivo y se eliminan al cerrar sesión.',
+      },
+    };
+
+    it('defines the fifteen strings with the exact EN and ES text', () => {
+      expect(Object.keys(COPY)).toHaveLength(15);
+      for (const [key, text] of Object.entries(COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
       }
     });
   });

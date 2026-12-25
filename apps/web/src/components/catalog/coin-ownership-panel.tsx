@@ -167,7 +167,7 @@ export function CoinOwnershipPanel({
         aria-label={t('coinDetail.ownershipLabel')}
         data-testid="coin-detail-mobile-bar"
         data-state={panelState}
-        className={`sticky bottom-16 z-[8] flex items-center gap-3 border-t border-[var(--color-divider)] py-3 pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] min-[900px]:hidden ${barTone} ${className}`.trimEnd()}
+        className={`sticky bottom-[calc(4rem+var(--safe-bottom))] z-[8] flex items-center gap-3 border-t border-[var(--color-divider)] py-3 pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] min-[900px]:hidden ${barTone} ${className}`.trimEnd()}
       >
         {disc}
         <div className="min-w-0 flex-1">{title}</div>

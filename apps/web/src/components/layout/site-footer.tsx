@@ -17,7 +17,7 @@ export function SiteFooter() {
   return (
     <footer
       data-testid="site-footer"
-      className="mt-auto border-t border-[var(--color-divider)] pb-[calc(1rem+64px)] text-[13px] text-[var(--color-neutral-700)] min-[900px]:pb-4"
+      className="mt-auto border-t border-[var(--color-divider)] pb-[calc(1rem+64px+var(--safe-bottom))] text-[13px] text-[var(--color-neutral-700)] min-[900px]:pb-[calc(var(--spacing-4)+var(--safe-bottom))]"
     >
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 pt-4 min-[900px]:px-10">
         <nav aria-label={t('footer.navLabel')} data-testid="site-footer-nav" className="flex flex-wrap gap-5">

@@ -49,6 +49,41 @@ export default tseslint.config(
     },
   },
   {
+    // The service worker: a plain script that the browser runs as is.
+    files: ['apps/web/public/sw.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly',
+        Headers: 'readonly',
+        Response: 'readonly',
+        URL: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+      },
+    },
+  },
+  {
+    // Node script that also passes callbacks to Playwright, which run in the browser.
+    files: ['apps/web/scripts/offline-check.mjs'],
+    languageOptions: {
+      globals: {
+        URL: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+        caches: 'readonly',
+        document: 'readonly',
+        localStorage: 'readonly',
+        location: 'readonly',
+        window: 'readonly',
+      },
+    },
+  },
+  {
     // handleRequest overrides Passport's AuthGuard signature positionally (err, user, info,
     // context, status) — the trailing params after the last used one (`user`) must stay
     // present to match the base signature/call sites, but are otherwise unused.

@@ -11,6 +11,7 @@ import type {
   WantListResponse,
 } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
+import { forgetSavedSet } from '@/lib/pwa/service-worker';
 import { removeCoinsFromGaps } from '@/lib/set-page';
 import {
   createSet,
@@ -26,6 +27,10 @@ import {
   renameSet,
   updateSetMinGrade,
 } from '@/lib/user-sets-api';
+
+// Runs even while the browser is offline, so the request fails at once instead of pausing and the
+// page can show its saved copy. React Query drops refetchOnReconnect for 'always' unless asked.
+const OFFLINE_READY = { networkMode: 'always', refetchOnReconnect: true } as const;
 
 // `enabled` lets a public page skip this authenticated call for an anonymous visitor
 // (see useCollection).
@@ -53,6 +58,7 @@ export function useWantList() {
   return useQuery<WantListResponse>({
     queryKey: ['user-sets', 'wants'],
     queryFn: getWantList,
+    ...OFFLINE_READY,
   });
 }
 
@@ -76,11 +82,12 @@ export function useChecklistProgress() {
   });
 }
 
-export function useSetGaps(id: string) {
+export function useSetGaps(id: string, { offlineReady = false }: { offlineReady?: boolean } = {}) {
   return useQuery<GapViewResponse>({
     queryKey: ['user-sets', id, 'gaps'],
     queryFn: () => getSetGaps(id),
     enabled: Boolean(id),
+    ...(offlineReady ? OFFLINE_READY : {}),
   });
 }
 
@@ -140,7 +147,8 @@ export function useDeleteSet() {
   const queryClient = useQueryClient();
   return useMutation<void, ApiError, string>({
     mutationFn: (id) => deleteSet(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      forgetSavedSet(id);
       queryClient.invalidateQueries({ queryKey: ['user-sets'] });
     },
   });

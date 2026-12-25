@@ -79,6 +79,7 @@ const quickAdd: Record<keyof typeof enQuickAdd, string> = {
   'quickAdd.minusLabel': 'Quitar una: {coin}',
   'quickAdd.plusLabel': 'Añadir una: {coin}',
   'quickAdd.countLabel': 'Cantidad de {coin} en este rollo',
+  'quickAdd.offline': 'Añadir rápido necesita conexión.',
 };
 
 export default quickAdd;

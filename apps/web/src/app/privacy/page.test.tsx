@@ -118,6 +118,32 @@ describe('PrivacyPage', () => {
     });
   });
 
+  describe('run_20261225_144813 criterion 34: saved want lists sentence', () => {
+    const EN = 'Want lists you open are saved on your device and removed when you sign out.';
+    const ES = 'Las listas de faltantes que abres se guardan en tu dispositivo y se eliminan al cerrar sesión.';
+
+    it('adds its own paragraph inside "what the app stores" and keeps the existing text', () => {
+      render(<PrivacyPage />);
+
+      const section = screen.getByTestId('privacy-stored');
+      const paragraph = within(section).getByTestId('privacy-saved-lists');
+      expect(paragraph.tagName).toBe('P');
+      expect(paragraph.textContent).toBe(EN);
+      expect(section).toHaveTextContent(en['privacy.storedBody']);
+    });
+
+    it('shows it in Spanish', () => {
+      render(
+        <I18nProvider initialLocale="es">
+          <PrivacyPage />
+        </I18nProvider>,
+      );
+
+      const section = screen.getByTestId('privacy-stored');
+      expect(within(section).getByTestId('privacy-saved-lists').textContent).toBe(ES);
+    });
+  });
+
   describe('Spanish', () => {
     it('shows the Spanish title and section copy', () => {
       render(
