@@ -2,7 +2,7 @@
 
 Design brief for the "Import your collection" flow: where the list comes from, columns checked by their values, one review page that puts decisions first, and a Done screen that shows which checklists the coins already start. It builds on [`2026-12-10_import-own-coins.md`](2026-12-10_import-own-coins.md) (step 2 and the Done counts, unchanged) and [`2026-12-12_price-quantity-note.md`](2026-12-12_price-quantity-note.md) (detail columns, R30–R40, unchanged). The artboards are static drawings with sample data (a 1,840-row file); coins and checklists are from the real catalog and `seed/templates`. Nav bars and icons are approximations: keep the real ones. Use the app's tokens, not hexes. Where an artboard and this text differ, this text wins.
 
-**Status:** Chosen: Option B (One review page), 2026-12-24. Canvas: https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf. Other options were explored on the canvas; this brief covers only B.
+**Status:** Chosen: Option B (One review page), 2026-12-24. Approved for implementation on 2026-12-24, with the four open questions answered (see Open questions). Canvas: https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf. Other options were explored on the canvas; this brief covers only B.
 
 Clickable prototype: [B · Clickable prototype](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#play-B-prototype).
 
@@ -33,7 +33,7 @@ The page title and intro stay. Under them, two numbered parts, side by side on d
 1. **Where is your list from?** A radio group: A spreadsheet, OpenNumismat, Colnect, uCoin (2 columns on a phone). Under it, a disclosure "How do I get a CSV from {source}?" with that source's steps, and the link "Download an example file".
 2. **Choose your file.** A file field that also takes a dropped file on desktop, the limits line, and the primary button **Read my file**.
 
-The [source list with Numista](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-numista-phone) is drawn for open question 1. It is also a Tweak on every start artboard.
+The [source list with Numista](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-numista-phone) was drawn for open question 1, and is also a Tweak on every start artboard. Not built: open question 1 was answered no.
 
 ### Review ([desktop](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-review-desktop), [phone](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-review-phone))
 
@@ -62,11 +62,11 @@ Empty collection, collection header, stats page and account menu: labels and one
 ### Start
 
 - **Phone and desktop.** Everywhere in this brief, "phone" means a window narrower than 768 px and "desktop" 768 px or wider: the breakpoint the import page already uses (`useMediaQuery('(min-width: 768px)')`). Layout and row counts follow the window as it is resized. Only the how-to disclosure's open or closed state (R3) is decided once, when the page loads.
-- **R1. Sources.** In this order: A spreadsheet, OpenNumismat, Colnect, uCoin. One is always selected. Numista is not listed until the PRD allows it (open question 1).
+- **R1. Sources.** In this order: A spreadsheet, OpenNumismat, Colnect, uCoin. One is always selected. Numista is not listed, has no preset and is not mentioned anywhere in the UI (open question 1, answered no).
 - **R2. Default.** The first visit selects "A spreadsheet". After a confirmed import, the source used is saved in the browser under a key per user id, and preselected next time for that user. Two accounts on one browser keep their own. The Log out button clears that user's key. A forced sign-out (a failed token refresh that sends the user to /login) leaves it: it holds nothing private.
-- **R3. How-to.** The disclosure is open on desktop and closed on a phone when the page loads, and its title follows the selected source. "A spreadsheet" has the steps in the copy table. The three app sources show a placeholder until their export steps are written from a real export (open question 2). No other app's menu names are invented.
+- **R3. How-to.** The disclosure is open on desktop and closed on a phone when the page loads, and its title follows the selected source. "A spreadsheet" has the steps in the copy table. The three app sources show `import.howto.app` ("If {source} can save your list as CSV, choose that file here. If a column isn't recognized, you can match it on the next page.") until their export steps are written from a real export (open question 2, answered: no real files yet). There is no placeholder text. No other app's menu names are invented.
 - **R4. Example file.** A static file `example-collection.csv` served by the web app: UTF-8 with BOM, the export header from R30 of the 2026-12-12 brief (the same in both languages), and 5 rows of real catalog coins with one grade, one price and one note. It imports with no manual mapping.
-- **R5. Checked before reading.** The browser checks the chosen file. A name not ending in `.csv` (any case) shows `import.error.notCsv` with its hint. A size over `IMPORT_MAX_FILE_BYTES` shows `import.error.fileTooLarge` with its hint. Neither sends a request. Too many rows, not UTF-8, empty and no data rows still come from the server's codes, as today, each with its hint.
+- **R5. Checked before reading.** The browser checks the chosen file. A name not ending in `.csv` (any case) shows `import.error.notCsv` with its hint. A size over `IMPORT_MAX_FILE_BYTES` shows `import.error.fileTooLarge` with its hint. Neither sends a request. Too many rows, not UTF-8, empty and no data rows still come from the server's codes, as today. Too many rows adds `import.error.tooManyRowsHint`; the others show today's message with no extra hint, for every source.
 - **R6. Errors.** A file error shows under the file field as `role="alert"`, the field gets a 2 px `danger` border and `aria-describedby` to the message, and the chosen source stays. Choosing another file clears the error.
 - **R7. Read my file** is disabled until a file is chosen. It sends the preview with the file and the source (R8).
 
@@ -137,7 +137,7 @@ Empty collection, collection header, stats page and account menu: labels and one
 | Wrong file type | [Checked in the browser](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-wrongtype-phone) (R5) |
 | Too large | [Checked in the browser](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-toolarge-phone) (R5) |
 | Too many rows | [From the server](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-toomany-phone) |
-| Not UTF-8 | [From the server, with the source's hint](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-notutf8-phone) |
+| Not UTF-8 | [From the server](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-notutf8-phone): today's message, no hint, for every source (the artboard's per-source hint waits for backlog 7.1) |
 | Empty file, header only, rate limited | Today's messages in the same place as the file errors. Not drawn |
 | Unknown columns | [Phone](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-columns-phone), [desktop](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-columns-desktop) (R13) |
 | Some rows need a decision | [Phone](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-review-phone), [desktop](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-review-desktop) |
@@ -153,7 +153,7 @@ Empty collection, collection header, stats page and account menu: labels and one
 | Signed out | `RequireAuth`, as today |
 | Dark | [Review](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-dark-phone): tokens only. Every artboard has a Theme tweak |
 | Spanish | [Review](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-es-phone): the bar wraps to two lines, nothing is cut at 390 px |
-| Numista listed | [Start](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-numista-phone), only if open question 1 is answered yes |
+| Numista listed | Not built: open question 1 was answered no ([artboard](https://claude.ai/artifact/QBRKA7EFHwGrWr8Vz8s8mf#artboard-B-s-numista-phone) kept for the record) |
 
 ## Components
 
@@ -191,12 +191,13 @@ Keys go in `locales/en/collection.ts` and `locales/es/collection.ts` (`import.`,
 | new `import.howto.sheet1` | One coin per row, with a header row on top. | Una moneda por fila, con una fila de encabezado arriba. |
 | new `import.howto.sheet2` | Country, denomination and year are needed. Mint mark, variety, grade, copies, price and notes are optional. | Hacen falta país, denominación y año. Ceca, variedad, grado, ejemplares, precio y notas son opcionales. |
 | new `import.howto.sheet3` | Excel: File › Save As › CSV UTF-8. Google Sheets: File › Download › Comma-separated values. | Excel: Archivo › Guardar como › CSV UTF-8. Hojas de cálculo de Google: Archivo › Descargar › Valores separados por comas. |
-| new `import.howto.pending` | [Export steps for {source}, written from a real export: backlog 7.1] | [Pasos de exportación de {source}, a partir de una exportación real: backlog 7.1] |
+| new `import.howto.app` (answer 2; no `import.howto.pending`) | If {source} can save your list as CSV, choose that file here. If a column isn't recognized, you can match it on the next page. | Si {source} puede guardar tu lista como CSV, elige aquí ese archivo. Si no se reconoce una columna, puedes indicarla en la página siguiente. |
 | new `import.example` | Download an example file | Descargar un archivo de ejemplo |
 | new `import.exampleHint` | the same columns as Export | las mismas columnas que Exportar |
 | new `import.file.title` | Choose your file | Elige tu archivo |
 | new `import.file.drop` | Drop a CSV file here, or choose one | Suelta aquí un archivo CSV o elige uno |
 | new `import.file.change` | Choose another file | Elegir otro archivo |
+| new `import.file.rowsOne` / `rowsOther` | 1 row / {count} rows | 1 fila / {count} filas |
 | new `import.read` (replaces `import.previewButton`) | Read my file | Leer mi archivo |
 | new `import.error.notCsvHint` | Save it as CSV from your spreadsheet or app, then choose it again. Excel: File › Save As › CSV UTF-8. | Guárdalo como CSV desde tu hoja de cálculo o tu app y vuelve a elegirlo. Excel: Archivo › Guardar como › CSV UTF-8. |
 | new `import.error.fileTooLargeHint` | Remove columns you don’t need, or split it into two files and import each. Coins you already own are skipped the second time. | Quita las columnas que no necesites o divídelo en dos archivos e impórtalos por separado. La segunda vez se omiten las monedas que ya tienes. |
@@ -227,7 +228,7 @@ Keys go in `locales/en/collection.ts` and `locales/es/collection.ts` (`import.`,
 | new `import.review.notInCatalogHint` | You can add these as your own coins in the next step. | Puedes añadirlas como tus propias monedas en el paso siguiente. |
 | new `import.review.ready` | Ready to import | Listas para importar |
 | new `import.review.readyHint` | Matched to one catalog coin. | Coinciden con una moneda del catálogo. |
-| new `import.review.willChangeShort` | {count} will change | {count} cambiarán |
+| new `import.review.willChangeShort` / `willChangeShortOne` | {count} will change / 1 will change | {count} cambiarán / 1 cambiará |
 | new `import.review.sameOne` / `sameOther` | 1 more row says the same. / {count} more rows say the same. | Otra fila dice lo mismo. / Otras {count} filas dicen lo mismo. |
 | new `import.review.useForOne` / `useForOther` | Use it for the 1 row like this / Use it for the {count} rows like this | Usarla en la fila igual / Usarla en las {count} filas iguales |
 | new `import.review.nothingLeft` | Nothing left to decide | No queda nada por decidir |
@@ -236,7 +237,7 @@ Keys go in `locales/en/collection.ts` and `locales/es/collection.ts` (`import.`,
 | new `import.review.findPlaceholder` | 1943, Morgan or a line number | 1943, Morgan o un número de línea |
 | new `import.review.noneMatched` | None of your rows matched a catalog coin. | Ninguna de tus filas coincide con una moneda del catálogo. |
 | new `import.review.noneMatchedBody` | You can add up to 200 of them as your own coins in the next step: owned at once, private to you until a reviewer adds them to the catalog. | Puedes añadir hasta 200 como tus propias monedas en el paso siguiente: pasan a tu colección al momento y solo tú las ves hasta que un revisor las añada al catálogo. |
-| new `import.review.duplicates` | {count} duplicates | {count} duplicadas |
+| new `import.review.duplicates` / `duplicatesOne` | {count} duplicates / 1 duplicate | {count} duplicadas / 1 duplicada |
 | new `import.bar.decisionsOne` / `decisionsOther` | · 1 still needs a decision / · {count} still need a decision | · falta decidir 1 / · faltan por decidir {count} |
 | new `import.bar.decisionsShort` | {count} need a decision | {count} por decidir |
 | new `import.bar.fieldsOne` / `fieldsOther` | 1 field still needed / {count} fields still needed | Falta 1 campo / Faltan {count} campos |
@@ -260,7 +261,7 @@ Numbers use the locale's grouping (1,840 / 1.840). "Checklist" is "lista" in Spa
 ## Out of scope
 
 - Reading `.xlsx` or other formats, and guessing the source from the header row (Option C's idea).
-- A Numista preset, until the PRD allows it.
+- Numista in any form: not listed, no preset, no mention in the UI (open question 1, answered no).
 - Saving a column mapping for next time, beyond the remembered source.
 - Editing row values on the Review page (only step 2's own coins can be edited).
 - Changes to step 2 and to the admin review.
@@ -268,11 +269,11 @@ Numbers use the locale's grouping (1,840 / 1.840). "Checklist" is "lista" in Spa
 
 ## Handoff for `/run-dev`
 
-Chosen on 2026-12-24. Open questions 1 and 2 don't block the build: without them the app sources behave like "A spreadsheet" (R8) and Numista is not listed (R1).
+Chosen on 2026-12-24 and approved for implementation the same day. All four open questions are answered, so nothing is left undecided: the app sources behave like "A spreadsheet" with empty header lists (R8) and show `import.howto.app` (R3), Numista is not listed (R1), the source is remembered in the browser per user id (R2), and the Done cards count every owned coin (R26).
 
 | Route | State | Look for |
 |---|---|---|
-| `/collection/import` | first visit, phone and desktop | four sources, "A spreadsheet" selected, how-to, example link |
+| `/collection/import` | first visit, phone and desktop | four sources, "A spreadsheet" selected, how-to, example link, no Numista |
 | `/collection/import` | a `.xlsx` file; a 6 MB file | message without a request (R5) |
 | `/collection/import` | file with "Land, Wert, Jahr" headers | Columns card open, "Still needed: Denomination.", values under each field, no row sections |
 | `/collection/import` | app's own export with 3 ambiguous rows | short Columns line, Needs your decision open with 3 rows, others closed |
@@ -286,7 +287,13 @@ The Architect must not decide differently on: nothing saved before Confirm (R35)
 
 ## Open questions
 
+All four were answered on 2026-12-24. The answers win over the rest of this brief and are written into the rules above.
+
 1. **Numista.** It is on the scope firewall ("any Numista dependency"). Reading a user's own Numista export calls no outside service, but the backlog says it needs an explicit PRD decision. The canvas shows the source list with it (B state · Source list with Numista) and without it (every start screen). Which one?
+   **Answered: no.** Numista is not listed, has no preset and is not mentioned in the UI (R1).
 2. **Real export files (backlog 7.1).** No header names are written for the app sources until these exist. Needed, each with its licence and origin recorded next to it: one real CSV export from OpenNumismat, one from Colnect, one from uCoin (and Numista if 1 is yes). Each should have at least 50 rows with mint marks, varieties, a grade column and a price column if the app has them, plus a note of the menu path used to export it and the encoding it produced. These also give the how-to text (R3) and the not-UTF-8 hint per source.
+   **Answered: not available yet.** The three app sources stay, with empty header lists (R8). `import.howto.pending` is not shipped; the app sources show `import.howto.app` instead: "If {source} can save your list as CSV, choose that file here. If a column isn't recognized, you can match it on the next page." / "Si {source} puede guardar tu lista como CSV, elige aquí ese archivo. Si no se reconoce una columna, puedes indicarla en la página siguiente." (R3). No per-source not-UTF-8 hint.
 3. **Remembered source (R2).** Kept in the browser per account. Should it follow the account across devices instead? That would need a stored preference.
+   **Answered: in the browser, per user id** (R2). No stored preference.
 4. **Done counts every owned coin (R26),** not only this import's. That matches the set page's numbers. Should the cards say how many of the {owned} came from this file?
+   **Answered: count every owned coin** (R26). No separate count for this file.
