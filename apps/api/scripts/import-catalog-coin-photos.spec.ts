@@ -107,7 +107,7 @@ describe('legacyImageSide (R6)', () => {
 });
 
 describe('toCoinImageFields', () => {
-  it('returns all ten photo fields empty, half left, for an entry without photos', () => {
+  it('returns all fourteen photo fields empty, half left, for an entry without photos', () => {
     expect(toCoinImageFields(entry())).toEqual({
       obverseImageUrl: null,
       obverseImageSource: null,
@@ -115,6 +115,10 @@ describe('toCoinImageFields', () => {
       reverseImageUrl: null,
       reverseImageSource: null,
       reverseImageLicense: null,
+      obverseImageYear: null,
+      obverseImageMintMark: null,
+      reverseImageYear: null,
+      reverseImageMintMark: null,
       combinedImageUrl: null,
       combinedImageSource: null,
       combinedImageLicense: null,

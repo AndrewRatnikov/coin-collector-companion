@@ -1,5 +1,6 @@
 import { detectSide } from './image-match';
 import type { ImageManifest } from './image-manifest';
+import { sanitizeIdentityField } from '@coin-collector/shared';
 import type { RawCoinEntry, RawCoinImage, RawFixtureFile } from './types';
 
 // One gated photo: what the licence gate below lets through (or nulls). Local to the import;
@@ -10,7 +11,8 @@ export interface GatedImageFields {
   imageLicense: string | null;
 }
 
-// The ten photo columns of a Coin row (defaultSide is separate, see toDefaultSide).
+// The fourteen photo columns of a Coin row (defaultSide is separate, see toDefaultSide):
+// per side the photo, its source and licence, and the year and mint mark it shows.
 export interface CoinImageFields {
   obverseImageUrl: string | null;
   obverseImageSource: string | null;
@@ -18,6 +20,12 @@ export interface CoinImageFields {
   reverseImageUrl: string | null;
   reverseImageSource: string | null;
   reverseImageLicense: string | null;
+  // The coin the photo shows, when the fixture records it (always for a design's shared photo).
+  // Null year: not recorded. Null whenever the side has no photo.
+  obverseImageYear: number | null;
+  obverseImageMintMark: string | null;
+  reverseImageYear: number | null;
+  reverseImageMintMark: string | null;
   combinedImageUrl: string | null;
   combinedImageSource: string | null;
   combinedImageLicense: string | null;
@@ -107,6 +115,24 @@ function isSet<T>(value: T | null | undefined): value is T {
   return value !== null && value !== undefined;
 }
 
+// The year and mint mark a stored photo shows. Both null when the side has no photo (after the
+// gate) or the fixture doesn't say; the mint mark is sanitized like Coin.mintMark ('' = none).
+function toShowsFields(
+  entry: RawCoinEntry,
+  image: RawCoinImage | null | undefined,
+  storedUrl: string | null,
+): { year: number | null; mintMark: string | null } {
+  const shows = image?.shows;
+  if (storedUrl === null || !isSet(shows)) return { year: null, mintMark: null };
+  if (!Number.isInteger(shows.year)) {
+    throw new FixtureImageError(`${describeCoin(entry)}: shows.year must be a whole year, got ${JSON.stringify(shows.year)}`);
+  }
+  if (shows.mintMark !== undefined && shows.mintMark !== null && typeof shows.mintMark !== 'string') {
+    throw new FixtureImageError(`${describeCoin(entry)}: shows.mintMark must be a string or null`);
+  }
+  return { year: shows.year, mintMark: sanitizeIdentityField(shows.mintMark) };
+}
+
 // hosting, when given, points each cleared photo that the upload command copied at R2
 // (toHostedImageFields); without it every URL stays the fixture's.
 export function toCoinImageFields(entry: RawCoinEntry, hosting?: ImageHosting): CoinImageFields {
@@ -129,13 +155,21 @@ export function toCoinImageFields(entry: RawCoinEntry, hosting?: ImageHosting): 
     );
   }
 
-  let obverse = gate(entry.obverseImage);
-  let reverse = gate(entry.reverseImage);
-  if (hasLegacy) {
-    const legacy = gate(entry.image);
-    if (legacyImageSide(entry.image!.url) === 'obverse') obverse = legacy;
-    else reverse = legacy;
+  // `shows` describes one side; a combined photo has two, so it isn't read there.
+  if (hasCombined && isSet(entry.combinedImage!.shows)) {
+    throw new FixtureImageError(`${describeCoin(entry)}: shows can't be set on combinedImage`);
   }
+
+  let obverseRaw = entry.obverseImage;
+  let reverseRaw = entry.reverseImage;
+  if (hasLegacy) {
+    if (legacyImageSide(entry.image!.url) === 'obverse') obverseRaw = entry.image;
+    else reverseRaw = entry.image;
+  }
+  const obverse = gate(obverseRaw);
+  const reverse = gate(reverseRaw);
+  const obverseShows = toShowsFields(entry, obverseRaw, obverse.imageUrl);
+  const reverseShows = toShowsFields(entry, reverseRaw, reverse.imageUrl);
   const combined = gate(entry.combinedImage);
 
   return {
@@ -145,6 +179,10 @@ export function toCoinImageFields(entry: RawCoinEntry, hosting?: ImageHosting): 
     reverseImageUrl: reverse.imageUrl,
     reverseImageSource: reverse.imageSource,
     reverseImageLicense: reverse.imageLicense,
+    obverseImageYear: obverseShows.year,
+    obverseImageMintMark: obverseShows.mintMark,
+    reverseImageYear: reverseShows.year,
+    reverseImageMintMark: reverseShows.mintMark,
     combinedImageUrl: combined.imageUrl,
     combinedImageSource: combined.imageSource,
     combinedImageLicense: combined.imageLicense,

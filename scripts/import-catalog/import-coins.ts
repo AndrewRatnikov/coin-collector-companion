@@ -6,7 +6,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 // versions as apps/api, so the generated code and the adapter agree.
 import { PrismaClient } from '../../apps/api/src/generated/prisma/client';
 import { sanitizeIdentityField } from '@coin-collector/shared';
-import { toCoinImageFields, toDefaultSide } from './lib/image';
+import { toCoinImageFields, toDefaultSide, legacyImageSide } from './lib/image';
+import { validateDesigns, withDesignPhotos } from './lib/designs';
 import type { ImageHosting } from './lib/image';
 import { MANIFEST_FILE, loadImageHosting } from './lib/image-manifest';
 import { toMetalFields } from './lib/metal';
@@ -17,7 +18,7 @@ import type { RawFixtureFile } from './lib/types';
 
 const FIXTURES_DIR = join(__dirname, 'fixtures');
 
-// 26 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
+// 30 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
 const CREATE_CHUNK_SIZE = 1000;
 // Room for thousands of per-row updates at Neon round-trip latency (e.g. after a spec
 // field is added to every row of a file).
@@ -42,6 +43,10 @@ export const EXISTING_COIN_SELECT = {
   reverseImageUrl: true,
   reverseImageSource: true,
   reverseImageLicense: true,
+  obverseImageYear: true,
+  obverseImageMintMark: true,
+  reverseImageYear: true,
+  reverseImageMintMark: true,
   combinedImageUrl: true,
   combinedImageSource: true,
   combinedImageLicense: true,
@@ -129,6 +134,8 @@ export async function importFixtureFile(
   options: ImportOptions,
 ): Promise<FileImportResult> {
   const raw = JSON.parse(readFileSync(filePath, 'utf-8')) as RawFixtureFile;
+  // A design block that can't be applied unambiguously stops the run (FixtureImageError).
+  validateDesigns(raw);
 
   const desired: DesiredCoinRow[] = raw.coins.map((entry) => {
     const specs = toSpecFields(raw, entry);
@@ -139,9 +146,10 @@ export async function importFixtureFile(
       mintMark: sanitizeIdentityField(entry.mintMark),
       variety: sanitizeIdentityField(entry.variety),
       name: raw.name,
+      // The coin's own photos, with its design's shared photos on the sides it doesn't set.
       // Throws FixtureImageError on photo keys that can't be imported, which stops the run
       // like any other bad file.
-      ...toCoinImageFields(entry, options.imageHosting),
+      ...toCoinImageFields(withDesignPhotos(raw, entry, legacyImageSide), options.imageHosting),
       defaultSide: toDefaultSide(raw, entry),
       ...specs,
       ...toMetalFields({

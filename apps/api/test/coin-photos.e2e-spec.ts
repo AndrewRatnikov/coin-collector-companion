@@ -91,6 +91,7 @@ describe('coin photos (e2e)', () => {
   let plainId: string;
   let combinedId: string;
   let reverseDefaultId: string;
+  let exampleId: string;
 
   async function createCoin(year: number, extra: Partial<Prisma.CoinUncheckedCreateInput> = {}): Promise<string> {
     const coin = await prisma.coin.create({
@@ -138,6 +139,15 @@ describe('coin photos (e2e)', () => {
       combinedObverseHalf: 'right',
     });
     reverseDefaultId = await createCoin(1904, { defaultSide: 'reverse' });
+    // A shared design photo: the import records the coin each side's photo shows.
+    exampleId = await createCoin(1905, {
+      obverseImageUrl: 'https://example.com/1942-o.jpg',
+      reverseImageUrl: 'https://example.com/1943s-r.jpg',
+      obverseImageYear: 1942,
+      obverseImageMintMark: '',
+      reverseImageYear: 1943,
+      reverseImageMintMark: 'S',
+    });
 
     const canonical = await prisma.canonicalSet.create({
       data: { name: `E2E photos canonical ${stamp}`, source: 'admin', templateVersion: 'e2e' },
@@ -216,6 +226,24 @@ describe('coin photos (e2e)', () => {
         combinedObverseHalf: 'right',
         obverseImageUrl: null,
         reverseImageUrl: null,
+      });
+    });
+
+    it('returns the year and mint mark each side photo shows, and nulls for a coin without them', async () => {
+      const example = await request(app.getHttpServer()).get(`/api/v1/catalog/${exampleId}`).expect(200);
+      const plain = await request(app.getHttpServer()).get(`/api/v1/catalog/${bothId}`).expect(200);
+
+      expect(example.body).toMatchObject({
+        obverseImageYear: 1942,
+        obverseImageMintMark: '',
+        reverseImageYear: 1943,
+        reverseImageMintMark: 'S',
+      });
+      expect(plain.body).toMatchObject({
+        obverseImageYear: null,
+        obverseImageMintMark: null,
+        reverseImageYear: null,
+        reverseImageMintMark: null,
       });
     });
 

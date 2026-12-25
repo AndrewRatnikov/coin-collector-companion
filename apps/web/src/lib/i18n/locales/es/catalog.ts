@@ -66,6 +66,7 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'coinDetail.viewReverseLarger': 'Ver reverso más grande',
   'coinDetail.viewBothLarger': 'Ver ambas caras más grandes',
   'coinDetail.imagesAttributionPrefix': 'Imágenes:',
+  'coinDetail.examplePhoto': 'Foto de ejemplo: {coin}',
   'coinDetail.noSidePhoto': 'Todavía no hay foto de esta cara.',
   'coinDetail.lightboxLabelObverse': 'Anverso, {coin}',
   'coinDetail.lightboxLabelReverse': 'Reverso, {coin}',

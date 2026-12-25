@@ -11,7 +11,9 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/components/ui/ic
 import { PlaceholderCoin } from '@/components/ui/placeholder-coin';
 import { coinCountryDisplayName } from '@/lib/catalog-seo';
 import {
+  formatExamplePhotoCoin,
   getCombinedPhoto,
+  getExamplePhoto,
   getOtherSide,
   getSideCaption,
   getSidePhoto,
@@ -44,6 +46,16 @@ export function formatSideCaption(t: Translate, caption: SideCaption): string | 
     return `${t('coinDetail.imagesAttributionPrefix')} ${source}, ${license}`;
   const shownSource = source !== '' ? source : t('coinDetail.unknownSource');
   return `${t('coinDetail.imageAttributionPrefix')} ${shownSource}${license !== '' ? `, ${license}` : ''}`;
+}
+
+/**
+ * "Example photo: 1880-S Morgan Dollar" when the side's photo shows another coin of the same
+ * design (getExamplePhoto), else null. Shared by the coin page plate and the lightbox.
+ */
+export function formatExamplePhotoNote(t: Translate, coin: CatalogCoin, side: CoinSide): string | null {
+  const example = getExamplePhoto(coin, side);
+  if (!example) return null;
+  return fill(t('coinDetail.examplePhoto'), { coin: formatExamplePhotoCoin(coin, example) });
 }
 
 const SWIPE_MIN_PX = 40;
@@ -153,6 +165,8 @@ export function CoinLightbox({ coin, initialSide, onClose }: CoinLightboxProps) 
       );
   const captionText =
     formatSideCaption(t, getSideCaption(coin, side)) ?? t('coinDetail.noSidePhoto');
+  // A combined page shows both sides; example photos are per side only.
+  const exampleNote = combined && combinedMode ? null : formatExamplePhotoNote(t, coin, side);
 
   let item;
   if (combined && combinedMode) {
@@ -270,6 +284,11 @@ export function CoinLightbox({ coin, initialSide, onClose }: CoinLightboxProps) 
         className="col-span-2 row-start-2 flex min-h-0 flex-col items-center justify-center gap-3 touch-pan-y min-[900px]:col-span-1 min-[900px]:col-start-2"
       >
         {item}
+        {exampleNote !== null && (
+          <p data-testid="coin-lightbox-example-photo" className="text-center text-xs text-white">
+            {exampleNote}
+          </p>
+        )}
         <p data-testid="coin-lightbox-caption" className="text-center text-xs text-white/80">
           {captionText}
         </p>

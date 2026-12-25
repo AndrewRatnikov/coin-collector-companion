@@ -100,3 +100,31 @@ export function getSideCaption(coin: CatalogCoin, side: CoinSide): SideCaption {
   if (!own) return { kind: 'none' };
   return hasSameSource(coin) ? { kind: 'both', photo: own } : { kind: 'photo', photo: own };
 }
+
+/** The coin a side's example photo shows: another year or mint mark than the coin itself. */
+export interface ExamplePhoto {
+  year: number;
+  /** '' when the coin in the photo has no mint mark. */
+  mintMark: string;
+}
+
+/**
+ * R7: the side's own photo shows another coin of the same design (the catalog's shared design
+ * photos record which one). Null when the side has no own photo, the photo's coin isn't
+ * recorded, or it is this coin's year and mint mark. Variety is not compared.
+ */
+export function getExamplePhoto(coin: CatalogCoin, side: CoinSide): ExamplePhoto | null {
+  if (!getSidePhoto(coin, side)) return null;
+  const year = side === 'reverse' ? coin.reverseImageYear : coin.obverseImageYear;
+  if (year === null || year === undefined) return null;
+  const mintMark = ((side === 'reverse' ? coin.reverseImageMintMark : coin.obverseImageMintMark) ?? '').trim();
+  if (year === coin.year && mintMark === (coin.mintMark ?? '').trim()) return null;
+  return { year, mintMark };
+}
+
+/** The coin in an example photo, named like the catalog does: "1921 Morgan Dollar", "1880-S Morgan Dollar". */
+export function formatExamplePhotoCoin(coin: Pick<CatalogCoin, 'name'>, example: ExamplePhoto): string {
+  const notation = example.mintMark ? `${example.year}-${example.mintMark}` : String(example.year);
+  const name = coin.name?.trim() ?? '';
+  return name ? `${notation} ${name}` : notation;
+}
