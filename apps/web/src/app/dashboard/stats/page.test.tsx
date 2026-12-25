@@ -427,6 +427,24 @@ describe('StatsPage: empty and small states (criterion 9)', () => {
     expect(screen.getByTestId('stats-empty-import')).toHaveAttribute('href', '/collection/import');
     expect(screen.queryByTestId('stats-tiles')).not.toBeInTheDocument();
     expect(screen.queryByTestId('stats-sections')).not.toBeInTheDocument();
+    expect(screen.getByTestId('stats-empty-import-sources')).toHaveTextContent(
+      /^From a spreadsheet, OpenNumismat, Colnect or uCoin\.$/,
+    );
+    expect(screen.queryByTestId('stats-import-line')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the small state', () => SMALL],
+    ['the full state', () => FULL],
+  ])('adds the one-line import link under the stats in %s', async (_name, items) => {
+    ready(items());
+    await renderPage();
+
+    const line = screen.getByTestId('stats-import-line');
+    expect(line).toHaveTextContent('Keep some coins in a spreadsheet or another app?');
+    const link = within(line).getByTestId('stats-import-link');
+    expect(link).toHaveTextContent('Import them');
+    expect(link).toHaveAttribute('href', '/collection/import');
   });
 
   it('shows tiles, the summary card and the recent list for 1 to 9 coins, with no chips or charts', async () => {

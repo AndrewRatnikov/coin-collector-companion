@@ -26,6 +26,68 @@
     "weightG": 3.11,
     "material": "Bronze (95% copper, 5% tin and zinc)"
   },
+  "designs": [
+    {
+      "name": "Lincoln Wheat cent",
+      "years": {
+        "from": 1909,
+        "to": 1958
+      },
+      "note": "A 1942 cent (Philadelphia, no mint mark under the date), Bibliothèque nationale de France. Obverse: https://commons.wikimedia.org/wiki/File:Monnaie_-_Etats-Unis,_1_cent,_1942_-_btv1b113366771_(1_of_2).jpg Reverse: https://commons.wikimedia.org/wiki/File:Monnaie_-_Etats-Unis,_1_cent,_1942_-_btv1b113366771_(2_of_2).jpg",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Bibliothèque nationale de France",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1942,
+          "mintMark": null
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Bibliothèque nationale de France",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1942,
+          "mintMark": null
+        }
+      }
+    },
+    {
+      "name": "Lincoln Wheat cent, 1943 zinc-coated steel",
+      "years": {
+        "from": 1943,
+        "to": 1943
+      },
+      "note": "Same design, but the steel cents look grey, so they get their own photo: a 1943-S steel cent (S under the date), Bibliothèque nationale de France. Obverse: https://commons.wikimedia.org/wiki/File:Monnaie_-_Etats-Unis,_1_cent,_1943_-_btv1b113366809_(1_of_2).jpg Reverse: https://commons.wikimedia.org/wiki/File:Monnaie_-_Etats-Unis,_1_cent,_1943_-_btv1b113366809_(2_of_2).jpg",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Bibliothèque nationale de France",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1943,
+          "mintMark": "S"
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Bibliothèque nationale de France",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1943,
+          "mintMark": "S"
+        }
+      }
+    }
+  ],
   "coins": [
     {
       "year": 1909,

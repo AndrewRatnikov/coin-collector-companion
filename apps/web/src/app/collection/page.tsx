@@ -379,7 +379,7 @@ function CollectionList() {
                 className={HEADER_ACTION_CLASSNAME}
               >
                 <UploadIcon />
-                {t('collection.importLink')}
+                {t('collection.importShort')}
               </Link>
             </>
           )}

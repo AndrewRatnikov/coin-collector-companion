@@ -11,6 +11,28 @@ export interface RawCoinImage {
   // marked as not requiring attribution (CC0 and similar).
   copyrighted?: boolean;
   attributionRequired?: boolean;
+  // The coin the photo really shows, when it isn't the coin it is attached to. Required on a
+  // design's shared photo, optional on a coin's own photo. mintMark null or absent: no mark.
+  shows?: RawPhotoShows;
+}
+
+export interface RawPhotoShows {
+  year: number;
+  mintMark?: string | null;
+}
+
+// One design of a series (fixtures/README.md, "Shared design photos"): an obverse and reverse
+// photo shared by every coin of the file whose year is in `years` (inclusive). Ranges may nest
+// (the innermost wins, e.g. the 1976 Bicentennial reverse inside 1965-1998) but never partly
+// overlap. A design with no photo is allowed: its coins get no shared photo, which keeps an
+// outer design's photo off a design that looks different.
+export interface RawDesign {
+  name: string;
+  years: { from: number; to: number };
+  obverseImage?: RawCoinImage | null;
+  reverseImage?: RawCoinImage | null;
+  // Free text for reviewers (why this photo, what it shows); the import ignores it.
+  note?: string;
 }
 
 // One photo showing both sides of the coin. `obverseHalf` says which half holds the obverse
@@ -71,5 +93,7 @@ export interface RawFixtureFile {
   defaultSide?: 'obverse' | 'reverse';
   sources?: FixtureSource[];
   specs?: RawCoinSpecs;
+  // Shared photos per design; a coin's own photo of a side wins over its design's.
+  designs?: RawDesign[];
   coins: RawCoinEntry[];
 }

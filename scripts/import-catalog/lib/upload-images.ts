@@ -5,6 +5,7 @@ import { requestBytes } from './commons';
 import type { BinaryBody, Sleep } from './commons';
 import { UsageError, buildUserAgent } from './generate';
 import type { FetchLike } from './generate';
+import { designImages } from './designs';
 import { r2ImageUrl, toImageFields } from './image';
 import { MANIFEST_FILE, ManifestFormatError, addManifestEntries, parseImageManifest } from './image-manifest';
 import type { ImageManifest, ImageManifestEntry } from './image-manifest';
@@ -118,6 +119,11 @@ export function imageKey(sha256: string, ext: string): string {
 export function selectImageUrls(fixtures: readonly RawFixtureFile[]): string[] {
   const urls = new Set<string>();
   for (const fixture of fixtures) {
+    // A design's shared photos once, however many coins share them.
+    for (const image of designImages(fixture)) {
+      const { imageUrl } = toImageFields(image);
+      if (imageUrl !== null) urls.add(imageUrl);
+    }
     for (const coin of fixture.coins) {
       // Every photo the import would store: the legacy single photo and the per-side ones.
       for (const image of [coin.image, coin.obverseImage, coin.reverseImage, coin.combinedImage]) {

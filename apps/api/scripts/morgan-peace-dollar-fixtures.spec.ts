@@ -189,7 +189,7 @@ describe('identity, counts and year coverage (criteria 1, 2, 3)', () => {
     expect(years.some((y) => y > 1935)).toBe(false);
   });
 
-  it('has the exact top-level keys in order (Morgan and Peace both with keyDates between specs and coins)', () => {
+  it('has the exact top-level keys in order (Morgan and Peace both with keyDates and designs between specs and coins)', () => {
     const expected = [
       '$schema-note',
       'sources',
@@ -200,6 +200,7 @@ describe('identity, counts and year coverage (criteria 1, 2, 3)', () => {
       'yearRange',
       'specs',
       'keyDates',
+      'designs',
       'coins',
     ];
     const mk = Object.keys(readJson<Record<string, unknown>>(path.join(FIXTURES_DIR, MORGAN_FILE)));

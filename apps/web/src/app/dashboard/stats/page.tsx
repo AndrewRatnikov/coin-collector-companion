@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { OwnershipCurrency, OwnershipItem, SetMembership } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
@@ -168,7 +169,25 @@ function LoadedStats({
       ) : (
         <FullStats items={items} memberships={memberships} headline={headline} now={now} />
       )}
+      <StatsImportLine />
     </>
+  );
+}
+
+/** R33: one line under the charts pointing to the import. */
+function StatsImportLine() {
+  const { t } = useTranslation();
+  return (
+    <p data-testid="stats-import-line" className="text-sm text-neutral-600">
+      {t('stats.importLine')}{' '}
+      <Link
+        data-testid="stats-import-link"
+        href="/collection/import"
+        className="text-accent-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+      >
+        {t('stats.importLink')}
+      </Link>
+    </p>
   );
 }
 

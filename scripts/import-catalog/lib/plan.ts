@@ -21,8 +21,8 @@ export interface CoinNaturalKey {
   variety: string;
 }
 
-// The columns the import writes and compares. Exactly these twenty-one (name, the ten photo
-// columns, defaultSide, the six specs and the three metal columns), nothing else.
+// The columns the import writes and compares. Exactly these twenty-five (name, the fourteen
+// photo columns, defaultSide, the six specs and the three metal columns), nothing else.
 export type CoinContentFields = { name: string } & CoinImageFields & {
   defaultSide: 'obverse' | 'reverse';
 } & CoinSpecFields & MetalFields;
@@ -64,6 +64,10 @@ const CONTENT_FIELDS = [
   'reverseImageUrl',
   'reverseImageSource',
   'reverseImageLicense',
+  'obverseImageYear',
+  'obverseImageMintMark',
+  'reverseImageYear',
+  'reverseImageMintMark',
   'combinedImageUrl',
   'combinedImageSource',
   'combinedImageLicense',
@@ -99,6 +103,10 @@ function toCreateRow(row: DesiredCoinRow): DesiredCoinRow {
     reverseImageUrl: row.reverseImageUrl,
     reverseImageSource: row.reverseImageSource,
     reverseImageLicense: row.reverseImageLicense,
+    obverseImageYear: row.obverseImageYear,
+    obverseImageMintMark: row.obverseImageMintMark,
+    reverseImageYear: row.reverseImageYear,
+    reverseImageMintMark: row.reverseImageMintMark,
     combinedImageUrl: row.combinedImageUrl,
     combinedImageSource: row.combinedImageSource,
     combinedImageLicense: row.combinedImageLicense,

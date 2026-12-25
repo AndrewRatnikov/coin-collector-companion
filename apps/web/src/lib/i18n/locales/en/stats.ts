@@ -125,6 +125,8 @@ const stats = {
   'stats.smallMetals': 'By metal: {list}.',
   'stats.smallGraded': 'Graded: {n} of {total}.',
   'stats.smallNote': 'Charts appear once you own {n} coins.',
+  'stats.importLine': 'Keep some coins in a spreadsheet or another app?',
+  'stats.importLink': 'Import them',
 } as const;
 
 export default stats;

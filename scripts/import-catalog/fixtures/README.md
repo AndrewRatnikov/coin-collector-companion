@@ -30,6 +30,36 @@ level: `us-quarters-50-state.json`, `us-quarters-dc-and-territories.json`,
 `ukraine-commemorative-1-hryvnia.json` and `ukraine-commemorative-10-hryvnias.json`. The
 date-and-mint files rely on the `"obverse"` default.
 
+## Shared design photos (all files)
+
+A file can list its series' designs once in a top-level `designs` array, after `specs` (and
+`keyDates`) and before `coins`, each with one obverse and one reverse photo that every coin of
+the design gets, unless the coin sets its own photo of that side. Each design photo records the
+coin it really shows in `shows: { "year", "mintMark" }`, and each design has a `note` with both
+Commons page links and the reasons the photo was chosen. The rules (nested ranges, overrides,
+clearing) are in [../README.md](../README.md#shared-design-photos).
+
+Eleven files carry designs (2026-12-25), each pair checked by eye on Commons and passed through
+the licence gate:
+
+| Design | Years | Photo shows | Files |
+|---|---|---|---|
+| Lincoln Wheat cent | 1909-1958 | 1942 | `us-cents-lincoln-wheat.json` |
+| Lincoln Wheat cent, 1943 steel | 1943 | 1943-S | `us-cents-lincoln-wheat.json` |
+| Lincoln Memorial cent | 1959-2008 | 2005-D | `us-cents-lincoln-memorial-bronze.json`, `us-cents-lincoln-memorial-zinc.json` |
+| Roosevelt dime | 1946-2025 | 2005-P | `us-dimes-roosevelt-silver.json`, `us-dimes-roosevelt-clad.json` |
+| Washington quarter, eagle reverse | 1932-1998 | 1944-S | `us-quarters-washington-silver.json`, `us-quarters-washington-clad.json` |
+| Washington quarter, 1976 Bicentennial | 1976 | no verified photo | `us-quarters-washington-clad.json` |
+| Morgan dollar | 1878-1921 | 1880-S | `us-dollars-morgan.json` |
+| Peace dollar | 1921-1935 | 1923-D | `us-dollars-peace.json` |
+| Eisenhower dollar, Apollo 11 reverse | 1971-1978 | 1977-D | `us-dollars-eisenhower.json` |
+| Eisenhower dollar, 1976 Bicentennial | 1976 | 1976-D | `us-dollars-eisenhower.json` |
+| Susan B. Anthony dollar | 1979-1999 | 1999-P | `us-dollars-susan-b-anthony.json` |
+
+Out of scope: the Jefferson nickels and every design from March 1989 onward (their images need
+the per-design check of `docs/catalog-data-licensing.md` §3). `apps/api/scripts/us-design-photos-fixtures.spec.ts`
+pins this list.
+
 **Regenerating a file.** `pnpm run generate` doesn't write `defaultSide`. After regenerating a
 design-series file, add `"defaultSide": "reverse"` back by hand, or the series falls back to the
 obverse (`apps/api/scripts/coin-default-side-fixtures.spec.ts` catches it for the 12 files above).
@@ -49,17 +79,16 @@ the 1943 steel cents and the 1944–1946 brass cents. Mintages are per year/mint
 they were struck inside their parent issue's mintage and have no separate figure. Thickness is
 only set where a source gives it (1943 steel). Provenance is in the file's `sources` field.
 
-**Not yet included: images.** No `obverseImage`/`reverseImage`/`combinedImage` data — Wikimedia Commons
-images need per-image license vetting via the `extmetadata` gate described in
-[docs/catalog-data-licensing.md](../../../docs/catalog-data-licensing.md) §2, which is separate
-work from the identity data pulled here.
+**Images (since 2026-12-25):** no coin has its own photo; every coin gets one of the file's two
+shared design photos (see "Shared design photos" above): a 1942 cent for 1909-1958, and a 1943-S
+steel cent for the grey 1943 steel cents.
 
 **Resolved:** backlog task 0.2 (license/ToS check) is done — see
 [docs/catalog-data-licensing.md](../../../docs/catalog-data-licensing.md) for the full check
 against Wikipedia's, Commons', and the US Mint's actual policies. This fixture's identity data is
 cleared: Lincoln Wheat Cents (1909–1958) are pre-1989, so the coin designs are public domain by
 rule, and the year/mint-mark/variety facts pulled from Wikipedia aren't independently copyrightable
-regardless. Images still need the per-file `extmetadata` check before being added to this fixture.
+regardless. Every image still needs the per-file `extmetadata` check before it is added to this fixture.
 
 ## `us-cents-lincoln-memorial-bronze.json` / `us-cents-lincoln-memorial-zinc.json` / `us-cents-lincoln-bicentennial.json` / `us-cents-lincoln-shield.json`
 

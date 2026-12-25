@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import type {
+  ChecklistProgressItem,
   CoinGrade,
   CreateSetRequestBody,
   GapViewResponse,
@@ -16,6 +17,7 @@ import {
   createSet,
   deleteSet,
   getCanonicalSetGaps,
+  getChecklistProgress,
   getSetGaps,
   getSetMemberships,
   getSetsSummary,
@@ -66,6 +68,17 @@ export function useSetMemberships() {
   return useQuery<SetMembership[]>({
     queryKey: ['user-sets', 'memberships'],
     queryFn: getSetMemberships,
+  });
+}
+
+// The checklists the caller's coins already start (the import's Done step, mounted only after a
+// confirm succeeded). Under the ['user-sets'] prefix so the confirm's invalidation refetches it.
+export const CHECKLIST_PROGRESS_KEY = ['user-sets', 'checklist-progress'] as const;
+
+export function useChecklistProgress() {
+  return useQuery<ChecklistProgressItem[]>({
+    queryKey: CHECKLIST_PROGRESS_KEY,
+    queryFn: getChecklistProgress,
   });
 }
 

@@ -8,8 +8,11 @@
  *
  * CONTRACT_GAP: none.
  *
+ * run_20261225_123215: step 1 is the new Review page (rows live in sections that are closed at load).
+ *
  * jsdom has no matchMedia, so the phone list renders: the comboboxes are inside an expanded group.
- * Mocks: collection-import-api, collection-api (getCollection), catalog-api (getCatalog, getCatalogFacets), auth-token, next/navigation.
+ * Mocks: collection-import-api, collection-api (getCollection), catalog-api (getCatalog, getCatalogFacets),
+ * user-sets-api (the Done step's checklists), auth-token, next/navigation.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +56,11 @@ vi.mock('@/lib/collection-api', () => ({
 vi.mock('@/lib/catalog-api', () => ({
   getCatalog: vi.fn(),
   getCatalogFacets: vi.fn(),
+}));
+
+vi.mock('@/lib/user-sets-api', () => ({
+  getChecklistProgress: vi.fn(async () => []),
+  createSet: vi.fn(),
 }));
 
 const previewImportMock = vi.mocked(previewImport);
@@ -467,7 +475,7 @@ describe('CollectionImportPage step 2', () => {
     await user.click(groupCheckbox(0));
 
     await user.click(screen.getByTestId('import-back'));
-    expect(screen.getByTestId('import-summary')).toBeInTheDocument();
+    expect(screen.getByTestId('import-file-line')).toBeInTheDocument();
     await user.click(screen.getByTestId('import-next'));
 
     expect(groupCheckbox(0)).toBeChecked();
@@ -481,7 +489,11 @@ describe('CollectionImportPage step 2', () => {
     const user = await reachStep2();
     await user.click(groupCheckbox(0));
     await user.click(screen.getByTestId('import-back'));
-    await user.click(within(screen.getByTestId('import-row-4')).getByTestId('import-row-skip'));
+    const toggle = within(screen.getByTestId('import-section-not-in-catalog')).getByTestId('import-section-toggle');
+    if (toggle.getAttribute('aria-expanded') === 'false') await user.click(toggle);
+    const line4 = screen.getAllByTestId('import-row').find((el) => el.getAttribute('data-line') === '4');
+    if (!line4) throw new Error('no review row for line 4');
+    await user.click(within(line4).getByTestId('import-row-skip'));
     await user.click(screen.getByTestId('import-next'));
 
     await user.click(screen.getByTestId('import-confirm'));
@@ -577,9 +589,10 @@ describe('CollectionImportPage step 2', () => {
 
     await screen.findByTestId('import-result');
     expect(screen.getByTestId('import-result-title')).toHaveFocus();
-    expect(screen.getByTestId('import-result-imported').textContent).toBe('1');
-    expect(screen.getByTestId('import-result-submitted').textContent).toBe('1');
-    expect(screen.getByTestId('import-result-skipped-others').textContent).toBe('1');
+    // CONTRACT_GAP: whether these testids wrap the number alone or "{label} {n}" is not specified.
+    for (const testId of ['import-result-imported', 'import-result-submitted', 'import-result-skipped-others']) {
+      expect(screen.getByTestId(testId).textContent?.match(/\d+/g)).toEqual(['1']);
+    }
     expect(screen.getByTestId('import-result-skipped-text')).toHaveTextContent(
       '1 row was already submitted by someone else',
     );

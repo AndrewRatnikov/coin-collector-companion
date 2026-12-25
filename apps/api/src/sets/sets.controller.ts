@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swa
 import type {
   CanonicalSetDetail,
   CanonicalSetSummary,
+  ChecklistProgressItem,
   GapViewResponse,
   PublicSetsResponse,
   SetMembership,
@@ -70,6 +71,16 @@ export class SetsController {
   @ApiOkResponse({ description: "The caller's sets with id, name, minGrade and coinIds; sets with no coins included" })
   getMemberships(@CurrentUser() user: AuthenticatedUser): Promise<SetMembership[]> {
     return this.setsService.getMemberships(user.userId);
+  }
+
+  // Declared before every ':id' route. Called only by the import's Done step.
+  @Get('checklist-progress')
+  @ApiOperation({
+    summary: 'Curated checklists the caller owns at least one coin of, with owned and total counts and their newest clone',
+  })
+  @ApiOkResponse({ description: 'Checklists sorted by owned coins, then name' })
+  getChecklistProgress(@CurrentUser() user: AuthenticatedUser): Promise<ChecklistProgressItem[]> {
+    return this.setsService.getChecklistProgress(user.userId);
   }
 
   @Public()

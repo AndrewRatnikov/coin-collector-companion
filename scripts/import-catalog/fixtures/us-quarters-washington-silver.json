@@ -31,6 +31,38 @@
     "thicknessMm": 1.75,
     "material": "Silver (90% silver, 10% copper)"
   },
+  "designs": [
+    {
+      "name": "Washington quarter, eagle reverse",
+      "years": {
+        "from": 1932,
+        "to": 1998
+      },
+      "note": "A 1944-S quarter graded MS66 by NGC (S below the wreath), photographed by Brandon Grossardt. The design is the same on silver (1932-1964) and clad (1965-1998) quarters, so both files share this pair. Obverse: https://commons.wikimedia.org/wiki/File:Washington_Quarter_Silver_1944S_Obverse.png Reverse: https://commons.wikimedia.org/wiki/File:Washington_Quarter_Silver_1944S_Reverse.png",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Washington_Quarter_Silver_1944S_Obverse.png/500px-Washington_Quarter_Silver_1944S_Obverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Brandon Grossardt",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1944,
+          "mintMark": "S"
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Washington_Quarter_Silver_1944S_Reverse.png/500px-Washington_Quarter_Silver_1944S_Reverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Brandon Grossardt",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1944,
+          "mintMark": "S"
+        }
+      }
+    }
+  ],
   "coins": [
     {
       "year": 1932,

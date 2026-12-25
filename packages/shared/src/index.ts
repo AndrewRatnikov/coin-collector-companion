@@ -91,6 +91,13 @@ export interface CatalogCoin {
   reverseImageUrl: string | null;
   reverseImageSource: string | null;
   reverseImageLicense: string | null;
+  // The year and mint mark of the coin a side's photo shows, when the catalog records it (a
+  // design's shared example photo always does). Null or absent year: the photo is taken to show
+  // this coin. Mint mark '' = no mark. Optional, so a response from an API without them fits.
+  obverseImageYear?: number | null;
+  obverseImageMintMark?: string | null;
+  reverseImageYear?: number | null;
+  reverseImageMintMark?: string | null;
   // One photo showing both sides; counts only when the coin has no per-side photo.
   combinedImageUrl: string | null;
   combinedImageSource: string | null;
@@ -402,6 +409,15 @@ export interface SuggestedCanonicalSet {
   name: string;
   coinCount: number; // coins in the checklist
   ownedCount: number; // of those, coins the caller owns (> 0)
+}
+
+// GET /sets/checklist-progress item: a curated checklist the caller owns at least one coin of.
+export interface ChecklistProgressItem {
+  id: string; // CanonicalSet id
+  name: string;
+  ownedCount: number; // distinct checklist coins the caller owns (> 0)
+  coinCount: number; // coins in the checklist
+  yourSetId: string | null; // the caller's newest UserSet cloned from it (createdAt desc, then id desc), else null
 }
 
 export interface UserSetsSummaryResponse {
@@ -828,6 +844,16 @@ export function isImportMappingComplete(mapping: ImportColumnMapping): boolean {
     mapping.denomination !== undefined &&
     (mapping.year !== undefined || mapping.combined !== undefined)
   );
+}
+
+// Where the imported list comes from (the Start page's radios, in this order). Sent as the
+// preview's optional `source`; a missing or unknown value is treated as 'spreadsheet'.
+export type ImportSource = 'spreadsheet' | 'openNumismat' | 'colnect' | 'ucoin';
+export const IMPORT_SOURCES: readonly ImportSource[] = ['spreadsheet', 'openNumismat', 'colnect', 'ucoin'];
+
+// Exact, case-sensitive match.
+export function isImportSource(value: unknown): value is ImportSource {
+  return typeof value === 'string' && (IMPORT_SOURCES as readonly string[]).includes(value);
 }
 
 export type ImportDelimiter = ',' | ';' | '\t';

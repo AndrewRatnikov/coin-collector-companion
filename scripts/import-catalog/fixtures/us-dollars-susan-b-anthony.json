@@ -40,6 +40,38 @@
     "thicknessMm": 2,
     "material": "Copper-nickel clad copper (75% copper, 25% nickel outer layers, pure copper core)"
   },
+  "designs": [
+    {
+      "name": "Susan B. Anthony dollar",
+      "years": {
+        "from": 1979,
+        "to": 1999
+      },
+      "note": "A 1999-P dollar (P left of the bust), United States Mint photo; satin fields, not a proof. Obverse: https://commons.wikimedia.org/wiki/File:1999_SBA_Obv_P.png Reverse: https://commons.wikimedia.org/wiki/File:1999_SBA_Rev_P.png",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/1999_SBA_Obv_P.png/500px-1999_SBA_Obv_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "United States Mint",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1999,
+          "mintMark": "P"
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/1999_SBA_Rev_P.png/500px-1999_SBA_Rev_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "United States Mint",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1999,
+          "mintMark": "P"
+        }
+      }
+    }
+  ],
   "coins": [
     {
       "year": 1979,

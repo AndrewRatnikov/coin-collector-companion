@@ -139,6 +139,10 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-23](2026-12-23-quick-add-search-folds-accents-in-sql.md) | Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension | Accepted |
 | [2026-12-24](2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md) | A Commons file is never used when it names another country, and is listed for a human when it names a subject the circulation coin doesn't have | Accepted |
 | [2026-12-24](2026-12-24-commons-thumbnails-accepted-from-thumb-wikimedia-org.md) | Commons thumbnails are accepted from thumb.wikimedia.org and stored as the API returns them | Accepted |
+| [2026-12-25](2026-12-25-checklist-progress-is-its-own-route.md) | Checklist progress is its own route, `GET /sets/checklist-progress`, called only by the import's Done step | Accepted |
+| [2026-12-25](2026-12-25-import-source-optional-presets-ship-empty.md) | The import preview takes an optional `source` that is never rejected for its value, and per-app header presets ship empty | Accepted |
+| [2026-12-25](2026-12-25-import-source-remembered-in-browser-per-account.md) | The last import source is remembered in the browser, per account id, and cleared by Log out | Accepted |
+| [2026-12-25](2026-12-25-import-review-computed-in-browser.md) | The import's Review page is computed in the browser from the unchanged preview response | Accepted |
 | [2026-12-25](2026-12-25-service-worker-stores-only-want-list-page-shells.md) | A hand-written service worker stores only want-list page shells, and a page it has no shell for falls back to `/offline` | Accepted |
 | [2026-12-25](2026-12-25-saved-want-lists-in-localstorage-per-account.md) | Offline want-list data is kept in `localStorage`, one entry per account and list, cut down to the fields the list pages use | Accepted |
 | [2026-12-25](2026-12-25-only-a-rejected-refresh-ends-the-session.md) | Only a refresh the server rejects, or a 401 that survives a successful refresh, ends a session, and one refresh runs at a time | Accepted |
