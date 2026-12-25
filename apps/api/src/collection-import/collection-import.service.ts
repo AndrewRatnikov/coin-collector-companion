@@ -22,7 +22,7 @@ import {
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
-import { parseMappingField, suggestMapping } from './column-mapping';
+import { importSourceOf, parseMappingField, suggestMapping } from './column-mapping';
 import { CsvImportError, decodeCsvBuffer, parseCsv } from './csv-parser';
 import { collectDetailWarnings } from './import-details';
 import { collectGradeWarnings } from './import-grades';
@@ -102,6 +102,7 @@ export class CollectionImportService {
     userId: string,
     file: UploadedCsvFile | undefined,
     mappingRaw: string | undefined,
+    sourceRaw?: string,
   ): Promise<ImportPreviewResponse> {
     if (!file) {
       throw new BadRequestException('IMPORT_FILE_REQUIRED');
@@ -115,7 +116,8 @@ export class CollectionImportService {
     try {
       parsed = parseCsv(decodeCsvBuffer(file.buffer), { maxRows: IMPORT_MAX_ROWS });
       mapping =
-        parseMappingField(mappingRaw, parsed.headers.length) ?? suggestMapping(parsed.headers);
+        parseMappingField(mappingRaw, parsed.headers.length) ??
+        suggestMapping(parsed.headers, importSourceOf(sourceRaw));
     } catch (error) {
       if (error instanceof CsvImportError) {
         throw new BadRequestException(error.code);

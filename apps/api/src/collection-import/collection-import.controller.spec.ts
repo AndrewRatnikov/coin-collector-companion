@@ -100,14 +100,26 @@ describe('CollectionImportController', () => {
       const result = await controller.preview(user, file, body);
 
       expect(mockService.preview).toHaveBeenCalledTimes(1);
-      expect(mockService.preview).toHaveBeenCalledWith('user-1', file, '{"year":0}');
+      expect(mockService.preview).toHaveBeenCalledWith('user-1', file, '{"year":0}', undefined);
       expect(result).toBe(serviceResult);
     });
 
-    it('passes undefined for a missing file and a missing mapping (service decides the error)', async () => {
+    it.each(['colnect', 'openNumismat', 'something-else'])(
+      'passes body.source (%s) on as the fourth argument, unchanged',
+      async (source) => {
+        mockService.preview.mockResolvedValue({});
+        const body = Object.assign(new PreviewImportDto(), { source });
+
+        await controller.preview(user, file, body);
+
+        expect(mockService.preview).toHaveBeenCalledWith('user-1', file, undefined, source);
+      },
+    );
+
+    it('passes undefined for a missing file, mapping and source (service decides the error)', async () => {
       mockService.preview.mockResolvedValue({});
       await controller.preview({ userId: 'user-2', email: 'b@example.com' }, undefined, new PreviewImportDto());
-      expect(mockService.preview).toHaveBeenCalledWith('user-2', undefined, undefined);
+      expect(mockService.preview).toHaveBeenCalledWith('user-2', undefined, undefined, undefined);
     });
 
     it('propagates service errors', async () => {

@@ -280,7 +280,10 @@ describe('CollectionPage', () => {
       expect(within(empty).getByTestId('collection-empty-title')).toHaveTextContent(/^Your collection is empty$/);
       expect(within(empty).getByTestId('collection-empty-primary')).toHaveAttribute('href', '/dashboard');
       expect(within(empty).getByTestId('collection-empty-import')).toHaveAttribute('href', '/collection/import');
-      expect(within(empty).getByTestId('collection-empty-import')).toHaveTextContent('Import from CSV');
+      expect(within(empty).getByTestId('collection-empty-import')).toHaveTextContent(/^Import your collection$/);
+      expect(within(empty).getByTestId('collection-empty-import-sources')).toHaveTextContent(
+        /^From a spreadsheet, OpenNumismat, Colnect or uCoin\.$/,
+      );
       expect(screen.queryByTestId('collection-filter-bar')).not.toBeInTheDocument();
       expect(screen.queryByTestId('collection-layout-switch')).not.toBeInTheDocument();
       expect(screen.queryByTestId('collection-results')).not.toBeInTheDocument();
@@ -321,6 +324,7 @@ describe('CollectionPage', () => {
       await renderPage();
 
       expect(screen.getByTestId('collection-import-button')).toHaveAttribute('href', '/collection/import');
+      expect(screen.getByTestId('collection-import-button')).toHaveTextContent(/^Import$/);
     });
 
     it('has a Cards/Rows switch with Cards pressed by default, and flips on click', async () => {

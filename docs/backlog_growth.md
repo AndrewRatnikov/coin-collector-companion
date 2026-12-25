@@ -145,9 +145,9 @@ A set built from a catalogue filter is a snapshot. When the catalogue grows (new
 Collectors already keep years of data elsewhere. Import is how they try the gap view without retyping.
 
 - [ ] 7.1 Collect one real export file from each source as a test fixture: a generic spreadsheet, OpenNumismat, Colnect, uCoin, Numista. Record each file's licence and origin next to the fixture.
-- [ ] 7.2 Source presets in the importer: picking a source pre-fills the column mapping (`import-aliases.ts`, `column-mapping.ts`). The preview-then-confirm flow is unchanged (ADR 2026-10-05).
+- [ ] 7.2 Source presets in the importer: picking a source pre-fills the column mapping (`import-aliases.ts`, `column-mapping.ts`). The preview-then-confirm flow is unchanged (ADR 2026-10-05). Note 2026-12-25: the import's source picker (A spreadsheet, OpenNumismat, Colnect, uCoin) shipped without presets: `SOURCE_HEADER_PRESETS` in `column-mapping.ts` holds an empty header list per app until 7.1's real export files exist, so every source behaves like a spreadsheet. No Numista.
 - [x] 7.3 Unmatched rows can be exported as CSV, so the user knows what the catalogue is missing, and each one links to "submit this coin". Done 2026-12-11: rows-not-imported CSV with a Reason column; unmatched rows can be added as own coins instead of a submit link.
-- [ ] 7.4 After confirm, suggest curated checklists that the imported coins already partly fill ("you own 38 of 142 Lincoln Wheat cents").
+- [x] 7.4 After confirm, suggest curated checklists that the imported coins already partly fill ("you own 38 of 142 Lincoln Wheat cents"). Done 2026-12-25: the import's Done step lists every curated checklist the user owns at least one coin of (counting every owned coin), with "You own {owned} of {total}" and Start this set or Open your set, from the new `GET /sets/checklist-progress` (a fixed three queries, called only after a confirm).
 - [ ] 7.5 Tests per preset against its fixture.
 - [x] 7.6 Unmatched import rows can be added as the user's own pending coins ([backlog_import-own-coins.md](backlog_import-own-coins.md)). Done 2026-12-11: step 2 of the import groups unmatched rows by country and denomination and confirms them as pending `import` submissions (identity facts only) in the same transaction; admins filter by source and approve a group at once.
 

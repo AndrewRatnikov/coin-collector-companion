@@ -877,7 +877,7 @@ describe('locale dictionaries', () => {
   describe('run_20261211_063437 criterion 30: import own coins copy', () => {
     const IMPORT_COPY: Record<string, { en: string; es: string }> = {
       'import.step.label': { en: 'Import steps', es: 'Pasos de la importación' },
-      'import.step.matches': { en: 'Check matches', es: 'Revisar coincidencias' },
+      'import.step.matches': { en: 'Review', es: 'Revisar' },
       'import.step.ownCoins': { en: 'Add your own coins', es: 'Añadir tus propias monedas' },
       'import.step.done': { en: 'Done', es: 'Listo' },
       'import.step.counter': { en: 'Step {n} of {total}', es: 'Paso {n} de {total}' },
@@ -1802,6 +1802,11 @@ describe('locale dictionaries', () => {
       'stats.smallMetals': { en: 'By metal: {list}.', es: 'Por metal: {list}.' },
       'stats.smallGraded': { en: 'Graded: {n} of {total}.', es: 'Con conservación indicada: {n} de {total}.' },
       'stats.smallNote': { en: 'Charts appear once you own {n} coins.', es: 'Los gráficos aparecen cuando tengas {n} monedas.' },
+      'stats.importLine': {
+        en: 'Keep some coins in a spreadsheet or another app?',
+        es: '¿Tienes monedas en una hoja de cálculo u otra app?',
+      },
+      'stats.importLink': { en: 'Import them', es: 'Impórtalas' },
     };
 
     it('defines every key with the exact EN and ES text in the merged dictionaries', () => {

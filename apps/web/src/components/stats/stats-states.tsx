@@ -120,6 +120,9 @@ export function StatsEmpty() {
             {t('stats.emptyTitle')}
           </h2>
           <p className="max-w-[560px] text-[15px] text-neutral-800">{t('stats.emptyBody')}</p>
+          <p data-testid="stats-empty-import-sources" className="max-w-[560px] text-[13px] text-neutral-600">
+            {t('collection.importSources')}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link

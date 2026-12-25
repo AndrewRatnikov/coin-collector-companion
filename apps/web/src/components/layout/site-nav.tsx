@@ -15,6 +15,7 @@ import { AccountMenu } from '@/components/layout/account-menu';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { QuickAddEntry } from '@/components/quick-add/quick-add-entry';
 import { QuickAddSheet } from '@/components/quick-add/quick-add-sheet';
+import { clearImportSource } from '@/lib/import-source';
 import { clearRecentSets, currentAccountId } from '@/lib/quick-add-recent-sets';
 
 interface PrimaryItem {
@@ -84,10 +85,11 @@ export function SiteNav() {
   // the stored token itself.
   async function handleLogout() {
     // Read before logout() clears the token: an explicit sign-out forgets this account's
-    // recent sets on this device (R18).
+    // recent sets (R18) and its remembered import source on this device.
     const accountId = currentAccountId();
     await logout();
     clearRecentSets(accountId);
+    clearImportSource(accountId);
     setQuickAddOpen(false);
     setIsAuthenticated(false);
     setUser(null);

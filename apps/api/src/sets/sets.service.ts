@@ -10,6 +10,7 @@ import type {
   CanonicalSetDetail,
   CanonicalSetSummary,
   CatalogCoin,
+  ChecklistProgressItem,
   CoinGrade,
   GapSlot,
   GapViewResponse,
@@ -31,6 +32,7 @@ import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
 import { createMeltAdder } from '../melt/melt';
 import type { MeltCoinFields } from '../melt/melt';
 import { buildWantList } from './want-list';
+import { buildChecklistProgress } from './checklist-progress';
 import { CreateSetDto } from './dto/create-set.dto';
 import { UpdateSetDto } from './dto/update-set.dto';
 import { PatchSetCoinsDto } from './dto/patch-set-coins.dto';
@@ -273,6 +275,26 @@ export class SetsService {
       }),
     ]);
     return buildWantList(setCount, slots, ownerships);
+  }
+
+  /**
+   * The curated checklists the caller owns at least one coin of, with the newest set the caller
+   * cloned from each. Exactly three independent reads in one round trip, whatever the number of
+   * checklists; both user-scoped reads filter by `userId`. Called only by the import's Done step.
+   */
+  async getChecklistProgress(userId: string): Promise<ChecklistProgressItem[]> {
+    const [ownedChecklistCoins, checklists, clonedSets] = await Promise.all([
+      this.prisma.canonicalSetCoin.findMany({
+        where: { coin: { ownerships: { some: { userId } } } },
+        select: { canonicalSetId: true },
+      }),
+      this.findAllCanonical(),
+      this.prisma.userSet.findMany({
+        where: { userId, clonedFromCanonicalId: { not: null } },
+        select: { id: true, clonedFromCanonicalId: true, createdAt: true },
+      }),
+    ]);
+    return buildChecklistProgress(checklists, ownedChecklistCoins, clonedSets);
   }
 
   /** Which coins each of the caller's sets holds: ids only, one call whatever the number of sets. */

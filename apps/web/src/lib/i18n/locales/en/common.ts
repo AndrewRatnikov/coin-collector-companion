@@ -14,7 +14,7 @@ const common = {
   'nav.glossary': 'Glossary',
   'nav.settings': 'Settings',
   'nav.admin': 'Admin',
-  'nav.importCollection': 'Import from CSV',
+  'nav.importCollection': 'Import your collection',
   'nav.mySets': 'My sets',
   'nav.checklists': 'Checklists',
   'nav.createAccount': 'Create account',

@@ -411,6 +411,15 @@ export interface SuggestedCanonicalSet {
   ownedCount: number; // of those, coins the caller owns (> 0)
 }
 
+// GET /sets/checklist-progress item: a curated checklist the caller owns at least one coin of.
+export interface ChecklistProgressItem {
+  id: string; // CanonicalSet id
+  name: string;
+  ownedCount: number; // distinct checklist coins the caller owns (> 0)
+  coinCount: number; // coins in the checklist
+  yourSetId: string | null; // the caller's newest UserSet cloned from it (createdAt desc, then id desc), else null
+}
+
 export interface UserSetsSummaryResponse {
   uniqueMissingCount: number; // distinct coins missing across all the caller's sets (a coin missing from 2 sets counts once)
   collectionCount: number; // Ownership rows of the caller
@@ -835,6 +844,16 @@ export function isImportMappingComplete(mapping: ImportColumnMapping): boolean {
     mapping.denomination !== undefined &&
     (mapping.year !== undefined || mapping.combined !== undefined)
   );
+}
+
+// Where the imported list comes from (the Start page's radios, in this order). Sent as the
+// preview's optional `source`; a missing or unknown value is treated as 'spreadsheet'.
+export type ImportSource = 'spreadsheet' | 'openNumismat' | 'colnect' | 'ucoin';
+export const IMPORT_SOURCES: readonly ImportSource[] = ['spreadsheet', 'openNumismat', 'colnect', 'ucoin'];
+
+// Exact, case-sensitive match.
+export function isImportSource(value: unknown): value is ImportSource {
+  return typeof value === 'string' && (IMPORT_SOURCES as readonly string[]).includes(value);
 }
 
 export type ImportDelimiter = ',' | ';' | '\t';
