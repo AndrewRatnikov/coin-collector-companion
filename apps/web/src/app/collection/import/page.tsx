@@ -1,31 +1,44 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
 import Link from 'next/link';
 import {
-  IMPORT_MAX_FILE_BYTES,
   IMPORT_MAX_SUBMISSIONS,
   MAX_PENDING_PER_USER,
   type ImportColumnMapping,
   type ImportConfirmResponse,
   type ImportConfirmSubmission,
   type ImportPreviewResponse,
+  type ImportSource,
   type OwnershipCurrency,
 } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
+import { ImportChecklistSuggestions } from '@/components/collection-import/import-checklist-suggestions';
+import { ImportColumnsCard } from '@/components/collection-import/import-columns-card';
 import { ImportDetailWarnings } from '@/components/collection-import/import-detail-warnings';
-import { ImportMappingForm } from '@/components/collection-import/import-mapping-form';
-import { ImportPreviewTable } from '@/components/collection-import/import-preview-table';
+import { ImportFileField } from '@/components/collection-import/import-file-field';
+import { ImportReviewSections } from '@/components/collection-import/import-review-sections';
 import { ImportSelectionBar } from '@/components/collection-import/import-selection-bar';
+import { ImportSourcePicker } from '@/components/collection-import/import-source-picker';
 import { ImportStepper } from '@/components/collection-import/import-stepper';
 import { ImportWarnings } from '@/components/collection-import/import-warnings';
 import { UnmatchedGroups } from '@/components/collection-import/unmatched-groups';
+import { ServerWakingNotice } from '@/components/ui/server-waking-notice';
 import { Skeleton } from '@/components/ui/skeleton';
 import { track } from '@/lib/analytics';
 import { fill } from '@/lib/fill-template';
 import { useCollection } from '@/lib/hooks/use-collection';
 import { useConfirmImport, usePreviewImport } from '@/lib/hooks/use-collection-import';
+import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
+import {
+  checkFileBeforeRead,
+  importErrorHint,
+  missingFields,
+  reviewBarStatus,
+  type ImportFileError,
+} from '@/lib/import-review';
+import { IMPORT_SOURCE_LABEL_KEYS, readImportSource, saveImportSource } from '@/lib/import-source';
+import { currentAccountId } from '@/lib/quick-add-recent-sets';
 import {
   changedOwnedCoinIds,
   confirmDetails,
@@ -71,21 +84,24 @@ import {
   selectedCoinIds,
   selectedGrades,
   type ImportDecisions,
-  type RowDecision,
 } from '@/lib/import-selection';
 
 type Step = 'upload' | 'matches' | 'own' | 'done';
 
-const labelClassName = 'text-[11px] uppercase tracking-[0.14em] text-[var(--color-neutral-600)]';
-const primaryButtonClassName =
-  'rounded-[2px] bg-[var(--color-accent)] px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-[var(--color-bg)] hover:bg-[color-mix(in_srgb,var(--color-accent)_86%,#000)] disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryButtonClassName =
   'text-[13px] text-[var(--color-neutral-600)] hover:text-[var(--color-accent)]';
 const barButtonBase =
   'inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-md)] px-3.5 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-bar-accent md:min-h-9';
 const barPrimaryClassName = `${barButtonBase} bg-accent-700 text-on-accent hover:bg-accent-800`;
 const barSecondaryClassName = `${barButtonBase} border border-bar-line text-on-bar hover:border-on-bar`;
-const tileHintClassName = 'text-[12px] text-[var(--color-neutral-600)]';
+const countHintClassName = 'text-[12px] text-[var(--color-neutral-600)]';
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+/** The how-to disclosure is open on desktop and closed on a phone, decided once at load (R3). */
+function desktopAtLoad(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia(DESKTOP_QUERY).matches;
+}
 
 function plural(count: number, one: MessageKey, other: MessageKey): MessageKey {
   return count === 1 ? one : other;
@@ -99,9 +115,19 @@ function scrollToTop(element: HTMLElement) {
 
 function CollectionImportFlow() {
   const { t, locale } = useTranslation();
-  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const previewMutation = usePreviewImport();
   const confirmMutation = useConfirmImport();
+  const serverSlow = useSlowLoading(previewMutation.isPending || confirmMutation.isPending);
+  // R2: this account's last source on this device; saved only after a confirmed import.
+  const [source, setSource] = useState<ImportSource>(() => readImportSource(currentAccountId()));
+  // The source sent with the preview on screen (the file line, a columns re-read, analytics).
+  const [previewSource, setPreviewSource] = useState<ImportSource>(source);
+  const [howToOpen, setHowToOpen] = useState(desktopAtLoad);
+  const [fileError, setFileError] = useState<ImportFileError | null>(null);
+  const [columnsError, setColumnsError] = useState<MessageKey | null>(null);
+  // After Use these columns, the new sections take focus on their first heading.
+  const [focusSections, setFocusSections] = useState(false);
   // The file's values are compared with the collection in the browser (R36); null while it
   // loads or when it can't be loaded.
   const { data: collection } = useCollection();
@@ -127,7 +153,6 @@ function CollectionImportFlow() {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [result, setResult] = useState<ImportConfirmResponse | null>(null);
   const [sentSubmissions, setSentSubmissions] = useState<ImportConfirmSubmission[]>([]);
-  const [uploadError, setUploadError] = useState<MessageKey | null>(null);
   const [confirmError, setConfirmError] = useState<{
     key: MessageKey;
     pendingCap: boolean;
@@ -185,7 +210,12 @@ function CollectionImportFlow() {
     preview !== null && isAllAlreadyOwned(preview, decisions, stored === null ? null : gradesToSet + detailsToSet);
   const detailWarnings = (preview?.warnings ?? []).filter((warning) => warning.code !== 'grade_not_recognised');
   const gradeWarnings = (preview?.warnings ?? []).filter((warning) => warning.code === 'grade_not_recognised');
-  const fileHasUnmatched = rows.some((row) => row.status === 'unmatched');
+  // R13: until the needed columns are set, no row sections, warnings or primary.
+  const columnsMissing = mapping === undefined ? 0 : missingFields(mapping).length;
+  const mappingComplete = columnsMissing === 0;
+  const undecidedCount = rows.filter(
+    (row) => row.status === 'ambiguous' && (decisions[row.line]?.kind ?? 'auto') === 'auto',
+  ).length;
   const confirming = confirmMutation.isPending;
   // Something to import or change; without the collection, at least one coin to send.
   const hasSomethingToSend =
@@ -202,42 +232,49 @@ function CollectionImportFlow() {
     setConfirmError(null);
   }
 
-  async function runPreview(chosen: File, mapping?: ImportColumnMapping) {
-    setUploadError(null);
+  // Read my file (no mapping) or Use these columns (a mapping). A failed first read shows under the
+  // file field; a failed re-read keeps the preview and decisions and shows by the columns card.
+  async function runPreview(chosen: File, mapping: ImportColumnMapping | undefined, chosenSource: ImportSource) {
+    const reRead = mapping !== undefined;
+    setFileError(null);
+    setColumnsError(null);
     setConfirmError(null);
     try {
       const response = await previewMutation.mutateAsync({
         file: chosen,
         mapping,
+        source: chosenSource,
       });
       setPreview(response);
+      setPreviewSource(chosenSource);
       resetChoices();
       setPreviewVersion((version) => version + 1);
+      setFocusSections(reRead);
       setStep('matches');
     } catch (error) {
-      setUploadError(importErrorKey(error));
+      const key = importErrorKey(error);
+      if (reRead) setColumnsError(key);
+      else setFileError({ key, hint: importErrorHint(key) });
     }
   }
 
-  function handleUpload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file) {
-      setUploadError('import.error.fileRequired');
-      return;
-    }
-    if (file.size > IMPORT_MAX_FILE_BYTES) {
-      setUploadError('import.error.fileTooLarge');
-      return;
-    }
-    void runPreview(file);
+  // R5, R6: checked in the browser before any request; a failing file is not kept.
+  function handleFileChosen(chosen: File) {
+    const error = checkFileBeforeRead(chosen);
+    setFile(error === null ? chosen : null);
+    setFileError(error);
+  }
+
+  function handleRead() {
+    if (file) void runPreview(file, undefined, source);
   }
 
   function handleApplyMapping(mapping: ImportColumnMapping) {
-    if (file) void runPreview(file, mapping);
+    if (file) void runPreview(file, mapping, previewSource);
   }
 
-  function handleDecisionChange(line: number, decision: RowDecision) {
-    setDecisions((current) => ({ ...current, [line]: decision }));
+  function handleDecisionsChange(changes: ImportDecisions) {
+    setDecisions((current) => ({ ...current, ...changes }));
   }
 
   function goToOwn() {
@@ -347,16 +384,17 @@ function CollectionImportFlow() {
       setResult(response);
       setSentSubmissions(submissions);
       setStep('done');
-      track(
-        'collection_import_confirmed',
-        buildImportConfirmedEvent({
+      saveImportSource(currentAccountId(), previewSource);
+      track('collection_import_confirmed', {
+        ...buildImportConfirmedEvent({
           rows,
           decisions,
           coinIds,
           submissions,
           response,
         }),
-      );
+        source: previewSource,
+      });
     } catch (error) {
       const key = importErrorKey(error);
       setConfirmError({
@@ -375,8 +413,11 @@ function CollectionImportFlow() {
     resetChoices();
     setResult(null);
     setSentSubmissions([]);
-    setUploadError(null);
+    setFileError(null);
+    setColumnsError(null);
+    setFocusSections(false);
     setChangedAtConfirm(null);
+    // The chosen source and the how-to's open state are kept (R9, D8).
   }
 
   function downloadRows(notImported: NotImportedRow[]) {
@@ -390,11 +431,6 @@ function CollectionImportFlow() {
     downloadNotImportedCsv(csv);
   }
 
-  const uploadErrorElement = uploadError && (
-    <p data-testid="import-upload-error" role="alert" className="text-sm text-danger">
-      {t(uploadError)}
-    </p>
-  );
   // A new mapping re-previews while step 1 stays on screen.
   const repreviewLoadingElement = previewMutation.isPending && (
     <p
@@ -433,18 +469,21 @@ function CollectionImportFlow() {
   );
 
   const step2Count = step2Rows.length;
-  const readyText = fill(t(plural(toImport, 'import.bar.readyOne', 'import.bar.readyOther')), {
-    count: formatCount(toImport),
-  });
-  const matchesStatus =
-    step2Count > 0
-      ? `${readyText} ${fill(
-          t(plural(step2Count, 'import.bar.notInCatalogOne', 'import.bar.notInCatalogOther')),
-          {
-            count: formatCount(step2Count),
-          },
-        )}`
-      : readyText;
+  // R24, R25: ready · not in the catalog · still need a decision; while columns are missing, how many.
+  const matchesStatus = mappingComplete
+    ? reviewBarStatus(
+        { ready: toImport, notInCatalog: step2Count, undecided: undecidedCount, isDesktop },
+        t,
+        formatCount,
+      )
+    : fill(t(plural(columnsMissing, 'import.bar.fieldsOne', 'import.bar.fieldsOther')), {
+        count: formatCount(columnsMissing),
+      });
+  const sourceText =
+    previewSource === 'spreadsheet'
+      ? t(IMPORT_SOURCE_LABEL_KEYS.spreadsheet)
+      : fill(t('import.source.from'), { source: t(IMPORT_SOURCE_LABEL_KEYS[previewSource]) });
+  const duplicateCount = preview?.summary.duplicateInFile ?? 0;
   const selectedText = fill(t(isDesktop ? 'import.count.desktop' : 'import.count.phone'), {
     count: formatCount(selectedCount),
     max: formatCount(IMPORT_MAX_SUBMISSIONS),
@@ -484,46 +523,29 @@ function CollectionImportFlow() {
 
       {step === 'upload' && (
         <>
-          <form
-            onSubmit={handleUpload}
+          <div
+            data-testid="import-start"
             hidden={previewMutation.isPending}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-6"
           >
-            <p className="text-sm text-[var(--color-neutral-600)]">{t('import.intro')}</p>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="import-file" className={labelClassName}>
-                {t('import.fileLabel')}
-              </label>
-              <input
-                id="import-file"
-                data-testid="import-file-input"
-                type="file"
-                accept=".csv,text/csv"
-                onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
-                  setUploadError(null);
-                }}
-                className="text-sm"
+            <p className="max-w-[70ch] text-sm text-[var(--color-neutral-600)]">{t('import.intro')}</p>
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
+              <ImportSourcePicker
+                value={source}
+                onChange={setSource}
+                howToOpen={howToOpen}
+                onHowToOpenChange={setHowToOpen}
               />
-              <p
-                data-testid="import-limits-hint"
-                className="text-[13px] text-[var(--color-neutral-600)]"
-              >
-                {t('import.limitsHint')}
-              </p>
+              <ImportFileField
+                file={file}
+                onFileChosen={handleFileChosen}
+                error={fileError}
+                reading={previewMutation.isPending}
+                onRead={handleRead}
+                isDesktop={isDesktop}
+              />
             </div>
-            <div>
-              <button
-                type="submit"
-                data-testid="import-upload-submit"
-                disabled={previewMutation.isPending}
-                className={primaryButtonClassName}
-              >
-                {t('import.previewButton')}
-              </button>
-            </div>
-            {uploadErrorElement}
-          </form>
+          </div>
 
           {previewMutation.isPending && (
             <div className="flex flex-col gap-4">
@@ -534,6 +556,7 @@ function CollectionImportFlow() {
               >
                 {t('import.previewing')}
               </p>
+              <ServerWakingNotice show={serverSlow} />
               <div
                 data-testid="import-loading-skeleton"
                 aria-hidden="true"
@@ -558,225 +581,213 @@ function CollectionImportFlow() {
         </>
       )}
 
-      {step === 'matches' && preview && (
+      {(step === 'matches' || step === 'own') && preview && (
         <>
-          {!allOwned && <ImportStepper steps={hasStep2 ? 3 : 2} current="matches" />}
-          <ImportMappingForm
-            key={`mapping-${previewVersion}`}
-            headers={preview.headers}
-            mapping={preview.mapping}
-            onApply={handleApplyMapping}
-            disabled={previewMutation.isPending}
-            defaultCurrency={fallbackCurrency}
-            onDefaultCurrencyChange={setChosenCurrency}
-          />
-          {repreviewLoadingElement}
-          {uploadErrorElement}
-
-          {allOwned ? (
-            <section
-              data-testid="import-all-owned"
-              role="status"
-              className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-neutral-100 p-4"
-            >
-              <h2
-                data-testid="import-all-owned-title"
-                className="text-[20px] font-normal [font-family:var(--font-heading)]"
+          {step === 'matches' && (
+            <>
+              {!allOwned && <ImportStepper steps={hasStep2 ? 3 : 2} current="matches" />}
+              <div
+                data-testid="import-file-line"
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm"
               >
-                {fill(
-                  t(
-                    plural(
-                      preview.summary.alreadyOwned,
-                      'import.allOwned.titleOne',
-                      'import.allOwned.titleOther',
-                    ),
-                  ),
-                  { count: formatCount(preview.summary.alreadyOwned) },
+                <span data-testid="import-file-name" className="font-medium [overflow-wrap:anywhere]">
+                  {file?.name}
+                </span>
+                <span aria-hidden="true" className="text-[var(--color-neutral-600)]">
+                  ·
+                </span>
+                <span data-testid="import-file-rows" className="tabular-nums text-[var(--color-neutral-600)]">
+                  {fill(t(plural(rows.length, 'import.file.rowsOne', 'import.file.rowsOther')), {
+                    count: formatCount(rows.length),
+                  })}
+                </span>
+                <span aria-hidden="true" className="text-[var(--color-neutral-600)]">
+                  ·
+                </span>
+                <span data-testid="import-file-source" className="text-[var(--color-neutral-600)]">
+                  {sourceText}
+                </span>
+                {duplicateCount > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--color-neutral-600)]">
+                      ·
+                    </span>
+                    <span data-testid="import-file-duplicates" className="tabular-nums text-[var(--color-neutral-600)]">
+                      {fill(t(plural(duplicateCount, 'import.review.duplicatesOne', 'import.review.duplicates')), {
+                        count: formatCount(duplicateCount),
+                      })}
+                    </span>
+                  </>
                 )}
-              </h2>
-              <p className="text-sm text-[var(--color-neutral-600)]">{t('import.allOwned.body')}</p>
-              {preview.summary.invalid > 0 && (
-                <div className="flex flex-col items-start gap-1">
-                  <p data-testid="import-all-owned-invalid" className="text-sm">
+                <button
+                  type="button"
+                  data-testid="import-choose-another"
+                  onClick={startOver}
+                  disabled={confirming}
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[13px] font-medium text-[var(--color-accent)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 md:min-h-0"
+                >
+                  {t('import.file.change')}
+                </button>
+              </div>
+              <ImportColumnsCard
+                key={`columns-${previewVersion}`}
+                headers={preview.headers}
+                rows={preview.rows}
+                mapping={preview.mapping}
+                onApply={handleApplyMapping}
+                applying={previewMutation.isPending}
+                error={columnsError}
+                isDesktop={isDesktop}
+                defaultCurrency={fallbackCurrency}
+                onDefaultCurrencyChange={setChosenCurrency}
+              />
+              {repreviewLoadingElement}
+              <ServerWakingNotice show={serverSlow} />
+
+              {mappingComplete && (
+                <>
+                  <ImportWarnings warnings={gradeWarnings} />
+                  <ImportDetailWarnings warnings={detailWarnings} />
+                </>
+              )}
+
+              {mappingComplete && allOwned && (
+                <section
+                  data-testid="import-all-owned"
+                  role="status"
+                  className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-neutral-100 p-4"
+                >
+                  <h2
+                    data-testid="import-all-owned-title"
+                    className="text-[20px] font-normal [font-family:var(--font-heading)]"
+                  >
                     {fill(
                       t(
                         plural(
-                          preview.summary.invalid,
-                          'import.allOwned.invalidOne',
-                          'import.allOwned.invalidOther',
+                          preview.summary.alreadyOwned,
+                          'import.allOwned.titleOne',
+                          'import.allOwned.titleOther',
                         ),
                       ),
-                      { count: formatCount(preview.summary.invalid) },
+                      { count: formatCount(preview.summary.alreadyOwned) },
                     )}
-                  </p>
-                  <button
-                    type="button"
-                    data-testid="import-all-owned-download"
-                    onClick={() =>
-                      downloadRows(
-                        rowsNotImported({
-                          rows,
-                          decisions,
-                          submittedLines: new Set(),
-                        }),
-                      )
-                    }
-                    className="text-[13px] text-[var(--color-accent)] underline-offset-4 hover:underline"
+                  </h2>
+                  <p className="text-sm text-[var(--color-neutral-600)]">{t('import.allOwned.body')}</p>
+                  {preview.summary.invalid > 0 && (
+                    <div className="flex flex-col items-start gap-1">
+                      <p data-testid="import-all-owned-invalid" className="text-sm">
+                        {fill(
+                          t(
+                            plural(
+                              preview.summary.invalid,
+                              'import.allOwned.invalidOne',
+                              'import.allOwned.invalidOther',
+                            ),
+                          ),
+                          { count: formatCount(preview.summary.invalid) },
+                        )}
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="import-all-owned-download"
+                        onClick={() =>
+                          downloadRows(
+                            rowsNotImported({
+                              rows,
+                              decisions,
+                              submittedLines: new Set(),
+                            }),
+                          )
+                        }
+                        className="text-[13px] text-[var(--color-accent)] underline-offset-4 hover:underline"
+                      >
+                        {t('import.download.link')}
+                      </button>
+                    </div>
+                  )}
+                  <Link
+                    href="/collection"
+                    data-testid="import-all-owned-collection-link"
+                    className="self-start text-[13px] text-[var(--color-accent)] underline-offset-4 hover:underline"
                   >
-                    {t('import.download.link')}
-                  </button>
-                </div>
-              )}
-              <Link
-                href="/collection"
-                data-testid="import-all-owned-collection-link"
-                className="self-start text-[13px] text-[var(--color-accent)] underline-offset-4 hover:underline"
-              >
-                {t('import.result.viewCollection')}
-              </Link>
-            </section>
-          ) : (
-            <>
-              <dl
-                data-testid="import-summary"
-                className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-[var(--color-divider)] py-4 sm:grid-cols-4"
-              >
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.matched')}</dt>
-                  <dd data-testid="import-summary-matched" className="text-[22px] tabular-nums">
-                    {preview.summary.matched}
-                  </dd>
-                </div>
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.alreadyOwned')}</dt>
-                  <dd
-                    data-testid="import-summary-already-owned"
-                    className="text-[22px] tabular-nums"
-                  >
-                    {preview.summary.alreadyOwned}
-                  </dd>
-                </div>
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.duplicate')}</dt>
-                  <dd data-testid="import-summary-duplicate" className="text-[22px] tabular-nums">
-                    {preview.summary.duplicateInFile}
-                  </dd>
-                </div>
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.ambiguous')}</dt>
-                  <dd data-testid="import-summary-ambiguous" className="text-[22px] tabular-nums">
-                    {preview.summary.ambiguous}
-                  </dd>
-                </div>
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.unmatched')}</dt>
-                  <dd data-testid="import-summary-unmatched" className="text-[22px] tabular-nums">
-                    {preview.summary.unmatched}
-                  </dd>
-                </div>
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.invalid')}</dt>
-                  <dd data-testid="import-summary-invalid" className="text-[22px] tabular-nums">
-                    {preview.summary.invalid}
-                  </dd>
-                </div>
-                <div className="flex flex-col">
-                  <dt className={labelClassName}>{t('import.summary.toImport')}</dt>
-                  <dd
-                    data-testid="import-summary-to-import"
-                    className="text-[22px] tabular-nums text-[var(--color-accent)]"
-                  >
-                    {toImport}
-                  </dd>
-                </div>
-                {preview.mapping.grade !== undefined && (
-                  <div className="flex flex-col">
-                    <dt className={labelClassName}>{t('import.summary.grades')}</dt>
-                    <dd data-testid="import-summary-grades" className="text-[22px] tabular-nums">
-                      {gradesToSet}
-                    </dd>
-                  </div>
-                )}
-                {detailsMapped && (
-                  <div className="flex flex-col">
-                    <dt className={labelClassName}>{t('import.summary.details')}</dt>
-                    <dd data-testid="import-summary-details" className="text-[22px] tabular-nums">
-                      {detailsToSet}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-              {willChangeCount > 0 && (
-                <p
-                  data-testid="import-will-change"
-                  role="status"
-                  className="rounded-[var(--radius-sm)] border border-accent-200 bg-accent-100 px-3 py-2 text-sm text-accent-700"
-                >
-                  {fill(t(plural(willChangeCount, 'import.willChangeOne', 'import.willChangeOther')), {
-                    count: formatCount(willChangeCount),
-                  })}
-                </p>
-              )}
-              {!fileHasUnmatched && (
-                <p
-                  data-testid="import-none-unmatched"
-                  className="text-sm text-[var(--color-neutral-600)]"
-                >
-                  {t('import.noneUnmatched')}
-                </p>
+                    {t('import.result.viewCollection')}
+                  </Link>
+                </section>
               )}
             </>
           )}
 
-          <ImportWarnings warnings={gradeWarnings} />
-          <ImportDetailWarnings warnings={detailWarnings} />
+          {mappingComplete && (
+            // Kept mounted (hidden) on step 2, so open sections, pages and find text survive Back.
+            <div hidden={step !== 'matches'}>
+              <ImportReviewSections
+                key={`sections-${previewVersion}`}
+                rows={preview.rows}
+                mapping={preview.mapping}
+                decisions={decisions}
+                onDecisionsChange={handleDecisionsChange}
+                warnings={preview.warnings}
+                fallbackCurrency={fallbackCurrency}
+                willChangeCoinIds={willChangeIds}
+                willChangeCount={stored !== null && detailsMapped ? willChangeCount : null}
+                isDesktop={isDesktop}
+                focusFirstHeading={focusSections}
+              />
+            </div>
+          )}
 
-          <ImportPreviewTable
-            key={`table-${previewVersion}`}
-            rows={preview.rows}
-            decisions={decisions}
-            onDecisionChange={handleDecisionChange}
-            warnings={preview.warnings}
-            fallbackCurrency={fallbackCurrency}
-            willChangeCoinIds={willChangeIds}
-          />
-          {pendingCapLink}
+          {step === 'matches' && (
+            <>
+              {pendingCapLink}
 
-          {allOwned ? (
-            <ImportSelectionBar key="nothing" status={t('import.bar.nothing')}>
-              <button
-                type="button"
-                data-testid="import-bar-import-another"
-                onClick={startOver}
-                className={barSecondaryClassName}
-              >
-                {t('import.result.importAnother')}
-              </button>
-            </ImportSelectionBar>
-          ) : (
-            <ImportSelectionBar key="matches" status={matchesStatus} alert={confirmErrorElement}>
-              <button
-                type="button"
-                data-testid="import-start-over"
-                onClick={startOver}
-                disabled={confirming}
-                className={barSecondaryClassName}
-              >
-                {t('import.startOver')}
-              </button>
-              {hasStep2 ? (
-                <button
-                  type="button"
-                  data-testid="import-next"
-                  onClick={goToOwn}
-                  className={barPrimaryClassName}
-                >
-                  {t('import.next')}
-                </button>
+              {!mappingComplete ? (
+                <ImportSelectionBar key="fields" status={matchesStatus}>
+                  <button
+                    type="button"
+                    data-testid="import-start-over"
+                    onClick={startOver}
+                    className={barSecondaryClassName}
+                  >
+                    {t('import.startOver')}
+                  </button>
+                </ImportSelectionBar>
+              ) : allOwned ? (
+                <ImportSelectionBar key="nothing" status={t('import.bar.nothing')}>
+                  <button
+                    type="button"
+                    data-testid="import-bar-import-another"
+                    onClick={startOver}
+                    className={barSecondaryClassName}
+                  >
+                    {t('import.result.importAnother')}
+                  </button>
+                </ImportSelectionBar>
               ) : (
-                confirmButton(hasSomethingToSend)
+                <ImportSelectionBar key="matches" status={matchesStatus} alert={confirmErrorElement}>
+                  <button
+                    type="button"
+                    data-testid="import-start-over"
+                    onClick={startOver}
+                    disabled={confirming}
+                    className={barSecondaryClassName}
+                  >
+                    {t('import.startOver')}
+                  </button>
+                  {hasStep2 ? (
+                    <button
+                      type="button"
+                      data-testid="import-next"
+                      onClick={goToOwn}
+                      className={barPrimaryClassName}
+                    >
+                      {t('import.next')}
+                    </button>
+                  ) : (
+                    confirmButton(hasSomethingToSend)
+                  )}
+                </ImportSelectionBar>
               )}
-            </ImportSelectionBar>
+            </>
           )}
         </>
       )}
@@ -865,6 +876,7 @@ function CollectionImportFlow() {
             onYearBlur={handleYearBlur}
           />
           {pendingCapLink}
+          <ServerWakingNotice show={serverSlow} />
           <ImportSelectionBar key="own" status={ownStatus} alert={confirmErrorElement}>
             <button
               type="button"
@@ -892,55 +904,65 @@ function CollectionImportFlow() {
             >
               {t('import.result.title')}
             </h2>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--color-divider)] py-4 md:grid-cols-4">
-              <div className="flex flex-col gap-0.5">
-                <dt className={labelClassName}>{t('import.result.imported')}</dt>
-                <dd data-testid="import-result-imported" className="text-[22px] tabular-nums">
+            {/* R30: the four counts as one line, then the checklists (R26–R31). */}
+            <p
+              data-testid="import-result-counts"
+              className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-y border-[var(--color-divider)] py-3 text-sm"
+            >
+              <span>
+                {t('import.result.imported')}{' '}
+                <span data-testid="import-result-imported" className="font-medium tabular-nums">
                   {formatCount(doneCounts.imported)}
-                </dd>
-                <dd className={`hidden md:block ${tileHintClassName}`}>
-                  {t('import.result.importedHint')}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className={labelClassName}>{t('import.result.submitted')}</dt>
-                <dd
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-[var(--color-neutral-600)]">
+                ·
+              </span>
+              <span>
+                {t('import.result.submitted')}{' '}
+                <span
                   data-testid="import-result-submitted"
-                  className="text-[22px] tabular-nums text-[var(--color-accent)]"
+                  className="font-medium tabular-nums text-[var(--color-accent)]"
                 >
                   {formatCount(doneCounts.submitted)}
-                </dd>
-                <dd className={`hidden md:block ${tileHintClassName}`}>
-                  {t('import.result.submittedHint')}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className={labelClassName}>{t('import.result.alreadyOwned')}</dt>
-                <dd data-testid="import-result-already-owned" className="text-[22px] tabular-nums">
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-[var(--color-neutral-600)]">
+                ·
+              </span>
+              <span>
+                {t('import.result.alreadyOwned')}{' '}
+                <span data-testid="import-result-already-owned" className="font-medium tabular-nums">
                   {formatCount(doneCounts.alreadyOwned)}
-                </dd>
+                </span>
                 {changedAtConfirm === 0 && (
-                  <dd
+                  <span
                     data-testid="import-result-already-owned-hint"
-                    className={`hidden md:block ${tileHintClassName}`}
+                    className={`hidden md:inline ${countHintClassName}`}
                   >
-                    {t('import.result.alreadyOwnedHint')}
-                  </dd>
+                    {' '}
+                    ({t('import.result.alreadyOwnedHint')})
+                  </span>
                 )}
                 {changedAtConfirm !== null && changedAtConfirm > 0 && (
-                  <dd data-testid="import-result-updated-hint" className={tileHintClassName}>
-                    {fill(t('import.result.updatedHint'), { count: formatCount(changedAtConfirm) })}
-                  </dd>
+                  <span data-testid="import-result-updated-hint" className={countHintClassName}>
+                    {' '}
+                    ({fill(t('import.result.updatedHint'), { count: formatCount(changedAtConfirm) })})
+                  </span>
                 )}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className={labelClassName}>{t('import.result.skippedOthers')}</dt>
-                <dd data-testid="import-result-skipped-others" className="text-[22px] tabular-nums">
+              </span>
+              <span aria-hidden="true" className="text-[var(--color-neutral-600)]">
+                ·
+              </span>
+              <span>
+                {t('import.result.skippedOthers')}{' '}
+                <span data-testid="import-result-skipped-others" className="font-medium tabular-nums">
                   {formatCount(doneCounts.skipped)}
-                </dd>
-                <dd className={tileHintClassName}>{t('import.result.skippedOthersHint')}</dd>
-              </div>
-            </dl>
+                </span>
+              </span>
+            </p>
+
+            <ImportChecklistSuggestions isDesktop={isDesktop} />
 
             {doneCounts.skipped > 0 && (
               <div className="flex flex-col gap-2">
