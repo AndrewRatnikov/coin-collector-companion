@@ -11,7 +11,7 @@
  *
  * Every other e2e suite runs with the cache off (support/public-cache-off.js); this one turns it on. Suites run in
  * parallel against one database, so every exact check is scoped to this suite's own rows (a unique country and set
- * name token), table-wide numbers (`counts` on GET /sets/public) are left out of the comparisons, and so is
+ * name token), table-wide values (`counts` on GET /sets/public, the facets' `countries`) are left out of the comparisons, and so is
  * `melt` (another suite's spot price rows can become the latest between two reads; the unit spec
  * public-routes-cache.spec.ts compares melt). Rows are deleted in afterAll.
  */
@@ -69,9 +69,13 @@ function get(app: NestExpressApplication, path: string, headers: Record<string, 
     .set({ 'X-Forwarded-For': nextIp(), ...headers });
 }
 
+// Other suites' rows come and go in these between two reads: `counts` (GET /sets/public) and the
+// facets' `countries` cover every row; `melt` follows the latest spot price row.
+const TABLE_WIDE_KEYS = new Set(['melt', 'counts', 'countries']);
+
 /** The body without what other suites can change between two reads (see the header). */
 function comparable(body: unknown): unknown {
-  return JSON.parse(JSON.stringify(body), (key, value) => (key === 'melt' || key === 'counts' ? undefined : value));
+  return JSON.parse(JSON.stringify(body), (key, value) => (TABLE_WIDE_KEYS.has(key) ? undefined : value));
 }
 
 describe('Public cache (e2e)', () => {
