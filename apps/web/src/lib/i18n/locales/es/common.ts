@@ -16,7 +16,7 @@ const common: Record<keyof typeof enCommon, string> = {
   'nav.glossary': 'Glosario',
   'nav.settings': 'Configuración',
   'nav.admin': 'Administración',
-  'nav.importCollection': 'Importar desde CSV',
+  'nav.importCollection': 'Importar tu colección',
   'nav.mySets': 'Mis colecciones',
   'nav.checklists': 'Listas de control',
   'nav.createAccount': 'Crear cuenta',

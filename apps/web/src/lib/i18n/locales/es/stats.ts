@@ -127,6 +127,8 @@ const stats: Record<keyof typeof enStats, string> = {
   'stats.smallMetals': 'Por metal: {list}.',
   'stats.smallGraded': 'Con conservación indicada: {n} de {total}.',
   'stats.smallNote': 'Los gráficos aparecen cuando tengas {n} monedas.',
+  'stats.importLine': '¿Tienes monedas en una hoja de cálculo u otra app?',
+  'stats.importLink': 'Impórtalas',
 };
 
 export default stats;
