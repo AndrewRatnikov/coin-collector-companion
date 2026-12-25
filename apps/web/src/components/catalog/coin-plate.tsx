@@ -6,7 +6,11 @@ import { formatCoinLabel, type CatalogCoin, type CoinSide } from '@coin-collecto
 import { Badge } from '@/components/ui/badge';
 import { CoinPair } from '@/components/ui/coin-pair';
 import { ZoomIcon } from '@/components/ui/icons';
-import { CoinLightbox, formatSideCaption } from '@/components/catalog/coin-lightbox';
+import {
+  CoinLightbox,
+  formatExamplePhotoNote,
+  formatSideCaption,
+} from '@/components/catalog/coin-lightbox';
 import { getCombinedPhoto, getFrontSide, getSideCaption, hasSidePhoto } from '@/lib/coin-sides';
 import { fill } from '@/lib/fill-template';
 import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
@@ -21,7 +25,8 @@ export interface CoinPlateProps {
 
 /**
  * The coin page plate: a 5:4 box with the coin's swappable pair, the key-date badge, the
- * magnifier that opens the lightbox on the side in front, and a caption for that side.
+ * magnifier that opens the lightbox on the side in front, and a caption for that side (with
+ * "Example photo: …" first when the photo shows another coin of the design).
  * The swap is this page's own state (never stored); the lightbox never changes it.
  */
 export function CoinPlate({ coin, owned, photoReportLink }: CoinPlateProps) {
@@ -54,6 +59,7 @@ export function CoinPlate({ coin, owned, photoReportLink }: CoinPlateProps) {
     ? t('coinDetail.viewBothLarger')
     : t(front === 'obverse' ? 'coinDetail.viewObverseLarger' : 'coinDetail.viewReverseLarger');
   const attribution = formatSideCaption(t, getSideCaption(coin, front));
+  const exampleNote = formatExamplePhotoNote(t, coin, front);
 
   function closeLightbox() {
     setLightboxSide(null);
@@ -99,6 +105,11 @@ export function CoinPlate({ coin, owned, photoReportLink }: CoinPlateProps) {
           </button>
         </div>
         <figcaption data-testid="coin-detail-caption" className="text-xs text-neutral-700">
+          {exampleNote !== null && (
+            <p data-testid="coin-detail-example-photo" className="text-text">
+              {exampleNote}
+            </p>
+          )}
           {attribution !== null ? (
             <p data-testid="coin-detail-attribution">
               {attribution}

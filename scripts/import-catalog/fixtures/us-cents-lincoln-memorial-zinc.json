@@ -31,6 +31,38 @@
     "weightG": 2.5,
     "material": "Copper-plated zinc (97.5% zinc, 2.5% copper)"
   },
+  "designs": [
+    {
+      "name": "Lincoln Memorial cent",
+      "years": {
+        "from": 1959,
+        "to": 2008
+      },
+      "note": "A 2005-D cent (D under the date), United States Mint photo of an uncirculated coin. The design is the same on bronze (1959-1982) and copper-plated zinc (1982-2008) cents, so both files share this pair. Obverse: https://commons.wikimedia.org/wiki/File:2005_Penny_Obv_Unc_D.png Reverse: https://commons.wikimedia.org/wiki/File:2005_Penny_Rev_Unc_D.png",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/2005_Penny_Obv_Unc_D.png/500px-2005_Penny_Obv_Unc_D.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "United States Mint",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 2005,
+          "mintMark": "D"
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/2005_Penny_Rev_Unc_D.png/500px-2005_Penny_Rev_Unc_D.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "United States Mint",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 2005,
+          "mintMark": "D"
+        }
+      }
+    }
+  ],
   "coins": [
     {
       "year": 1982,

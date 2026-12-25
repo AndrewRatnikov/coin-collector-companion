@@ -20,6 +20,10 @@ function desiredRow(overrides: Partial<DesiredCoinRow> = {}): DesiredCoinRow {
     reverseImageUrl: null,
     reverseImageSource: null,
     reverseImageLicense: null,
+    obverseImageYear: null,
+    obverseImageMintMark: null,
+    reverseImageYear: null,
+    reverseImageMintMark: null,
     combinedImageUrl: null,
     combinedImageSource: null,
     combinedImageLicense: null,
@@ -252,7 +256,7 @@ describe('planCoinImport', () => {
     expect(plan.conflicts).toEqual([]);
   });
 
-  it('does not mutate its inputs and returns only the 26 write columns for creates', () => {
+  it('does not mutate its inputs and returns only the 30 write columns for creates', () => {
     const desired = [desiredRow({ name: 'A' }), desiredRow({ name: 'B' })];
     const existing = [existingRow({ name: 'Old' })];
     const desiredCopy = structuredClone(desired);
@@ -277,6 +281,10 @@ describe('planCoinImport', () => {
         'reverseImageUrl',
         'reverseImageSource',
         'reverseImageLicense',
+        'obverseImageYear',
+        'obverseImageMintMark',
+        'reverseImageYear',
+        'reverseImageMintMark',
         'combinedImageUrl',
         'combinedImageSource',
         'combinedImageLicense',

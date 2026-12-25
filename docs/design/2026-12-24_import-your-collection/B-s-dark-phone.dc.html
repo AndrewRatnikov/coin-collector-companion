@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B state: review page, dark theme, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.pill{display:flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--n4);border-radius:4px;background:var(--card);font:inherit;font-size:14px;color:var(--text);width:100%;text-align:left}.pick{border:2px solid var(--a7);background:var(--a1)}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:390px;min-height:1500px">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 140px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl">Step 1 of 3 · <span class="nw">Review</span></p>
+<h1 style="font-size:28px">Import your collection</h1>
+<p class="xs muted">my-coins.csv · <span class="mono">1,840</span> rows · <span class="nw">from OpenNumismat</span></p>
+<section aria-labelledby="pc" class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px"><h2 id="pc" style="font-size:19px">Columns</h2><span class="xs" style="color:var(--ok)">✓ <span class="nw">All needed found</span></span><span style="flex:1"></span><button type="button" class="btn btnt nw" aria-expanded="false" style="padding:0">Change</button></div>
+<p class="xs" style="line-height:1.7"><b>Country</b> <span class="mono muted">USA · Ukraine</span> · <b>Denomination</b> <span class="mono muted">Cent · Dollar</span> · <b>Year</b> <span class="mono muted">1922 · 1955</span> · <b>Mint mark</b> <span class="mono muted">D · S</span> · <span class="muted nw">+2 optional</span></p>
+</section>
+<section aria-labelledby="pd" style="display:flex;flex-direction:column;gap:10px">
+<button type="button" class="sech" aria-expanded="true" style="border-top:1px solid var(--div)"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><h2 id="pd" class="nw" style="font-size:20px;flex:1">Needs your decision</h2><span class="cnt cnta">12</span></button>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+<li class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span style="font-weight:500">USA · Cent · 1922</span><span class="xs mono muted">Line 14</span></div>
+<div role="radiogroup" aria-label="Line 14" style="display:flex;flex-direction:column;gap:6px"><button type="button" role="radio" aria-checked="false" class="pill">1922 D</button><button type="button" role="radio" aria-checked="false" class="pill">1922 No D</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="xs muted nw">7 more rows say the same.</span><button type="button" class="btn btnt">Skip</button></div>
+</li>
+<li class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span style="font-weight:500">USA · Cent · 1955</span><span class="xs mono muted">Line 87</span></div>
+<div role="radiogroup" aria-label="Line 87" style="display:flex;flex-direction:column;gap:6px"><button type="button" role="radio" aria-checked="true" class="pill pick">✓ 1955, no mint mark</button><button type="button" role="radio" aria-checked="false" class="pill">1955 Doubled Die</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><a href="#" class="xs nw">Use it for the 3 rows like this</a><button type="button" class="btn btnt">Undo</button></div>
+</li>
+<li class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span style="font-weight:500">USA · Dollar · 1921</span><span class="xs mono muted">Line 211</span></div>
+<div role="radiogroup" aria-label="Line 211" style="display:flex;flex-direction:column;gap:6px"><button type="button" role="radio" aria-checked="false" class="pill">1921 Morgan</button><button type="button" role="radio" aria-checked="false" class="pill">1921 Peace</button></div>
+</li>
+</ul>
+<button type="button" class="btn btnt nw" style="align-self:flex-start;padding:0">Show 9 more</button>
+</section>
+<div>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div)"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1" class="nw">Can’t be read</span><span class="cnt">4</span></button>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div)"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1">Not in the catalog</span><span class="cnt">40</span></button>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div)"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1" class="nw">Ready to import</span><span class="cnt">1,702</span></button>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div);border-bottom:1px solid var(--div)"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1">Already owned <span class="xs muted nw">· 3 will change</span></span><span class="cnt">82</span></button>
+</div>
+<p class="xs muted nw">Open a section to see its rows, 50 at a time.</p>
+</main>
+<div class="bar" style="flex-wrap:wrap"><span role="status" style="flex:1 1 100%" class="xs"><span class="mono">1,703</span> ready · <span class="mono">40</span> not in catalog · <b class="nw">11 need a decision</b></span><a href="#" class="btn baro">Start over</a><a href="#" class="btn barp" style="flex:1">Next: your own coins</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'dark', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

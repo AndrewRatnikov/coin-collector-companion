@@ -64,6 +64,7 @@ const catalog = {
   'coinDetail.viewReverseLarger': 'View reverse larger',
   'coinDetail.viewBothLarger': 'View both sides larger',
   'coinDetail.imagesAttributionPrefix': 'Images:',
+  'coinDetail.examplePhoto': 'Example photo: {coin}',
   'coinDetail.noSidePhoto': 'No photo of this side yet.',
   'coinDetail.lightboxLabelObverse': 'Obverse, {coin}',
   'coinDetail.lightboxLabelReverse': 'Reverse, {coin}',

@@ -91,6 +91,13 @@ export interface CatalogCoin {
   reverseImageUrl: string | null;
   reverseImageSource: string | null;
   reverseImageLicense: string | null;
+  // The year and mint mark of the coin a side's photo shows, when the catalog records it (a
+  // design's shared example photo always does). Null or absent year: the photo is taken to show
+  // this coin. Mint mark '' = no mark. Optional, so a response from an API without them fits.
+  obverseImageYear?: number | null;
+  obverseImageMintMark?: string | null;
+  reverseImageYear?: number | null;
+  reverseImageMintMark?: string | null;
   // One photo showing both sides; counts only when the coin has no per-side photo.
   combinedImageUrl: string | null;
   combinedImageSource: string | null;

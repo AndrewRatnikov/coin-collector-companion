@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B state: everything already owned, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.f{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--div)}.f select{height:44px;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:390px;min-height:820px">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 140px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl">Review</p>
+<h1 style="font-size:28px">Import your collection</h1>
+<p class="xs muted">collection-export.csv · <span class="mono">300</span> rows · <span class="nw">A spreadsheet</span></p>
+<section class="card" style="padding:12px 14px;display:flex;align-items:center;gap:8px"><h2 style="font-size:19px">Columns</h2><span class="xs" style="color:var(--ok)">✓ <span class="nw">All needed found</span></span><span style="flex:1"></span><button type="button" class="btn btnt" style="padding:0">Change</button></section>
+<div class="card" role="status" style="padding:16px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:21px">All 300 rows are already in your collection</h2><p class="sm">Nothing to import.</p><a href="#" class="sm">View your collection</a></div>
+<div><button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div);border-bottom:1px solid var(--div);"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1">Already owned</span><span class="cnt">300</span></button>
+</div>
+</main>
+<div class="bar"><span style="flex:1" class="xs">Nothing to import</span><a href="#" class="btn barp">Import another file</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":390,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: done, checklists first, desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.ck{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--div);border-radius:7px;background:var(--card)}.st dd{margin:0}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="min-height:1080px">
+<header class="navd"><span class="logo"></span><nav aria-label="Main" style="display:flex;gap:24px;font-size:14px"><span>My sets</span><span>Catalog</span><span style="font-weight:600">Collection</span><span>Want list</span></nav><span style="flex:1"></span><span class="btn btnp" style="min-height:36px">Quick add</span></header>
+<main style="max-width:1120px;margin:0 auto;padding:32px 40px 60px;display:flex;flex-direction:column;gap:24px">
+<h1 style="font-size:40px">Import your collection</h1>
+<div style="display:flex;flex-direction:column;gap:6px"><h2 tabindex="-1" style="font-size:32px">Import complete</h2>
+<dl class="st sm" style="display:flex;gap:22px;flex-wrap:wrap;margin:0"><div style="display:flex;gap:6px"><dt class="muted">Imported</dt><dd class="mono">1,714</dd></div><div style="display:flex;gap:6px"><dt class="muted">Added as your coins</dt><dd class="mono" style="color:var(--a7)">38</dd></div><div style="display:flex;gap:6px"><dt class="muted">Already owned</dt><dd class="mono">82</dd></div><div style="display:flex;gap:6px"><dt class="muted">Skipped</dt><dd class="mono">0</dd></div></dl></div>
+<section aria-labelledby="dck" style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 id="dck" class="nw" style="font-size:28px">Your coins already start 5 checklists</h2><p class="sm muted nw">Start one to see exactly which coins are missing. Ownership carries across sets.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+<article class="ck"><h3 style="font-size:20px">Jefferson Nickels 1938-2025</h3><p class="sm nw">You own <b class="mono">61</b> of <span class="mono">194</span></p><div class="prog" aria-hidden="true"><i style="width:31%"></i></div><a href="#" class="btn btnp" style="align-self:flex-start">Start this set</a></article>
+<article class="ck"><h3 style="font-size:20px">Lincoln Wheat Cents</h3><p class="sm nw">You own <b class="mono">38</b> of <span class="mono">142</span></p><div class="prog" aria-hidden="true"><i style="width:27%"></i></div><a href="#" class="btn btno" style="align-self:flex-start">Start this set</a></article>
+<article class="ck"><h3 style="font-size:20px">Morgan Dollars 1878-1921</h3><p class="sm nw">You own <b class="mono">12</b> of <span class="mono">95</span></p><div class="prog" aria-hidden="true"><i style="width:13%"></i></div><a href="#" class="btn btno" style="align-self:flex-start">Start this set</a></article>
+<article class="ck"><h3 style="font-size:20px">Silver Roosevelt Dimes 1946-1964</h3><p class="sm nw">You own <b class="mono">9</b> of <span class="mono">48</span></p><div class="prog" aria-hidden="true"><i style="width:19%"></i></div><a href="#" class="btn btno" style="align-self:flex-start">Start this set</a></article>
+<article class="ck"><h3 style="font-size:20px">50 State Quarters</h3><p class="sm nw">You own <b class="mono">47</b> of <span class="mono">100</span> · already in your sets</p><div class="prog" aria-hidden="true"><i style="width:47%"></i></div><a href="#" class="btn btnt nw" style="align-self:flex-start;padding:0">Open your set</a></article>
+</div>
+</section>
+<section class="card" style="padding:18px;display:flex;align-items:center;gap:16px"><div style="flex:1"><h3 style="font-size:20px">7 rows were not imported</h3><p class="xs muted">Not selected, invalid, ambiguous or skipped. The file has your original columns plus a Reason column.</p></div><a href="#" class="btn btno">Download rows not imported</a></section>
+<div style="display:flex;gap:16px;align-items:center"><a href="#" class="btn btno">View your collection</a><a href="#">My submissions</a><a href="#">Import another file</a></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

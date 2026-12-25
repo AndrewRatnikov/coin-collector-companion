@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: done, checklists first, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.ck{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--div);border-radius:7px;background:var(--card)}.st dd{margin:0}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:390px;min-height:1350px">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px">
+<h1 tabindex="-1" style="font-size:28px">Import complete</h1>
+<dl class="st sm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0"><div style="display:flex;justify-content:space-between"><dt class="muted">Imported</dt><dd class="mono">1,714</dd></div><div style="display:flex;justify-content:space-between"><dt class="muted">Your coins</dt><dd class="mono" style="color:var(--a7)">38</dd></div><div style="display:flex;justify-content:space-between"><dt class="muted">Already owned</dt><dd class="mono">82</dd></div><div style="display:flex;justify-content:space-between"><dt class="muted">Skipped</dt><dd class="mono">0</dd></div></dl>
+<section aria-labelledby="pck" style="display:flex;flex-direction:column;gap:10px">
+<h2 id="pck" class="nw" style="font-size:22px">Your coins already start 5 checklists</h2>
+<p class="xs muted nw">Start one to see exactly which coins are missing.</p>
+<article class="ck"><h3 style="font-size:19px">Jefferson Nickels 1938-2025</h3><p class="sm nw">You own <b class="mono">61</b> of <span class="mono">194</span></p><div class="prog" aria-hidden="true"><i style="width:31%"></i></div><a href="#" class="btn btnp">Start this set</a></article>
+<article class="ck"><h3 style="font-size:19px">Lincoln Wheat Cents</h3><p class="sm nw">You own <b class="mono">38</b> of <span class="mono">142</span></p><div class="prog" aria-hidden="true"><i style="width:27%"></i></div><a href="#" class="btn btno">Start this set</a></article>
+<article class="ck"><h3 style="font-size:19px">Morgan Dollars 1878-1921</h3><p class="sm nw">You own <b class="mono">12</b> of <span class="mono">95</span></p><div class="prog" aria-hidden="true"><i style="width:13%"></i></div><a href="#" class="btn btno">Start this set</a></article>
+<button type="button" class="btn btnt nw" style="align-self:flex-start;padding:0">Show 2 more checklists</button>
+</section>
+<section class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px">7 rows were not imported</h3><p class="xs muted">Not selected, invalid, ambiguous or skipped. The file has your original columns plus a Reason column.</p><a href="#" class="btn btno" style="align-self:flex-start">Download rows not imported</a></section>
+<a href="#" class="btn btno">View your collection</a>
+<div style="display:flex;gap:16px;justify-content:center"><a href="#">My submissions</a><a href="#">Import another file</a></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

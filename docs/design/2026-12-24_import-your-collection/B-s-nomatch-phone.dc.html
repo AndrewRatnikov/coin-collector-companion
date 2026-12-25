@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B state: nothing matched, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/02e502c6a9aaccc61af1ac89213a8066">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.f{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--div)}.f select{height:44px;border:1px solid var(--n4);border-radius:4px;background:var(--card);color:var(--text);padding:0 10px;font:inherit}</style>
+</helmet>
+<div class="root {{theme}} {{newMark}}" style="width:390px;min-height:880px">
+<header class="nav"><span class="logo"></span><span style="font-size:16px;font-weight:500">Collection</span></header>
+<main style="padding:16px 16px 140px;display:flex;flex-direction:column;gap:14px">
+<p class="lbl">Step 1 of 3 · Review</p>
+<h1 style="font-size:28px">Import your collection</h1>
+<p class="xs muted">world-coins.csv · <span class="mono">260</span> rows · <span class="nw">from Colnect</span></p>
+<section class="card" style="padding:12px 14px;display:flex;align-items:center;gap:8px"><h2 style="font-size:19px">Columns</h2><span class="xs" style="color:var(--ok)">✓ <span class="nw">All needed found</span></span><span style="flex:1"></span><button type="button" class="btn btnt" style="padding:0">Change</button></section>
+<div class="note" role="status"><b class="nw">None of your rows matched a catalog coin.</b> <span class="nw">You can add up to 200 of them as your own coins in the next step: owned at once, private to you until a reviewer adds them to the catalog.</span></div>
+<div><button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div);"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1">Not in the catalog</span><span class="cnt">255</span></button>
+<button type="button" class="sech" aria-expanded="false" style="border-top:1px solid var(--div);border-bottom:1px solid var(--div);"><svg class="ic" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span style="font-weight:500;flex:1"><span class="nw">Can’t be read</span></span><span class="cnt">5</span></button>
+</div>
+</main>
+<div class="bar" style="flex-wrap:wrap"><span role="status" style="flex:1 1 100%" class="xs"><span class="mono">0</span> ready · <span class="mono">255</span> not in catalog</span><a href="#" class="btn baro">Start over</a><a href="#" class="btn barp" style="flex:1">Next: your own coins</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"markNew":{"editor":"boolean","default":false},"$preview":{"width":390,"height":880}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', newMark: (this.props.markNew ?? false) ? 'marknew' : '' };
+}
+}
+</script>
+</body>
+</html>

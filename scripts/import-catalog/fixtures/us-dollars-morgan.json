@@ -39,6 +39,38 @@
       "1893-S"
     ]
   },
+  "designs": [
+    {
+      "name": "Morgan dollar",
+      "years": {
+        "from": 1878,
+        "to": 1921
+      },
+      "note": "An 1880-S dollar graded MS63 by PCGS (S above \"DO\" of DOLLAR), photographed by Brandon Grossardt. Obverse: https://commons.wikimedia.org/wiki/File:Morgan_Dollar_1880S_Obverse.png Reverse: https://commons.wikimedia.org/wiki/File:Morgan_Dollar_1880S_Reverse.png",
+      "obverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Morgan_Dollar_1880S_Obverse.png/500px-Morgan_Dollar_1880S_Obverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Brandon Grossardt",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1880,
+          "mintMark": "S"
+        }
+      },
+      "reverseImage": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Morgan_Dollar_1880S_Reverse.png/500px-Morgan_Dollar_1880S_Reverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "source": "Brandon Grossardt",
+        "license": "Public domain",
+        "copyrighted": false,
+        "attributionRequired": false,
+        "shows": {
+          "year": 1880,
+          "mintMark": "S"
+        }
+      }
+    }
+  ],
   "coins": [
     {
       "year": 1878,
