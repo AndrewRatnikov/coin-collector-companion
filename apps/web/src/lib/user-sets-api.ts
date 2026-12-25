@@ -1,5 +1,6 @@
 import type {
   ApplySetSourceUpdatesRequest,
+  ChecklistProgressItem,
   CoinGrade,
   CreateSetRequestBody,
   GapViewResponse,
@@ -30,6 +31,11 @@ export async function getWantList(): Promise<WantListResponse> {
 /** Which coins each of the caller's sets holds (coin ids only). */
 export async function getSetMemberships(): Promise<SetMembership[]> {
   return apiFetch<SetMembership[]>('/sets/memberships');
+}
+
+/** The curated checklists the caller owns coins of (the import's Done step only). */
+export async function getChecklistProgress(): Promise<ChecklistProgressItem[]> {
+  return apiFetch<ChecklistProgressItem[]>('/sets/checklist-progress');
 }
 
 export async function createSet(body: CreateSetRequestBody): Promise<UserSetSummary> {

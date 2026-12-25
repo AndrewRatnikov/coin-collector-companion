@@ -385,14 +385,14 @@ export function importDoneCounts(response: ImportConfirmResponse): ImportDoneCou
   };
 }
 
-/** Counts and chosen country names only (never file content or ids). */
+/** Counts and chosen country names only (never file content or ids). The page adds `source`. */
 export function buildImportConfirmedEvent(input: {
   rows: readonly ImportPreviewRow[];
   decisions: ImportDecisions;
   coinIds: readonly string[];
   submissions: readonly ImportConfirmSubmission[];
   response: ImportConfirmResponse;
-}): AnalyticsEvents['collection_import_confirmed'] {
+}): Omit<AnalyticsEvents['collection_import_confirmed'], 'source'> {
   const submittedLines = new Set(input.submissions.map((s) => s.line));
   const skippedLines = new Set(input.response.skipped.map((s) => s.line));
 

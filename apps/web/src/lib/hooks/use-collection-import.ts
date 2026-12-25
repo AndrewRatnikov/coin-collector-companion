@@ -4,6 +4,7 @@ import type {
   ImportConfirmRequest,
   ImportConfirmResponse,
   ImportPreviewResponse,
+  ImportSource,
 } from '@coin-collector/shared';
 import { track } from '@/lib/analytics';
 import { ApiError } from '@/lib/api-client';
@@ -15,9 +16,11 @@ export function usePreviewImport() {
   return useMutation<
     ImportPreviewResponse,
     ApiError,
-    { file: File; mapping?: ImportColumnMapping }
+    { file: File; mapping?: ImportColumnMapping; source?: ImportSource }
   >({
-    mutationFn: ({ file, mapping }) => previewImport(file, mapping),
+    // A third argument only when there is a source, so a preview without one calls exactly as before.
+    mutationFn: ({ file, mapping, source }) =>
+      source === undefined ? previewImport(file, mapping) : previewImport(file, mapping, source),
   });
 }
 

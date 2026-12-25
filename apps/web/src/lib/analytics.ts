@@ -2,7 +2,7 @@
 // talks to the PostHog SDK; everything else calls `track()`. Users are never identified, nothing is
 // written to browser storage, and every event URL keeps only the allow-listed query keys.
 import type { CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
-import type { DataReportCategory } from '@coin-collector/shared';
+import type { DataReportCategory, ImportSource } from '@coin-collector/shared';
 
 export type AnalyticsRegion = 'eu' | 'us';
 
@@ -29,6 +29,8 @@ export interface AnalyticsEvents {
     unmatched: number;
     skipped: number;
     countries: string[];
+    /** Where the list came from (the source sent with the applied preview). */
+    source: ImportSource;
   };
   /** One report a collector sent (201 only): the category, never the note, link, value or coin. */
   data_report_sent: { category: DataReportCategory };
