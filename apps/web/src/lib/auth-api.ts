@@ -1,6 +1,15 @@
 import type { AccountSignInMethods, Role } from '@coin-collector/shared';
-import { apiFetch } from './api-client';
-import { clearStoredToken, setStoredToken } from './auth-token';
+import { ApiError, apiFetch } from './api-client';
+import { getStoredToken } from './auth-token';
+import {
+  clearLogoutPending,
+  endSession,
+  isLogoutPending,
+  markLogoutPending,
+  startSession,
+} from './session';
+
+const LOGOUT_TIMEOUT_MS = 5000;
 
 export interface LoginCredentials {
   email: string;
@@ -32,7 +41,7 @@ export async function login(credentials: LoginCredentials): Promise<AuthResponse
     method: 'POST',
     body: JSON.stringify(credentials),
   });
-  setStoredToken(response.accessToken);
+  startSession(response.accessToken);
   return response;
 }
 
@@ -103,16 +112,47 @@ export async function refreshAccessToken(): Promise<AuthResponse> {
     { method: 'POST' },
     { skipAuthRedirectOn401: true },
   );
-  setStoredToken(response.accessToken);
+  startSession(response.accessToken);
   return response;
 }
 
-// POST /auth/logout (backlog_password-management.md Step 2, task 2.11). Awaited, not
-// fire-and-forget, so the server-side revocation actually completes before local state
-// clears.
+function postLogout(): Promise<void> {
+  return apiFetch<void>('/auth/logout', { method: 'POST' }, { skipAuthRedirectOn401: true });
+}
+
+// POST /auth/logout (backlog_password-management.md Step 2, task 2.11). Waits for the server to
+// revoke the refresh token, but at most 5 seconds: signing out must also work with no connection.
+// Without an answer the revocation is left for sendPendingLogout(). Never rejects.
 export async function logout(): Promise<void> {
-  await apiFetch<void>('/auth/logout', { method: 'POST' }, { skipAuthRedirectOn401: true });
-  clearStoredToken();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('Logout timed out')), LOGOUT_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([postLogout(), timeout]);
+  } catch {
+    markLogoutPending();
+  } finally {
+    clearTimeout(timer);
+  }
+  await endSession();
+}
+
+// Sends the logout that an earlier logout() couldn't. Only while signed out: after a new sign-in
+// the refresh cookie belongs to the new session. Never rejects.
+export async function sendPendingLogout(): Promise<void> {
+  if (!isLogoutPending()) return;
+  if (getStoredToken()) {
+    clearLogoutPending();
+    return;
+  }
+  try {
+    await postLogout();
+    clearLogoutPending();
+  } catch (error) {
+    // A 4xx is an answer too: there is no session left to revoke.
+    if (error instanceof ApiError && error.status < 500) clearLogoutPending();
+  }
 }
 
 export interface ForgotPasswordResponse {
@@ -130,12 +170,12 @@ export async function forgotPassword(email: string): Promise<ForgotPasswordRespo
 }
 
 // POST /auth/reset-password (task 3.6). The API logs out every session for the account on
-// success, so any access token stored in this browser is cleared too.
+// success, so the session in this browser ends too, with its saved want lists.
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   await apiFetch<void>(
     '/auth/reset-password',
     { method: 'POST', body: JSON.stringify({ token, newPassword }) },
     { skipAuthRedirectOn401: true },
   );
-  clearStoredToken();
+  await endSession();
 }

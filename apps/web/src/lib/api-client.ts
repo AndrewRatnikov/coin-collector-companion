@@ -1,4 +1,6 @@
-import { clearStoredToken, getStoredToken, setStoredToken } from './auth-token';
+import { getStoredToken, setStoredToken } from './auth-token';
+import { currentAccountId } from './quick-add-recent-sets';
+import { endSession } from './session';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const REQUEST_TIMEOUT_MS = 75_000; // Render cold start is ~30-60s (SD §6)
@@ -49,22 +51,68 @@ function isColdStartFailure(error: unknown): boolean {
 
 // One-shot silent refresh: POST /auth/refresh directly via fetchWithTimeout (not through
 // auth-api.ts's refreshAccessToken(), to avoid a circular import between the two modules).
-// Returns the new access token on success, or null on any failure — never throws.
-async function attemptSilentRefresh(): Promise<string | null> {
-  try {
-    const response = await fetchWithTimeout(`${API_BASE_URL}${REFRESH_PATH}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-    });
-    if (!response.ok) {
-      return null;
-    }
-    const body = (await response.json()) as { accessToken: string };
-    setStoredToken(body.accessToken);
-    return body.accessToken;
-  } catch {
+// Returns the new access token, or null only when the server rejects the session (401/403).
+// Anything else (no connection, a timeout, a 5xx) says nothing about the session, so it throws.
+async function attemptSilentRefresh(staleToken: string): Promise<string | null> {
+  const response = await fetchWithTimeout(`${API_BASE_URL}${REFRESH_PATH}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (response.status === 401 || response.status === 403) {
     return null;
   }
+  const body = response.ok
+    ? ((await response.json().catch(() => null)) as { accessToken?: unknown } | null)
+    : null;
+  const accessToken = body?.accessToken;
+  if (typeof accessToken !== 'string' || accessToken === '') {
+    throw new ApiError(response.status >= 500 ? response.status : 503, 'Could not refresh the session');
+  }
+  // A late answer must not replace the token of a newer sign-in, or undo a sign-out.
+  if (getStoredToken() === staleToken) {
+    setStoredToken(accessToken);
+  }
+  return accessToken;
+}
+
+let refreshInFlight: { staleToken: string; result: Promise<string | null> } | null = null;
+
+// One refresh at a time: the API rotates the refresh token and treats a reused one as theft, so
+// parallel refreshes could revoke the session. Calls with the same expired token share one.
+async function refreshOnce(staleToken: string): Promise<string | null> {
+  while (refreshInFlight && refreshInFlight.staleToken !== staleToken) {
+    await refreshInFlight.result.catch(() => null);
+  }
+  if (!refreshInFlight) {
+    const flight = { staleToken, result: attemptSilentRefresh(staleToken) };
+    const clear = () => {
+      if (refreshInFlight === flight) refreshInFlight = null;
+    };
+    refreshInFlight = flight;
+    flight.result.then(clear, clear);
+  }
+  return refreshInFlight.result;
+}
+
+// After a 401: repeats the request once with a valid token, if there is or can be one. Returns
+// the last answer and the token it was for.
+async function retryAfter401(
+  first: { response: Response; token: string },
+  accountId: string | null,
+  send: (token: string) => Promise<Response>,
+): Promise<{ response: Response; token: string }> {
+  let last = first;
+  const stored = getStoredToken();
+  if (stored !== first.token) {
+    // Signed out, or another account signed in, while this request was running.
+    if (!stored || accountId === null || currentAccountId() !== accountId) return first;
+    // A parallel request has already refreshed the token: use that one.
+    last = { response: await send(stored), token: stored };
+    if (last.response.status !== 401) return last;
+  }
+  const refreshed = await refreshOnce(last.token);
+  if (refreshed === null || getStoredToken() !== refreshed) return last;
+  return { response: await send(refreshed), token: refreshed };
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}, options: ApiFetchOptions = {}): Promise<T> {
@@ -82,6 +130,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, options:
   }
 
   const token = getStoredToken();
+  const accountId = token ? currentAccountId() : null;
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
@@ -98,43 +147,40 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, options:
   }
 
   if (!response.ok) {
-    // A 401 on a request that actually carried a token means the session itself was
-    // rejected (expired/invalid JWT) — clear it and bounce to /login. A 401 with no
-    // token attached (e.g. /auth/login's own wrong-password response) is a normal
-    // anonymous-request failure, not a session invalidation, so it's left for the
-    // caller (the login/signup form) to handle inline. `skipAuthRedirectOn401` opts a
-    // specific authenticated call out of this entirely, for the same reason — its 401
-    // doesn't mean the session is invalid either (see ApiFetchOptions above).
-    const sessionInvalid = Boolean(token) && response.status === 401 && !options.skipAuthRedirectOn401;
-    const isRefreshCall = path === REFRESH_PATH;
-
-    // Before falling back to clear-and-redirect, try exactly one silent refresh-and-retry
-    // (backlog_password-management.md Step 2, task 2.10) — never attempted for /auth/refresh's
-    // own 401, which is what stops any recursive refresh loop.
-    if (sessionInvalid && !isRefreshCall) {
-      const refreshedToken = await attemptSilentRefresh();
-      if (refreshedToken) {
-        const retryHeaders = new Headers(init.headers);
-        if (!isFormData) {
-          retryHeaders.set('Content-Type', 'application/json');
-        }
-        retryHeaders.set('Authorization', `Bearer ${refreshedToken}`);
-        response = await fetchWithTimeout(url, { ...init, headers: retryHeaders });
-
+    // A 401 on a request that actually carried a token means the access token was rejected
+    // (expired/invalid JWT). A 401 with no token attached (e.g. /auth/login's own
+    // wrong-password response) is a normal anonymous-request failure, not a session
+    // invalidation, so it's left for the caller (the login/signup form) to handle inline.
+    // `skipAuthRedirectOn401` opts a specific authenticated call out of this entirely, for
+    // the same reason — its 401 doesn't mean the session is invalid either (see
+    // ApiFetchOptions above).
+    if (token && response.status === 401 && !options.skipAuthRedirectOn401) {
+      let last = { response, token };
+      // Try one silent refresh-and-retry first (backlog_password-management.md Step 2, task
+      // 2.10) — never for /auth/refresh's own 401, which is what stops any recursive refresh
+      // loop. It throws when the refresh got no usable answer: the session is then kept.
+      if (path !== REFRESH_PATH) {
+        last = await retryAfter401(last, accountId, (retryToken) => {
+          const retryHeaders = new Headers(headers);
+          retryHeaders.set('Authorization', `Bearer ${retryToken}`);
+          return fetchWithTimeout(url, { ...init, headers: retryHeaders });
+        });
+        response = last.response;
         if (response.ok) {
           if (response.status === 204) {
             return undefined as T;
           }
           return (await response.json()) as T;
         }
-        // Retry also failed — fall through below using this (retried) response's details.
       }
-    }
 
-    if (sessionInvalid) {
-      clearStoredToken();
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
+      // Still a 401: the server rejected the session, so it ends here — unless the stored token
+      // is no longer the one that was rejected (a newer sign-in).
+      if (response.status === 401 && getStoredToken() === last.token) {
+        await endSession();
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
       }
     }
 
