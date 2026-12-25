@@ -248,7 +248,7 @@ describe('ImportReviewRow decisions', () => {
 
     await user.click(get('import-row-search-toggle'));
     expect(get('import-row-search-toggle')).toHaveAttribute('aria-expanded', 'true');
-    expect(get('coin-search-year')).toHaveValue('1960');
+    expect(get('coin-search-year')).toHaveValue(1960);
     await user.click(get('coin-search-cancel'));
 
     expect(query('coin-search-picker')).not.toBeInTheDocument();

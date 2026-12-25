@@ -1802,6 +1802,11 @@ describe('locale dictionaries', () => {
       'stats.smallMetals': { en: 'By metal: {list}.', es: 'Por metal: {list}.' },
       'stats.smallGraded': { en: 'Graded: {n} of {total}.', es: 'Con conservación indicada: {n} de {total}.' },
       'stats.smallNote': { en: 'Charts appear once you own {n} coins.', es: 'Los gráficos aparecen cuando tengas {n} monedas.' },
+      'stats.importLine': {
+        en: 'Keep some coins in a spreadsheet or another app?',
+        es: '¿Tienes monedas en una hoja de cálculo u otra app?',
+      },
+      'stats.importLink': { en: 'Import them', es: 'Impórtalas' },
     };
 
     it('defines every key with the exact EN and ES text in the merged dictionaries', () => {
