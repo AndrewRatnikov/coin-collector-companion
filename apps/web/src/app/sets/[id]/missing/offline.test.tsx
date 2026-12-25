@@ -114,6 +114,7 @@ async function advance(ms = 10) {
 
 async function renderPage(id = 'set-a') {
   const view = render(page(id));
+  await act(async () => {}); // let the params promise resolve, so the queries start before the timers advance
   await advance();
   return view;
 }
@@ -218,6 +219,7 @@ describe('no saved copy', () => {
 
     goOffline();
     view.rerender(page('set-b'));
+    await act(async () => {}); // same for the new params promise
     await advance();
 
     expect(screen.getByTestId('saved-list-missing')).toBeInTheDocument();
