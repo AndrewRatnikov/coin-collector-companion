@@ -13,6 +13,8 @@ import { MANIFEST_FILE, loadImageHosting } from './lib/image-manifest';
 import { toMetalFields } from './lib/metal';
 import { toSpecFields } from './lib/specs';
 import { chunk, planCoinImport } from './lib/plan';
+import { defaultCacheRefreshDeps, refreshPublicCaches } from './lib/cache-refresh';
+import type { CacheRefreshDeps } from './lib/cache-refresh';
 import type { CoinImportConflict, DesiredCoinRow } from './lib/plan';
 import type { RawFixtureFile } from './lib/types';
 
@@ -214,6 +216,15 @@ export async function runImport(
   fixturePaths: readonly string[],
   options: ImportOptions,
 ): Promise<number> {
+  return (await runImportWithResults(prisma, fixturePaths, options)).exitCode;
+}
+
+export async function runImportWithResults(
+  prisma: ImportPrismaClient,
+  fixturePaths: readonly string[],
+  options: ImportOptions,
+): Promise<{ exitCode: number; results: FileImportResult[] }> {
+  const results: FileImportResult[] = [];
   let conflicts = 0;
   let filesWithConflicts = 0;
   // Sequential, not Promise.all: fails loudly and stops on the first bad file rather
@@ -223,6 +234,7 @@ export async function runImport(
   // Conflicts don't stop anything: the rest of the file and later files are still written.
   for (const filePath of fixturePaths) {
     const result = await importFixtureFile(prisma, filePath, options);
+    results.push(result);
     conflicts += result.conflicts.length;
     if (result.conflicts.length > 0) filesWithConflicts += 1;
   }
@@ -232,9 +244,25 @@ export async function runImport(
       `${conflicts} conflicts in ${filesWithConflicts} files: those non-approved coins were left ` +
         'untouched. Resolve them in /admin/submissions (see scripts/import-catalog/README.md) and re-run.',
     );
-    return 1;
+    return { exitCode: 1, results };
   }
-  return 0;
+  return { exitCode: 0, results };
+}
+
+/**
+ * After a real run that created or updated coins, clear the API's and the web app's caches so the
+ * changes show at once. --check and a run that changed nothing call nothing. A failed refresh
+ * only warns: the import still counts as successful.
+ */
+export async function refreshAfterImport(
+  results: readonly FileImportResult[],
+  check: boolean,
+  deps: CacheRefreshDeps = defaultCacheRefreshDeps(),
+): Promise<boolean> {
+  if (check) return false;
+  if (!results.some((result) => result.created > 0 || result.updated > 0)) return false;
+  await refreshPublicCaches(deps);
+  return true;
 }
 
 export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
@@ -264,11 +292,14 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
+  let outcome: { exitCode: number; results: FileImportResult[] };
   try {
-    return await runImport(prisma, fixturePaths, { check, imageHosting });
+    outcome = await runImportWithResults(prisma, fixturePaths, { check, imageHosting });
   } finally {
     await prisma.$disconnect();
   }
+  await refreshAfterImport(outcome.results, check);
+  return outcome.exitCode;
 }
 
 // Run only when executed directly, so specs can import the functions above.

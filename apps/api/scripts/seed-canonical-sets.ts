@@ -3,6 +3,7 @@ import { basename, join, resolve } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 // The Prisma 7 client generated from apps/api/prisma/schema.prisma (prisma generate).
 import { PrismaClient } from '../src/generated/prisma/client';
+import { defaultCacheRefreshDeps, refreshPublicCaches } from '../../../scripts/import-catalog/lib/cache-refresh';
 
 const TEMPLATES_DIR = join(__dirname, '..', '..', '..', 'seed', 'templates');
 
@@ -186,6 +187,25 @@ export async function seedTemplateFile(
   return { name: template.name, created, updated, total: template.coins.length };
 }
 
+/**
+ * Seeds every file in order, then clears the API's and the web app's caches so the checklists show
+ * at once. A failed file throws before the refresh; a failed refresh only warns.
+ */
+export async function runSeed(
+  prisma: SeedPrismaClient,
+  templatePaths: readonly string[],
+  refresh: () => Promise<unknown> = () => refreshPublicCaches(defaultCacheRefreshDeps()),
+): Promise<void> {
+  // Sequential, not Promise.all: fails loudly and stops on the first bad file
+  // rather than partially seeding several at once (system-design_v2.md §4.4/§4.5)
+  // -- safe to do because re-running is idempotent (upsert-by-name / natural-key,
+  // per file above).
+  for (const filePath of templatePaths) {
+    await seedTemplateFile(prisma, filePath);
+  }
+  await refresh();
+}
+
 export async function main(): Promise<void> {
   const templatePaths = resolveTemplatePaths(process.argv.slice(2));
   if (templatePaths.length === 0) {
@@ -200,13 +220,7 @@ export async function main(): Promise<void> {
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    // Sequential, not Promise.all: fails loudly and stops on the first bad file
-    // rather than partially seeding several at once (system-design_v2.md §4.4/§4.5)
-    // -- safe to do because re-running is idempotent (upsert-by-name / natural-key,
-    // per file above).
-    for (const filePath of templatePaths) {
-      await seedTemplateFile(prisma, filePath);
-    }
+    await runSeed(prisma, templatePaths);
   } finally {
     await prisma.$disconnect();
   }
