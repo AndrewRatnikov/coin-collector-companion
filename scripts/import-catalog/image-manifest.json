@@ -1,4 +1,144 @@
 {
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/2005_Dime_Obv_Unc_P.png/500px-2005_Dime_Obv_Unc_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/2d7a3eba5be880f452eb116220e0a2d8b44858c8d2d0ca4643dba2d47f1b2f55.png",
+    "sha256": "2d7a3eba5be880f452eb116220e0a2d8b44858c8d2d0ca4643dba2d47f1b2f55",
+    "bytes": 186101,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:32.953Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/7ea42d7382272a2c722f5ccd38948201d974061cf0fdb8223c29d3d8eef4b9c1.jpg",
+    "sha256": "7ea42d7382272a2c722f5ccd38948201d974061cf0fdb8223c29d3d8eef4b9c1",
+    "bytes": 66016,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:28.464Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/1999_SBA_Obv_P.png/500px-1999_SBA_Obv_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/e62c66e3ed26c4aa529df0379a341f24d02f4f4d14ccec91c88af0a307ca1e0d.png",
+    "sha256": "e62c66e3ed26c4aa529df0379a341f24d02f4f4d14ccec91c88af0a307ca1e0d",
+    "bytes": 144488,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:48.720Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Washington_Quarter_Silver_1944S_Reverse.png/500px-Washington_Quarter_Silver_1944S_Reverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/45627b59039e35763be7e0d373e9b6178bb72030acde472249a825fbb37159bd.png",
+    "sha256": "45627b59039e35763be7e0d373e9b6178bb72030acde472249a825fbb37159bd",
+    "bytes": 471881,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:53.687Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1976_-_btv1b11336891x_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1976_-_btv1b11336891x_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/1b0ce52fb73eca5ef42570332be59669b1deab8bfcb630f7c64a0771946d70ce.jpg",
+    "sha256": "1b0ce52fb73eca5ef42570332be59669b1deab8bfcb630f7c64a0771946d70ce",
+    "bytes": 83438,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:40.851Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1942_-_btv1b113366771_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/6ee04cd01052161f94b8efee62d5d9ad3912ac808b5df9ce99cef3d486558237.jpg",
+    "sha256": "6ee04cd01052161f94b8efee62d5d9ad3912ac808b5df9ce99cef3d486558237",
+    "bytes": 65331,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:26.795Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1923_-_btv1b11336886r_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1923_-_btv1b11336886r_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/7f6b7a78abd37977c5a30614b0596be47edbfdeda4df1113d1c9e13be357dc66.jpg",
+    "sha256": "7f6b7a78abd37977c5a30614b0596be47edbfdeda4df1113d1c9e13be357dc66",
+    "bytes": 74087,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:47.228Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/2005_Dime_Rev_Unc_P.png/500px-2005_Dime_Rev_Unc_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/176c3b24ebf59cea751313e57cc3c85c24207cb30cc90061d930fe70a3d45d03.png",
+    "sha256": "176c3b24ebf59cea751313e57cc3c85c24207cb30cc90061d930fe70a3d45d03",
+    "bytes": 181481,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:34.533Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Morgan_Dollar_1880S_Obverse.png/500px-Morgan_Dollar_1880S_Obverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/5199d3ac64c0fc9b539f18a58d10ff39d705716189f0b7676e5dc755aa303a8d.png",
+    "sha256": "5199d3ac64c0fc9b539f18a58d10ff39d705716189f0b7676e5dc755aa303a8d",
+    "bytes": 445746,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:42.487Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1923_-_btv1b11336886r_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1923_-_btv1b11336886r_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/cfbb14295f2e2c81e4bc26b5e61207153a5f317c0ee1fa6bd7aa3327f34f1313.jpg",
+    "sha256": "cfbb14295f2e2c81e4bc26b5e61207153a5f317c0ee1fa6bd7aa3327f34f1313",
+    "bytes": 78875,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:45.654Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/89569cf97705c7586a82d340551b80511c0255505e42e4fd064687c8fd4095de.jpg",
+    "sha256": "89569cf97705c7586a82d340551b80511c0255505e42e4fd064687c8fd4095de",
+    "bytes": 85738,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:31.379Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1976_-_btv1b11336891x_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1976_-_btv1b11336891x_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/085672b0f0d43183acccc5dba287770013b2ca97d7f91851b94339c7ee186657.jpg",
+    "sha256": "085672b0f0d43183acccc5dba287770013b2ca97d7f91851b94339c7ee186657",
+    "bytes": 79966,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:39.256Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Morgan_Dollar_1880S_Reverse.png/500px-Morgan_Dollar_1880S_Reverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/71041dd2be3c76ef3e73554a7f03190ac73dd9051d0ba659174723a25a813b9e.png",
+    "sha256": "71041dd2be3c76ef3e73554a7f03190ac73dd9051d0ba659174723a25a813b9e",
+    "bytes": 456935,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:44.153Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_cent%2C_1943_-_btv1b113366809_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/c5e4f67500148ff27d8316ccc3e1f2e66a55045dae0c9cc7d13d49e119ee80ab.jpg",
+    "sha256": "c5e4f67500148ff27d8316ccc3e1f2e66a55045dae0c9cc7d13d49e119ee80ab",
+    "bytes": 81224,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:29.942Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Washington_Quarter_Silver_1944S_Obverse.png/500px-Washington_Quarter_Silver_1944S_Obverse.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/9d58db2c6fa3a1be7d365267aa051979b5861ebb5ec61853588018c9286f9dbd.png",
+    "sha256": "9d58db2c6fa3a1be7d365267aa051979b5861ebb5ec61853588018c9286f9dbd",
+    "bytes": 445225,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:52.000Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/1999_SBA_Rev_P.png/500px-1999_SBA_Rev_P.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/58a646ea9c954e53d56015d9c120a6367b7000108e42b4f2f45d6f279d35e228.png",
+    "sha256": "58a646ea9c954e53d56015d9c120a6367b7000108e42b4f2f45d6f279d35e228",
+    "bytes": 166839,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:50.193Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/2005_Penny_Obv_Unc_D.png/500px-2005_Penny_Obv_Unc_D.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/6ef90b07fc865a16c0b98271aa07659f06ebb330e7ed14ecc756f93cdb0261a4.png",
+    "sha256": "6ef90b07fc865a16c0b98271aa07659f06ebb330e7ed14ecc756f93cdb0261a4",
+    "bytes": 410818,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:23.382Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/2005_Penny_Rev_Unc_D.png/500px-2005_Penny_Rev_Unc_D.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/dd7ec5b0ca26beb73ab00486dff16fb74b7e03d1868f948c2e93caed6d2e22cf.png",
+    "sha256": "dd7ec5b0ca26beb73ab00486dff16fb74b7e03d1868f948c2e93caed6d2e22cf",
+    "bytes": 459227,
+    "contentType": "image/png",
+    "uploadedAt": "2026-12-25T16:48:25.253Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1977_-_btv1b11336890g_%281_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1977_-_btv1b11336890g_%281_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/98a16e6206e7f7dc78350e64cfc1cad6b7284fac49821ebbdd625bb01a1c4004.jpg",
+    "sha256": "98a16e6206e7f7dc78350e64cfc1cad6b7284fac49821ebbdd625bb01a1c4004",
+    "bytes": 77310,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:36.184Z"
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1977_-_btv1b11336890g_%282_of_2%29.jpg/500px-Monnaie_-_Etats-Unis%2C_1_dollar%2C_Denver%2C_1977_-_btv1b11336890g_%282_of_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "key": "coins/68ae734291a271c8ef942510843f49badabca5ed60c8638818dfcbf0cb433f0d.jpg",
+    "sha256": "68ae734291a271c8ef942510843f49badabca5ed60c8638818dfcbf0cb433f0d",
+    "bytes": 81631,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-25T16:48:37.772Z"
+  },
   "https://upload.wikimedia.org/wikipedia/commons/0/0d/%D0%A3%D1%87%D0%B0%D1%81%D0%BD%D0%B8%D0%BA%D0%B0%D0%BC_%D0%B1%D0%BE%D0%B9%D0%BE%D0%B2%D0%B8%D1%85_%D0%B4%D1%96%D0%B9_%D0%BD%D0%B0_%D1%82%D0%B5%D1%80%D0%B8%D1%82%D0%BE%D1%80%D1%96%D1%97_%D1%96%D0%BD%D1%88%D0%B8%D1%85_%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%B2_%D1%80%D0%B5%D0%B2%D0%B5%D1%80%D1%81.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled": {
     "key": "coins/50a6a96f99180578cbc8e7c3ae330ecf7be25075ce3b0b67612c4785576392f2.jpg",
     "sha256": "50a6a96f99180578cbc8e7c3ae330ecf7be25075ce3b0b67612c4785576392f2",
@@ -61,5 +201,19 @@
     "bytes": 70802,
     "contentType": "image/jpeg",
     "uploadedAt": "2026-12-24T21:10:16.986Z"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/1-hryvnia-coin-2005-back.jpg/500px-1-hryvnia-coin-2005-back.jpg": {
+    "key": "coins/653277f49c24ac3d3433408d95324d7b73ac86c801f3395b1bebf215b7f6167c.jpg",
+    "sha256": "653277f49c24ac3d3433408d95324d7b73ac86c801f3395b1bebf215b7f6167c",
+    "bytes": 109741,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-24T21:32:47.767Z"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/1-hryvnia-coin-2005-front.jpg/500px-1-hryvnia-coin-2005-front.jpg": {
+    "key": "coins/d19e261f0781fb1217b7cb38b363d78576eea0f024a23072ad9f6be1fd1cf1d9.jpg",
+    "sha256": "d19e261f0781fb1217b7cb38b363d78576eea0f024a23072ad9f6be1fd1cf1d9",
+    "bytes": 79744,
+    "contentType": "image/jpeg",
+    "uploadedAt": "2026-12-24T21:32:46.200Z"
   }
 }
