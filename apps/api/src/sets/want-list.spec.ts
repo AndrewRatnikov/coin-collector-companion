@@ -9,6 +9,8 @@
  * No real database or network: PrismaService is a jest mock, SetsService is mocked for the controller tests.
  */
 
+import { PublicCacheService } from '../public-cache/public-cache.service';
+import { publicCacheForTests } from '../public-cache/testing';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import type { CatalogCoin, CoinGrade, UpgradeWant, WantCoin, WantListResponse } from '@coin-collector/shared';
@@ -311,7 +313,8 @@ describe('SetsService.getWantList', () => {
       $transaction: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SetsService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [SetsService, { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PublicCacheService, useValue: publicCacheForTests(mockPrismaService) }],
     }).compile();
     service = module.get(SetsService);
   });

@@ -302,9 +302,9 @@ describe('SetsController', () => {
       ];
       mockSetsService.findAllCanonical.mockResolvedValue(serviceResult);
 
-      const result = await controller.findAllCanonical();
+      const result = await controller.findAllCanonical(true);
 
-      expect(mockSetsService.findAllCanonical).toHaveBeenCalledWith();
+      expect(mockSetsService.findAllCanonical).toHaveBeenCalledWith(true);
       expect(result).toBe(serviceResult);
     });
   });
@@ -322,9 +322,9 @@ describe('SetsController', () => {
       };
       mockSetsService.findCanonicalById.mockResolvedValue(serviceResult);
 
-      const result = await controller.findCanonicalById(id);
+      const result = await controller.findCanonicalById(id, true);
 
-      expect(mockSetsService.findCanonicalById).toHaveBeenCalledWith(id);
+      expect(mockSetsService.findCanonicalById).toHaveBeenCalledWith(id, true);
       expect(result).toBe(serviceResult);
     });
   });
@@ -335,9 +335,9 @@ describe('SetsController', () => {
       const serviceResult = { items: [], page: 2, limit: 10, total: 0 };
       mockSetsService.findAllPublic.mockResolvedValue(serviceResult);
 
-      const result = await controller.findAllPublic(query);
+      const result = await controller.findAllPublic(query, true);
 
-      expect(mockSetsService.findAllPublic).toHaveBeenCalledWith(query);
+      expect(mockSetsService.findAllPublic).toHaveBeenCalledWith(query, true);
       expect(result).toBe(serviceResult);
     });
   });
@@ -355,9 +355,9 @@ describe('SetsController', () => {
       };
       mockSetsService.findPublicById.mockResolvedValue(serviceResult);
 
-      const result = await controller.findPublicById(id);
+      const result = await controller.findPublicById(id, true);
 
-      expect(mockSetsService.findPublicById).toHaveBeenCalledWith(id);
+      expect(mockSetsService.findPublicById).toHaveBeenCalledWith(id, true);
       expect(result).toBe(serviceResult);
     });
   });

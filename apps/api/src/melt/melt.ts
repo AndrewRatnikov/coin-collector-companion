@@ -104,6 +104,48 @@ export async function loadLatestSpotPrices(
   return { silver, gold };
 }
 
+/** True when at least one coin has silver or gold content, so its melt needs a spot price. */
+export function hasPreciousContent(coins: readonly MeltCoinFields[]): boolean {
+  return coins.some((coin) => preciousContent(coin) !== null);
+}
+
+/** A function that adds `melt` to one coin, from prices already loaded. */
+export function meltAdderFor(prices: LatestSpotPrices): MeltAdder {
+  return (coin) => {
+    const melt = coinMelt(coin, prices);
+    return melt === undefined ? coin : { ...coin, melt };
+  };
+}
+
+/** Raw latest price rows, kept in memory by PublicCacheService; `stale` is computed per request. */
+export type LatestSpotPriceRows = Record<PreciousMetal, { pricePerOztUsd: number; fetchedAt: Date } | null>;
+
+export async function loadLatestSpotPriceRows(db: SpotPriceReader): Promise<LatestSpotPriceRows> {
+  const load = async (metal: PreciousMetal) => {
+    const row = await db.spotPrice.findFirst({
+      where: { metal },
+      orderBy: { fetchedAt: 'desc' },
+      select: { pricePerOztUsd: true, fetchedAt: true },
+    });
+    return row ? { pricePerOztUsd: Number(row.pricePerOztUsd), fetchedAt: row.fetchedAt } : null;
+  };
+  const [silver, gold] = await Promise.all([load('silver'), load('gold')]);
+  return { silver, gold };
+}
+
+/** The rows as API prices, with `stale` computed against `now`. */
+export function spotPricesAt(rows: LatestSpotPriceRows, now: Date = new Date()): LatestSpotPrices {
+  const toInfo = (row: LatestSpotPriceRows[PreciousMetal]): SpotPriceInfo | null =>
+    row
+      ? {
+          pricePerOztUsd: row.pricePerOztUsd,
+          fetchedAt: row.fetchedAt.toISOString(),
+          stale: isSpotPriceStale(row.fetchedAt, now),
+        }
+      : null;
+  return { silver: toInfo(rows.silver), gold: toInfo(rows.gold) };
+}
+
 /**
  * Loads the prices once for a list of coins and returns a function that adds `melt` to one coin.
  * null, with no query, when no coin has silver or gold: callers then return their rows as they are.
@@ -113,10 +155,6 @@ export async function createMeltAdder<C extends MeltCoinFields>(
   coins: readonly C[],
   now: Date = new Date(),
 ): Promise<MeltAdder | null> {
-  if (!coins.some((coin) => preciousContent(coin) !== null)) return null;
-  const prices = await loadLatestSpotPrices(db, now);
-  return (coin) => {
-    const melt = coinMelt(coin, prices);
-    return melt === undefined ? coin : { ...coin, melt };
-  };
+  if (!hasPreciousContent(coins)) return null;
+  return meltAdderFor(await loadLatestSpotPrices(db, now));
 }

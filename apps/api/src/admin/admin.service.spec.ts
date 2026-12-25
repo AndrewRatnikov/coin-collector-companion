@@ -14,6 +14,8 @@
  * catalog.service.spec.ts) so an `instanceof` check in the implementation is exercised faithfully.
  */
 
+import { PublicCacheService } from '../public-cache/public-cache.service';
+import { publicCacheForTests } from '../public-cache/testing';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../generated/prisma/client';
@@ -91,7 +93,8 @@ describe('AdminService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [AdminService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [AdminService, { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PublicCacheService, useValue: publicCacheForTests(mockPrismaService) }],
     }).compile();
 
     service = module.get(AdminService);

@@ -9,8 +9,9 @@ import type {
   PaginatedResponse,
   SubmittedCoin,
 } from '@coin-collector/shared';
-import { createMeltAdder } from '../melt/melt';
+import { createMeltAdder, hasPreciousContent, meltAdderFor } from '../melt/melt';
 import { PrismaService } from '../prisma/prisma.service';
+import { PublicCacheService } from '../public-cache/public-cache.service';
 import { FindCatalogQueryDto } from './dto/find-catalog-query.dto';
 import { CreateCoinDto } from './dto/create-coin.dto';
 
@@ -91,11 +92,52 @@ function denominationClause(denominations: string[]): Prisma.CoinWhereInput {
   };
 }
 
+/** Every approved coin by id, as GET /catalog/:id returns it before `melt` is added. */
+export type ApprovedCoinSnapshot = ReadonlyMap<string, CatalogCoin>;
+
+/**
+ * The cache key of an anonymous GET /catalog: only what changes the anonymous answer, in a fixed
+ * order. submittedByMe and hideOwned are left out because anonymous callers' values are ignored.
+ * Strings stay exactly as sent (the database compares them, not this key).
+ */
+export function catalogListCacheKey(query: FindCatalogQueryDto): string {
+  const denominations = [...new Set(normaliseDenominations(query.denomination))].sort();
+  return `catalog:list:${JSON.stringify([
+    query.country || null,
+    denominations,
+    query.name || null,
+    query.yearMin ?? null,
+    query.yearMax ?? null,
+    query.keyDateOnly === true,
+    query.page,
+    Math.min(query.limit, MAX_LIMIT),
+    query.sort ?? 'year_asc',
+  ])}`;
+}
+
 @Injectable()
 export class CatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: PublicCacheService,
+  ) {}
 
+  /**
+   * `cacheable`: the request is anonymous (no user, no Authorization header), so the answer may
+   * come from, and go into, the public cache. A signed-in caller always runs the queries.
+   */
   async findAll(
+    query: FindCatalogQueryDto,
+    userId?: string,
+    cacheable = false,
+  ): Promise<PaginatedResponse<CatalogListItem | SubmittedCoin>> {
+    if (cacheable && !userId) {
+      return this.cache.remember(catalogListCacheKey(query), ['coins'], () => this.queryList(query));
+    }
+    return this.queryList(query, userId);
+  }
+
+  private async queryList(
     query: FindCatalogQueryDto,
     userId?: string,
   ): Promise<PaginatedResponse<CatalogListItem | SubmittedCoin>> {
@@ -181,8 +223,15 @@ export class CatalogService {
 
   // Option lists for the catalog sidebar. These selects return a single column each, never a
   // coin row, so CATALOG_COIN_SELECT doesn't apply.
-  async findFacets(country?: string): Promise<CatalogFacets> {
-    const scopedCountry = country?.trim();
+  async findFacets(country?: string, cacheable = false): Promise<CatalogFacets> {
+    const scopedCountry = country?.trim() ?? '';
+    if (!cacheable) return this.queryFacets(scopedCountry);
+    return this.cache.remember(`catalog:facets:${JSON.stringify(scopedCountry)}`, ['coins'], () =>
+      this.queryFacets(scopedCountry),
+    );
+  }
+
+  private async queryFacets(scopedCountry: string): Promise<CatalogFacets> {
     const [countryRows, denominationRows] = await Promise.all([
       this.prisma.coin.findMany({
         where: { status: 'approved' },
@@ -205,7 +254,34 @@ export class CatalogService {
     };
   }
 
-  async findOne(id: string): Promise<CatalogCoin> {
+  /**
+   * Every approved coin, loaded in one query on first use and kept in memory, so a coin page
+   * never opened before costs no query either. A coin that isn't in it (pending, rejected,
+   * unknown, or approved after the load) is read from the database as before.
+   */
+  async findOne(id: string, cacheable = false): Promise<CatalogCoin> {
+    if (cacheable && this.cache.enabled) {
+      const snapshot = await this.approvedCoins();
+      const coin = snapshot.get(id);
+      if (coin) {
+        if (!hasPreciousContent([coin])) return coin;
+        return meltAdderFor(await this.cache.latestSpotPrices())(coin);
+      }
+    }
+    return this.queryOne(id);
+  }
+
+  approvedCoins(): Promise<ApprovedCoinSnapshot> {
+    return this.cache.rememberPinned('catalog:approved-coins', ['coins'], async () => {
+      const rows = await this.prisma.coin.findMany({
+        where: { status: 'approved' },
+        select: CATALOG_COIN_SELECT,
+      });
+      return new Map(rows.map((row) => [row.id, row]));
+    });
+  }
+
+  private async queryOne(id: string): Promise<CatalogCoin> {
     const coin = await this.prisma.coin.findUnique({ where: { id }, select: CATALOG_COIN_SELECT });
     if (!coin) {
       throw new NotFoundException('Coin not found');
