@@ -6,7 +6,7 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700';
 
-/** /collection with no coins: the My sets empty pattern, with Go to My sets and Import from CSV. */
+/** /collection with no coins: the My sets empty pattern, with Go to My sets and Import your collection. */
 export function CollectionEmpty() {
   const { t } = useTranslation();
 
@@ -30,6 +30,9 @@ export function CollectionEmpty() {
             {t('collection.emptyTitle')}
           </h2>
           <p className="max-w-[560px] text-[15px] text-neutral-800">{t('collection.emptyBody')}</p>
+          <p data-testid="collection-empty-import-sources" className="max-w-[560px] text-[13px] text-neutral-600">
+            {t('collection.importSources')}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link
