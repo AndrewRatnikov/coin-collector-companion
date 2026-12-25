@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Cormorant_Garamond, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { QueryProvider } from '@/components/providers/query-provider';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteNav } from '@/components/layout/site-nav';
+import { PwaRuntime } from '@/components/pwa/pwa-runtime';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import { LOCALE_COOKIE_NAME, parseLocale } from '@/lib/i18n/locale-cookie';
 import enLanding from '@/lib/i18n/locales/en/landing';
@@ -57,6 +58,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Lets the page reach the screen edges on iPhones; globals.css has the --safe-* insets.
+export const viewport: Viewport = { viewportFit: 'cover' };
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -86,6 +90,7 @@ export default async function RootLayout({
         <I18nProvider initialLocale={locale}>
           <ThemeProvider initialPreference={themePreference}>
             <QueryProvider>
+              <PwaRuntime />
               <SiteNav />
               {children}
             </QueryProvider>

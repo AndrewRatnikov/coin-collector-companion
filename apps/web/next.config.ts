@@ -4,6 +4,15 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 const nextConfig: NextConfig = {
   // PostHog's /relay proxy requests end in slashes; don't redirect them.
   skipTrailingSlashRedirect: true,
+  async headers() {
+    // Browsers must always check for a new service worker, so it can be fixed or switched off.
+    return [
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
+    ];
+  },
   async rewrites() {
     // Same rule as analyticsRegion() in src/lib/analytics.ts: 'eu' only when asked for, else 'us'.
     // Read at call time; this file can't import from src/.

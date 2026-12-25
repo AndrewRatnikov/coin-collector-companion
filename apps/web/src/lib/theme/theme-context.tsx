@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import {
   applyThemePreference,
+  readThemeCookie,
   themeColorTagsFor,
   writeThemeCookie,
   type ThemePreference,
@@ -35,6 +36,13 @@ export function ThemeProvider({
   initialPreference?: ThemePreference;
 }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(initialPreference);
+
+  // A page opened offline is an older saved one, so it may carry the previous choice: the cookie
+  // wins. On a live page the two are equal.
+  useEffect(() => {
+    const stored = readThemeCookie();
+    if (stored) setPreferenceState(stored);
+  }, []);
 
   // Keeps <html> in line with the state (idempotent with setPreference's direct apply).
   useEffect(() => {
