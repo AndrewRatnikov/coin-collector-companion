@@ -36,7 +36,7 @@ export function ImportSelectionBar({
   return (
     <div
       data-testid="import-bar"
-      className="sticky bottom-[calc(4rem+12px)] z-30 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-lg)] bg-bar px-4 py-2.5 text-sm text-on-bar shadow-lg min-[900px]:bottom-4"
+      className="sticky bottom-[calc(4rem+12px+var(--safe-bottom))] z-30 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-lg)] bg-bar px-4 py-2.5 text-sm text-on-bar shadow-lg min-[900px]:bottom-[calc(var(--spacing-4)+var(--safe-bottom))]"
     >
       <p
         data-testid="import-bar-status"

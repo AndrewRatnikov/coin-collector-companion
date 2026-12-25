@@ -85,7 +85,10 @@ export function ConfirmDialog({
   const isDanger = variant === 'danger';
 
   return (
-    <div data-testid={testIdPrefix} className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      data-testid={testIdPrefix}
+      className="fixed inset-0 z-50 flex items-center justify-center pt-[calc(var(--spacing-4)+var(--safe-top))] pr-[calc(var(--spacing-4)+var(--safe-right))] pb-[calc(var(--spacing-4)+var(--safe-bottom))] pl-[calc(var(--spacing-4)+var(--safe-left))]"
+    >
       <div
         data-testid={`${testIdPrefix}-overlay`}
         onClick={onCancel}

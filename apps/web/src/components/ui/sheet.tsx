@@ -172,7 +172,7 @@ export function Sheet({
           aria-modal="true"
           aria-label={title}
           data-testid="sheet-panel"
-          className={`relative flex max-h-[90dvh] w-full flex-col rounded-t-[14px] bg-card shadow-[var(--shadow-lg)] transition-transform duration-200 ease-out motion-reduce:transition-none ${
+          className={`relative flex max-h-[90dvh] w-full flex-col rounded-t-[14px] bg-card pr-[var(--safe-right)] pl-[var(--safe-left)] shadow-[var(--shadow-lg)] transition-transform duration-200 ease-out motion-reduce:transition-none ${
             visible ? 'translate-y-0' : 'translate-y-full'
           }`}
         >
@@ -183,11 +183,17 @@ export function Sheet({
             disabled={closeDisabled}
             onClick={requestClose}
             aria-label={t('common.close')}
-            className="absolute right-2 top-2 z-[1] inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-card text-[22px] leading-none text-neutral-700 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-700"
+            className="absolute right-[calc(var(--spacing-2)+var(--safe-right))] top-2 z-[1] inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-card text-[22px] leading-none text-neutral-700 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-700"
           >
             ×
           </button>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-7">{children}</div>
+          <div
+            className={`min-h-0 flex-1 overflow-y-auto px-5 pt-7 ${
+              footer ? 'pb-4' : 'pb-[max(var(--spacing-4),var(--safe-bottom))]'
+            }`}
+          >
+            {children}
+          </div>
           {footer && (
             <div data-testid="sheet-footer" className="px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">
               {footer}
@@ -216,7 +222,7 @@ export function Sheet({
         data-testid="sheet-panel"
         className={`relative flex h-full w-full ${
           size === 'lg' ? 'max-w-[480px]' : 'max-w-md'
-        } flex-col gap-4 border-l border-[var(--color-divider)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-lg)] transition-transform duration-200 ease-out ${
+        } flex-col gap-4 border-l border-[var(--color-divider)] bg-[var(--color-bg)] pt-[calc(var(--spacing-6)+var(--safe-top))] pr-[calc(var(--spacing-6)+var(--safe-right))] pb-[calc(var(--spacing-6)+var(--safe-bottom))] pl-6 shadow-[var(--shadow-lg)] transition-transform duration-200 ease-out ${
           visible ? 'translate-x-0' : 'translate-x-full'
         }`}
       >

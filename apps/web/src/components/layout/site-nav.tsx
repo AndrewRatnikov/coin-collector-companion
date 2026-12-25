@@ -102,7 +102,7 @@ export function SiteNav() {
     <>
       <header
         data-testid="site-nav"
-        className="sticky top-0 z-[9] border-b border-[var(--color-divider)] bg-[var(--color-bg)] print:hidden"
+        className="sticky top-0 z-[9] border-b border-[var(--color-divider)] bg-[var(--color-bg)] pt-[var(--safe-top)] print:hidden"
       >
         <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4 min-[900px]:h-16 min-[900px]:gap-7 min-[900px]:px-10">
           <Link

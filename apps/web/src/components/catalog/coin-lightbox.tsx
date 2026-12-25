@@ -231,7 +231,7 @@ export function CoinLightbox({ coin, initialSide, onClose }: CoinLightboxProps) 
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-50 grid grid-cols-2 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 bg-lightbox-backdrop p-4 text-white min-[900px]:grid-cols-[44px_minmax(0,1fr)_44px] min-[900px]:grid-rows-[auto_minmax(0,1fr)] min-[900px]:gap-6 min-[900px]:p-8"
+      className="fixed inset-0 z-50 grid grid-cols-2 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 bg-lightbox-backdrop pt-[calc(var(--spacing-4)+var(--safe-top))] pr-[calc(var(--spacing-4)+var(--safe-right))] pb-[calc(var(--spacing-4)+var(--safe-bottom))] pl-[calc(var(--spacing-4)+var(--safe-left))] text-white min-[900px]:grid-cols-[44px_minmax(0,1fr)_44px] min-[900px]:grid-rows-[auto_minmax(0,1fr)] min-[900px]:gap-6 min-[900px]:pt-[calc(var(--spacing-8)+var(--safe-top))] min-[900px]:pr-[calc(var(--spacing-8)+var(--safe-right))] min-[900px]:pb-[calc(var(--spacing-8)+var(--safe-bottom))] min-[900px]:pl-[calc(var(--spacing-8)+var(--safe-left))]"
     >
       <div className="col-span-full flex items-center gap-4">
         <h2

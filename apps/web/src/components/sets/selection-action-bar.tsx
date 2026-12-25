@@ -23,7 +23,7 @@ export function SelectionActionBar({ count, onMarkOwned, onMarkMissing, onCancel
       role="region"
       aria-label={t('setPage.selectionLabel')}
       data-testid="selection-bar"
-      className="sticky bottom-4 z-30 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-lg)] bg-bar px-4 py-2.5 text-sm text-on-bar shadow-lg"
+      className="sticky bottom-[calc(var(--spacing-4)+var(--safe-bottom))] z-30 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-lg)] bg-bar px-4 py-2.5 text-sm text-on-bar shadow-lg"
     >
       <span data-testid="selection-bar-count" className="mr-auto">
         {before}

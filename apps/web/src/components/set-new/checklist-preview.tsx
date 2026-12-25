@@ -255,7 +255,7 @@ export function ChecklistPreviewPanel({
     <section
       data-testid="set-new-checklist-preview"
       aria-label={t('setNew.previewLabel')}
-      className="flex flex-col gap-3.5 rounded-[7px] border border-neutral-300 bg-card p-6 min-[900px]:sticky min-[900px]:top-[88px] min-[900px]:max-h-[calc(100dvh-112px)]"
+      className="flex flex-col gap-3.5 rounded-[7px] border border-neutral-300 bg-card p-6 min-[900px]:sticky min-[900px]:top-[calc(88px+var(--safe-top))] min-[900px]:max-h-[calc(100dvh-112px-var(--safe-top))]"
     >
       {/* Always mounted, so that a change of text is announced. */}
       <p data-testid="set-new-checklist-preview-live" aria-live="polite" className="sr-only">
