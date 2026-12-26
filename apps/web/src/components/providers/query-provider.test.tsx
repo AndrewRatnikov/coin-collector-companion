@@ -41,10 +41,10 @@ beforeEach(() => {
 });
 
 describe('QueryProvider', () => {
-  it('clears the cache when the session ends', async () => {
+  it.each(['deliberate', 'server'] as const)('clears the cache when the session ends (%s)', async (reason) => {
     const client = renderProvider();
 
-    await act(() => endSession());
+    await act(() => endSession(reason));
 
     expect(client.getQueryData(['user-sets', 'wants'])).toBeUndefined();
   });

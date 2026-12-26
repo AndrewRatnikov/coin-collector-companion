@@ -90,7 +90,7 @@ describe('endSession', () => {
     const listener = vi.fn(() => expect(getStoredToken()).toBeNull());
     const unsubscribe = onSessionEnd(listener);
 
-    const done = endSession();
+    const done = endSession('deliberate');
 
     // Synchronous part: nothing has been awaited yet.
     expect(getStoredToken()).toBeNull();
@@ -108,12 +108,35 @@ describe('endSession', () => {
     setStoredToken(tokenFor('user-1'));
     saveWantList(WANTS, 2);
 
-    await endSession();
+    await endSession('server');
 
     expect(keepShellsMock).toHaveBeenLastCalledWith([]);
   });
 
+  it.each(['deliberate', 'server'] as const)('clears the saved lists for a %s end', async (reason) => {
+    setStoredToken(tokenFor('user-1'));
+    saveWantList(WANTS, 2);
+
+    await endSession(reason);
+
+    expect(getStoredToken()).toBeNull();
+    expect(localStorage.getItem('ccc-saved-list:user-1:all')).toBeNull();
+  });
+
+  it('deletes waiting marks only for a deliberate end', async () => {
+    const key = 'ccc-pending-owned:user-1:c1';
+    localStorage.setItem(key, JSON.stringify({ v: 1, coinId: 'c1', label: 'x', markedAt: 1 }));
+
+    setStoredToken(tokenFor('user-1'));
+    await endSession('server');
+    expect(localStorage.getItem(key)).not.toBeNull();
+
+    setStoredToken(tokenFor('user-1'));
+    await endSession('deliberate');
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   it('resolves when nobody is signed in', async () => {
-    await expect(endSession()).resolves.toBeUndefined();
+    await expect(endSession('deliberate')).resolves.toBeUndefined();
   });
 });
