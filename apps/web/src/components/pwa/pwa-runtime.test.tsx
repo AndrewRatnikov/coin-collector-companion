@@ -135,7 +135,7 @@ describe('starting the worker', () => {
     await flush();
 
     expect(startMock).toHaveBeenCalledTimes(1);
-    expect(saveShellMock).toHaveBeenCalledWith('/offline', '1|en|system');
+    expect(saveShellMock).toHaveBeenCalledWith('/offline', '2|en|system');
   });
 });
 
@@ -149,12 +149,12 @@ describe('page shells', () => {
     render(tree());
     await flush();
 
-    expect(saveShellMock.mock.calls).toEqual([['/offline', '1|en|system']]);
+    expect(saveShellMock.mock.calls).toEqual([['/offline', '2|en|system']]);
   });
 
   it.each([
-    ['Spanish', '1|es|system'],
-    ['Dark', '1|en|dark'],
+    ['Spanish', '2|es|system'],
+    ['Dark', '2|en|dark'],
   ])('after choosing %s saves /offline and the current saved list, nothing else', async (button, variant) => {
     signIn();
     saveWantList({ setCount: 1, missing: [], upgrades: [] }, 1);
@@ -184,7 +184,7 @@ describe('page shells', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
     await flush();
 
-    expect(saveShellMock.mock.calls).toEqual([['/offline', '1|en|dark']]);
+    expect(saveShellMock.mock.calls).toEqual([['/offline', '2|en|dark']]);
   });
 });
 

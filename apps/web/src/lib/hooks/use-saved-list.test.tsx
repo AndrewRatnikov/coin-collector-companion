@@ -175,7 +175,7 @@ describe('useWantListView: online', () => {
     expect(readWantList()?.data.setCount).toBe(3);
     expect(readWantList()?.savedAt).toBeGreaterThanOrEqual(NOW);
     expect(readWantList()?.savedAt).toBeLessThan(NOW + 100);
-    expect(saveShellMock).toHaveBeenCalledWith('/want-list', '1|en|system');
+    expect(saveShellMock).toHaveBeenCalledWith('/want-list', '2|en|system');
   });
 
   it('does not save for another account when the answer arrives after sign-out', async () => {
@@ -413,7 +413,7 @@ describe('useSetListView', () => {
     expect(result.current.data?.gaps.totalCount).toBe(4);
     expect(readSetList('set-a')?.data.name).toBe('Wheat Cents');
     expect(readSetList('set-a')?.data.gaps.totalCount).toBe(4);
-    expect(saveShellMock).toHaveBeenCalledWith('/sets/set-a/missing', '1|en|system');
+    expect(saveShellMock).toHaveBeenCalledWith('/sets/set-a/missing', '2|en|system');
   });
 
   it('leaves the previous copy when only one of the two requests succeeds', async () => {
