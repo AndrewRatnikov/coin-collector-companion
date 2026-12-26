@@ -11,7 +11,7 @@ import { validateDesigns, withDesignPhotos } from './lib/designs';
 import type { ImageHosting } from './lib/image';
 import { MANIFEST_FILE, loadImageHosting } from './lib/image-manifest';
 import { toMetalFields } from './lib/metal';
-import { toSpecFields } from './lib/specs';
+import { toCollectorOnly, toSpecFields } from './lib/specs';
 import { chunk, planCoinImport } from './lib/plan';
 import { defaultCacheRefreshDeps, refreshPublicCaches } from './lib/cache-refresh';
 import type { CacheRefreshDeps } from './lib/cache-refresh';
@@ -20,7 +20,7 @@ import type { RawFixtureFile } from './lib/types';
 
 const FIXTURES_DIR = join(__dirname, 'fixtures');
 
-// 30 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
+// 31 columns x 1000 rows stays far below Postgres's 65,535 bind-parameter limit.
 const CREATE_CHUNK_SIZE = 1000;
 // Room for thousands of per-row updates at Neon round-trip latency (e.g. after a spec
 // field is added to every row of a file).
@@ -60,6 +60,7 @@ export const EXISTING_COIN_SELECT = {
   material: true,
   mintage: true,
   isKeyDate: true,
+  collectorOnly: true,
   metal: true,
   purity: true,
   pureMetalOzt: true,
@@ -154,6 +155,7 @@ export async function importFixtureFile(
       ...toCoinImageFields(withDesignPhotos(raw, entry, legacyImageSide), options.imageHosting),
       defaultSide: toDefaultSide(raw, entry),
       ...specs,
+      collectorOnly: toCollectorOnly(raw, entry),
       ...toMetalFields({
         country: raw.country,
         denomination: raw.denomination,

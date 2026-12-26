@@ -51,6 +51,27 @@ export function SetPageUpgradeEmpty({ onShowAll }: SetPageShowAllProps) {
   );
 }
 
+/** The Missing or Upgrade filter on a set whose coins are all left out of its numbers. */
+export function SetPageNoCounted({ onShowAll }: SetPageShowAllProps) {
+  const { t } = useTranslation();
+  return (
+    <div
+      data-testid="set-editor-no-counted"
+      className="flex flex-col items-center gap-3 rounded-[var(--radius-lg)] bg-surface px-5 py-10 text-center"
+    >
+      <p className="text-base font-semibold text-text">{t('setProgress.noCounted')}</p>
+      <button
+        type="button"
+        data-testid="set-editor-no-counted-show-all"
+        onClick={() => onShowAll()}
+        className={`min-h-11 cursor-pointer rounded-[var(--radius-md)] px-2 text-sm font-medium text-accent-700 underline hover:text-accent-800 ${FOCUS_RING}`}
+      >
+        {t('setPage.showAllCoins')}
+      </button>
+    </div>
+  );
+}
+
 /** The Missing filter on a complete set. */
 export function SetPageCompleteEmpty({ onShowAll }: SetPageShowAllProps) {
   const { t } = useTranslation();

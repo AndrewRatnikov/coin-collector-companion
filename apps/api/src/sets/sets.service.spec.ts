@@ -371,7 +371,13 @@ describe('SetsService', () => {
       expect(mockPrismaService.userSet.findMany).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.userSet.findMany).toHaveBeenCalledWith({
         where: { userId: 'user-1' },
-        select: { id: true, name: true, minGrade: true, coins: { select: { coinId: true } } },
+        select: {
+          id: true,
+          name: true,
+          minGrade: true,
+          circulationOnly: true,
+          coins: { select: { coinId: true, coin: { select: { collectorOnly: true } } } },
+        },
       });
       expect(mockPrismaService.userSetCoin.findMany).not.toHaveBeenCalled();
       expect(mockPrismaService.ownership.findMany).not.toHaveBeenCalled();
@@ -471,7 +477,11 @@ describe('SetsService', () => {
 
       expect(mockPrismaService.userSetCoin.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { userSet: { userId: 'user-1' }, coin: { ownerships: { none: { userId: 'user-1' } } } },
+          where: {
+            userSet: { userId: 'user-1' },
+            coin: { ownerships: { none: { userId: 'user-1' } } },
+            OR: [{ userSet: { circulationOnly: false } }, { coin: { collectorOnly: false } }],
+          },
           select: { coinId: true },
         }),
       );
@@ -1725,7 +1735,9 @@ describe('SetsService', () => {
         where: { id: uuidC },
         select: {
           id: true,
+          userId: true,
           minGrade: true,
+          circulationOnly: true,
           coins: {
             orderBy: { position: 'asc' },
             select: {
@@ -2019,7 +2031,9 @@ describe('SetsService', () => {
         where: { id: uuidC },
         select: {
           id: true,
+          userId: true,
           minGrade: true,
+          circulationOnly: true,
           coins: {
             orderBy: { position: 'asc' },
             select: {

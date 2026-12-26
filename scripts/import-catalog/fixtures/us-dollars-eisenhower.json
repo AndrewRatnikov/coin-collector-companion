@@ -18,6 +18,14 @@
     }
   ],
   "rules-note": "Business strikes only, including the P and D coins the Mint sold only in rolls, bags and boxes: no proofs or reverse proofs, no Special Mint Set, special finish set or other set-only special strikes (Burnished, Enhanced Uncirculated), no silver or bullion strikes. Mint marks are what is struck on the coin, null when the coin carries no mark (docs/adr/2026-11-26-mint-mark-is-what-is-struck-null-when-unmarked.md). variety is the design as displayed in the source, null where one design covers the year; a variety is listed only where the source has a separate row with its own figure, and edge-lettering errors are not varieties. Mintages come only from the saved source, null where it gives no figure; nothing is summed, split or estimated, and totals are ignored. Release order: designs in source order, then the mints. isKeyDate is false throughout because no cited source names key dates; no images. This file: the \"Circulation strikes:\" list of \"Eisenhower dollar\", 1971-1978 copper-nickel clad, P and D (no dollars are dated 1975). The Philadelphia coins carry no mint mark on the coin (infobox: \"Mint mark omitted on Philadelphia Mint issues\"), so they are null; only the Denver coins carry a mark (D). The 1776–1976 Bicentennial coins have separate Type I and Type II rows with their own figures, so they are the varieties \"Type I\" and \"Type II\"; every other coin has variety null. The 1972 reverse types have no figures of their own and are not varieties. Excluded: the 40% silver S coins (\"Uncirculated silver:\" list, including the 3-coin Bicentennial set) and every proof.",
+  "collectorOnlySource": {
+    "source": "sources/Eisenhower_dollar.2026-11-24.json",
+    "url": "https://en.wikipedia.org/wiki/Eisenhower_dollar",
+    "revisionId": 1384170327,
+    "fetchedAt": "2026-11-24",
+    "quote": "The 1973 and 1973-D were the first Eisenhower dollars struck for inclusion in mint sets, and were, in theory, only available that way.",
+    "note": "The article adds that many 1973 and 1973-D dollars were later found in circulation, and that whether unsold ones were released is disputed. The 1976 Type I Philadelphia dollar is deliberately not marked: one passing sentence says it was only available in mint sets, but its mintage comes from the article's \"Circulation strikes\" list."
+  },
   "country": "USA",
   "denomination": "Dollar",
   "name": "Eisenhower Dollars",
@@ -127,6 +135,7 @@
       "mintMark": null,
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1769258
     },
     {
@@ -134,6 +143,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1769258
     },
     {

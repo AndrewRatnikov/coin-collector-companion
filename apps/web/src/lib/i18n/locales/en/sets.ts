@@ -37,6 +37,11 @@ const sets = {
   'setEditor.minGradeSaved': 'Minimum grade set to {grade}.',
   'setEditor.minGradeCleared': 'Minimum grade cleared.',
   'setEditor.minGradeSaveFailed': 'Couldn’t save the minimum grade. It was changed back.',
+  'setEditor.circulationOnlyLabel': 'Circulation coins only',
+  'setEditor.circulationOnlyHint': 'Coins sold only to collectors stay in the set but don’t count.',
+  'setEditor.circulationOnlyOn': 'Only circulation coins count in this set now.',
+  'setEditor.circulationOnlyOff': 'All coins count in this set now.',
+  'setEditor.circulationOnlySaveFailed': 'Couldn’t save “Circulation coins only”. It was changed back.',
 
   // set album
   'setAlbum.legendLabel': 'Legend',
@@ -72,9 +77,12 @@ const sets = {
   'missingList.noGrade': 'no grade',
   'missingList.empty': 'You own every coin in this set. Nothing to print.',
 
-  // set progress (checklists and public sets)
+  // set progress (checklists and public sets; the not-counted texts are for the owner's own sets)
   'setProgress.youOwnOfTotal': 'You own {owned} of {total}',
   'setProgress.cloneCtaWithOwned': 'Start this set · {owned} of {total} already owned',
+  'setProgress.notCountedOne': '1 collector-only coin isn’t counted',
+  'setProgress.notCountedOther': '{n} collector-only coins aren’t counted',
+  'setProgress.noCounted': 'All coins in this set are collector only, so none of them count.',
 
   // set page (/sets/[id], Phase 4 redesign)
   'setPage.breadcrumbMySets': '‹ My sets',

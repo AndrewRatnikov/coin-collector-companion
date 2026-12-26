@@ -48,6 +48,8 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'coinDetail.inCollection': 'En tu colección',
   'coinDetail.loginPrompt': 'Inicia sesión para registrar esta moneda en tu colección.',
   'coinDetail.keyDateBadge': 'Fecha clave',
+  'coinDetail.collectorOnly':
+    'Solo para coleccionistas. Se vendió a coleccionistas, no se emitió para circular.',
   'coinDetail.diameter': 'Diámetro',
   'coinDetail.weight': 'Peso',
   'coinDetail.thickness': 'Grosor',
@@ -81,6 +83,10 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'coinDetail.notInCollection': 'No está en tu colección',
   'coinDetail.notOwnedNote': 'Márcala como poseída y se actualizarán todas las colecciones que la incluyen.',
   'coinDetail.ownedNote': 'Cuenta como poseída en todas las colecciones que la incluyen.',
+  'coinDetail.notOwnedNoteCollectorOnly':
+    'Márcala como poseída y se actualizarán todas las colecciones que la incluyen, excepto las que solo cuentan monedas de circulación.',
+  'coinDetail.ownedNoteCollectorOnly':
+    'Cuenta como poseída en todas las colecciones que la incluyen, excepto en las que solo cuentan monedas de circulación.',
   'coinDetail.saving': 'Guardando…',
   'coinDetail.saveFailed': 'No se pudo guardar',
   'coinDetail.saveFailedNote': 'No se cambió nada. Revisa tu conexión e inténtalo de nuevo.',

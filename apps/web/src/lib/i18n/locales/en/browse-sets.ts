@@ -15,6 +15,7 @@ const browseSets = {
   'dashboard.tileClosestToGoMany': '{n} coins to go',
   'dashboard.tileClosestComplete': 'Every set is complete',
   'dashboard.tileClosestNoCoins': 'Add coins to a set to see progress',
+  'dashboard.tileClosestNoCounted': 'No coins count in your sets while “Circulation coins only” is on',
   'dashboard.tileCollectionLabel': 'coins in your collection',
   'dashboard.tileCollectionLink': 'Open Collection',
   'dashboard.searchLabel': 'Search your sets',

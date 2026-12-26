@@ -46,6 +46,7 @@ const catalog = {
   'coinDetail.inCollection': 'In your collection',
   'coinDetail.loginPrompt': 'Log in to record this coin in your collection.',
   'coinDetail.keyDateBadge': 'Key date',
+  'coinDetail.collectorOnly': 'Collector only. Sold to collectors, not issued for circulation.',
   'coinDetail.diameter': 'Diameter',
   'coinDetail.weight': 'Weight',
   'coinDetail.thickness': 'Thickness',
@@ -79,6 +80,10 @@ const catalog = {
   'coinDetail.notInCollection': 'Not in your collection',
   'coinDetail.notOwnedNote': 'Mark it owned and every set that includes it updates.',
   'coinDetail.ownedNote': 'Counted as owned in every set that includes it.',
+  'coinDetail.notOwnedNoteCollectorOnly':
+    'Mark it owned and every set that includes it updates, except sets that count circulation coins only.',
+  'coinDetail.ownedNoteCollectorOnly':
+    'Counted as owned in every set that includes it, except sets that count circulation coins only.',
   'coinDetail.saving': 'Saving…',
   'coinDetail.saveFailed': 'Couldn’t save',
   'coinDetail.saveFailedNote': 'Nothing changed. Check your connection and try again.',

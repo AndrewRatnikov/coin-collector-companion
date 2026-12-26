@@ -120,6 +120,9 @@ export interface CatalogCoin {
   submittedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  // Never issued for circulation, only sold to collectors. Absent = false. Optional, so a
+  // response from an API without it fits.
+  collectorOnly?: boolean;
 }
 
 /** The photo fields of a coin: per-side and combined photos, the combined half, and the default side. */
@@ -319,6 +322,9 @@ export interface UserSetSummary {
   clonedFromCanonicalId: string | null;
   clonedFromUserSetId: string | null;
   minGrade: CoinGrade | null; // owner's goal; null = none. Never copied by a clone.
+  // "Circulation coins only": collector-only coins don't count in the owner's numbers. Sent to
+  // the owner only, never on public responses. Never copied by a clone.
+  circulationOnly?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -327,6 +333,7 @@ export interface UserSetSummary {
 export interface UpdateSetRequest {
   name?: string;
   minGrade?: CoinGrade | null;
+  circulationOnly?: boolean; // null is a 400
 }
 
 export interface CloneFromRequest {
@@ -396,11 +403,13 @@ export interface PublicSetsResponse extends PaginatedResponse<PublicSetSummary> 
 }
 
 // GET /sets list item: the caller's own set with its progress. UserSetSummary itself stays
-// count-free (create and rename responses don't carry these fields).
+// count-free (create and rename responses don't carry these fields). With the set's
+// `circulationOnly` on, ownedCount, totalCount and firstMissing cover counted coins only.
 export interface UserSetListItem extends UserSetSummary {
   ownedCount: number; // set coins the caller owns
   totalCount: number; // coins in the set
   firstMissing: string | null; // getCoinName(coin).title of the lowest-position unowned coin; null when none is missing
+  notCountedCount?: number; // collector-only coins left out; only when circulationOnly is on (may be 0)
 }
 
 // GET /sets/summary: the curated checklist suggested to a collector (used by the one-set state).
@@ -448,7 +457,8 @@ export interface SetMembership {
   id: string;
   name: string;
   minGrade: CoinGrade | null;
-  coinIds: string[]; // [] for a set with no coins
+  coinIds: string[]; // [] for a set with no coins; always every coin, not-counted ones included
+  notCountedCoinIds?: string[]; // the coinIds that don't count; only when the set's circulationOnly is on
 }
 
 export interface UserSetCoinItem {
@@ -664,6 +674,9 @@ export interface BulkSetOwnershipResponse {
 // present and nullable, like every nullable column. `needsUpgrade` (per slot) and `upgradeCount`
 // (per response) are present only when the set has a `minGrade`; otherwise both keys are absent
 // (not false/0), as with CatalogListItem's conditional `owned?`/`inSetsCount?`.
+// In the owner's own view of a set with `circulationOnly` on, collector-only coins stay in
+// `slots` marked `notCounted`, and `ownedCount`, `totalCount`, `completionPercent` and
+// `upgradeCount` cover counted coins only. The API decides this; the web only reads the mark.
 export interface GapSlot {
   id: string;
   position: number;
@@ -674,6 +687,7 @@ export interface GapSlot {
   // GET /sets/:id/gaps only, owned slots only. Price, currency and note are never sent here.
   quantity?: number;
   hasDetails?: boolean;
+  notCounted?: true; // only on a slot that doesn't count; the key is absent otherwise
 }
 
 export interface GapViewResponse {
@@ -683,6 +697,8 @@ export interface GapViewResponse {
   completionPercent: number; // grades never affect the counts or completion
   minGrade: CoinGrade | null; // the set's minGrade
   upgradeCount?: number; // only when minGrade is non-null: slots with needsUpgrade === true
+  circulationOnly?: boolean; // the owner's own view only (true or false)
+  notCountedCount?: number; // slots with notCounted; only when circulationOnly is true (may be 0)
   slots: GapSlot[];
 }
 

@@ -14,7 +14,7 @@
  *
  * How it signs in:
  *   The web app keeps its JWT access token in localStorage ("ccc-auth-token") and RequireAuth
- *   only checks that it is there. seed() registers three test users through the real API
+ *   only checks that it is there. seed() registers four test users through the real API
  *   (POST /auth/register, /auth/login; throwaway addresses, fixed test password), then writes
  *   the access token into localStorage before the target route is opened. Tokens are cached
  *   per side and refreshed after 10 minutes (they expire after 15; login is throttled 5/min).
@@ -42,6 +42,12 @@
  *     Washington quarter (1964) and 1 gold Indian Head half eagle (1909). Their metal columns
  *     and the two spot prices (silver now, gold 10 days old, so stale) are written only when the
  *     database has the melt columns (the original branch may not).
+ *   - Circulation (render-circulation@example.com): 6 Presidential dollars (2011-2013, P and D),
+ *     of which the four from 2012-2013 are collector only; owns 2011-P at F and 2012-P ungraded.
+ *     `collectorOnly` and `circulationOnly` are written only when the database has them.
+ *       CIRC_ON_SET   "Presidential dollars", all 6, min grade VF, switch on
+ *       CIRC_OFF_SET  "Presidential dollars, all coins", all 6, switch off
+ *       CIRC_NONE_SET "Collector dollars", the four collector-only coins, switch on
  *
  * The "render-set" alias: render targets open /sets/render-set, but the API validates set
  * ids as UUIDs. seed() installs a page.route on the API origin that rewrites "/render-set"
@@ -56,6 +62,9 @@
  *   set-load-error       owner, alias -> OWNER_SET, GET /sets/render-set/gaps answered with 500
  *   new-set-sources      owner; the canonical sets above and every user set exist
  *   owner-melt           melt user (/collection and the three coins' pages); alias -> OWNER_SET
+ *   circulation-only-on            circulation user, alias -> CIRC_ON_SET
+ *   circulation-only-off           circulation user, alias -> CIRC_OFF_SET
+ *   circulation-only-none-counted  circulation user, alias -> CIRC_NONE_SET
  *   signed-out           nobody signed in (no token, no cookies); same data, no alias
  *
  * Adding a fixture: add rows to buildSql() if it needs new data (fixed UUIDs, ON CONFLICT DO
@@ -77,6 +86,7 @@ const USERS = {
   owner: 'render-owner@example.com',
   visitor: 'render-visitor@example.com',
   melt: 'render-melt@example.com',
+  circulation: 'render-circulation@example.com',
 }
 const PG = { user: 'render', password: 'render', db: 'ccc_render' }
 const FIXED_TS = '2026-10-01 12:00:00'
@@ -86,6 +96,9 @@ const uuid = (group, n) => `7e57${group}-0000-4000-8000-${n.toString(16).padStar
 const OWNER_SET = uuid('5e70', 1)
 const MIN_GRADE_SET = uuid('5e70', 2)
 const EMPTY_SET = uuid('5e70', 3)
+const CIRC_ON_SET = uuid('5e70', 4)
+const CIRC_OFF_SET = uuid('5e70', 5)
+const CIRC_NONE_SET = uuid('5e70', 6)
 const CANON_EARLY = uuid('ca70', 1)
 const CANON_LATE = uuid('ca70', 2)
 
@@ -97,6 +110,9 @@ const FIXTURES = {
   'set-load-error': { user: 'owner', setId: OWNER_SET, failGaps: true },
   'new-set-sources': { user: 'owner', setId: OWNER_SET },
   'owner-melt': { user: 'melt', setId: OWNER_SET },
+  'circulation-only-on': { user: 'circulation', setId: CIRC_ON_SET },
+  'circulation-only-off': { user: 'circulation', setId: CIRC_OFF_SET },
+  'circulation-only-none-counted': { user: 'circulation', setId: CIRC_NONE_SET },
   'signed-out': { user: null },
 }
 
@@ -213,6 +229,17 @@ const MELT_COINS = [
   },
 ]
 
+// The circulation user's coins. `collectorOnly` goes in through circulationSql().
+const DOLLARS = [
+  { id: uuid('c011', 911), year: 2011, mint: 'P', variety: 'Andrew Johnson', collectorOnly: false },
+  { id: uuid('c011', 912), year: 2011, mint: 'D', variety: 'Andrew Johnson', collectorOnly: false },
+  { id: uuid('c011', 913), year: 2012, mint: 'P', variety: 'Chester A. Arthur', collectorOnly: true },
+  { id: uuid('c011', 914), year: 2012, mint: 'D', variety: 'Chester A. Arthur', collectorOnly: true },
+  { id: uuid('c011', 915), year: 2013, mint: 'P', variety: 'William McKinley', collectorOnly: true },
+  { id: uuid('c011', 916), year: 2013, mint: 'D', variety: 'William McKinley', collectorOnly: true },
+]
+const COLLECTOR_DOLLARS = DOLLARS.filter((c) => c.collectorOnly)
+
 // Inline SVG photos (no network): a disc marked with a letter, or two discs side by side (2:1).
 const svgUrl = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 const disc = (cx, label, fill) =>
@@ -282,10 +309,24 @@ function meltSql() {
   ]
 }
 
+// The collector-only mark and the set switch, guarded like meltSql(): the original branch lacks
+// both columns (one migration adds them together).
+function circulationSql() {
+  const ids = (list) => list.map(q).join(', ')
+  return [
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns`,
+    `  WHERE table_name = 'UserSet' AND column_name = 'circulationOnly') THEN`,
+    `    UPDATE "Coin" SET "collectorOnly" = true WHERE id IN (${ids(COLLECTOR_DOLLARS.map((c) => c.id))});`,
+    `    UPDATE "UserSet" SET "circulationOnly" = true WHERE id IN (${ids([CIRC_ON_SET, CIRC_NONE_SET])});`,
+    `END IF; END $$;`,
+  ]
+}
+
 function buildSql() {
   const owner = `(SELECT id FROM "User" WHERE email = ${q(USERS.owner)})`
   const visitor = `(SELECT id FROM "User" WHERE email = ${q(USERS.visitor)})`
   const melt = `(SELECT id FROM "User" WHERE email = ${q(USERS.melt)})`
+  const circulation = `(SELECT id FROM "User" WHERE email = ${q(USERS.circulation)})`
   const lines = ['BEGIN;']
 
   for (const c of [...EARLY, ...LATE]) {
@@ -311,6 +352,13 @@ function buildSql() {
   }
   lines.push(...meltSql())
 
+  for (const c of DOLLARS) {
+    lines.push(
+      `INSERT INTO "Coin" (id, country, denomination, year, "mintMark", variety, name, "diameterMm", "weightG", material, "isKeyDate", status, "createdAt", "updatedAt") VALUES ` +
+        `(${q(c.id)}, 'USA', 'Dollar', ${c.year}, ${q(c.mint)}, ${q(c.variety)}, 'Presidential Dollars', 26.5, 8.1, 'Manganese brass clad copper', false, 'approved', ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`,
+    )
+  }
+
   const canon = [
     [CANON_EARLY, 'Lincoln Wheat Cents 1941-1945', 'Every Lincoln Wheat Cent year and mint mark from 1941 to 1945.', EARLY, 1],
     [CANON_LATE, 'Lincoln Wheat Cents 1946-1950', 'Every Lincoln Wheat Cent year and mint mark from 1946 to 1950.', LATE, 101],
@@ -323,16 +371,21 @@ function buildSql() {
   }
 
   const sets = [
-    [OWNER_SET, 'Wheat Cents 1941-1945', null, EARLY, 1],
-    [MIN_GRADE_SET, 'Wheat Cents 1946-1950', 'VF', LATE, 101],
-    [EMPTY_SET, 'Empty set', null, [], 0],
+    [owner, OWNER_SET, 'Wheat Cents 1941-1945', null, EARLY, 1],
+    [owner, MIN_GRADE_SET, 'Wheat Cents 1946-1950', 'VF', LATE, 101],
+    [owner, EMPTY_SET, 'Empty set', null, [], 0],
+    [circulation, CIRC_ON_SET, 'Presidential dollars', 'VF', DOLLARS, 201],
+    [circulation, CIRC_OFF_SET, 'Presidential dollars, all coins', null, DOLLARS, 211],
+    [circulation, CIRC_NONE_SET, 'Collector dollars', null, COLLECTOR_DOLLARS, 221],
   ]
-  for (const [id, name, minGrade, coins, base] of sets) {
-    lines.push(`INSERT INTO "UserSet" (id, "userId", name, "minGrade", "createdAt", "updatedAt") VALUES (${q(id)}, ${owner}, ${q(name)}, ${minGrade ? `'${minGrade}'` : 'NULL'}, ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`)
+  for (const [user, id, name, minGrade, coins, base] of sets) {
+    lines.push(`INSERT INTO "UserSet" (id, "userId", name, "minGrade", "createdAt", "updatedAt") VALUES (${q(id)}, ${user}, ${q(name)}, ${minGrade ? `'${minGrade}'` : 'NULL'}, ${q(FIXED_TS)}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`)
     coins.forEach((c, i) => {
       lines.push(`INSERT INTO "UserSetCoin" (id, "userSetId", "coinId", position) VALUES (${q(uuid('5c01', base + i))}, ${q(id)}, ${q(c.id)}, ${i}) ON CONFLICT DO NOTHING;`)
     })
   }
+
+  lines.push(...circulationSql())
 
   const owned = [
     // OWNER_SET: 1941 complete, 1942 two of three, 1943 one, 1944 two, 1945 none (8 of 15)
@@ -346,6 +399,8 @@ function buildSql() {
     [owner, pick(LATE, 1948, 'D'), null], [owner, pick(LATE, 1949, ''), 'AU'],
     // visitor: 3 of OWNER_SET's coins
     [visitor, pick(EARLY, 1941, ''), null], [visitor, pick(EARLY, 1942, 'S'), 'VF'], [visitor, pick(EARLY, 1944, ''), null],
+    // circulation: 2011-P below VF (to upgrade), 2012-P collector only
+    [circulation, DOLLARS[0].id, 'F'], [circulation, DOLLARS[2].id, null],
   ]
   for (const [user, coinId, grade] of owned) {
     lines.push(`INSERT INTO "Ownership" ("userId", "coinId", grade, "ownedAt") VALUES (${user}, ${q(coinId)}, ${grade ? `'${grade}'` : 'NULL'}, ${q(FIXED_TS)}) ON CONFLICT DO NOTHING;`)

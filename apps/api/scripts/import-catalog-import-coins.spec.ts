@@ -53,8 +53,10 @@ interface Fixture {
   denomination: string;
   name: string;
   defaultSide?: string;
+  collectorOnly?: boolean;
   specs: { diameterMm: number; weightG: number; thicknessMm: number; material: string };
   coins: {
+    collectorOnly?: boolean;
     year: number;
     mintMark: string;
     variety: string;
@@ -108,6 +110,7 @@ function storedRow(
     metal: 'none',
     purity: null,
     pureMetalOzt: null,
+    collectorOnly: false,
     ...overrides,
   };
 }
@@ -535,6 +538,70 @@ describe('import-coins', () => {
       expect(result.conflicts).toHaveLength(1);
       expect(update).not.toHaveBeenCalled();
       expect(createMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('importFixtureFile collectorOnly', () => {
+    const path = '/fx/dollar.json';
+
+    async function created(file: Fixture): Promise<[number, unknown][]> {
+      serveFixtures({ [path]: file });
+      const { prisma, findMany, createMany } = makeMock();
+      findMany.mockResolvedValue([]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      const data = (createMany.mock.calls[0][0] as { data: { year: number; collectorOnly: unknown }[] }).data;
+      return data.map((row) => [row.year, row.collectorOnly]);
+    }
+
+    it('selects the column, so a re-import can compare it', () => {
+      expect(EXISTING_COIN_SELECT).toHaveProperty('collectorOnly', true);
+    });
+
+    it('creates false when neither the file nor the coin says anything', async () => {
+      await expect(created(fixture([2007, 2008]))).resolves.toEqual([
+        [2007, false],
+        [2008, false],
+      ]);
+    });
+
+    it('takes the file-level value, and lets a coin override it in both directions', async () => {
+      const marked = { ...fixture([2012, 2013]), collectorOnly: true };
+      marked.coins[1].collectorOnly = false;
+      await expect(created(marked)).resolves.toEqual([
+        [2012, true],
+        [2013, false],
+      ]);
+
+      const unmarked = { ...fixture([2012, 2013]), collectorOnly: false };
+      unmarked.coins[1].collectorOnly = true;
+      await expect(created(unmarked)).resolves.toEqual([
+        [2012, false],
+        [2013, true],
+      ]);
+    });
+
+    it('a re-import sets the mark on a stored coin, and only that', async () => {
+      const file = fixture([2012]);
+      file.coins[0].collectorOnly = true;
+      serveFixtures({ [path]: file });
+      const { prisma, findMany, update } = makeMock();
+      findMany.mockResolvedValue([storedRow(2012)]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      expect(update.mock.calls).toEqual([[{ where: { id: 'coin-2012' }, data: { collectorOnly: true } }]]);
+    });
+
+    it('a re-import after the mark is removed sets the coin back to false', async () => {
+      serveFixtures({ [path]: fixture([2012]) });
+      const { prisma, findMany, update } = makeMock();
+      findMany.mockResolvedValue([storedRow(2012, { collectorOnly: true })]);
+
+      await importFixtureFile(prisma, path, { check: false });
+
+      expect(update.mock.calls).toEqual([[{ where: { id: 'coin-2012' }, data: { collectorOnly: false } }]]);
     });
   });
 

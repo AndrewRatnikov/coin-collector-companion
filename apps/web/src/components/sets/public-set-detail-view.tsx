@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getCoinName, type UserSetDetail } from '@coin-collector/shared';
 import { getStoredToken } from '@/lib/auth-token';
+import { withEverySlotCounted } from '@/lib/not-counted';
 import { isNotFoundError } from '@/lib/not-found-error';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
@@ -39,8 +40,10 @@ export function PublicSetDetailView({ id, initialSet }: { id: string; initialSet
   const gapsQuery = useSetGaps(isLoggedIn ? id : '');
 
   // The viewer's own ownership from GET /sets/:id/gaps. That response also carries the set
-  // owner's minGrade, upgradeCount and needsUpgrade: never read them here.
-  const gaps = isLoggedIn && gapsQuery.isSuccess && gapsQuery.data ? gapsQuery.data : null;
+  // owner's minGrade, upgradeCount and needsUpgrade: never read them here. This page always
+  // counts every coin, also for an owner whose "Circulation coins only" is on.
+  const gaps =
+    isLoggedIn && gapsQuery.isSuccess && gapsQuery.data ? withEverySlotCounted(gapsQuery.data) : null;
   const slotByCoinId = new Map(gaps ? gaps.slots.map((slot) => [slot.coin.id, slot]) : []);
   const showProgressArea = isLoggedIn && set !== undefined && set.coins.length > 0;
   const cloneLabel =

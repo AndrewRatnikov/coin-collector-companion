@@ -9,6 +9,7 @@ import { CoinDisc } from '@/components/ui/coin-disc';
 import { getShownSide } from '@/lib/coin-sides';
 import { StatusToggle } from '@/components/ui/status-toggle';
 import { CoinRowMenu } from '@/components/sets/coin-row-menu';
+import { CollectorOnlyBadge } from '@/components/ui/collector-only-badge';
 import { GradeChip } from '@/components/ui/grade-chip';
 import { CopiesBadge } from '@/components/ui/copies-badge';
 import { UpgradeBadge } from '@/components/ui/upgrade-badge';
@@ -54,6 +55,7 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
           const failed = status === 'failed';
           const name = getCoinName(slot.coin);
           const upgrade = !visitor && slot.owned && slot.needsUpgrade === true;
+          const leftOut = !visitor && slot.notCounted === true;
 
           return (
             <li
@@ -62,13 +64,14 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
               data-coin-id={slot.coin.id}
               data-status={status}
               data-upgrade={upgrade ? 'true' : 'false'}
+              data-not-counted={leftOut ? 'true' : 'false'}
               className={`${ROW_GRID} group relative min-h-[60px] border-b border-neutral-200 py-2 last:border-b-0 hover:bg-neutral-100 ${failed ? 'bg-danger-bg' : ''}`.trimEnd()}
             >
               <CoinDisc
                 coin={slot.coin}
                 side={getShownSide(slot.coin)}
                 size={40}
-                missing={!visitor && !slot.owned}
+                missing={(!visitor && !slot.owned) || leftOut}
               />
               <div className="flex min-w-0 flex-col gap-px">
                 {name.eyebrow !== '' && (
@@ -76,7 +79,7 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
                     {name.eyebrow}
                   </span>
                 )}
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className={`flex min-w-0 items-center gap-1.5 ${leftOut ? 'flex-wrap' : ''}`.trimEnd()}>
                   <Link
                     data-testid="set-coin-row-link"
                     href={`/catalog/${slot.coin.id}`}
@@ -88,7 +91,9 @@ export function SetCoinList({ slots, visitor, statusFor, onToggle, otherSets, on
                     >
                       {name.title}
                     </span>
+                    {leftOut && <span className="sr-only">{`, ${t('ui.coin.collectorOnly')}`}</span>}
                   </Link>
+                  {leftOut && <CollectorOnlyBadge testId="set-coin-row-not-counted" />}
                   {!visitor && slot.owned && slot.grade !== null && (
                     <GradeChip grade={slot.grade} testId="set-coin-row-grade" className="relative z-[3]" />
                   )}

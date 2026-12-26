@@ -18,10 +18,18 @@
     }
   ],
   "rules-note": "Business strikes only, including the P and D coins the Mint sold only in rolls, bags and boxes: no proofs or reverse proofs, no Special Mint Set, special finish set or other set-only special strikes (Burnished, Enhanced Uncirculated), no silver or bullion strikes. Every coin carries a mint mark (mintMark is never null). variety is the design as displayed in the source, null where one design covers the year; a variety is listed only where the source has a separate row with its own figure, and edge-lettering errors are not varieties. Mintages come only from the saved source, null where it gives no figure; nothing is summed, split or estimated, and totals are ignored. Release order: designs in source order, then the mints. isKeyDate is false throughout because no cited source names key dates; no images. This file: the \"Coin designs\" table of \"American Innovation dollars\", 33 designs 2018-2026. year is the Year cell (rowspan), so the 2020 South Carolina coin released in January 2021 is 2020. variety is the Jurisdiction cell as displayed (\"Introductory\" for 2018). P = Philadelphia, D = Denver; the San Francisco proof and reverse proof columns are ignored. The 2026 mintages are \"TBA\" in the source, so those coins have null mintage. The announced 2027 and later designs (Feature \"TBA\") are excluded.",
+  "collectorOnlySource": {
+    "source": "sources/American_Innovation_dollars.2026-11-24.json",
+    "url": "https://en.wikipedia.org/wiki/American_Innovation_dollars",
+    "revisionId": 1384552479,
+    "fetchedAt": "2026-11-24",
+    "quote": "these coins are not being released into circulation, and are only available at a premium in bags and rolls directly from the [[United States Mint]]"
+  },
   "country": "USA",
   "denomination": "Dollar",
   "name": "American Innovation Dollars",
   "defaultSide": "reverse",
+  "collectorOnly": true,
   "yearRange": [
     2018,
     2026

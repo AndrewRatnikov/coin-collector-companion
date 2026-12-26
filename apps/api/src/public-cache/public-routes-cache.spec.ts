@@ -97,6 +97,7 @@ function makeCoins(): Row[] {
         purity: s.metal === 'silver' ? 0.9 : null,
         pureMetalOzt: s.metal === 'silver' ? 0.0723 : null,
         isKeyDate: year % 17 === 0,
+        collectorOnly: false,
         status: n % 50 === 0 ? 'pending' : 'approved',
         submittedAt: null,
         createdAt: new Date(BASE_DATE.getTime() + n * 1000),
@@ -140,6 +141,7 @@ function makeData(): FakeData {
       userId: `user-${i % 4}`,
       name: `${names[i % names.length]} ${i}`,
       minGrade: null,
+      circulationOnly: i % 2 === 0,
       clonedFromCanonicalId: i % 3 === 0 ? canonicalSets[i % 2].id : null,
       clonedFromUserSetId: i % 3 === 1 && i > 1 ? uuid(4, i - 1) : null,
       createdAt: new Date(BASE_DATE.getTime() + (i % 7) * 86_400_000),
@@ -713,6 +715,29 @@ describe('public routes served from the cache', () => {
     }
     const res = await cached.get(publicSet);
     expect((res.body.coins as Row[]).some((slot) => (slot.coin as Row).id === pending.id)).toBe(true);
+  });
+
+  it("never sends an owner's circulationOnly on a public set route, cached or not", async () => {
+    // Sets with the switch on (even index) and off (odd index).
+    expect(cached.data.userSets[0].circulationOnly).toBe(true);
+    expect(cached.data.userSets[1].circulationOnly).toBe(false);
+
+    const details = cached.data.userSets.slice(0, 4).map((s) => `/sets/public/${s.id as string}`);
+    const paths = ['/sets/public?limit=100', '/sets/public?sort=name_asc&limit=100', ...details];
+    // Twice anonymously (computed, then from memory), then as a signed-in caller who owns some of them.
+    const requests: Array<Record<string, string>> = [{}, {}, { Authorization: USER_TOKEN }];
+    for (const headers of requests) {
+      for (const path of paths) {
+        const res = await cached.get(path, headers);
+        expect({ path, status: res.status }).toEqual({ path, status: 200 });
+        const bodies = (res.body.items ?? [res.body]) as Row[];
+        expect(bodies.length).toBeGreaterThan(0);
+        for (const body of bodies) {
+          expect(body).toHaveProperty('name');
+          expect(body).not.toHaveProperty('circulationOnly');
+        }
+      }
+    }
   });
 
   it('does not cache a 404', async () => {

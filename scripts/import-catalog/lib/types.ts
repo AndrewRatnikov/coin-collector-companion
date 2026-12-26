@@ -68,6 +68,22 @@ export interface RawCoinEntry {
   combinedImage?: RawCombinedImage | null;
   // Overrides the file-level defaultSide for this coin.
   defaultSide?: 'obverse' | 'reverse';
+  // Never issued for circulation, only sold to collectors. Overrides the file-level value.
+  // Set it only when the file's collectorOnlySource says so, never from a low mintage.
+  collectorOnly?: boolean;
+}
+
+// Where a file's collectorOnly marks come from; required in every file that uses them.
+// import-coins.ts ignores this block.
+export interface CollectorOnlySource {
+  // The saved raw API response, relative to scripts/import-catalog.
+  source: string;
+  url: string;
+  revisionId: number;
+  fetchedAt: string;
+  // An exact substring of the saved response's `parse.wikitext`.
+  quote: string;
+  note?: string;
 }
 
 // One entry of a fixture file's `sources` block: where the data came from and under
@@ -91,6 +107,9 @@ export interface RawFixtureFile {
   name: string;
   // The side the coins show first; 'obverse' when absent. Design series set 'reverse'.
   defaultSide?: 'obverse' | 'reverse';
+  // Every coin of the file is collector only, unless a coin says otherwise; false when absent.
+  collectorOnly?: boolean;
+  collectorOnlySource?: CollectorOnlySource;
   sources?: FixtureSource[];
   specs?: RawCoinSpecs;
   // Shared photos per design; a coin's own photo of a side wins over its design's.

@@ -79,6 +79,7 @@ const common = {
   'ui.coin.showReverseOf': 'Show reverse of {coin}',
   'ui.coin.copies': '{n} copies',
   'ui.coin.hasNote': 'Has a note',
+  'ui.coin.collectorOnly': 'Collector only',
   'ui.toggle.markOwned': 'Mark {coin} as owned',
   'ui.toggle.markMissing': 'Mark {coin} as missing',
   'ui.toggle.saving': 'Saving {coin}',

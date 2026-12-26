@@ -60,6 +60,13 @@ export async function updateSetMinGrade(id: string, minGrade: CoinGrade | null):
   });
 }
 
+export async function updateSetCirculationOnly(id: string, circulationOnly: boolean): Promise<UserSetSummary> {
+  return apiFetch<UserSetSummary>(`/sets/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ circulationOnly }),
+  });
+}
+
 export async function deleteSet(id: string): Promise<void> {
   return apiFetch<void>(`/sets/${id}`, { method: 'DELETE' });
 }

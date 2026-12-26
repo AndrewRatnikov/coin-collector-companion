@@ -18,6 +18,8 @@ export interface CoinOwnershipPanelProps {
   className?: string;
   /** Disables the button without the pending look (a details save is running). Default false. */
   disabled?: boolean;
+  /** The coin was only sold to collectors, so the note names the sets that leave it out. Default false. */
+  collectorOnly?: boolean;
 }
 
 function TickIcon({ className }: { className: string }) {
@@ -54,6 +56,7 @@ export function CoinOwnershipPanel({
   onRetry,
   className = '',
   disabled = false,
+  collectorOnly = false,
 }: CoinOwnershipPanelProps) {
   const { t } = useTranslation();
   const pending = state === 'pending';
@@ -69,7 +72,9 @@ export function CoinOwnershipPanel({
 
   let noteKey: MessageKey;
   if (failed) noteKey = 'coinDetail.saveFailedNote';
-  else noteKey = owned ? 'coinDetail.ownedNote' : 'coinDetail.notOwnedNote';
+  else if (collectorOnly) {
+    noteKey = owned ? 'coinDetail.ownedNoteCollectorOnly' : 'coinDetail.notOwnedNoteCollectorOnly';
+  } else noteKey = owned ? 'coinDetail.ownedNote' : 'coinDetail.notOwnedNote';
 
   let buttonKey: MessageKey;
   let ariaKey: MessageKey;

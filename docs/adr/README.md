@@ -148,6 +148,10 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-25](2026-12-25-only-a-rejected-refresh-ends-the-session.md) | Only a refresh the server rejects, or a 401 that survives a successful refresh, ends a session, and one refresh runs at a time | Accepted |
 | [2026-12-25](2026-12-25-sign-out-works-offline-server-logout-sent-later.md) | Signing out always succeeds on the device, and a server logout that could not be sent is sent later | Accepted |
 | [2026-12-25](2026-12-25-public-reads-served-from-api-memory.md) | Anonymous public reads are served from the API's memory (24-hour entries cleared by writes, the import and the seed), so crawlers and landing visits don't wake Neon | Accepted |
+| [2026-12-25](2026-12-25-design-photos-shared-in-fixtures-with-shown-coin-per-side.md) | Design photos are shared in the fixture and copied to each coin by the import; four additive columns record the coin each side's photo shows | Accepted |
+| [2026-12-26](2026-12-26-api-marks-coins-that-do-not-count-in-a-set.md) | The API decides which coins count in a set and marks the others `notCounted`; the web only reads the mark | Accepted |
+| [2026-12-26](2026-12-26-circulation-switch-is-private-to-the-set-owner.md) | "Circulation coins only" is the set owner's private setting and changes only the owner's numbers | Accepted |
+| [2026-12-26](2026-12-26-collector-only-marks-come-only-from-cited-sources.md) | A coin is marked collector only when a saved source says so, never from its mintage, and an ambiguous mark is left off | Accepted |
 
 ## Where else decisions live
 

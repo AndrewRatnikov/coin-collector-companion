@@ -54,6 +54,7 @@ export const CATALOG_COIN_SELECT = {
   purity: true,
   pureMetalOzt: true,
   isKeyDate: true,
+  collectorOnly: true,
   status: true,
   submittedAt: true,
   createdAt: true,

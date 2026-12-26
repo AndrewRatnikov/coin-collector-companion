@@ -21,11 +21,12 @@ export interface CoinNaturalKey {
   variety: string;
 }
 
-// The columns the import writes and compares. Exactly these twenty-five (name, the fourteen
-// photo columns, defaultSide, the six specs and the three metal columns), nothing else.
+// The columns the import writes and compares. Exactly these twenty-six (name, the fourteen
+// photo columns, defaultSide, the six specs, collectorOnly and the three metal columns),
+// nothing else.
 export type CoinContentFields = { name: string } & CoinImageFields & {
   defaultSide: 'obverse' | 'reverse';
-} & CoinSpecFields & MetalFields;
+} & CoinSpecFields & { collectorOnly: boolean } & MetalFields;
 
 // One coin as the fixture file wants it (the shape passed to createMany as-is).
 export type DesiredCoinRow = CoinNaturalKey & CoinContentFields;
@@ -79,6 +80,7 @@ const CONTENT_FIELDS = [
   'material',
   'mintage',
   'isKeyDate',
+  'collectorOnly',
   'metal',
   'purity',
   'pureMetalOzt',
@@ -118,6 +120,7 @@ function toCreateRow(row: DesiredCoinRow): DesiredCoinRow {
     material: row.material,
     mintage: row.mintage,
     isKeyDate: row.isKeyDate,
+    collectorOnly: row.collectorOnly,
     metal: row.metal,
     purity: row.purity,
     pureMetalOzt: row.pureMetalOzt,

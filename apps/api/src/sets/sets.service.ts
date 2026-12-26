@@ -33,6 +33,7 @@ import { createMeltAdder, hasPreciousContent, meltAdderFor } from '../melt/melt'
 import type { MeltCoinFields } from '../melt/melt';
 import { PublicCacheService } from '../public-cache/public-cache.service';
 import { buildWantList } from './want-list';
+import { isNotCounted, withoutCirculationOnly } from './counted-coins';
 import { buildChecklistProgress } from './checklist-progress';
 import { CreateSetDto } from './dto/create-set.dto';
 import { UpdateSetDto } from './dto/update-set.dto';
@@ -132,24 +133,28 @@ function gapOwnershipWithDetails(row: GapOwnershipRow): NonNullable<GapSlotSourc
 }
 
 /** Shared slot/count/percent rules for every gap view (GET /sets/:id/gaps and
- *  GET /sets/canonical/:id/gaps). Sources must already be sorted by position. */
+ *  GET /sets/canonical/:id/gaps). Sources must already be sorted by position. `circulationOnly`
+ *  is passed only for the set's owner: true leaves collector-only coins out of every number and
+ *  marks their slots; undefined adds no key to the response. */
 export function buildGapView(
   setId: string,
   minGrade: CoinGrade | null,
   sources: GapSlotSource[],
+  circulationOnly?: boolean,
 ): GapViewResponse {
-  const totalCount = sources.length;
   // needsUpgrade/upgradeCount are present only when the set has a minGrade (shared GapSlot docs).
   const slots: GapSlot[] = sources.map((src) => {
     const owned = src.ownership !== null;
     const grade = src.ownership?.grade ?? null;
+    const notCounted = isNotCounted(circulationOnly, src.coin);
     return {
       id: src.id,
       position: src.position,
       coin: src.coin,
       owned,
       grade,
-      ...(minGrade !== null ? { needsUpgrade: owned && !meetsMinGrade(grade, minGrade) } : {}),
+      ...(minGrade !== null ? { needsUpgrade: !notCounted && owned && !meetsMinGrade(grade, minGrade) } : {}),
+      ...(notCounted ? { notCounted: true as const } : {}),
       // Owned slots of GET /sets/:id/gaps only.
       ...(src.ownership?.details
         ? { quantity: src.ownership.details.quantity, hasDetails: src.ownership.details.hasDetails }
@@ -157,7 +162,9 @@ export function buildGapView(
     };
   });
   // Grades never affect the counts or completion.
-  const ownedCount = slots.filter((s) => s.owned).length;
+  const counted = slots.filter((s) => s.notCounted !== true);
+  const totalCount = counted.length;
+  const ownedCount = counted.filter((s) => s.owned).length;
   const completionPercent = totalCount === 0 ? 0 : Math.round((ownedCount / totalCount) * 100);
 
   return {
@@ -169,6 +176,8 @@ export function buildGapView(
     ...(minGrade !== null
       ? { upgradeCount: slots.filter((s) => s.needsUpgrade === true).length }
       : {}),
+    ...(circulationOnly !== undefined ? { circulationOnly } : {}),
+    ...(circulationOnly === true ? { notCountedCount: slots.length - totalCount } : {}),
     slots,
   };
 }
@@ -198,6 +207,7 @@ export class SetsService {
                 variety: true,
                 name: true,
                 isKeyDate: true,
+                collectorOnly: true,
                 ownerships: { where: { userId }, select: { coinId: true } },
               },
             },
@@ -207,12 +217,14 @@ export class SetsService {
     });
 
     return rows.map(({ coins, ...set }) => {
-      const firstUnowned = coins.find((slot) => slot.coin.ownerships.length === 0);
+      const counted = coins.filter((slot) => !isNotCounted(set.circulationOnly, slot.coin));
+      const firstUnowned = counted.find((slot) => slot.coin.ownerships.length === 0);
       return {
         ...set,
-        ownedCount: coins.filter((slot) => slot.coin.ownerships.length > 0).length,
-        totalCount: coins.length,
+        ownedCount: counted.filter((slot) => slot.coin.ownerships.length > 0).length,
+        totalCount: counted.length,
         firstMissing: firstUnowned ? getCoinName(firstUnowned.coin).title : null,
+        ...(set.circulationOnly ? { notCountedCount: coins.length - counted.length } : {}),
       };
     });
   }
@@ -221,7 +233,12 @@ export class SetsService {
     const [missingSlots, collectionCount, userSets, ownedChecklistCoins, checklists] =
       await Promise.all([
         this.prisma.userSetCoin.findMany({
-          where: { userSet: { userId }, coin: { ownerships: { none: { userId } } } },
+          where: {
+            userSet: { userId },
+            coin: { ownerships: { none: { userId } } },
+            // isNotCounted as a filter: each set's own switch decides.
+            OR: [{ userSet: { circulationOnly: false } }, { coin: { collectorOnly: false } }],
+          },
           select: { coinId: true },
         }),
         this.prisma.ownership.count({ where: { userId } }),
@@ -281,7 +298,7 @@ export class SetsService {
         where: { userSet: { userId } },
         select: {
           coin: { select: CATALOG_COIN_SELECT },
-          userSet: { select: { id: true, name: true, minGrade: true } },
+          userSet: { select: { id: true, name: true, minGrade: true, circulationOnly: true } },
         },
       }),
       this.prisma.ownership.findMany({
@@ -312,17 +329,31 @@ export class SetsService {
     return buildChecklistProgress(checklists, ownedChecklistCoins, clonedSets);
   }
 
-  /** Which coins each of the caller's sets holds: ids only, one call whatever the number of sets. */
+  /** Which coins each of the caller's sets holds: ids only, one call whatever the number of sets.
+   *  `coinIds` is always every coin; a set with circulationOnly on also lists the ones left out. */
   async getMemberships(userId: string): Promise<SetMembership[]> {
     const sets = await this.prisma.userSet.findMany({
       where: { userId },
-      select: { id: true, name: true, minGrade: true, coins: { select: { coinId: true } } },
+      select: {
+        id: true,
+        name: true,
+        minGrade: true,
+        circulationOnly: true,
+        coins: { select: { coinId: true, coin: { select: { collectorOnly: true } } } },
+      },
     });
-    return sets.map(({ id, name, minGrade, coins }) => ({
+    return sets.map(({ id, name, minGrade, circulationOnly, coins }) => ({
       id,
       name,
       minGrade,
       coinIds: coins.map((slot) => slot.coinId),
+      ...(circulationOnly
+        ? {
+            notCountedCoinIds: coins
+              .filter((slot) => isNotCounted(circulationOnly, slot.coin))
+              .map((slot) => slot.coinId),
+          }
+        : {}),
     }));
   }
 
@@ -375,8 +406,8 @@ export class SetsService {
 
   async update(userId: string, id: string, dto: UpdateSetDto): Promise<UserSetSummary> {
     // Empty body: 400 before any Prisma call (the DTO allows {}; at least one key is required).
-    if (dto.name === undefined && dto.minGrade === undefined) {
-      throw new BadRequestException('Send name and/or minGrade');
+    if (dto.name === undefined && dto.minGrade === undefined && dto.circulationOnly === undefined) {
+      throw new BadRequestException('Send name, minGrade and/or circulationOnly');
     }
     await this.getOwnedSetOrThrow(userId, id);
     const updated = await this.prisma.userSet.update({
@@ -384,6 +415,7 @@ export class SetsService {
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.minGrade !== undefined ? { minGrade: dto.minGrade } : {}),
+        ...(dto.circulationOnly !== undefined ? { circulationOnly: dto.circulationOnly } : {}),
       },
     });
     this.cache.invalidate('user-sets');
@@ -622,7 +654,7 @@ export class SetsService {
       this.prisma.userSet.count({ where: PUBLIC_ORIGIN_WHERE.blank }),
     ]);
 
-    const items = rows.map(({ _count, ...set }) => ({ ...set, coinCount: _count.coins }));
+    const items = rows.map(({ _count, ...set }) => ({ ...withoutCirculationOnly(set), coinCount: _count.coins }));
     return { items, page, limit, total, counts: { all, checklist, collector, blank } };
   }
 
@@ -646,7 +678,7 @@ export class SetsService {
     if (!set) {
       throw new NotFoundException('Set not found');
     }
-    return set;
+    return withoutCirculationOnly(set);
   }
 
   async getGaps(callerId: string, setId: string): Promise<GapViewResponse> {
@@ -654,7 +686,9 @@ export class SetsService {
       where: { id: setId },
       select: {
         id: true,
+        userId: true,
         minGrade: true,
+        circulationOnly: true,
         coins: {
           orderBy: { position: 'asc' },
           select: {
@@ -688,6 +722,8 @@ export class SetsService {
         coin,
         ownership: ownerships[0] ? gapOwnershipWithDetails(ownerships[0]) : null,
       })),
+      // The owner's private setting: anyone else sees every coin counted and no switch.
+      set.userId === callerId ? set.circulationOnly : undefined,
     );
   }
 

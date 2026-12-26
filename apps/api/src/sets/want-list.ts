@@ -1,10 +1,11 @@
 import { compareGrades, meetsMinGrade } from '@coin-collector/shared';
 import type { CatalogCoin, CoinGrade, UpgradeWant, WantCoin, WantListResponse } from '@coin-collector/shared';
+import { isNotCounted } from './counted-coins';
 
 /** One UserSetCoin row of the caller, as getWantList selects it. */
 export interface WantListSlotSource {
   coin: CatalogCoin;
-  userSet: { id: string; name: string; minGrade: CoinGrade | null };
+  userSet: { id: string; name: string; minGrade: CoinGrade | null; circulationOnly?: boolean };
 }
 
 /** One Ownership row of the caller. */
@@ -40,8 +41,8 @@ function compareCoins(a: CatalogCoin, b: CatalogCoin): number {
 /**
  * Combined want list across the caller's sets: each coin once. Unowned coins are `missing`
  * (with every set containing them); owned coins that fail at least one set's minimum grade
- * are `upgrades` (with only the failing sets and the highest failed minimum). Pure; never
- * mutates its inputs.
+ * are `upgrades` (with only the failing sets and the highest failed minimum). A set doesn't want
+ * a coin that isn't counted in it (`circulationOnly`). Pure; never mutates its inputs.
  */
 export function buildWantList(
   setCount: number,
@@ -50,6 +51,7 @@ export function buildWantList(
 ): WantListResponse {
   const byCoin = new Map<string, { coin: CatalogCoin; sets: SetRef[] }>();
   for (const { coin, userSet } of slots) {
+    if (isNotCounted(userSet.circulationOnly, coin)) continue;
     const entry = byCoin.get(coin.id);
     if (!entry) {
       byCoin.set(coin.id, { coin, sets: [userSet] });

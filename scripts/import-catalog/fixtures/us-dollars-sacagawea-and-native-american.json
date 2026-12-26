@@ -18,6 +18,13 @@
     }
   ],
   "rules-note": "Business strikes only, including the P and D coins the Mint sold only in rolls, bags and boxes: no proofs or reverse proofs, no Special Mint Set, special finish set or other set-only special strikes (Burnished, Enhanced Uncirculated), no silver or bullion strikes. Every coin carries a mint mark (mintMark is never null). variety is the design as displayed in the source, null where one design covers the year; a variety is listed only where the source has a separate row with its own figure, and edge-lettering errors are not varieties. Mintages come only from the saved source, null where it gives no figure; nothing is summed, split or estimated, and totals are ignored. Release order: designs in source order, then the mints. isKeyDate is false throughout because no cited source names key dates; no images. This file: the \"Sacagawea dollar\" article (\"Native American dollar\" redirects to it), 2000-2026, P and D each year. variety is null for the Sacagawea reverse (2000-2008) and, from 2009, the year's Native American reverse: the Theme cell of the \"Designs by year\" table as displayed. Mintages from the \"Mintage figures\" table (P = Philadelphia, D = Denver); it has no rows after 2022, so the 2023-2026 coins have null mintage. Excluded: the San Francisco proofs, the \"Special finish sets\" coins (2000-D Burnished, 2014-D, 2015-W, 2016-S, 2017-S, 2019-P Enhanced Uncirculated), the 2000 \"Cheerios\" and other special strikes (no rows of their own), and the unissued 2027 design.",
+  "collectorOnlySource": {
+    "source": "sources/Sacagawea_dollar.2026-11-24.json",
+    "url": "https://en.wikipedia.org/wiki/Sacagawea_dollar",
+    "revisionId": 1385999246,
+    "fetchedAt": "2026-11-24",
+    "quote": "2000–2001; 2009-2011 (circulation)<br />2002–2008; 2012–present (collectors only)"
+  },
   "country": "USA",
   "denomination": "Dollar",
   "name": "Sacagawea and Native American Dollars",
@@ -66,6 +73,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3865610
     },
     {
@@ -73,6 +81,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3732000
     },
     {
@@ -80,6 +89,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3080000
     },
     {
@@ -87,6 +97,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3080000
     },
     {
@@ -94,6 +105,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2660000
     },
     {
@@ -101,6 +113,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2660000
     },
     {
@@ -108,6 +121,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2520000
     },
     {
@@ -115,6 +129,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2520000
     },
     {
@@ -122,6 +137,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4900000
     },
     {
@@ -129,6 +145,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2800000
     },
     {
@@ -136,6 +153,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3640000
     },
     {
@@ -143,6 +161,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3920000
     },
     {
@@ -150,6 +169,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1820000
     },
     {
@@ -157,6 +177,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1820000
     },
     {
@@ -206,6 +227,7 @@
       "mintMark": "P",
       "variety": "Trade Routes of the 17th Century",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2800000
     },
     {
@@ -213,6 +235,7 @@
       "mintMark": "D",
       "variety": "Trade Routes of the 17th Century",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3080000
     },
     {
@@ -220,6 +243,7 @@
       "mintMark": "P",
       "variety": "Treaty with the Delawares",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1820000
     },
     {
@@ -227,6 +251,7 @@
       "mintMark": "D",
       "variety": "Treaty with the Delawares",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1820000
     },
     {
@@ -234,6 +259,7 @@
       "mintMark": "P",
       "variety": "Native Hospitality",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3080000
     },
     {
@@ -241,6 +267,7 @@
       "mintMark": "D",
       "variety": "Native Hospitality",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5600000
     },
     {
@@ -248,6 +275,7 @@
       "mintMark": "P",
       "variety": "Mohawk Ironworkers",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2800000
     },
     {
@@ -255,6 +283,7 @@
       "mintMark": "D",
       "variety": "Mohawk Ironworkers",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2240000
     },
     {
@@ -262,6 +291,7 @@
       "mintMark": "P",
       "variety": "Code Talkers",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2100000
     },
     {
@@ -269,6 +299,7 @@
       "mintMark": "D",
       "variety": "Code Talkers",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2800000
     },
     {
@@ -276,6 +307,7 @@
       "mintMark": "P",
       "variety": "Sequoyah",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3020736
     },
     {
@@ -283,6 +315,7 @@
       "mintMark": "D",
       "variety": "Sequoyah",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 2737136
     },
     {
@@ -290,6 +323,7 @@
       "mintMark": "P",
       "variety": "Jim Thorpe",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1400000
     },
     {
@@ -297,6 +331,7 @@
       "mintMark": "D",
       "variety": "Jim Thorpe",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1400000
     },
     {
@@ -304,6 +339,7 @@
       "mintMark": "P",
       "variety": "American Indians in Space",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1400000
     },
     {
@@ -311,6 +347,7 @@
       "mintMark": "D",
       "variety": "American Indians in Space",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1540000
     },
     {
@@ -318,6 +355,7 @@
       "mintMark": "P",
       "variety": "Elizabeth Peratrovich and Alaska's Anti-Discrimination Law",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1400000
     },
     {
@@ -325,6 +363,7 @@
       "mintMark": "D",
       "variety": "Elizabeth Peratrovich and Alaska's Anti-Discrimination Law",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1260000
     },
     {
@@ -332,6 +371,7 @@
       "mintMark": "P",
       "variety": "American Indians in the U.S. Military",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1260000
     },
     {
@@ -339,6 +379,7 @@
       "mintMark": "D",
       "variety": "American Indians in the U.S. Military",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1260000
     },
     {
@@ -346,6 +387,7 @@
       "mintMark": "P",
       "variety": "Ely S. Parker",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 980000
     },
     {
@@ -353,6 +395,7 @@
       "mintMark": "D",
       "variety": "Ely S. Parker",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 980000
     },
     {
@@ -360,6 +403,7 @@
       "mintMark": "P",
       "variety": "Maria Tallchief and American Indians in Ballet",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -367,6 +411,7 @@
       "mintMark": "D",
       "variety": "Maria Tallchief and American Indians in Ballet",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -374,6 +419,7 @@
       "mintMark": "P",
       "variety": "Indian Citizenship Act of 1924",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -381,6 +427,7 @@
       "mintMark": "D",
       "variety": "Indian Citizenship Act of 1924",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -388,6 +435,7 @@
       "mintMark": "P",
       "variety": "Mary Kawena Pukui",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -395,6 +443,7 @@
       "mintMark": "D",
       "variety": "Mary Kawena Pukui",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -402,6 +451,7 @@
       "mintMark": "P",
       "variety": "Oneida Indian Nation at Valley Forge",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     },
     {
@@ -409,6 +459,7 @@
       "mintMark": "D",
       "variety": "Oneida Indian Nation at Valley Forge",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": null
     }
   ]

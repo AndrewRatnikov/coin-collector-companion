@@ -81,6 +81,7 @@ const common: Record<keyof typeof enCommon, string> = {
   'ui.coin.showReverseOf': 'Mostrar reverso de {coin}',
   'ui.coin.copies': '{n} ejemplares',
   'ui.coin.hasNote': 'Tiene una nota',
+  'ui.coin.collectorOnly': 'Solo para coleccionistas',
   'ui.toggle.markOwned': 'Marcar {coin} como en posesión',
   'ui.toggle.markMissing': 'Marcar {coin} como faltante',
   'ui.toggle.saving': 'Guardando {coin}',
