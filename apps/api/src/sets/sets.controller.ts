@@ -69,7 +69,10 @@ export class SetsController {
 
   @Get('memberships')
   @ApiOperation({ summary: "Which coins each of the caller's sets holds (coin ids only)" })
-  @ApiOkResponse({ description: "The caller's sets with id, name, minGrade and coinIds; sets with no coins included" })
+  @ApiOkResponse({
+    description:
+      "The caller's sets with id, name, minGrade and coinIds; sets with no coins included. notCountedCoinIds only on sets with circulationOnly on",
+  })
   getMemberships(@CurrentUser() user: AuthenticatedUser): Promise<SetMembership[]> {
     return this.setsService.getMemberships(user.userId);
   }
@@ -144,7 +147,7 @@ export class SetsController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Rename a set and/or set its minimum grade (owner only)' })
+  @ApiOperation({ summary: 'Rename a set, set its minimum grade and/or count circulation coins only (owner only)' })
   @ApiOkResponse({ description: 'The updated set' })
   update(
     @CurrentUser() user: AuthenticatedUser,
@@ -180,7 +183,10 @@ export class SetsController {
     summary:
       'Coin list with owned/not-owned status and completion %, computed against the caller — not owner-restricted',
   })
-  @ApiOkResponse({ description: 'Gap view for the requested set' })
+  @ApiOkResponse({
+    description:
+      "Gap view for the requested set. Only the owner's view follows the set's circulationOnly switch and has its fields",
+  })
   getGaps(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,

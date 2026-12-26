@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsOptional, IsString, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, ValidateIf } from 'class-validator';
 import { COIN_GRADES, type CoinGrade } from '@coin-collector/shared';
 
 export class UpdateSetDto {
@@ -18,4 +18,13 @@ export class UpdateSetDto {
   @IsOptional()
   @IsIn(COIN_GRADES)
   minGrade?: CoinGrade | null;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: "Owner-only switch; true leaves collector-only coins out of the owner's numbers.",
+  })
+  // Not @IsOptional(): that would let `circulationOnly: null` through to a NOT NULL column.
+  @ValidateIf((o: UpdateSetDto) => o.circulationOnly !== undefined)
+  @IsBoolean()
+  circulationOnly?: boolean;
 }
