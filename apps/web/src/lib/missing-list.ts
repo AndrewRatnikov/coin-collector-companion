@@ -10,6 +10,7 @@ import {
   type WantCoin,
   type WantListResponse,
 } from '@coin-collector/shared';
+import { isCounted } from '@/lib/not-counted';
 
 export { formatLocalDate } from '@coin-collector/shared';
 
@@ -19,15 +20,17 @@ export const MISSING_CSV_HEADER =
 /** The gaps a want-list CSV needs: the slots, plus the set's minimum grade when known. */
 export type MissingCsvGaps = Pick<GapViewResponse, 'slots'> & Partial<Pick<GapViewResponse, 'minGrade'>>;
 
-/** Unowned slots, ascending by position. Never mutates the input. */
+/** Unowned counted slots, ascending by position. Never mutates the input. */
 export function getMissingSlots(gaps: Pick<GapViewResponse, 'slots'>): GapSlot[] {
-  return [...gaps.slots].filter((slot) => !slot.owned).sort((a, b) => a.position - b.position);
+  return [...gaps.slots]
+    .filter((slot) => isCounted(slot) && !slot.owned)
+    .sort((a, b) => a.position - b.position);
 }
 
-/** Owned slots below the set's minimum grade (`needsUpgrade`), ascending by position. Never mutates the input. */
+/** Owned counted slots below the set's minimum grade (`needsUpgrade`), ascending by position. Never mutates the input. */
 export function getUpgradeSlots(gaps: Pick<GapViewResponse, 'slots'>): GapSlot[] {
   return [...gaps.slots]
-    .filter((slot) => slot.owned && slot.needsUpgrade === true)
+    .filter((slot) => isCounted(slot) && slot.owned && slot.needsUpgrade === true)
     .sort((a, b) => a.position - b.position);
 }
 

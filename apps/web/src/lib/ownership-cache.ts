@@ -16,6 +16,7 @@ import {
 } from '@coin-collector/shared';
 import type { CatalogFilters } from '@/lib/catalog-api';
 import type { CollectionFilters } from '@/lib/collection-api';
+import { isCounted } from '@/lib/not-counted';
 
 /** Same rounding as the API's gap view (sets.service.ts). */
 function completionPercent(ownedCount: number, totalCount: number): number {
@@ -24,11 +25,12 @@ function completionPercent(ownedCount: number, totalCount: number): number {
 
 /**
  * A changed slot's `needsUpgrade`, only when the set has a minGrade (the API adds the key only
- * then): owned && !meetsMinGrade(grade, minGrade). With no minGrade the slot is returned as is.
+ * then): owned && !meetsMinGrade(grade, minGrade), and never for a slot that isn't counted.
+ * With no minGrade the slot is returned as is.
  */
 function withNeedsUpgrade(slot: GapSlot, minGrade: CoinGrade | null): GapSlot {
   if (minGrade === null) return slot;
-  return { ...slot, needsUpgrade: slot.owned && !meetsMinGrade(slot.grade, minGrade) };
+  return { ...slot, needsUpgrade: isCounted(slot) && slot.owned && !meetsMinGrade(slot.grade, minGrade) };
 }
 
 /** `upgradeCount` (slots with needsUpgrade === true), present only when the set has a minGrade. */
@@ -48,7 +50,8 @@ function unownedSlot(slot: GapSlot): GapSlot {
 /**
  * Sets `owned` on every slot holding the coin and recounts the set's progress. A slot that
  * becomes un-owned also loses its grade, copies and details flag (the API deletes the row).
- * A newly owned slot gets no new keys: readers default them.
+ * A newly owned slot gets no new keys: readers default them. A slot that isn't counted changes
+ * only itself, no count.
  */
 export function applyOwnershipToGaps(gaps: GapViewResponse, coinId: string, owned: boolean): GapViewResponse {
   let changed = false;
@@ -59,7 +62,7 @@ export function applyOwnershipToGaps(gaps: GapViewResponse, coinId: string, owne
   });
   if (!changed) return gaps;
 
-  const ownedCount = slots.filter((slot) => slot.owned).length;
+  const ownedCount = slots.filter((slot) => isCounted(slot) && slot.owned).length;
   return withUpgradeCount({
     ...gaps,
     slots,

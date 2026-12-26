@@ -1,5 +1,6 @@
 import type { CatalogCoin, GapViewResponse, UserSetSummary } from '@coin-collector/shared';
 import type { Locale } from '@/lib/i18n/types';
+import { hasNoCountedCoins } from '@/lib/not-counted';
 
 /** The coin page's specs table rows, in display order. */
 export const COIN_SPEC_KEYS = ['diameter', 'weight', 'thickness', 'material', 'mintage', 'mintMark'] as const;
@@ -46,6 +47,8 @@ export interface CoinSetRow {
   ownedCount: number;
   totalCount: number;
   percent: number;
+  /** Only on a loaded set that holds coins but counts none of them. */
+  noCounted?: true;
 }
 
 /**
@@ -78,6 +81,7 @@ export function getCoinSetRows(
       ownedCount: view.ownedCount,
       totalCount: view.totalCount,
       percent: view.completionPercent,
+      ...(hasNoCountedCoins(view) ? { noCounted: true as const } : {}),
     };
   });
 }

@@ -9,6 +9,7 @@ import {
   type OwnershipItem,
   type SetMembership,
 } from '@coin-collector/shared';
+import { countedCoinIds } from '@/lib/not-counted';
 
 // Every statistic of /dashboard/stats. Pure: no React, no copy, no locale, and `now` is always a
 // parameter. A "day" is a Date at local midnight; everything uses local getters, never UTC ones.
@@ -293,9 +294,9 @@ export interface SetProgressStats {
   milestones: SetMilestone[]; // always four, ascending; exact share, not rounded
 }
 
-/** Sets with at least one coin, in the given order (the page sorts by localized name). */
+/** Sets with at least one coin that counts, in the given order (the page sorts by localized name). */
 export function getPickableSets(sets: readonly SetMembership[]): SetMembership[] {
-  return sets.filter((set) => set.coinIds.length > 0);
+  return sets.filter((set) => countedCoinIds(set).length > 0);
 }
 
 export function getSetProgress(
@@ -303,7 +304,7 @@ export function getSetProgress(
   set: SetMembership,
   now: Date,
 ): SetProgressStats {
-  const coinIds = new Set(set.coinIds);
+  const coinIds = new Set(countedCoinIds(set));
   const total = coinIds.size;
   const days = daysOf(
     items.filter((item) => coinIds.has(item.coinId)),
@@ -567,10 +568,10 @@ export function getGradeStats(
 
   const byId = new Map(items.map((item) => [item.coinId, item]));
   const below = new Map<string, OwnershipItem>();
-  for (const { minGrade, coinIds } of sets) {
-    for (const coinId of coinIds) {
+  for (const set of sets) {
+    for (const coinId of countedCoinIds(set)) {
       const item = byId.get(coinId);
-      if (item && !meetsMinGrade(item.grade, minGrade)) below.set(coinId, item);
+      if (item && !meetsMinGrade(item.grade, set.minGrade)) below.set(coinId, item);
     }
   }
 
@@ -662,6 +663,7 @@ export function getSpending(
     .sort(compareAmountRows);
 
   const centsByCoin = new Map(priced.map(({ item, cents }) => [item.coinId, cents]));
+  // Money spent on a set covers every coin in it, also the ones its progress doesn't count.
   const setRows = sets
     .flatMap(({ id, name, coinIds }) => {
       const amounts = [...new Set(coinIds)].flatMap((coinId) => centsByCoin.get(coinId) ?? []);

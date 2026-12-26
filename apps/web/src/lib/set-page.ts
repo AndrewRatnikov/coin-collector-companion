@@ -2,16 +2,17 @@
 // the set's kind label, and the optimistic remove-from-set patch. No React.
 
 import type { GapSlot, GapViewResponse, UserSetSummary } from '@coin-collector/shared';
+import { isCounted } from './not-counted';
 
 export interface YearGroup {
   year: number;
-  /** Owned slots of the year (all of them, not only the visible ones). */
+  /** Owned counted slots of the year (all of them, not only the visible ones). */
   ownedCount: number;
-  /** Every slot of the year. */
+  /** Every counted slot of the year; 0 when none of its coins counts. */
   totalCount: number;
   /** Visible slots, position ascending. */
   slots: GapSlot[];
-  /** Missing coins of the year that are not busy, position ascending. */
+  /** Missing counted coins of the year that are not busy, position ascending. */
   markableCoinIds: string[];
 }
 
@@ -30,6 +31,7 @@ const NO_BUSY: ReadonlySet<string> = new Set();
  * `missingOnly` only missing slots stay visible, plus busy ones so a coin doesn't vanish
  * mid-save; groups left with nothing visible are dropped. `needsUpgradeOnly` works the same
  * way on the API's `needsUpgrade` flag (never recomputed here) and takes precedence.
+ * Neither filter ever shows a not-counted slot, busy or not; without a filter all are visible.
  */
 export function buildYearGroups(slots: GapSlot[], options: BuildYearGroupsOptions = {}): YearGroup[] {
   const { missingOnly = false, needsUpgradeOnly = false, busyCoinIds = NO_BUSY } = options;
@@ -44,19 +46,20 @@ export function buildYearGroups(slots: GapSlot[], options: BuildYearGroupsOption
   const groups: YearGroup[] = [];
   for (const year of [...byYear.keys()].sort((a, b) => a - b)) {
     const yearSlots = [...(byYear.get(year) ?? [])].sort((a, b) => a.position - b.position);
+    const countedSlots = yearSlots.filter(isCounted);
     const visible = needsUpgradeOnly
-      ? yearSlots.filter((slot) => slot.needsUpgrade === true || busyCoinIds.has(slot.coin.id))
+      ? countedSlots.filter((slot) => slot.needsUpgrade === true || busyCoinIds.has(slot.coin.id))
       : missingOnly
-        ? yearSlots.filter((slot) => !slot.owned || busyCoinIds.has(slot.coin.id))
+        ? countedSlots.filter((slot) => !slot.owned || busyCoinIds.has(slot.coin.id))
         : yearSlots;
     if (visible.length === 0) continue;
 
     groups.push({
       year,
-      ownedCount: yearSlots.filter((slot) => slot.owned).length,
-      totalCount: yearSlots.length,
+      ownedCount: countedSlots.filter((slot) => slot.owned).length,
+      totalCount: countedSlots.length,
       slots: visible,
-      markableCoinIds: yearSlots
+      markableCoinIds: countedSlots
         .filter((slot) => !slot.owned && !busyCoinIds.has(slot.coin.id))
         .map((slot) => slot.coin.id),
     });
@@ -106,20 +109,28 @@ function completionPercent(ownedCount: number, totalCount: number): number {
   return totalCount === 0 ? 0 : Math.round((ownedCount / totalCount) * 100);
 }
 
-/** Drops the coins' slots and recounts. Same reference when nothing matched; never mutates. */
+/**
+ * Drops the coins' slots and recounts the counted ones; `notCountedCount` and `upgradeCount` only
+ * when the view has them. Same reference when nothing matched; never mutates.
+ */
 export function removeCoinsFromGaps(gaps: GapViewResponse, coinIds: readonly string[]): GapViewResponse {
   if (coinIds.length === 0) return gaps;
   const remove = new Set(coinIds);
   const slots = gaps.slots.filter((slot) => !remove.has(slot.coin.id));
   if (slots.length === gaps.slots.length) return gaps;
 
-  const ownedCount = slots.filter((slot) => slot.owned).length;
-  const totalCount = slots.length;
+  const counted = slots.filter(isCounted);
+  const ownedCount = counted.filter((slot) => slot.owned).length;
+  const totalCount = counted.length;
   return {
     ...gaps,
     slots,
     ownedCount,
     totalCount,
     completionPercent: completionPercent(ownedCount, totalCount),
+    ...(gaps.notCountedCount === undefined ? {} : { notCountedCount: slots.length - counted.length }),
+    ...(gaps.upgradeCount === undefined
+      ? {}
+      : { upgradeCount: counted.filter((slot) => slot.needsUpgrade === true).length }),
   };
 }

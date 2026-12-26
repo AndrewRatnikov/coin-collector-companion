@@ -1,4 +1,5 @@
 import type { CanonicalSetSummary, UserSetListItem } from '@coin-collector/shared';
+import { hasNoCountedCoins } from '@/lib/not-counted';
 
 // Pure helpers for the My sets page (/dashboard): sorting, the closest-to-complete set,
 // popular checklists for the empty state, and where a set was cloned from.
@@ -19,7 +20,7 @@ function compareNames(a: { id: string; name: string }, b: { id: string; name: st
   return a.name.localeCompare(b.name, 'en') || compareIds(a, b);
 }
 
-// 0: incomplete with coins, 1: complete, 2: no coins.
+// 0: incomplete with coins, 1: complete, 2: no coins, or none that count.
 function closestGroup(set: UserSetListItem): 0 | 1 | 2 {
   if (set.totalCount === 0) return 2;
   return set.ownedCount === set.totalCount ? 1 : 0;
@@ -89,15 +90,22 @@ export function getSetSourceKind(
   return null;
 }
 
-export type MySetStatus = 'in-progress' | 'complete' | 'empty';
+export type MySetStatus = 'in-progress' | 'complete' | 'empty' | 'not-counted';
 
-export type MySetsFilter = 'all' | MySetStatus;
+/** 'not-counted' has no chip: such a set shows under `all` only. */
+export type MySetsFilter = 'all' | Exclude<MySetStatus, 'not-counted'>;
 
 /** The status chips, in display order. */
 export const MY_SETS_FILTERS: readonly MySetsFilter[] = ['all', 'in-progress', 'complete', 'empty'];
 
-/** Empty when the set has no coins, complete when every coin is owned, otherwise in progress. */
-export function getMySetStatus(set: Pick<UserSetListItem, 'ownedCount' | 'totalCount'>): MySetStatus {
+/**
+ * Empty when the set has no coins, not-counted when it has coins but none counts, complete when
+ * every counted coin is owned, otherwise in progress.
+ */
+export function getMySetStatus(
+  set: Pick<UserSetListItem, 'ownedCount' | 'totalCount' | 'notCountedCount'>,
+): MySetStatus {
+  if (hasNoCountedCoins(set)) return 'not-counted';
   if (set.totalCount === 0) return 'empty';
   return set.ownedCount >= set.totalCount ? 'complete' : 'in-progress';
 }
@@ -105,7 +113,10 @@ export function getMySetStatus(set: Pick<UserSetListItem, 'ownedCount' | 'totalC
 /** How many sets each chip would show: `all` plus one count per status. */
 export function countMySetsByStatus(sets: readonly UserSetListItem[]): Record<MySetsFilter, number> {
   const counts: Record<MySetsFilter, number> = { all: sets.length, 'in-progress': 0, complete: 0, empty: 0 };
-  for (const set of sets) counts[getMySetStatus(set)] += 1;
+  for (const set of sets) {
+    const status = getMySetStatus(set);
+    if (status !== 'not-counted') counts[status] += 1;
+  }
   return counts;
 }
 

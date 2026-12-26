@@ -1,4 +1,5 @@
 import { getCoinName, type CatalogCoin, type GapSlot } from '@coin-collector/shared';
+import { isCounted } from '@/lib/not-counted';
 
 export interface AlbumColumn {
   mintMark: string;
@@ -60,7 +61,8 @@ function cellKey(year: number, mintMark: string): string {
 /**
  * Groups gap slots into album pages (one per country + denomination + series name),
  * each a year × mint-mark grid. Pure: never mutates `slots` and never trusts array
- * order (stable sort by `position`, ties by input index).
+ * order (stable sort by `position`, ties by input index). Cells keep every slot; page and
+ * column counts leave out slots the API marked `notCounted`.
  */
 export function buildAlbumLayout(slots: GapSlot[]): AlbumPage[] {
   const sorted = slots
@@ -99,8 +101,9 @@ export function buildAlbumLayout(slots: GapSlot[]): AlbumPage[] {
       }
     }
 
+    const counted = members.filter(isCounted);
     const columns: AlbumColumn[] = mintMarks.map((mintMark) => {
-      const inColumn = members.filter((slot) => slot.coin.mintMark === mintMark);
+      const inColumn = counted.filter((slot) => slot.coin.mintMark === mintMark);
       return {
         mintMark,
         ownedCount: inColumn.filter((slot) => slot.owned).length,
@@ -124,8 +127,8 @@ export function buildAlbumLayout(slots: GapSlot[]): AlbumPage[] {
       name: first.name,
       columns,
       rows,
-      ownedCount: members.filter((slot) => slot.owned).length,
-      totalCount: members.length,
+      ownedCount: counted.filter((slot) => slot.owned).length,
+      totalCount: counted.length,
     };
   });
 }

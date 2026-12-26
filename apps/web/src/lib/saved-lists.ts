@@ -8,6 +8,7 @@ import type {
   WantCoin,
   WantListResponse,
 } from '@coin-collector/shared';
+import { isCounted } from './not-counted';
 import { currentAccountId } from './quick-add-recent-sets';
 
 /**
@@ -17,7 +18,7 @@ import { currentAccountId } from './quick-add-recent-sets';
  */
 
 /** Bump when the stored shape changes; copies in another format are ignored. */
-export const SAVED_LIST_FORMAT = 1;
+export const SAVED_LIST_FORMAT = 2;
 /** Followed by `${accountId}:all` or `${accountId}:${setId}`. */
 export const SAVED_LIST_KEY_PREFIX = 'ccc-saved-list:';
 /** Sets kept per account, by last opened. The combined list isn't counted. */
@@ -91,7 +92,7 @@ function slimWantList({ setCount, missing, upgrades }: WantListResponse) {
 }
 
 function slimSetList({ name, gaps }: SetListData) {
-  const { setId, ownedCount, totalCount, completionPercent, minGrade, upgradeCount } = gaps;
+  const { setId, ownedCount, totalCount, completionPercent, minGrade, upgradeCount, notCountedCount } = gaps;
   return {
     name,
     gaps: {
@@ -101,8 +102,10 @@ function slimSetList({ name, gaps }: SetListData) {
       completionPercent,
       minGrade,
       upgradeCount,
+      // Tells a set in which no coin counts from a complete one; those slots aren't stored.
+      notCountedCount,
       slots: gaps.slots
-        .filter((slot) => !slot.owned || slot.needsUpgrade)
+        .filter((slot) => isCounted(slot) && (!slot.owned || slot.needsUpgrade))
         .map(({ id, position, coin, owned, grade, needsUpgrade }) => ({
           id,
           position,
@@ -229,6 +232,7 @@ function parseSetList(value: unknown): SetListData {
       completionPercent: num(gaps.completionPercent),
       minGrade: gradeOrNull(gaps.minGrade),
       ...(gaps.upgradeCount === undefined ? {} : { upgradeCount: num(gaps.upgradeCount) }),
+      ...(gaps.notCountedCount === undefined ? {} : { notCountedCount: num(gaps.notCountedCount) }),
       slots: list(gaps.slots).map(parseSlot),
     },
   };
