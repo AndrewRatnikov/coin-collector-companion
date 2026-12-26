@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { COIN_GRADES, type CoinGrade } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { gradeName, gradeOptionLabel, parseGradeValue } from '@/lib/grades';
@@ -24,6 +24,8 @@ export interface SetActionsMenuProps {
   onMinGradeChange?: (minGrade: CoinGrade | null) => void;
   /** Marks the select aria-busy while a save is in flight. */
   minGradePending?: boolean;
+  /** The "Circulation coins only" switch (a menuitemcheckbox), right after Minimum grade. */
+  circulationSwitch?: ReactNode;
 }
 
 // Text colour is kept out of the base so the Delete item's `text-danger` never competes with `text-text`.
@@ -102,7 +104,9 @@ function MarkAllIcon() {
 // The Minimum grade <select> is not a menuitem, but the menu's arrow keys reach it too.
 function enabledItems(menu: HTMLElement | null): HTMLElement[] {
   if (!menu) return [];
-  return Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"], select')).filter(
+  return Array.from(
+    menu.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"], select'),
+  ).filter(
     (item) =>
       !item.hasAttribute('disabled') &&
       item.getAttribute('aria-disabled') !== 'true' &&
@@ -125,6 +129,7 @@ export function SetActionsMenu({
   minGrade = null,
   onMinGradeChange,
   minGradePending = false,
+  circulationSwitch,
 }: SetActionsMenuProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -347,6 +352,7 @@ export function SetActionsMenu({
               </div>
             </>
           )}
+          {circulationSwitch}
           <span aria-hidden="true" className="mx-1 my-1.5 h-px bg-neutral-200" />
           <button
             type="button"

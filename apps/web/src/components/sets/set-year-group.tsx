@@ -6,6 +6,7 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 export interface SetYearGroupProps {
   year: number;
   ownedCount: number;
+  /** Coins of the year that count; at 0 the "N of M owned" is left out. */
   totalCount: number;
   markAllCount: number;
   /** The Mark all button renders only when this is given and markAllCount > 0. */
@@ -30,13 +31,15 @@ export function SetYearGroup({ year, ownedCount, totalCount, markAllCount, onMar
         >
           {yearText}
         </h2>
-        <span data-testid="set-year-group-summary" className="font-mono text-[13px] tabular-nums text-neutral-700">
-          {t('setPage.groupOwnedOfTotal')
-            .split('{owned}')
-            .join(String(ownedCount))
-            .split('{total}')
-            .join(String(totalCount))}
-        </span>
+        {totalCount > 0 && (
+          <span data-testid="set-year-group-summary" className="font-mono text-[13px] tabular-nums text-neutral-700">
+            {t('setPage.groupOwnedOfTotal')
+              .split('{owned}')
+              .join(String(ownedCount))
+              .split('{total}')
+              .join(String(totalCount))}
+          </span>
+        )}
         <span aria-hidden="true" className="h-px min-w-6 flex-1 bg-divider" />
         {onMarkAll && markAllCount > 0 && (
           <button

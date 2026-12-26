@@ -47,6 +47,7 @@ export function SetAlbum({
             grade={slot.grade}
             copies={slot.quantity ?? 1}
             needsUpgrade={slot.needsUpgrade === true}
+            notCounted={slot.notCounted === true}
             status={visitor ? 'idle' : statusFor(slot.coin.id)}
             visitor={visitor}
             selectMode={selectMode}

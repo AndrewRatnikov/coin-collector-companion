@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Badge } from '@/components/ui/badge';
+import { CollectorOnlyBadge } from '@/components/ui/collector-only-badge';
 import { CopiesBadge } from '@/components/ui/copies-badge';
 import { NoteMark } from '@/components/ui/note-mark';
 import { GradeChip } from '@/components/ui/grade-chip';
@@ -51,6 +52,8 @@ export interface CoinCardProps {
   copies?: number;
   /** The owner saved a note; the note mark shows after ×N when owned and not a visitor. Default false. */
   hasNote?: boolean;
+  /** The API left this coin out of the set's numbers: muted, with a "Collector only" pill. Ignored for visitors. */
+  notCounted?: boolean;
 }
 
 export type CoinCardDensity = 'default' | 'compact';
@@ -111,6 +114,7 @@ export function CoinCard({
   onSwap,
   copies = 1,
   hasNote = false,
+  notCounted = false,
 }: CoinCardProps) {
   const { t } = useTranslation();
   // Uncontrolled fallback for standalone cards; a page passes swapped and onSwap instead.
@@ -135,6 +139,9 @@ export function CoinCard({
   // ×N and the note mark, bottom-left of the well; pointer-events-none keeps the link and select clickable.
   const showCopies = ownedLook && copies > 1;
   const showNote = ownedLook && hasNote;
+  const leftOut = notCounted && !visitor;
+  // The pill is aria-hidden; screen readers get the same words with the coin's name.
+  const leftOutText = leftOut ? `, ${t('ui.coin.collectorOnly')}` : '';
 
   const rootClasses = [
     'group relative flex flex-col rounded-lg border overflow-hidden',
@@ -211,6 +218,7 @@ export function CoinCard({
       data-selected={selected ? 'true' : 'false'}
       data-key-date={coin.isKeyDate ? 'true' : 'false'}
       data-upgrade={upgrade ? 'true' : 'false'}
+      data-not-counted={leftOut ? 'true' : 'false'}
       data-density={density}
       className={rootClasses}
     >
@@ -228,7 +236,7 @@ export function CoinCard({
           size="card"
           front={front}
           owned={ownedLook}
-          missing={!owned && !visitor}
+          missing={(!owned && !visitor) || leftOut}
           onSwap={selectMode ? undefined : handleSwap}
           swapLabel={swapLabel}
         />
@@ -255,6 +263,7 @@ export function CoinCard({
             className="after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-700 group-hover:underline"
           >
             {title}
+            {leftOut && <span className="sr-only">{leftOutText}</span>}
           </Link>
         )}
         {!compact && (
@@ -262,6 +271,7 @@ export function CoinCard({
             {name.subtitle}
           </span>
         )}
+        {leftOut && <CollectorOnlyBadge testId="coin-card-not-counted" className="mt-1" />}
 
         {statusLine && (
           <div
@@ -314,7 +324,7 @@ export function CoinCard({
           type="button"
           data-testid="coin-card-select"
           aria-pressed={selected}
-          aria-label={t('ui.coin.select').split('{coin}').join(name.title)}
+          aria-label={`${t('ui.coin.select').split('{coin}').join(name.title)}${leftOutText}`}
           onClick={onSelect}
           className="absolute inset-0 z-[4] cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700"
         />

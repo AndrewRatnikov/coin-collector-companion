@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+} from '@tanstack/react-query';
 import type {
   ChecklistProgressItem,
   CoinGrade,
@@ -25,6 +31,7 @@ import {
   getWantList,
   patchSetCoins,
   renameSet,
+  updateSetCirculationOnly,
   updateSetMinGrade,
 } from '@/lib/user-sets-api';
 
@@ -141,6 +148,37 @@ export function useUpdateSetMinGrade(): UseMutationResult<
         queryClient.invalidateQueries({ queryKey: ['public-sets', id] }),
       ]),
   });
+}
+
+/**
+ * Saves the set's "Circulation coins only" switch. Not optimistic, like useUpdateSetMinGrade: the
+ * server decides which coins count, so the save stays pending until the gap view is refetched.
+ * The switch sits in a menu that can close mid-save, so `pendingValue` is read from the mutation
+ * cache (right after a remount too), and the callbacks belong to the mutation, not to the caller.
+ */
+export function useUpdateSetCirculationOnly(
+  id: string,
+  options: { onSaved?: (value: boolean) => void; onFailed?: () => void } = {},
+): { pendingValue: boolean | null; save: (value: boolean) => void } {
+  const queryClient = useQueryClient();
+  const mutationKey = ['set-circulation-only', id];
+  const { mutate } = useMutation<UserSetSummary, ApiError, boolean>({
+    mutationKey,
+    mutationFn: (value) => updateSetCirculationOnly(id, value),
+    onSuccess: async (_data, value) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['user-sets'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-sets', id] }),
+      ]);
+      options.onSaved?.(value);
+    },
+    onError: () => options.onFailed?.(),
+  });
+  const pending = useMutationState({
+    filters: { mutationKey, exact: true, status: 'pending' },
+    select: (mutation) => mutation.state.variables as boolean,
+  });
+  return { pendingValue: pending.at(-1) ?? null, save: (value) => mutate(value) };
 }
 
 export function useDeleteSet() {

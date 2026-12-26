@@ -5,6 +5,8 @@ import Link from 'next/link';
 import type { GapViewResponse, UserSetSummary } from '@coin-collector/shared';
 import { SetProgress } from '@/components/sets/set-progress';
 import { UpgradeIcon } from '@/components/ui/upgrade-badge';
+import { fill } from '@/lib/fill-template';
+import { hasNoCountedCoins } from '@/lib/not-counted';
 import { getSetKind, getSetSharedParts, type SetKind } from '@/lib/set-page';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
@@ -35,7 +37,7 @@ export interface SetPageHeaderProps {
   isOwner: boolean;
   /** For the kind label in the subtitle (getSetKind). */
   set: Pick<UserSetSummary, 'clonedFromCanonicalId' | 'clonedFromUserSetId'>;
-  /** slots (subtitle shared parts), ownedCount, totalCount, completionPercent (SetProgress). */
+  /** slots (subtitle shared parts), ownedCount, totalCount, completionPercent (SetProgress), notCountedCount. */
   gaps: GapViewResponse;
   renaming: boolean;
   nameInputRef: RefObject<HTMLInputElement | null>;
@@ -72,6 +74,7 @@ export function SetPageHeader({
 }: SetPageHeaderProps) {
   const { t, locale } = useTranslation();
 
+  const notCountedCount = gaps.notCountedCount ?? 0;
   const shared = getSetSharedParts(gaps.slots);
   const subtitleParts: ReactNode[] = [t(KIND_LABEL[getSetKind(set)])];
   if (shared.country !== null) subtitleParts.push(shared.country);
@@ -143,25 +146,39 @@ export function SetPageHeader({
         </p>
       </div>
 
-      <SetProgress
-        testIdPrefix="set-editor"
-        className="[grid-area:progress] self-end"
-        ownedTemplate={t('setEditor.ownedOfTotal')}
-        owned={gaps.ownedCount}
-        total={gaps.totalCount}
-        percent={gaps.completionPercent}
-        upgradeSlot={
-          showUpgrades ? (
-            <span
-              data-testid="set-editor-upgrade-count"
-              className="inline-flex items-baseline gap-1 text-sm text-accent-800"
-            >
-              <UpgradeIcon className="self-center" />
-              <UpgradeCountText template={t('setPage.upgradeCount')} n={upgradeCount} />
-            </span>
-          ) : undefined
-        }
-      />
+      <div className="[grid-area:progress] flex min-w-0 flex-col gap-1.5 self-end">
+        {hasNoCountedCoins(gaps) ? (
+          <p data-testid="set-editor-progress-no-counted" className="text-sm text-neutral-800">
+            {t('setProgress.noCounted')}
+          </p>
+        ) : (
+          <SetProgress
+            testIdPrefix="set-editor"
+            ownedTemplate={t('setEditor.ownedOfTotal')}
+            owned={gaps.ownedCount}
+            total={gaps.totalCount}
+            percent={gaps.completionPercent}
+            upgradeSlot={
+              showUpgrades ? (
+                <span
+                  data-testid="set-editor-upgrade-count"
+                  className="inline-flex items-baseline gap-1 text-sm text-accent-800"
+                >
+                  <UpgradeIcon className="self-center" />
+                  <UpgradeCountText template={t('setPage.upgradeCount')} n={upgradeCount} />
+                </span>
+              ) : undefined
+            }
+          />
+        )}
+        {isOwner && notCountedCount > 0 && (
+          <p data-testid="set-editor-not-counted" className="text-[13px] text-neutral-700">
+            {notCountedCount === 1
+              ? t('setProgress.notCountedOne')
+              : fill(t('setProgress.notCountedOther'), { n: notCountedCount })}
+          </p>
+        )}
+      </div>
 
       {children}
     </header>

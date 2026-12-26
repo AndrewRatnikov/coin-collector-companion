@@ -39,9 +39,15 @@ import { currentAccountId, recordRecentSet } from '@/lib/quick-add-recent-sets';
 import { AddCoinsSheet } from '@/components/sets/add-coins-sheet';
 import { SelectionActionBar } from '@/components/sets/selection-action-bar';
 import { SetActionsMenu } from '@/components/sets/set-actions-menu';
+import { SetCirculationSwitch } from '@/components/sets/set-circulation-switch';
 import { SetSourceUpdatesPanel } from '@/components/sets/set-source-updates-panel';
 import { SetPageDeleteDialog } from '@/components/set-page/set-page-delete-dialog';
-import { SetPageCompleteEmpty, SetPageEmpty, SetPageUpgradeEmpty } from '@/components/set-page/set-page-empty-states';
+import {
+  SetPageCompleteEmpty,
+  SetPageEmpty,
+  SetPageNoCounted,
+  SetPageUpgradeEmpty,
+} from '@/components/set-page/set-page-empty-states';
 import { SetPageHeader } from '@/components/set-page/set-page-header';
 import { SetPageError, SetPageLoading } from '@/components/set-page/set-page-load-states';
 import { PAGE_WRAPPER_CLASSNAME, type SetFilter } from '@/components/set-page/set-page-shared';
@@ -51,6 +57,7 @@ import { SetPageYearGroups } from '@/components/set-page/set-page-year-groups';
 import { fill } from '@/lib/fill-template';
 import { gradeShortLabel } from '@/lib/grades';
 import { markSetDeleted } from '@/lib/set-deleted-notice';
+import { canUseCirculationSwitch, hasNoCountedCoins, isCounted, withEverySlotCounted } from '@/lib/not-counted';
 import { isNotFoundError } from '@/lib/not-found-error';
 import { buildYearGroups } from '@/lib/set-page';
 import { buildSetViewSearch, parseSetView, type SetView } from '@/lib/set-view';
@@ -169,6 +176,7 @@ function SetEditor({ id }: { id: string }) {
   const deleteMutation = useDeleteSet();
   const minGradeMutation = useUpdateSetMinGrade();
   const [minGradeFailed, setMinGradeFailed] = useState(false);
+  const [circulationOnlyFailed, setCirculationOnlyFailed] = useState(false);
 
   const [nameValue, setNameValue] = useState('');
   const [savedName, setSavedName] = useState('');
@@ -526,9 +534,12 @@ function SetEditor({ id }: { id: string }) {
 
   const isAlbum = view === 'album';
   const selecting = isAlbum && selectMode;
-  const missingCount = gaps.slots.filter((slot) => !slot.owned).length;
+  const countedSlots = gaps.slots.filter(isCounted);
+  const missingCount = countedSlots.filter((slot) => !slot.owned).length;
   const nothingMissing = missingCount === 0;
-  const wholeSetMarkable = [...gaps.slots]
+  // The delete dialog is about the whole set, coins that don't count included.
+  const wholeSet = withEverySlotCounted(gaps);
+  const wholeSetMarkable = countedSlots
     .filter((slot) => !slot.owned && !busyCoinIds.has(slot.coin.id))
     .sort((a, b) => a.position - b.position)
     .map((slot) => slot.coin.id);
@@ -539,6 +550,8 @@ function SetEditor({ id }: { id: string }) {
   let body: ReactNode;
   if (gaps.slots.length === 0) {
     body = <SetPageEmpty isOwner={isOwner} />;
+  } else if (groups.length === 0 && hasNoCountedCoins(gaps)) {
+    body = <SetPageNoCounted onShowAll={() => setFilter('all')} />;
   } else if (groups.length === 0 && activeFilter === 'upgrade') {
     body = <SetPageUpgradeEmpty onShowAll={() => setFilter('all')} />;
   } else if (groups.length === 0) {
@@ -613,6 +626,19 @@ function SetEditor({ id }: { id: string }) {
               minGrade={shownMinGrade}
               minGradePending={minGradeMutation.isPending}
               onMinGradeChange={handleMinGradeChange}
+              circulationSwitch={
+                isOwner && canUseCirculationSwitch(gaps) ? (
+                  <SetCirculationSwitch
+                    setId={id}
+                    checked={gaps.circulationOnly === true}
+                    onSaving={() => setCirculationOnlyFailed(false)}
+                    onSaved={(value) =>
+                      setLiveMessage(t(value ? 'setEditor.circulationOnlyOn' : 'setEditor.circulationOnlyOff'))
+                    }
+                    onFailed={() => setCirculationOnlyFailed(true)}
+                  />
+                ) : undefined
+              }
             />
           }
         />
@@ -623,6 +649,12 @@ function SetEditor({ id }: { id: string }) {
       {isOwner && minGradeFailed && (
         <p role="alert" data-testid="set-editor-min-grade-error" className="text-[13px] font-medium text-danger">
           {t('setEditor.minGradeSaveFailed')}
+        </p>
+      )}
+
+      {isOwner && circulationOnlyFailed && (
+        <p role="alert" data-testid="set-editor-circulation-only-error" className="text-[13px] font-medium text-danger">
+          {t('setEditor.circulationOnlySaveFailed')}
         </p>
       )}
 
@@ -653,8 +685,8 @@ function SetEditor({ id }: { id: string }) {
       <SetPageDeleteDialog
         open={deleteConfirmOpen}
         setName={set.name}
-        ownedCount={gaps.ownedCount}
-        totalCount={gaps.totalCount}
+        ownedCount={wholeSet.ownedCount}
+        totalCount={wholeSet.totalCount}
         onConfirm={handleDelete}
         onCancel={() => setDeleteConfirmOpen(false)}
       />
