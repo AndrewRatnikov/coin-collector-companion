@@ -65,7 +65,7 @@ export function DeleteAccountSection({ hasPassword = true }: { hasPassword?: boo
 
     // Success: the component is navigating away, so isSubmitting stays true.
     clearRecentSets(currentAccountId());
-    await endSession();
+    await endSession('deliberate');
     queryClient.clear();
     markAccountDeleted();
     router.replace('/');

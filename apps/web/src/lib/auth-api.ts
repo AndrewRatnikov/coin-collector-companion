@@ -135,7 +135,7 @@ export async function logout(): Promise<void> {
   } finally {
     clearTimeout(timer);
   }
-  await endSession();
+  await endSession('deliberate');
 }
 
 // Sends the logout that an earlier logout() couldn't. Only while signed out: after a new sign-in
@@ -177,5 +177,6 @@ export async function resetPassword(token: string, newPassword: string): Promise
     { method: 'POST', body: JSON.stringify({ token, newPassword }) },
     { skipAuthRedirectOn401: true },
   );
-  await endSession();
+  // The user didn't sign out: coins marked but not sent yet are kept for the next sign-in.
+  await endSession('server');
 }

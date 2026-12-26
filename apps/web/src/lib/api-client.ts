@@ -177,7 +177,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, options:
       // Still a 401: the server rejected the session, so it ends here — unless the stored token
       // is no longer the one that was rejected (a newer sign-in).
       if (response.status === 401 && getStoredToken() === last.token) {
-        await endSession();
+        await endSession('server');
         if (typeof window !== 'undefined') {
           window.location.href = '/login';
         }

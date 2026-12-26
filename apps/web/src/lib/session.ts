@@ -1,5 +1,6 @@
 import { clearStoredToken, setStoredToken } from './auth-token';
 import { keepShells } from './pwa/service-worker';
+import { clearMarks } from './pending-owned';
 import { currentAccountId } from './quick-add-recent-sets';
 import { clearSavedLists, savedListPaths } from './saved-lists';
 
@@ -59,14 +60,21 @@ export function startSession(token: string): void {
 }
 
 /**
+ * 'deliberate': the user signed out or deleted the account. 'server': the server ended the session,
+ * so coins marked on the want lists wait for the same account's next sign-in.
+ */
+export type SessionEnd = 'deliberate' | 'server';
+
+/**
  * The one way a session ends on this device. Everything up to keepShells() is synchronous, so a
  * redirect right after the call can't leave the token or the saved lists behind. Never rejects.
  */
-export async function endSession(): Promise<void> {
+export async function endSession(reason: SessionEnd): Promise<void> {
   try {
     const accountId = currentAccountId();
     clearStoredToken();
     clearSavedLists(accountId);
+    if (reason === 'deliberate') clearMarks(accountId);
   } catch {
     // Storage blocked: there is nothing stored to remove.
   }
