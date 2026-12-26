@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { GapSlot, QuickAddCoin, UserSetListItem } from '@coin-collector/shared';
 import { ListSkeleton } from '@/components/ui/list-skeleton';
 import { fill } from '@/lib/fill-template';
+import { hasNoCountedCoins, isCounted } from '@/lib/not-counted';
 import { useSetGaps } from '@/lib/hooks/use-user-sets';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
@@ -22,6 +23,7 @@ const FOCUS_CLASSES = 'focus-visible:outline-2 focus-visible:outline-offset-2 fo
 /**
  * A recent set's missing coins (R20). The unowned slots are taken once, in set order, when the
  * gaps first load, so a coin added here stays listed as "✓ Added"; the count uses the live gaps.
+ * Coins the live gaps leave out of the set's numbers are not listed.
  */
 export function QuickAddSetMissing({ set, onBack, renderRow, renderLoadFailed }: QuickAddSetMissingProps) {
   const { t, locale } = useTranslation();
@@ -34,12 +36,21 @@ export function QuickAddSetMissing({ set, onBack, renderRow, renderLoadFailed }:
     setSnapshot([...gaps.slots].filter((slot) => !slot.owned).sort((a, b) => a.position - b.position));
   }
 
-  const missing = gaps ? gaps.slots.filter((slot) => !slot.owned).length : 0;
+  const liveSlots = gaps?.slots ?? [];
+  const missing = liveSlots.filter((slot) => isCounted(slot) && !slot.owned).length;
+  const notCountedIds = new Set(liveSlots.filter((slot) => !isCounted(slot)).map((slot) => slot.coin.id));
+  const listed = (snapshot ?? []).filter((slot) => !notCountedIds.has(slot.coin.id));
 
   let body;
-  if (snapshot === null) {
+  if (gaps && hasNoCountedCoins(gaps)) {
+    body = (
+      <p data-testid="quick-add-set-no-counted" className="py-2 text-sm text-neutral-700">
+        {t('setProgress.noCounted')}
+      </p>
+    );
+  } else if (snapshot === null) {
     body = gapsQuery.isError ? renderLoadFailed(() => void gapsQuery.refetch()) : <ListSkeleton rows={3} />;
-  } else if (snapshot.length === 0) {
+  } else if (listed.length === 0) {
     body = (
       <p data-testid="quick-add-set-complete" className="py-2 text-sm text-neutral-700">
         {t('quickAdd.nothingMissing')}
@@ -54,7 +65,7 @@ export function QuickAddSetMissing({ set, onBack, renderRow, renderLoadFailed }:
           </span>{' '}
           {missing > 0 && t('quickAdd.missingHint')}
         </p>
-        <ul className="flex flex-col">{snapshot.map((slot) => renderRow({ ...slot.coin, quantity: 0 }))}</ul>
+        <ul className="flex flex-col">{listed.map((slot) => renderRow({ ...slot.coin, quantity: 0 }))}</ul>
       </>
     );
   }

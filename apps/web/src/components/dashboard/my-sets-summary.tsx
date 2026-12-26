@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
 import { getClosestToComplete } from '@/lib/my-sets';
+import { hasNoCountedCoins } from '@/lib/not-counted';
 
 export interface MySetsSummaryProps {
   sets: UserSetListItem[];
@@ -27,7 +28,7 @@ const LINK_CLASS =
 export function MySetsSummary({ sets, summary }: MySetsSummaryProps) {
   const { t, locale } = useTranslation();
   const closest = getClosestToComplete(sets);
-  const anySetHasCoins = sets.some((set) => set.totalCount > 0);
+  const anySetCountsCoins =sets.some((set) => set.totalCount > 0);
 
   let closestBody;
   if (closest) {
@@ -50,7 +51,7 @@ export function MySetsSummary({ sets, summary }: MySetsSummaryProps) {
         </span>
       </>
     );
-  } else if (anySetHasCoins) {
+  } else if (anySetCountsCoins) {
     closestBody = (
       <span
         data-testid="dashboard-tile-closest-complete"
@@ -58,6 +59,12 @@ export function MySetsSummary({ sets, summary }: MySetsSummaryProps) {
       >
         {t('dashboard.tileClosestComplete')}
         <Badge variant="complete" />
+      </span>
+    );
+  } else if (sets.some(hasNoCountedCoins)) {
+    closestBody = (
+      <span data-testid="dashboard-tile-closest-no-counted" className={LABEL_CLASS}>
+        {t('dashboard.tileClosestNoCounted')}
       </span>
     );
   } else {

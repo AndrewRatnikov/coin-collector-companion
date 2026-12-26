@@ -14,6 +14,8 @@ export interface SetRowProps {
   source?: string;
   ownedCount: number;
   totalCount: number;
+  /** Coins left out of the counts; with a total of 0 the row explains itself instead of showing progress. */
+  notCountedCount?: number;
   nextMissingTitle?: string | null;
 }
 
@@ -45,9 +47,17 @@ function ChevronIcon() {
 }
 
 /** One set in the My sets list: a single link with name, progress bar, owned count and status pill. */
-export function SetRow({ href, name, source, ownedCount, totalCount, nextMissingTitle }: SetRowProps) {
+export function SetRow({
+  href,
+  name,
+  source,
+  ownedCount,
+  totalCount,
+  notCountedCount,
+  nextMissingTitle,
+}: SetRowProps) {
   const { t } = useTranslation();
-  const status = getMySetStatus({ ownedCount, totalCount });
+  const status = getMySetStatus({ ownedCount, totalCount, notCountedCount });
   const complete = status === 'complete';
   // Same rounding as the API's gap view.
   const pct = totalCount === 0 ? 0 : Math.round((ownedCount / totalCount) * 100);
@@ -83,46 +93,61 @@ export function SetRow({ href, name, source, ownedCount, totalCount, nextMissing
         )}
       </span>
 
-      <span
-        data-testid="set-row-progress"
-        role="progressbar"
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={progressLabel}
-        className="[grid-area:bar] block h-1.5 overflow-hidden rounded bg-neutral-300 min-[900px]:h-2"
-      >
+      {status === 'not-counted' ? (
+        // Takes the place of the bar, the numbers and (on desktop) the badge.
         <span
-          data-testid="set-row-progress-fill"
-          className={`block h-full ${complete ? 'bg-accent-700' : 'bg-accent'}`}
-          style={{ width: `${pct}%` }}
-        />
-      </span>
-
-      <span data-testid="set-row-owned" className="[grid-area:owned] text-[13px] whitespace-nowrap text-neutral-800">
-        <span className={MONO_NUMBER}>{ownedCount}</span> {t('ui.setCard.of')}{' '}
-        <span className={MONO_NUMBER}>{totalCount}</span> {t('ui.setCard.owned')}
-      </span>
-
-      <span
-        data-testid="set-row-percent"
-        className={`[grid-area:pct] justify-self-end text-right text-[13px] text-neutral-800 ${MONO_NUMBER}`}
-      >
-        {pct}%
-      </span>
-
-      <span className="[grid-area:badge] flex shrink-0 justify-end justify-self-end whitespace-nowrap">
-        {status === 'in-progress' && <Badge variant="missing" count={totalCount - ownedCount} />}
-        {status === 'complete' && <Badge variant="complete" />}
-        {status === 'empty' && (
+          data-testid="set-row-no-counted"
+          className="[grid-area:bar/bar/pct/pct] text-[13px] text-neutral-800 min-[900px]:[grid-area:bar/bar/badge/badge]"
+        >
+          {t('setProgress.noCounted')}
+        </span>
+      ) : (
+        <>
           <span
-            data-testid="set-row-no-coins"
-            className="inline-flex h-[22px] shrink-0 items-center rounded-full border border-neutral-300 bg-surface px-2 text-xs leading-none font-medium whitespace-nowrap text-neutral-800"
+            data-testid="set-row-progress"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={progressLabel}
+            className="[grid-area:bar] block h-1.5 overflow-hidden rounded bg-neutral-300 min-[900px]:h-2"
           >
-            {t('dashboard.badgeNoCoins')}
+            <span
+              data-testid="set-row-progress-fill"
+              className={`block h-full ${complete ? 'bg-accent-700' : 'bg-accent'}`}
+              style={{ width: `${pct}%` }}
+            />
           </span>
-        )}
-      </span>
+
+          <span
+            data-testid="set-row-owned"
+            className="[grid-area:owned] text-[13px] whitespace-nowrap text-neutral-800"
+          >
+            <span className={MONO_NUMBER}>{ownedCount}</span> {t('ui.setCard.of')}{' '}
+            <span className={MONO_NUMBER}>{totalCount}</span> {t('ui.setCard.owned')}
+          </span>
+
+          <span
+            data-testid="set-row-percent"
+            className={`[grid-area:pct] justify-self-end text-right text-[13px] text-neutral-800 ${MONO_NUMBER}`}
+          >
+            {pct}%
+          </span>
+
+          <span className="[grid-area:badge] flex shrink-0 justify-end justify-self-end whitespace-nowrap">
+            {status === 'in-progress' && <Badge variant="missing" count={totalCount - ownedCount} />}
+            {status === 'complete' && <Badge variant="complete" />}
+            {status === 'empty' && (
+              <span
+                data-testid="set-row-no-coins"
+                className="inline-flex h-[22px] shrink-0 items-center rounded-full border border-neutral-300 bg-surface px-2 text-xs leading-none font-medium whitespace-nowrap text-neutral-800"
+              >
+                {t('dashboard.badgeNoCoins')}
+              </span>
+            )}
+          </span>
+        </>
+      )}
 
       <ChevronIcon />
     </Link>

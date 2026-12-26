@@ -376,6 +376,11 @@ export function CoinDetailView({
               <p data-testid="coin-detail-subtitle" className="text-base text-neutral-800">
                 {coinName?.subtitle}
               </p>
+              {coin.collectorOnly === true && (
+                <p data-testid="coin-detail-collector-only" className="text-sm text-neutral-700">
+                  {t('coinDetail.collectorOnly')}
+                </p>
+              )}
               {coin.status !== 'approved' && (
                 <span
                   data-testid="coin-detail-pending-badge"
@@ -455,28 +460,34 @@ export function CoinDetailView({
                           >
                             {row.name}
                           </Link>
-                          <div className="flex flex-col gap-1">
-                            <div
-                              role="progressbar"
-                              aria-valuenow={row.percent}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-label={`${row.name}: ${progressText}`}
-                              data-testid="coin-detail-set-progress"
-                              className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-300"
-                            >
+                          {row.noCounted ? (
+                            <p data-testid="coin-detail-set-no-counted" className="text-xs text-neutral-700">
+                              {t('setProgress.noCounted')}
+                            </p>
+                          ) : (
+                            <div className="flex flex-col gap-1">
                               <div
-                                className="h-full rounded-full bg-accent motion-safe:transition-[width]"
-                                style={{ width: `${row.percent}%` }}
-                              />
+                                role="progressbar"
+                                aria-valuenow={row.percent}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label={`${row.name}: ${progressText}`}
+                                data-testid="coin-detail-set-progress"
+                                className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-300"
+                              >
+                                <div
+                                  className="h-full rounded-full bg-accent motion-safe:transition-[width]"
+                                  style={{ width: `${row.percent}%` }}
+                                />
+                              </div>
+                              <span
+                                data-testid="coin-detail-set-progress-label"
+                                className="font-mono text-xs tabular-nums text-neutral-700"
+                              >
+                                {progressText}
+                              </span>
                             </div>
-                            <span
-                              data-testid="coin-detail-set-progress-label"
-                              className="font-mono text-xs tabular-nums text-neutral-700"
-                            >
-                              {progressText}
-                            </span>
-                          </div>
+                          )}
                         </li>
                       );
                     })}

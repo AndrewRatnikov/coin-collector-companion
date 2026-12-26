@@ -158,6 +158,7 @@ export default function DashboardPage() {
                 source={sourceKind ? t(SOURCE_LABEL_KEYS[sourceKind]) : undefined}
                 ownedCount={set.ownedCount}
                 totalCount={set.totalCount}
+                notCountedCount={set.notCountedCount}
                 nextMissingTitle={set.firstMissing}
               />
             </li>

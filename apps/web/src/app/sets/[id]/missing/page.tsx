@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { WantListTable } from '@/components/want-list/want-list-table';
 import { useSetListView } from '@/lib/hooks/use-saved-list';
 import { buildWantGroups, downloadMissingCsv, getMissingSlots, getUpgradeSlots } from '@/lib/missing-list';
+import { hasNoCountedCoins } from '@/lib/not-counted';
 import { fill } from '@/lib/fill-template';
 import { track } from '@/lib/analytics';
 import { gradeShortLabel } from '@/lib/grades';
@@ -57,6 +58,7 @@ function SetMissingList({ id }: { id: string }) {
 
   const { gaps } = data;
   const name = resolveLocalizedText(data.name, locale);
+  const noCounted = hasNoCountedCoins(gaps);
   const missingSlots = getMissingSlots(gaps);
   const upgradeSlots = getUpgradeSlots(gaps);
   const showUpgrade = Boolean(gaps.minGrade) && (gaps.upgradeCount ?? 0) > 0;
@@ -92,11 +94,13 @@ function SetMissingList({ id }: { id: string }) {
             <p data-testid="set-missing-set-name" className="text-[15px] font-medium text-text">
               {name}
             </p>
-            <p data-testid="set-missing-summary" className="text-sm text-neutral-700">
-              <span className="font-mono tabular-nums">{gaps.ownedCount}</span> {t('common.ofSeparator')}{' '}
-              <span className="font-mono tabular-nums">{gaps.totalCount}</span> {t('common.owned')} ·{' '}
-              <span className="font-mono tabular-nums">{gaps.completionPercent}%</span>
-            </p>
+            {!noCounted && (
+              <p data-testid="set-missing-summary" className="text-sm text-neutral-700">
+                <span className="font-mono tabular-nums">{gaps.ownedCount}</span> {t('common.ofSeparator')}{' '}
+                <span className="font-mono tabular-nums">{gaps.totalCount}</span> {t('common.owned')} ·{' '}
+                <span className="font-mono tabular-nums">{gaps.completionPercent}%</span>
+              </p>
+            )}
             {/* A saved copy has its own date in the notice; today's would be wrong. */}
             {!notice && (
               <p data-testid="set-missing-date" className="text-sm text-neutral-700">
@@ -130,9 +134,12 @@ function SetMissingList({ id }: { id: string }) {
           </div>
         </header>
 
-        {missingSlots.length === 0 && !showUpgrade ? (
-          <div data-testid="set-missing-empty" className="flex flex-col gap-2 text-sm text-text">
-            <p>{t('missingList.empty')}</p>
+        {noCounted || (missingSlots.length === 0 && !showUpgrade) ? (
+          <div
+            data-testid={noCounted ? 'set-missing-no-counted' : 'set-missing-empty'}
+            className="flex flex-col gap-2 text-sm text-text"
+          >
+            <p>{t(noCounted ? 'setProgress.noCounted' : 'missingList.empty')}</p>
             <p>
               <Link
                 href={`/sets/${id}`}
