@@ -35,6 +35,7 @@ export function getUpgradeSlots(gaps: Pick<GapViewResponse, 'slots'>): GapSlot[]
 }
 
 export interface WantListMint {
+  coinId: string;
   label: string;
   isKeyDate: boolean;
   grade?: CoinGrade | null; // upgrade rows: the owned grade (null = ungraded)
@@ -66,6 +67,7 @@ export function groupWantList(
       rows.push(row);
     }
     row.mints.push({
+      coinId: coin.id,
       label: [coin.mintMark, coin.variety].filter(Boolean).join(' '),
       isKeyDate: keyDateIds.has(coin.id),
     });
@@ -117,6 +119,7 @@ export function buildWantGroups(items: readonly WantItem[]): WantGroup[] {
       entry.group.years.push(row);
     }
     const mint: WantListMint = {
+      coinId: coin.id,
       label: [(coin.mintMark ?? '').trim(), splitCoinVariety((coin.variety ?? '').trim()).design]
         .filter(Boolean)
         .join(' '),

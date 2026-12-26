@@ -1,13 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { SavedListMissing, SavedListNotice } from '@/components/pwa/saved-list-notice';
+import { WaitingMarks } from '@/components/pwa/waiting-marks';
 import { Skeleton } from '@/components/ui/skeleton';
-import { WantListTable } from '@/components/want-list/want-list-table';
+import { UndoToastProvider } from '@/components/ui/undo-toast';
+import { WantListTable, type WantListMarking } from '@/components/want-list/want-list-table';
+import { useMarkCoins } from '@/lib/hooks/use-mark-coins';
 import { useSetListView } from '@/lib/hooks/use-saved-list';
-import { buildWantGroups, downloadMissingCsv, getMissingSlots, getUpgradeSlots } from '@/lib/missing-list';
+import {
+  buildWantGroups,
+  downloadMissingCsv,
+  getMissingSlots,
+  getUpgradeSlots,
+  wantCoinLabel,
+} from '@/lib/missing-list';
 import { hasNoCountedCoins } from '@/lib/not-counted';
 import { fill } from '@/lib/fill-template';
 import { track } from '@/lib/analytics';
@@ -27,10 +36,13 @@ const SECTION_HEADING_CLASSES =
 function SetMissingList({ id }: { id: string }) {
   const { t, locale } = useTranslation();
   const { status, data, notice } = useSetListView(id);
+  const markCoins = useMarkCoins();
+  const markToggleRef = useRef<HTMLButtonElement>(null);
 
   if (status === 'error') {
     return (
       <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
+        <WaitingMarks reserve={markCoins.marking} />
         <p data-testid="set-missing-error" className="text-sm text-danger">
           {t('setEditor.errorLoading')}
         </p>
@@ -41,6 +53,7 @@ function SetMissingList({ id }: { id: string }) {
   if (status === 'not-saved') {
     return (
       <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
+        <WaitingMarks reserve={markCoins.marking} />
         <SavedListMissing />
       </main>
     );
@@ -49,6 +62,7 @@ function SetMissingList({ id }: { id: string }) {
   if (status !== 'ready') {
     return (
       <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME}>
+        <WaitingMarks reserve={markCoins.marking} />
         <div data-testid="set-missing-loading">
           <Skeleton className="h-6 w-48" />
         </div>
@@ -66,6 +80,26 @@ function SetMissingList({ id }: { id: string }) {
   const upgradeGroups = buildWantGroups(
     upgradeSlots.map((slot) => ({ coin: slot.coin, grade: slot.grade, targetGrade: gaps.minGrade })),
   );
+  const coinsById = new Map(missingSlots.map(({ coin }) => [coin.id, coin]));
+  const { error } = markCoins;
+  const marking: WantListMarking | undefined = markCoins.marking
+    ? {
+        coinLabel: (coinId) => {
+          const coin = coinsById.get(coinId);
+          return coin ? wantCoinLabel(coin) : '';
+        },
+        onMark: (coinId) => {
+          const coin = coinsById.get(coinId);
+          return coin !== undefined && markCoins.mark(coin);
+        },
+        onLastMarked: () => markToggleRef.current?.focus(),
+        error: error && {
+          coinId: error.coinId,
+          text: fill(t('wantList.markFailed'), { coin: error.label }),
+          attempt: error.attempt,
+        },
+      }
+    : undefined;
   const today = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
   const backLabel = fill(t('missingList.backToSet'), { name });
 
@@ -82,6 +116,7 @@ function SetMissingList({ id }: { id: string }) {
       </p>
 
       <div data-testid="set-missing-print-region" data-print-region="" className="flex flex-col gap-6">
+        <WaitingMarks reserve={markCoins.marking} />
         {notice && <SavedListNotice notice={notice} />}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
@@ -109,6 +144,18 @@ function SetMissingList({ id }: { id: string }) {
             )}
           </div>
           <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row print:hidden">
+            {/* One element for both, first in the row, so focus stays on it. */}
+            {(markCoins.marking || missingSlots.length > 0) && (
+              <button
+                ref={markToggleRef}
+                type="button"
+                data-testid={markCoins.marking ? 'set-missing-mark-done' : 'set-missing-mark-coins'}
+                onClick={markCoins.marking ? markCoins.stop : markCoins.start}
+                className={`${ACTION_CLASSES} min-h-11 sm:min-h-9`}
+              >
+                {t(markCoins.marking ? 'wantList.markDone' : 'wantList.markCoins')}
+              </button>
+            )}
             <button
               type="button"
               data-testid="set-missing-print-button"
@@ -168,7 +215,12 @@ function SetMissingList({ id }: { id: string }) {
                   {t('missingList.nothingMissing')}
                 </p>
               ) : (
-                <WantListTable groups={missingGroups} plainLabel={t('missingList.plain')} variant="missing" />
+                <WantListTable
+                  groups={missingGroups}
+                  plainLabel={t('missingList.plain')}
+                  variant="missing"
+                  marking={marking}
+                />
               )}
             </section>
 
@@ -229,7 +281,9 @@ export default function SetMissingPage({ params }: { params: Promise<{ id: strin
       {id === null ? (
         <main data-testid="set-missing-page" className={PAGE_WRAPPER_CLASSNAME} />
       ) : (
-        <SetMissingList key={id} id={id} />
+        <UndoToastProvider key={id}>
+          <SetMissingList id={id} />
+        </UndoToastProvider>
       )}
     </RequireAuth>
   );
