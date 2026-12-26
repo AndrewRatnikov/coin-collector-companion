@@ -11,7 +11,8 @@ export interface AnalyticsEvents {
   user_signed_up: { channel: string; method: 'password' | 'google' };
   set_created: { method: 'blank' | 'filter' | 'manual'; coin_count: number };
   set_cloned: { source: 'canonical' | 'public'; coin_count: number };
-  coins_marked_owned: { via: 'toggle' | 'bulk' | 'import'; count: number };
+  /** 'want_list': marked on a want list, counted once the server has confirmed it. */
+  coins_marked_owned: { via: 'toggle' | 'bulk' | 'import' | 'want_list'; count: number };
   want_list_exported: { format: 'print' | 'csv'; scope: 'set' | 'all' | 'sample' };
   catalog_no_results: {
     country: string | null;
