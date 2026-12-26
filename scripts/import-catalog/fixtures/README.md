@@ -64,6 +64,63 @@ pins this list.
 design-series file, add `"defaultSide": "reverse"` back by hand, or the series falls back to the
 obverse (`apps/api/scripts/coin-default-side-fixtures.spec.ts` catches it for the 12 files above).
 
+## Collector-only coins (all files)
+
+`"collectorOnly": true` marks a coin that was never issued for circulation, only sold to
+collectors. In a set whose owner has turned on "Circulation coins only", such a coin doesn't count.
+It can be set at file level, before `coins`, or on a coin (the coin's value wins, in both
+directions); without it the coin is `false`.
+
+**Mark a coin only when a file saved in `../sources/` says so, never because its mintage is low.** A
+wrong mark hides a coin the collector is looking for; a missing one changes nothing. Every file that
+uses the field has one top-level `collectorOnlySource`, after `rules-note`:
+`{ "source", "url", "revisionId", "fetchedAt", "quote", "note"? }`. `source` is the saved response's
+path relative to `scripts/import-catalog`, and `quote` is copied exactly from its wikitext.
+`apps/api/scripts/collector-only-fixtures.spec.ts` pins the marked coins of every file and checks the
+citations. `pnpm run generate` doesn't write either field, so add them back by hand after
+regenerating a file.
+
+**US coins: 155**, each file citing the Wikipedia response its coins were read from:
+
+| File | Marked | Coins |
+|---|---|---|
+| `us-dollars-presidential.json` | 2012 and later | 40 |
+| `us-dollars-sacagawea-and-native-american.json` | 2002-2008, and 2012 and later | 44 |
+| `us-dollars-susan-b-anthony.json` | 1981 P, D and S | 3 |
+| `us-dollars-american-innovation.json` | all (file level) | 66 |
+| `us-dollars-eisenhower.json` | 1973 and 1973-D | 2 |
+
+Looked at and left unmarked:
+- The 1976 Type I Philadelphia Eisenhower dollar. One passing sentence of the article says it was only
+  available in mint sets, but its mintage comes from the article's "Circulation strikes" list.
+- The 2019-2020 W quarters and the 2026 dime, nickel, quarters and half dollar.
+
+The Eisenhower article also says that many 1973 and 1973-D dollars were later found in circulation, and that it
+is disputed whether unsold ones were released. They are marked because they were struck for mint
+sets, not for circulation.
+
+**Ukrainian coins: 35**, from the `**` cells ("тиражі монет для колекційних наборів", mintages of coins
+for collector sets) in the mintage tables of Ukrainian Wikipedia's "Монети української гривні",
+revision 49234678, fetched through the MediaWiki API on 2026-12-26. The raw response is saved as
+`../sources/Monety_ukrainskoi_hryvni.2026-12-26.json` (the title in Latin letters, to keep the file
+name ASCII).
+
+| File | Years marked | Coins |
+|---|---|---|
+| `ukraine-1-kopiyka.json` | 1996, 2013-2016, 2018 | 6 |
+| `ukraine-2-kopiyky.json` | 1996, 2003, 2013-2016, 2018 | 7 |
+| `ukraine-5-kopiyok.json` | 1996, 2001, 2014-2016, 2018 | 6 |
+| `ukraine-10-kopiyok.json` | 2001; Brass-plated steel 2018, 2020, 2021 | 4 |
+| `ukraine-25-kopiyok.json` | 2001; Brass-plated steel 2018 | 2 |
+| `ukraine-50-kopiyok.json` | 2001, 2011, 2012; Brass-plated steel 2019-2021 | 6 |
+| `ukraine-1-hryvnia.json` | Volodymyr the Great 2008, 2014-2016 | 4 |
+
+- `***` (officially not issued, but exists) is a different mark and never counts as `**`.
+- Ten `**` cells each match two coins of a file, and the article doesn't say which one was set-only,
+  so both coins stay unmarked: 1 hryvnia 2013 (`null` and Volodymyr the Great), and 10, 25 and 50
+  kopiyok of 2014, 2015 and 2016 (`null` and Brass-plated steel).
+- Only the marks were taken from this revision. No coin or mintage was added or changed.
+
 ## `us-cents-lincoln-wheat.json`
 
 142 coins, Lincoln Wheat Cent, 1909–1958 (`country: "USA"`, `denomination: "Cent"`). Provenance
@@ -450,7 +507,8 @@ No generator draft was written or committed: the import reads every `*.json` in 
 
 **Selection rules** (also in each file's `rules-note`):
 - Business strikes only, including the P and D coins the Mint sold only in rolls, bags and boxes
-  (Presidential 2012–2016 and 2020, Native American 2012 onward, all American Innovation). Mint
+  (Presidential 2012–2016 and 2020, Native American 2012 onward, all American Innovation), which are
+  marked `collectorOnly` (see "Collector-only coins" above). Mint
   marks are what is struck on the coin: the Philadelphia Eisenhower dollars carry no mint mark, so
   they are `null`, and every other coin in these five files carries its mark
   ([docs/adr/2026-11-26-mint-mark-is-what-is-struck-null-when-unmarked.md](../../../docs/adr/2026-11-26-mint-mark-is-what-is-struck-null-when-unmarked.md)). S appears
@@ -665,7 +723,7 @@ but nothing from it is copied. The year list, mintages and specs come from Ukrai
 **How years and mintages were chosen** (also recorded in each file's `rules-note`):
 - A year is included when it falls inside a uCoin type range and Wikipedia shows the coin was struck that year.
 - Probe strikes are excluded. This drops the 1992 1 hryvnia (150 pieces) and the 1992/1994 probe kopiyky.
-- Set-only strikes are included, with the set mintage (usually 5,000–30,000).
+- Set-only strikes are included, with the set mintage (usually 5,000–30,000). Those the article marks `**` are `collectorOnly` (see "Collector-only coins" above).
 - Coins "officially not issued but known to exist" are included, e.g. 25 kopiyok 1995 and 2003, and 10 kopiyok 2017.
 - Where two types of one denomination overlap in a year, Wikipedia gives only a combined figure, so both entries have a null mintage. This applies to 10, 25 and 50 kopiyok in 2013–2016, and 1 hryvnia in 2013 and 2018.
 - 1992 mintages for 10 and 25 kopiyok add the Italian and Luhansk strikes together.

@@ -27,6 +27,13 @@
     }
   ],
   "rules-note": "Business strikes only, including the P and D coins the Mint sold only in rolls, bags and boxes: no proofs or reverse proofs, no Special Mint Set, special finish set or other set-only special strikes (Burnished, Enhanced Uncirculated), no silver or bullion strikes. Every coin carries a mint mark (mintMark is never null). variety is the design as displayed in the source, null where one design covers the year; a variety is listed only where the source has a separate row with its own figure, and edge-lettering errors are not varieties. Mintages come only from the saved sources (the Wikipedia response for 1999, the manual source file for 1979-1981), null only where no cited source gives a figure; nothing is summed, split or estimated, and totals are ignored. Release order: designs in source order, then the mints. isKeyDate is false throughout because no cited source names key dates; no images. This file: the prose of \"Susan B. Anthony dollar\" (no mintage table) for the coins and the 1999 mintages, and sources/manual-susan-b-anthony-mintages.2026-11-26.json (coinmintages.com) for the 1979-1981 mintages. 1979, 1980 and 1981 P, D, S and 1999 P, D; variety is null throughout. The Wikipedia prose gives only yearly totals for 1979-1981, which are never split or assigned to one mint, so those nine mintages are the manual source's per-mint figures, by the date on the coin; the 1980 mints come from the infobox (P, D, S), since the prose does not name them. The 1981 coins, issued only to collectors in mint sets, are the year's business strikes and are included. The 1979 \"near date\" (wide rim) P has no figure of its own and is not a variety. Excluded: every proof (S and the 1999 P proof).",
+  "collectorOnlySource": {
+    "source": "sources/Susan_B._Anthony_dollar.2026-11-24.json",
+    "url": "https://en.wikipedia.org/wiki/Susan_B._Anthony_dollar",
+    "revisionId": 1385912112,
+    "fetchedAt": "2026-11-24",
+    "quote": "The 1981 coins, having been issued only to collectors"
+  },
   "country": "USA",
   "denomination": "Dollar",
   "name": "Susan B. Anthony Dollars",
@@ -120,6 +127,7 @@
       "mintMark": "P",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3000000
     },
     {
@@ -127,6 +135,7 @@
       "mintMark": "D",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3250000
     },
     {
@@ -134,6 +143,7 @@
       "mintMark": "S",
       "variety": null,
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3492000
     },
     {

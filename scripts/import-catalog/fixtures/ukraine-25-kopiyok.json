@@ -13,6 +13,14 @@
     }
   ],
   "rules-note": "Year rules: a year is included when it falls inside one of uCoin's type ranges and Wikipedia's table shows the coin was struck that year. Probe strikes (Wikipedia '*', e.g. 1992 1 hryvnia, 150 pieces) are excluded. Set-only strikes ('**') are included with the set mintage. Coins officially not issued but known to exist ('***') are included. A year's mintage is only assigned when uCoin lists a single type for that denomination and year; where two types overlap, the table has one combined figure, so both entries get null. 1992 mintages for 10 and 25 kopiyok add the Italian and Luhansk strikes together. Values Wikipedia marks '?' are null.",
+  "collectorOnlySource": {
+    "source": "sources/Monety_ukrainskoi_hryvni.2026-12-26.json",
+    "url": "https://uk.wikipedia.org/wiki/Монети_української_гривні",
+    "revisionId": 49234678,
+    "fetchedAt": "2026-12-26",
+    "quote": "**||— тиражі монет для колекційних наборів",
+    "note": "The \"**\" cells for 2014, 2015 and 2016 match two coins of this file each (variety null and Brass-plated steel), so those coins stay unmarked."
+  },
   "types-note": "Main type (variety null) is aluminium bronze; 'English strike' is the 1992 English-struck issue (mintage unknown); 'Brass-plated steel' is the 2014-2018 steel type.",
   "country": "Ukraine",
   "denomination": "25 Kopiyok",
@@ -58,6 +66,7 @@
       "year": 2001,
       "mintMark": null,
       "variety": null,
+      "collectorOnly": true,
       "mintage": 5000
     },
     {
@@ -172,6 +181,7 @@
       "year": 2018,
       "mintMark": null,
       "variety": "Brass-plated steel",
+      "collectorOnly": true,
       "mintage": 10000,
       "specs": {
         "diameterMm": 20.8,

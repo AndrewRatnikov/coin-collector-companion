@@ -18,6 +18,13 @@
     }
   ],
   "rules-note": "Business strikes only, including the P and D coins the Mint sold only in rolls, bags and boxes: no proofs or reverse proofs, no Special Mint Set, special finish set or other set-only special strikes (Burnished, Enhanced Uncirculated), no silver or bullion strikes. Every coin carries a mint mark (mintMark is never null). variety is the design as displayed in the source, null where one design covers the year; a variety is listed only where the source has a separate row with its own figure, and edge-lettering errors are not varieties. Mintages come only from the saved source, null where it gives no figure; nothing is summed, split or estimated, and totals are ignored. Release order: designs in source order, then the mints. isKeyDate is false throughout because no cited source names key dates; no images. This file: the \"Coin details\" table of \"Presidential dollar coins\", 40 releases 2007-2016 and the 2020 George H. W. Bush coin. year is the year of the Release date cell. Its mintage columns are Denver, Philadelphia, Total (Denver first): P = Philadelphia, D = Denver. variety is the president as displayed; the two Grover Cleveland rows (22nd and 24th president) are \"Grover Cleveland (1st term)\" and \"Grover Cleveland (2nd term)\". The 2012-2016 and 2020 coins, struck for collectors and sold in rolls and bags, are included. The edge-lettering errors in the \"Minting errors\" section are excluded.",
+  "collectorOnlySource": {
+    "source": "sources/Presidential_dollar_coins.2026-11-24.json",
+    "url": "https://en.wikipedia.org/wiki/Presidential_dollar_coins",
+    "revisionId": 1386046416,
+    "fetchedAt": "2026-11-24",
+    "quote": "2007–2011 (circulation)<br />2012–2016; 2020 (collectors only)"
+  },
   "country": "USA",
   "denomination": "Dollar",
   "name": "Presidential Dollars",
@@ -318,6 +325,7 @@
       "mintMark": "P",
       "variety": "Chester A. Arthur",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 6020000
     },
     {
@@ -325,6 +333,7 @@
       "mintMark": "D",
       "variety": "Chester A. Arthur",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4060000
     },
     {
@@ -332,6 +341,7 @@
       "mintMark": "P",
       "variety": "Grover Cleveland (1st term)",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5460000
     },
     {
@@ -339,6 +349,7 @@
       "mintMark": "D",
       "variety": "Grover Cleveland (1st term)",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4060000
     },
     {
@@ -346,6 +357,7 @@
       "mintMark": "P",
       "variety": "Benjamin Harrison",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5640001
     },
     {
@@ -353,6 +365,7 @@
       "mintMark": "D",
       "variety": "Benjamin Harrison",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4200000
     },
     {
@@ -360,6 +373,7 @@
       "mintMark": "P",
       "variety": "Grover Cleveland (2nd term)",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 10680001
     },
     {
@@ -367,6 +381,7 @@
       "mintMark": "D",
       "variety": "Grover Cleveland (2nd term)",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3920000
     },
     {
@@ -374,6 +389,7 @@
       "mintMark": "P",
       "variety": "William McKinley",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4760000
     },
     {
@@ -381,6 +397,7 @@
       "mintMark": "D",
       "variety": "William McKinley",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3365100
     },
     {
@@ -388,6 +405,7 @@
       "mintMark": "P",
       "variety": "Theodore Roosevelt",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5310700
     },
     {
@@ -395,6 +413,7 @@
       "mintMark": "D",
       "variety": "Theodore Roosevelt",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3920000
     },
     {
@@ -402,6 +421,7 @@
       "mintMark": "P",
       "variety": "William Howard Taft",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4760000
     },
     {
@@ -409,6 +429,7 @@
       "mintMark": "D",
       "variety": "William Howard Taft",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3360000
     },
     {
@@ -416,6 +437,7 @@
       "mintMark": "P",
       "variety": "Woodrow Wilson",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4620000
     },
     {
@@ -423,6 +445,7 @@
       "mintMark": "D",
       "variety": "Woodrow Wilson",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3360000
     },
     {
@@ -430,6 +453,7 @@
       "mintMark": "P",
       "variety": "Warren G. Harding",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 6160000
     },
     {
@@ -437,6 +461,7 @@
       "mintMark": "D",
       "variety": "Warren G. Harding",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3780000
     },
     {
@@ -444,6 +469,7 @@
       "mintMark": "P",
       "variety": "Calvin Coolidge",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4480000
     },
     {
@@ -451,6 +477,7 @@
       "mintMark": "D",
       "variety": "Calvin Coolidge",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3780000
     },
     {
@@ -458,6 +485,7 @@
       "mintMark": "P",
       "variety": "Herbert Hoover",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4480000
     },
     {
@@ -465,6 +493,7 @@
       "mintMark": "D",
       "variety": "Herbert Hoover",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3780000
     },
     {
@@ -472,6 +501,7 @@
       "mintMark": "P",
       "variety": "Franklin D. Roosevelt",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4760000
     },
     {
@@ -479,6 +509,7 @@
       "mintMark": "D",
       "variety": "Franklin D. Roosevelt",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3920000
     },
     {
@@ -486,6 +517,7 @@
       "mintMark": "P",
       "variety": "Harry S. Truman",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4900000
     },
     {
@@ -493,6 +525,7 @@
       "mintMark": "D",
       "variety": "Harry S. Truman",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3500000
     },
     {
@@ -500,6 +533,7 @@
       "mintMark": "P",
       "variety": "Dwight D. Eisenhower",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4900000
     },
     {
@@ -507,6 +541,7 @@
       "mintMark": "D",
       "variety": "Dwight D. Eisenhower",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 3645998
     },
     {
@@ -514,6 +549,7 @@
       "mintMark": "P",
       "variety": "John F. Kennedy",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 6160000
     },
     {
@@ -521,6 +557,7 @@
       "mintMark": "D",
       "variety": "John F. Kennedy",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5180000
     },
     {
@@ -528,6 +565,7 @@
       "mintMark": "P",
       "variety": "Lyndon B. Johnson",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 7840000
     },
     {
@@ -535,6 +573,7 @@
       "mintMark": "D",
       "variety": "Lyndon B. Johnson",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4200000
     },
     {
@@ -542,6 +581,7 @@
       "mintMark": "P",
       "variety": "Richard Nixon",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5460000
     },
     {
@@ -549,6 +589,7 @@
       "mintMark": "D",
       "variety": "Richard Nixon",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 4340000
     },
     {
@@ -556,6 +597,7 @@
       "mintMark": "P",
       "variety": "Gerald Ford",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5460000
     },
     {
@@ -563,6 +605,7 @@
       "mintMark": "D",
       "variety": "Gerald Ford",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5040000
     },
     {
@@ -570,6 +613,7 @@
       "mintMark": "P",
       "variety": "Ronald Reagan",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 7140000
     },
     {
@@ -577,6 +621,7 @@
       "mintMark": "D",
       "variety": "Ronald Reagan",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 5880000
     },
     {
@@ -584,6 +629,7 @@
       "mintMark": "P",
       "variety": "George H. W. Bush",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1242275
     },
     {
@@ -591,6 +637,7 @@
       "mintMark": "D",
       "variety": "George H. W. Bush",
       "isKeyDate": false,
+      "collectorOnly": true,
       "mintage": 1502425
     }
   ]
