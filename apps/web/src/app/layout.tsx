@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { QueryProvider } from '@/components/providers/query-provider';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteNav } from '@/components/layout/site-nav';
+import { PendingOwnedRuntime } from '@/components/pwa/pending-owned-runtime';
 import { PwaRuntime } from '@/components/pwa/pwa-runtime';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import { LOCALE_COOKIE_NAME, parseLocale } from '@/lib/i18n/locale-cookie';
@@ -92,6 +93,7 @@ export default async function RootLayout({
             <QueryProvider>
               <PwaRuntime />
               <SiteNav />
+              <PendingOwnedRuntime />
               {children}
             </QueryProvider>
             <SiteFooter />
