@@ -370,11 +370,11 @@ describe('buildWantGroups', () => {
           {
             year: 1914,
             mints: [
-              { label: 'D', isKeyDate: true },
-              { label: 'S', isKeyDate: false },
+              { coinId: 'coin-a', label: 'D', isKeyDate: true },
+              { coinId: 'coin-c', label: 'S', isKeyDate: false },
             ],
           },
-          { year: 1909, mints: [{ label: 'S VDB', isKeyDate: true }] },
+          { year: 1909, mints: [{ coinId: 'coin-b', label: 'S VDB', isKeyDate: true }] },
         ],
       },
     ]);
@@ -431,7 +431,7 @@ describe('buildWantGroups', () => {
       item('b', { mintMark: ' D ', variety: '  VDB ', year: 1912 }),
     ] as never);
 
-    expect(groups[0].years[0].mints).toEqual([{ label: '', isKeyDate: false }]);
+    expect(groups[0].years[0].mints).toEqual([{ coinId: 'coin-a', label: '', isKeyDate: false }]);
     expect(groups[0].years[1].mints[0].label).toBe('D VDB');
   });
 
@@ -444,11 +444,11 @@ describe('buildWantGroups', () => {
     expect(groups[0].years[0].mints.map((m) => m.isKeyDate)).toEqual([true, false]);
   });
 
-  it('gives a missing mint exactly { label, isKeyDate } with no grade keys', () => {
+  it('gives a missing mint exactly { coinId, label, isKeyDate } with no grade keys', () => {
     const groups = buildWantGroups([item('a', { mintMark: 'D', variety: '', isKeyDate: false })] as never);
 
-    expect(groups[0].years[0].mints[0]).toEqual({ label: 'D', isKeyDate: false });
-    expect(Object.keys(groups[0].years[0].mints[0]).sort()).toEqual(['isKeyDate', 'label']);
+    expect(groups[0].years[0].mints[0]).toEqual({ coinId: 'coin-a', label: 'D', isKeyDate: false });
+    expect(Object.keys(groups[0].years[0].mints[0]).sort()).toEqual(['coinId', 'isKeyDate', 'label']);
   });
 
   it('copies grade and targetGrade onto the mint, including a null grade', () => {
@@ -458,8 +458,8 @@ describe('buildWantGroups', () => {
     ] as never);
 
     expect(groups[0].years[0].mints).toEqual([
-      { label: 'D', isKeyDate: true, grade: 'F', targetGrade: 'VF' },
-      { label: 'S', isKeyDate: true, grade: null, targetGrade: 'VF' },
+      { coinId: 'coin-a', label: 'D', isKeyDate: true, grade: 'F', targetGrade: 'VF' },
+      { coinId: 'coin-b', label: 'S', isKeyDate: true, grade: null, targetGrade: 'VF' },
     ]);
   });
 });
@@ -599,21 +599,21 @@ describe('groupWantList', () => {
       {
         year: 1909,
         mints: [
-          { label: 'S', isKeyDate: true },
-          { label: 'S VDB', isKeyDate: true },
+          { coinId: 'sample-1909-S', label: 'S', isKeyDate: true },
+          { coinId: 'sample-1909-S-VDB', label: 'S VDB', isKeyDate: true },
         ],
       },
-      { year: 1910, mints: [{ label: 'S', isKeyDate: false }] },
-      { year: 1912, mints: [{ label: 'S', isKeyDate: false }] },
+      { year: 1910, mints: [{ coinId: 'sample-1910-S', label: 'S', isKeyDate: false }] },
+      { year: 1912, mints: [{ coinId: 'sample-1912-S', label: 'S', isKeyDate: false }] },
       {
         year: 1914,
         mints: [
-          { label: 'D', isKeyDate: true },
-          { label: 'S', isKeyDate: false },
+          { coinId: 'sample-1914-D', label: 'D', isKeyDate: true },
+          { coinId: 'sample-1914-S', label: 'S', isKeyDate: false },
         ],
       },
-      { year: 1915, mints: [{ label: 'S', isKeyDate: false }] },
-      { year: 1916, mints: [{ label: 'S', isKeyDate: false }] },
+      { year: 1915, mints: [{ coinId: 'sample-1915-S', label: 'S', isKeyDate: false }] },
+      { year: 1916, mints: [{ coinId: 'sample-1916-S', label: 'S', isKeyDate: false }] },
     ]);
     expect(rows.reduce((total, row) => total + row.mints.length, 0)).toBe(8);
   });
@@ -644,9 +644,9 @@ describe('groupWantList', () => {
       {
         year: 1911,
         mints: [
-          { label: '', isKeyDate: false },
-          { label: 'VDB', isKeyDate: false },
-          { label: 'D', isKeyDate: false },
+          { coinId: 'coin-plain', label: '', isKeyDate: false },
+          { coinId: 'coin-vdb', label: 'VDB', isKeyDate: false },
+          { coinId: 'coin-d', label: 'D', isKeyDate: false },
         ],
       },
     ]);
@@ -661,7 +661,7 @@ describe('groupWantList', () => {
       new Set(),
     );
 
-    expect(rows).toEqual([{ year: 1911, mints: [{ label: 'S', isKeyDate: false }] }]);
+    expect(rows).toEqual([{ year: 1911, mints: [{ coinId: 'coin-b', label: 'S', isKeyDate: false }] }]);
   });
 
   it('sorts by position, groups years in order of first appearance and does not mutate the input', () => {
@@ -690,8 +690,8 @@ describe('groupWantList', () => {
     const none = groupWantList(slots, new Set());
 
     expect(flagged[0].mints).toEqual([
-      { label: 'D', isKeyDate: true },
-      { label: 'S', isKeyDate: false },
+      { coinId: 'coin-k', label: 'D', isKeyDate: true },
+      { coinId: 'coin-n', label: 'S', isKeyDate: false },
     ]);
     expect(none[0].mints.every((m) => !m.isKeyDate)).toBe(true);
   });

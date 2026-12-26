@@ -144,6 +144,36 @@ describe('PrivacyPage', () => {
     });
   });
 
+  describe('run_20261226_165951 criterion 34: marked coins kept on the device', () => {
+    const EN =
+      'Coins you mark as owned on a want list are kept on your device, under your account, until they are saved: the coin’s id, its label and the time you marked it. That record can stay for a while after the coin is saved, so older saved lists stay correct. It is removed when you sign out or delete your account. If the server ends your session, it stays on the device and unsaved coins are sent after you sign in again with the same account.';
+    const ES =
+      'Las monedas que marcas como en posesión en una lista de faltantes se guardan en tu dispositivo, con tu cuenta, hasta que se envían: el id de la moneda, su descripción y la hora en que la marcaste. Ese registro puede quedarse un tiempo después de enviarse, para que las listas guardadas antes sigan siendo correctas. Se elimina al cerrar sesión o al borrar tu cuenta. Si el servidor cierra tu sesión, se queda en el dispositivo y las monedas pendientes se envían cuando vuelvas a iniciar sesión con la misma cuenta.';
+
+    it('adds a paragraph after the saved lists one, inside "what the app stores"', () => {
+      render(<PrivacyPage />);
+
+      const section = screen.getByTestId('privacy-stored');
+      const paragraph = within(section).getByTestId('privacy-marked-coins');
+      expect(paragraph.tagName).toBe('P');
+      expect(paragraph.textContent).toBe(EN);
+      expect(
+        screen.getByTestId('privacy-saved-lists').compareDocumentPosition(paragraph) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('shows it in Spanish', () => {
+      render(
+        <I18nProvider initialLocale="es">
+          <PrivacyPage />
+        </I18nProvider>,
+      );
+
+      expect(screen.getByTestId('privacy-marked-coins').textContent).toBe(ES);
+    });
+  });
+
   describe('Spanish', () => {
     it('shows the Spanish title and section copy', () => {
       render(

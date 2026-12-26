@@ -1,7 +1,8 @@
 /**
  * Checks the installable app in a real browser, against a production build and a stub API:
- * open both want lists online, close the browser, stop the servers, reopen and read them, then
- * sign out offline and confirm that nothing is left. Uses only localhost.
+ * open both want lists online, close the browser, stop the servers, reopen and read them, mark a
+ * coin as owned, reopen again and reconnect to see it sent once, then sign out offline and confirm
+ * that nothing is left. Uses only localhost.
  *
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs OFFLINE_CHECK_OUT=/tmp/shots \
  *     node apps/web/scripts/offline-check.mjs
@@ -37,6 +38,7 @@ const LIST_PATHS = ['/want-list', SET_PATH];
 const OFFLINE_NOTICE = 'Offline. Saved ';
 const NOT_REFRESHED_NOTICE = 'Couldn’t refresh. Saved ';
 const SPANISH_NOTICE = 'Sin conexión. Guardada el ';
+const ONE_WAITING = '1 coin waiting to be saved';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -102,6 +104,10 @@ function coin(number, year, mintMark) {
 }
 
 const COINS = [coin(1, 1941, ''), coin(2, 1941, 'D'), coin(3, 1942, 'S'), coin(4, 1943, 'D')];
+/** 1942-S, the coin that is marked offline. */
+const MARKED = COINS[2];
+/** Changed by PATCH /collection. */
+const owned = new Set([COINS[0].id]);
 const SET = {
   id: SET_ID,
   userId: ACCOUNT_ID,
@@ -116,6 +122,7 @@ const SET = {
 const base64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const ACCESS_TOKEN = `${base64url({ alg: 'none' })}.${base64url({ sub: ACCOUNT_ID })}.stub`;
 
+/** A function is called for each request, so its answer follows `owned`. */
 const ANSWERS = {
   'POST /auth/login': { accessToken: ACCESS_TOKEN },
   'GET /auth/me': {
@@ -130,36 +137,45 @@ const ANSWERS = {
   'GET /sets/summary': { uniqueMissingCount: 3, collectionCount: 1, suggestedSet: null },
   'GET /sets/memberships': [],
   'GET /collection': [],
-  'GET /sets/wants': {
+  'GET /sets/wants': () => ({
     setCount: 1,
-    missing: COINS.slice(1).map((item) => ({
+    missing: COINS.filter((item) => !owned.has(item.id)).map((item) => ({
       coin: item,
       sets: [{ id: SET_ID, name: SET_NAME }],
     })),
     upgrades: [],
-  },
+  }),
   [`GET /sets/public/${SET_ID}`]: {
     ...SET,
     coins: COINS.map((item, position) => ({ id: `slot-${position}`, position, coin: item })),
   },
-  [`GET /sets/${SET_ID}/gaps`]: {
+  [`GET /sets/${SET_ID}/gaps`]: () => ({
     setId: SET_ID,
-    ownedCount: 1,
+    ownedCount: owned.size,
     totalCount: COINS.length,
-    completionPercent: 25,
+    completionPercent: Math.round((owned.size / COINS.length) * 100),
     minGrade: null,
     slots: COINS.map((item, position) => ({
       id: `slot-${position}`,
       position,
       coin: item,
-      owned: position === 0,
+      owned: owned.has(item.id),
       grade: null,
     })),
-  },
+  }),
 };
 
-/** `mode` changes only the /sets answers: 'ok', 'error' (500) or 'slow' (7 seconds). */
-const api = { mode: 'ok', logouts: 0, server: null };
+/**
+ * `mode` changes only the /sets answers: 'ok', 'error' (500) or 'slow' (7 seconds). `patches` holds
+ * the body of every PATCH /collection.
+ */
+const api = { mode: 'ok', logouts: 0, patches: [], server: null };
+
+async function readJson(request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
 
 async function answer(request, response) {
   const headers = {
@@ -173,9 +189,18 @@ async function answer(request, response) {
     response.writeHead(status, headers);
     response.end(body === undefined ? undefined : JSON.stringify(body));
   };
+  const route = new URL(request.url, 'http://stub').pathname.slice(API_PREFIX.length);
+  if (request.method === 'PATCH' && route === '/collection') {
+    const { coinIds, owned: nowOwned } = await readJson(request);
+    api.patches.push({ coinIds, owned: nowOwned });
+    for (const id of coinIds) {
+      if (nowOwned) owned.add(id);
+      else owned.delete(id);
+    }
+    return send(200, { coinIds, owned: nowOwned });
+  }
   request.resume();
   if (request.method === 'OPTIONS') return send(204);
-  const route = new URL(request.url, 'http://stub').pathname.slice(API_PREFIX.length);
   if (request.method === 'POST' && route === '/auth/logout') {
     api.logouts += 1;
     return send(204);
@@ -184,7 +209,8 @@ async function answer(request, response) {
     if (api.mode === 'error') return send(500, { message: 'Stub error' });
     if (api.mode === 'slow') await sleep(7000);
   }
-  const body = ANSWERS[`${request.method} ${route}`];
+  const stored = ANSWERS[`${request.method} ${route}`];
+  const body = typeof stored === 'function' ? stored() : stored;
   return body === undefined ? send(404, { message: 'Not in the stub' }) : send(200, body);
 }
 
@@ -363,6 +389,21 @@ async function main() {
         (await byId(page, 'saved-list-notice').innerText()).trim().startsWith(start),
       `the line "${start}…" on ${page.url()}`,
     );
+  const waitForWaitingLine = (page) =>
+    until(
+      async () =>
+        (await byId(page, 'waiting-marks').count()) === 1 &&
+        (await byId(page, 'waiting-marks').innerText()).trim() === ONE_WAITING,
+      `the line "${ONE_WAITING}" on ${page.url()}`,
+    );
+  /** The marked coin is the only one of its year. */
+  const checkMarkedIsGone = async (page) => {
+    await waitForRows(page);
+    const rows = byId(page, 'want-list-row');
+    check((await rows.count()) === 2, `${await rows.count()} rows, not 2, on ${page.url()}`);
+    const marked = page.locator(`[data-testid="want-list-row"][data-year="${MARKED.year}"]`);
+    check((await marked.count()) === 0, `the marked coin is still listed on ${page.url()}`);
+  };
   const waitForRows = (page) => byId(page, 'want-list-row').first().waitFor();
   const shellPaths = (page) =>
     page.evaluate(async () => {
@@ -470,8 +511,52 @@ async function main() {
       await close();
     });
 
-    await step('4. online with a failing, then a slow server', async () => {
+    await step('4. mark a coin offline, then close and reopen the app', async () => {
+      let page = await launch({ online: false });
+      await page.goto(`${origin}${SET_PATH}`);
+      await waitForNotice(page, OFFLINE_NOTICE);
+      await waitForRows(page);
+      await byId(page, 'set-missing-mark-coins').click();
+      await byId(page, 'want-list-mark-button').first().waitFor();
+      await screenshots(page, 'mark-mode');
+      await page
+        .locator(`[data-testid="want-list-mark-button"][data-coin-id="${MARKED.id}"]`)
+        .click();
+      await waitForWaitingLine(page);
+      await checkMarkedIsGone(page);
+      // Its undo toast is still open, so the mark is still held by this page.
+      check((await byId(page, 'undo-toast').count()) === 1, 'no undo toast');
+      await close();
+
+      page = await launch({ online: false });
+      for (const listPath of LIST_PATHS) {
+        await page.goto(`${origin}${listPath}`);
+        await waitForNotice(page, OFFLINE_NOTICE);
+        await waitForWaitingLine(page);
+        await checkMarkedIsGone(page);
+      }
+      await page.goto(`${origin}/offline`);
+      await waitForWaitingLine(page);
+      check(api.patches.length === 0, 'the server got the coin too early');
+      await close();
+    });
+
+    await step('5. reconnect and send the marked coin once', async () => {
       await goOnline();
+      const page = await launch({ online: true });
+      await page.goto(`${origin}/want-list`);
+      await until(() => api.patches.length > 0, 'the marked coin to be sent');
+      await byId(page, 'waiting-marks').waitFor({ state: 'detached' });
+      // Time for a second request, and for the refreshed list.
+      await sleep(1500);
+      const expected = JSON.stringify([{ coinIds: [MARKED.id], owned: true }]);
+      const got = JSON.stringify(api.patches);
+      check(got === expected, `the server got ${got}, not ${expected}`);
+      await checkMarkedIsGone(page);
+      await close();
+    });
+
+    await step('6. online with a failing, then a slow server', async () => {
       const page = await launch({ online: true });
       api.mode = 'error';
       await page.goto(`${origin}/want-list`);
@@ -485,7 +570,7 @@ async function main() {
       api.mode = 'ok';
     });
 
-    await step('5. the manifest and its icons', async () => {
+    await step('7. the manifest and its icons', async () => {
       const page = context.pages()[0];
       const manifest = await page.evaluate(async () => {
         const link = document.querySelector('link[rel="manifest"]');
@@ -520,7 +605,7 @@ async function main() {
 
     await goOffline();
 
-    await step('6. sign out offline, then tell the server when back online', async () => {
+    await step('8. sign out offline, then tell the server when back online', async () => {
       check(api.logouts === 0, 'the server got a logout too early');
       let page = await launch({ online: false });
       await page.goto(`${origin}/want-list`);
@@ -531,7 +616,10 @@ async function main() {
       await byId(page, 'offline-list-empty').waitFor();
       const left = await page.evaluate(() =>
         Object.keys(localStorage).filter(
-          (key) => key.startsWith('ccc-saved-list:') || key === 'ccc-auth-token',
+          (key) =>
+            key.startsWith('ccc-saved-list:') ||
+            key.startsWith('ccc-pending-owned:') ||
+            key === 'ccc-auth-token',
         ),
       );
       check(left.length === 0, `still on the device: ${left.join(', ')}`);

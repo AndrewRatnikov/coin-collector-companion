@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { WaitingMarks } from '@/components/pwa/waiting-marks';
 import { fill } from '@/lib/fill-template';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
@@ -34,6 +35,7 @@ export function OfflineView() {
         </h1>
         <p className="text-sm text-neutral-700">{t('wantList.savedListsIntro')}</p>
       </div>
+      <WaitingMarks />
 
       {entries !== null && entries.length === 0 && (
         <p data-testid="offline-list-empty" className="text-sm text-text">

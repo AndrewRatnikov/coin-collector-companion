@@ -20,8 +20,12 @@ describe('requestFailure', () => {
     expect(requestFailure(new ApiError(status, 'x'))).toBe('server');
   });
 
-  it.each([400, 401, 403, 404, 429])('reads an ApiError %i as a client failure', (status) => {
+  it.each([400, 401, 403, 404])('reads an ApiError %i as a client failure', (status) => {
     expect(requestFailure(new ApiError(status, 'x'))).toBe('client');
+  });
+
+  it('reads a 429 as a server failure, so a list stays on screen', () => {
+    expect(requestFailure(new ApiError(429, 'Too many requests'))).toBe('server');
   });
 
   it('treats anything else, including undefined, as a client failure', () => {

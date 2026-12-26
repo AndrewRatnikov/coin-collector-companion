@@ -5,14 +5,18 @@ import Link from 'next/link';
 import type { WantListResponse } from '@coin-collector/shared';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { SavedListMissing, SavedListNotice } from '@/components/pwa/saved-list-notice';
+import { WaitingMarks } from '@/components/pwa/waiting-marks';
 import { ServerWakingNotice } from '@/components/ui/server-waking-notice';
 import { Skeleton } from '@/components/ui/skeleton';
+import { UndoToastProvider } from '@/components/ui/undo-toast';
 import { WantListSetsDisclosure } from '@/components/want-list/want-list-sets-disclosure';
-import { WantListTable } from '@/components/want-list/want-list-table';
+import { WantListTable, type WantListMarking } from '@/components/want-list/want-list-table';
+import { fill } from '@/lib/fill-template';
+import { useMarkCoins } from '@/lib/hooks/use-mark-coins';
 import { useWantListView } from '@/lib/hooks/use-saved-list';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
 import { track } from '@/lib/analytics';
-import { buildWantGroups, downloadWantListCsv } from '@/lib/missing-list';
+import { buildWantGroups, downloadWantListCsv, wantCoinLabel } from '@/lib/missing-list';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 const PAGE_WRAPPER_CLASSNAME =
@@ -73,6 +77,8 @@ function renderSubtitle(template: string, data: WantListResponse): ReactNode[] {
 function WantListContent() {
   const { t } = useTranslation();
   const { status, data, notice, retry } = useWantListView();
+  const markCoins = useMarkCoins();
+  const markToggleRef = useRef<HTMLButtonElement>(null);
   const slow = useSlowLoading(status === 'loading');
   const upgradeHeadingRef = useRef<HTMLHeadingElement>(null);
   const hashHandledRef = useRef(false);
@@ -96,6 +102,7 @@ function WantListContent() {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
+        <WaitingMarks reserve={markCoins.marking} />
         <div
           data-testid="want-list-error"
           role="alert"
@@ -123,6 +130,7 @@ function WantListContent() {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
+        <WaitingMarks reserve={markCoins.marking} />
         <SavedListMissing />
       </main>
     );
@@ -132,6 +140,7 @@ function WantListContent() {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
+        <WaitingMarks reserve={markCoins.marking} />
         <div
           data-testid="want-list-loading"
           aria-busy="true"
@@ -151,6 +160,7 @@ function WantListContent() {
     return (
       <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
         {title}
+        <WaitingMarks reserve={markCoins.marking} />
         {notice && <SavedListNotice notice={notice} />}
         <div data-testid="want-list-no-sets" className="flex flex-col gap-2 text-sm text-text">
           <p>{t('wantList.noSets')}</p>
@@ -174,10 +184,31 @@ function WantListContent() {
   const upgradeGroups = buildWantGroups(
     upgrades.map((u) => ({ coin: u.coin, grade: u.grade, targetGrade: u.targetGrade })),
   );
+  const coinsById = new Map(missing.map(({ coin }) => [coin.id, coin]));
+  const { error } = markCoins;
+  const marking: WantListMarking | undefined = markCoins.marking
+    ? {
+        coinLabel: (coinId) => {
+          const coin = coinsById.get(coinId);
+          return coin ? wantCoinLabel(coin) : '';
+        },
+        onMark: (coinId) => {
+          const coin = coinsById.get(coinId);
+          return coin !== undefined && markCoins.mark(coin);
+        },
+        onLastMarked: () => markToggleRef.current?.focus(),
+        error: error && {
+          coinId: error.coinId,
+          text: fill(t('wantList.markFailed'), { coin: error.label }),
+          attempt: error.attempt,
+        },
+      }
+    : undefined;
 
   return (
     <main data-testid="want-list-page" className={PAGE_WRAPPER_CLASSNAME}>
       <div data-testid="want-list-print-region" data-print-region="" className="flex flex-col gap-6">
+        <WaitingMarks reserve={markCoins.marking} />
         {notice && <SavedListNotice notice={notice} />}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
@@ -186,30 +217,46 @@ function WantListContent() {
               {renderSubtitle(t('wantList.subtitle'), data)}
             </p>
           </div>
-          {anythingWanted && (
+          {(anythingWanted || markCoins.marking) && (
             <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row print:hidden">
-              <button
-                type="button"
-                data-testid="want-list-print-button"
-                onClick={() => {
-                  window.print();
-                  track('want_list_exported', { format: 'print', scope: 'all' });
-                }}
-                className={ACTION_CLASSES}
-              >
-                {t('wantList.printButton')}
-              </button>
-              <button
-                type="button"
-                data-testid="want-list-csv-button"
-                onClick={() => {
-                  downloadWantListCsv(data);
-                  track('want_list_exported', { format: 'csv', scope: 'all' });
-                }}
-                className={ACTION_CLASSES}
-              >
-                {t('wantList.downloadCsv')}
-              </button>
+              {/* One element for both, first in the row, so focus stays on it. */}
+              {(markCoins.marking || missing.length > 0) && (
+                <button
+                  ref={markToggleRef}
+                  type="button"
+                  data-testid={markCoins.marking ? 'want-list-mark-done' : 'want-list-mark-coins'}
+                  onClick={markCoins.marking ? markCoins.stop : markCoins.start}
+                  className={`${ACTION_CLASSES} min-h-11 sm:min-h-9`}
+                >
+                  {t(markCoins.marking ? 'wantList.markDone' : 'wantList.markCoins')}
+                </button>
+              )}
+              {anythingWanted && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="want-list-print-button"
+                    onClick={() => {
+                      window.print();
+                      track('want_list_exported', { format: 'print', scope: 'all' });
+                    }}
+                    className={ACTION_CLASSES}
+                  >
+                    {t('wantList.printButton')}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="want-list-csv-button"
+                    onClick={() => {
+                      downloadWantListCsv(data);
+                      track('want_list_exported', { format: 'csv', scope: 'all' });
+                    }}
+                    className={ACTION_CLASSES}
+                  >
+                    {t('wantList.downloadCsv')}
+                  </button>
+                </>
+              )}
             </div>
           )}
         </header>
@@ -245,6 +292,7 @@ function WantListContent() {
                     showGroupHeadings
                     plainLabel={t('wantList.plain')}
                     variant="missing"
+                    marking={marking}
                   />
                   <WantListSetsDisclosure entries={missing} section="missing" />
                 </>
@@ -297,7 +345,9 @@ function WantListContent() {
 export default function WantListPage() {
   return (
     <RequireAuth>
-      <WantListContent />
+      <UndoToastProvider>
+        <WantListContent />
+      </UndoToastProvider>
     </RequireAuth>
   );
 }

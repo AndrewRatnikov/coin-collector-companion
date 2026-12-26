@@ -26,6 +26,12 @@ const common = {
   'nav.themeSystem': 'Match device',
   'nav.accountMenu': 'Account menu',
   'nav.accountMenuFor': 'Account menu for',
+  // signing out while coins marked on a want list wait to be saved
+  'nav.logOutTitle': 'Log out?',
+  'nav.logOutLosesOne': '1 marked coin hasn’t been saved yet. If you log out now, it will be lost.',
+  'nav.logOutLosesOther':
+    '{n} marked coins haven’t been saved yet. If you log out now, they will be lost.',
+  'nav.loggingOut': 'Logging out…',
 
   // language switcher
   'languageSwitcher.english': 'English',

@@ -6,8 +6,8 @@
  * CONTRACT_GAPs: none
  */
 
-import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { WantListTable } from '@/components/want-list/want-list-table';
 import type { WantGroup } from '@/lib/missing-list';
 import en from '@/lib/i18n/locales/en';
@@ -20,11 +20,11 @@ const USA_GROUP: WantGroup = {
     {
       year: 1914,
       mints: [
-        { label: 'D', isKeyDate: true },
-        { label: 'S', isKeyDate: false },
+        { coinId: 'd1914', label: 'D', isKeyDate: true },
+        { coinId: 's1914', label: 'S', isKeyDate: false },
       ],
     },
-    { year: 1909, mints: [{ label: 'S VDB', isKeyDate: true }] },
+    { year: 1909, mints: [{ coinId: 'vdb1909', label: 'S VDB', isKeyDate: true }] },
   ],
 };
 
@@ -32,7 +32,7 @@ const UKRAINE_GROUP: WantGroup = {
   key: 'Ukraine|5 Kopiyok',
   country: 'Ukraine',
   denomination: '5 Kopiyok',
-  years: [{ year: 2011, mints: [{ label: 'Donetsk Oblast', isKeyDate: false }] }],
+  years: [{ year: 2011, mints: [{ coinId: 'ua', label: 'Donetsk Oblast', isKeyDate: false }] }],
 };
 
 describe('WantListTable: structure', () => {
@@ -126,7 +126,7 @@ describe('WantListTable: plain label', () => {
   it('renders plainLabel for a mint with an empty label and follows the prop', () => {
     const group: WantGroup = {
       ...USA_GROUP,
-      years: [{ year: 1911, mints: [{ label: '', isKeyDate: false }] }],
+      years: [{ year: 1911, mints: [{ coinId: 'p', label: '', isKeyDate: false }] }],
     };
     const { unmount } = render(<WantListTable groups={[group]} plainLabel="(plain)" variant="missing" />);
     expect(screen.getByTestId('want-list-mints')).toHaveTextContent(/^\(plain\)$/);
@@ -139,7 +139,7 @@ describe('WantListTable: plain label', () => {
   it('stars a plain key-date mint', () => {
     const group: WantGroup = {
       ...USA_GROUP,
-      years: [{ year: 1911, mints: [{ label: '', isKeyDate: true }] }],
+      years: [{ year: 1911, mints: [{ coinId: 'p', label: '', isKeyDate: true }] }],
     };
     render(<WantListTable groups={[group]} plainLabel="(plain)" variant="missing" />);
 
@@ -156,11 +156,11 @@ describe('WantListTable: upgrade variant', () => {
       {
         year: 1914,
         mints: [
-          { label: 'D', isKeyDate: true, grade: 'F', targetGrade: 'VF' },
-          { label: 'S', isKeyDate: false, grade: 'VG', targetGrade: 'VF' },
+          { coinId: 'd', label: 'D', isKeyDate: true, grade: 'F', targetGrade: 'VF' },
+          { coinId: 's', label: 'S', isKeyDate: false, grade: 'VG', targetGrade: 'VF' },
         ],
       },
-      { year: 1911, mints: [{ label: '', isKeyDate: false, grade: null, targetGrade: 'VF' }] },
+      { year: 1911, mints: [{ coinId: 'p', label: '', isKeyDate: false, grade: null, targetGrade: 'VF' }] },
     ],
   };
 
@@ -189,7 +189,7 @@ describe('WantListTable: upgrade variant', () => {
   it('uses the target grade of each mint', () => {
     const group: WantGroup = {
       ...UPGRADE_GROUP,
-      years: [{ year: 1920, mints: [{ label: 'D', isKeyDate: false, grade: 'G', targetGrade: 'XF' }] }],
+      years: [{ year: 1920, mints: [{ coinId: 'd', label: 'D', isKeyDate: false, grade: 'G', targetGrade: 'XF' }] }],
     };
     render(<WantListTable groups={[group]} plainLabel="(plain)" variant="upgrade" />);
 
@@ -199,10 +199,97 @@ describe('WantListTable: upgrade variant', () => {
   it('adds no arrow to an upgrade mint without a targetGrade', () => {
     const group: WantGroup = {
       ...UPGRADE_GROUP,
-      years: [{ year: 1920, mints: [{ label: 'D', isKeyDate: false }] }],
+      years: [{ year: 1920, mints: [{ coinId: 'd', label: 'D', isKeyDate: false }] }],
     };
     render(<WantListTable groups={[group]} plainLabel="(plain)" variant="upgrade" />);
 
     expect(screen.getByTestId('want-list-mints').textContent).toBe('D');
+  });
+});
+
+describe('WantListTable: mark mode', () => {
+  const coinLabel = (coinId: string) => `label of ${coinId}`;
+
+  function marking(overrides: Record<string, unknown> = {}) {
+    return {
+      coinLabel,
+      onMark: vi.fn<(coinId: string) => boolean>(() => true),
+      onLastMarked: vi.fn(),
+      error: null,
+      ...overrides,
+    };
+  }
+
+  const buttons = () => screen.getAllByTestId('want-list-mark-button');
+
+  it('adds no buttons or print copies without the marking prop', () => {
+    render(<WantListTable groups={[USA_GROUP]} plainLabel="(plain)" variant="missing" />);
+
+    expect(screen.queryByTestId('want-list-mark-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('want-list-mints-print')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders one named button per mint and the plain text for print', () => {
+    render(<WantListTable groups={[USA_GROUP, UKRAINE_GROUP]} plainLabel="(plain)" variant="missing" marking={marking()} />);
+
+    expect(buttons().map((button) => button.getAttribute('data-coin-id'))).toEqual(['d1914', 's1914', 'vdb1909', 'ua']);
+    expect(buttons().map((button) => button.textContent)).toEqual(['D ★', 'S', 'S VDB ★', 'Donetsk Oblast']);
+    expect(buttons()[1]).toHaveAccessibleName('Mark label of s1914 as owned');
+    expect(screen.getAllByTestId('want-list-mints-print')[0]?.textContent).toBe('D ★ · S');
+    expect(screen.getAllByTestId('want-list-group-heading')).toHaveLength(2);
+    expect(screen.getAllByTestId('want-list-year').map((year) => year.textContent)).toEqual(['1914', '1909', '2011']);
+  });
+
+  it('calls onMark with the tapped coin and focuses the next button, or the previous one for the last', () => {
+    const props = marking();
+    render(<WantListTable groups={[USA_GROUP]} plainLabel="(plain)" variant="missing" marking={props} />);
+
+    fireEvent.click(buttons()[1] as HTMLElement);
+    expect(props.onMark).toHaveBeenLastCalledWith('s1914');
+    expect(buttons()[2]).toHaveFocus();
+
+    fireEvent.click(buttons()[2] as HTMLElement);
+    expect(props.onMark).toHaveBeenLastCalledWith('vdb1909');
+    expect(buttons()[1]).toHaveFocus();
+    expect(props.onLastMarked).not.toHaveBeenCalled();
+  });
+
+  it('calls onLastMarked when no other coin button is left', () => {
+    const props = marking();
+    render(<WantListTable groups={[UKRAINE_GROUP]} plainLabel="(plain)" variant="missing" marking={props} />);
+
+    fireEvent.click(buttons()[0] as HTMLElement);
+
+    expect(props.onLastMarked).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves focus where it was when the mark was not kept', () => {
+    const props = marking({ onMark: vi.fn(() => false) });
+    render(<WantListTable groups={[USA_GROUP]} plainLabel="(plain)" variant="missing" marking={props} />);
+    const first = buttons()[0] as HTMLElement;
+    first.focus();
+
+    fireEvent.click(first);
+
+    expect(first).toHaveFocus();
+    expect(props.onLastMarked).not.toHaveBeenCalled();
+  });
+
+  it('shows the error in the row of the failed coin', () => {
+    render(
+      <WantListTable
+        groups={[USA_GROUP]}
+        plainLabel="(plain)"
+        variant="missing"
+        marking={marking({ error: { coinId: 'vdb1909', text: 'Nope', attempt: 1 } })}
+      />,
+    );
+
+    const error = screen.getByTestId('want-list-mark-error');
+    expect(error).toHaveAttribute('role', 'alert');
+    expect(error).toHaveClass('print:hidden');
+    expect(error).toHaveTextContent('Nope');
+    expect(screen.getAllByTestId('want-list-row')[1]).toContainElement(error);
   });
 });

@@ -152,6 +152,8 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-26](2026-12-26-api-marks-coins-that-do-not-count-in-a-set.md) | The API decides which coins count in a set and marks the others `notCounted`; the web only reads the mark | Accepted |
 | [2026-12-26](2026-12-26-circulation-switch-is-private-to-the-set-owner.md) | "Circulation coins only" is the set owner's private setting and changes only the owner's numbers | Accepted |
 | [2026-12-26](2026-12-26-collector-only-marks-come-only-from-cited-sources.md) | A coin is marked collector only when a saved source says so, never from its mintage, and an ambiguous mark is left off | Accepted |
+| [2026-12-26](2026-12-26-coins-marked-on-want-lists-go-through-device-queue.md) | Coins marked as owned on a want list, online or offline, go through a queue in `localStorage` that the open app sends, and a sent mark keeps hiding its coin on lists requested before the send | Accepted |
+| [2026-12-26](2026-12-26-only-a-deliberate-session-end-deletes-unsent-marks.md) | Whoever ends a session says whether it was deliberate: only sign-out and account deletion delete the coins marked on the device, and sign-out asks before losing unsent ones | Accepted |
 
 ## Where else decisions live
 

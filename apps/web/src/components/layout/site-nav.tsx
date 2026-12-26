@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCurrentUser, logout, type CurrentUser } from '@/lib/auth-api';
 import { getStoredToken } from '@/lib/auth-token';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -13,10 +13,14 @@ import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { ThemeSwitcher } from '@/components/layout/theme-switcher';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
+import { SignOutPrompt } from '@/components/layout/sign-out-prompt';
 import { QuickAddEntry } from '@/components/quick-add/quick-add-entry';
 import { QuickAddSheet } from '@/components/quick-add/quick-add-sheet';
 import { clearImportSource } from '@/lib/import-source';
+import { readDropped, waitingMarks } from '@/lib/pending-owned';
+import { sendBeforeSignOut } from '@/lib/pending-owned-send';
 import { clearRecentSets, currentAccountId } from '@/lib/quick-add-recent-sets';
+import { onSessionEnd } from '@/lib/session';
 
 interface PrimaryItem {
   id: NavItemId;
@@ -45,6 +49,14 @@ const primaryLinkClassName =
 const primaryLinkActiveClassName =
   'font-medium text-[var(--color-text)] after:absolute after:inset-x-3 after:bottom-[-1px] after:h-0.5 after:bg-[var(--color-accent)]';
 
+/** A sign-out that waits: for marked coins to be sent, or for the user's answer. */
+interface SignOutAttempt {
+  accountId: string | null;
+  phase: 'working' | 'asking';
+  /** Coins already in the dropped notice when the user chose to sign out. */
+  knownDropped: ReadonlySet<string>;
+}
+
 // One responsive header: the 64px desktop bar at 900px and wider, the 56px mobile top bar
 // below it, plus the fixed MobileTabBar (rendered as a sibling).
 export function SiteNav() {
@@ -55,6 +67,9 @@ export function SiteNav() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   // The Quick add sheet is mounted only while open, so each opening starts fresh (R4).
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [signOut, setSignOut] = useState<SignOutAttempt | null>(null);
+  // The attempt still going, readable after an await. Null once the session has ended.
+  const signOutRef = useRef<SignOutAttempt | null>(null);
 
   useEffect(() => {
     setIsAuthenticated(Boolean(getStoredToken()));
@@ -81,18 +96,74 @@ export function SiteNav() {
     };
   }, [isAuthenticated]);
 
+  function updateSignOut(attempt: SignOutAttempt | null) {
+    signOutRef.current = attempt;
+    setSignOut(attempt);
+  }
+
+  // The session ended, by this sign-out or by the server: there is nothing left to ask.
+  useEffect(
+    () =>
+      onSessionEnd(() => {
+        signOutRef.current = null;
+        setSignOut(null);
+      }),
+    [],
+  );
+
+  async function handleLogout() {
+    if (signOutRef.current) return;
+    const accountId = currentAccountId();
+    if (waitingMarks(accountId).length === 0) {
+      await finishLogout(accountId);
+      return;
+    }
+
+    const knownDropped = new Set(readDropped(accountId).map((coin) => coin.coinId));
+    const attempt: SignOutAttempt = { accountId, phase: 'working', knownDropped };
+    const stillGoing = () => signOutRef.current === attempt;
+    updateSignOut(attempt);
+    await sendBeforeSignOut();
+    if (!stillGoing()) return;
+    // Another tab signed out, or signed in to a different account.
+    if (currentAccountId() !== accountId) {
+      updateSignOut(null);
+      return;
+    }
+    const newlyDropped = readDropped(accountId).some((coin) => !knownDropped.has(coin.coinId));
+    if (waitingMarks(accountId).length > 0 || newlyDropped) {
+      updateSignOut({ ...attempt, phase: 'asking' });
+      return;
+    }
+    await finishLogout(accountId);
+  }
+
+  async function confirmLogout() {
+    const attempt = signOutRef.current;
+    if (attempt?.phase !== 'asking') return;
+    const accountId = currentAccountId();
+    if (accountId !== attempt.accountId) {
+      updateSignOut(null);
+      // Another tab has already signed out.
+      if (accountId === null) router.push('/login');
+      return;
+    }
+    updateSignOut({ ...attempt, phase: 'working' });
+    await finishLogout(accountId);
+  }
+
   // logout() awaits the server call (which revokes the refresh token) and then clears
   // the stored token itself.
-  async function handleLogout() {
-    // Read before logout() clears the token: an explicit sign-out forgets this account's
-    // recent sets (R18) and its remembered import source on this device.
-    const accountId = currentAccountId();
+  async function finishLogout(accountId: string | null) {
     await logout();
+    // An explicit sign-out forgets this account's recent sets (R18) and its remembered import
+    // source on this device.
     clearRecentSets(accountId);
     clearImportSource(accountId);
     setQuickAddOpen(false);
     setIsAuthenticated(false);
     setUser(null);
+    updateSignOut(null);
     router.push('/login');
   }
 
@@ -194,6 +265,14 @@ export function SiteNav() {
       {isAuthenticated && <QuickAddEntry variant="fab" onOpen={() => setQuickAddOpen(true)} />}
       {isAuthenticated && quickAddOpen && <QuickAddSheet onClose={() => setQuickAddOpen(false)} />}
       <MobileTabBar isAuthenticated={isAuthenticated} />
+      {signOut && (
+        <SignOutPrompt
+          phase={signOut.phase}
+          knownDropped={signOut.knownDropped}
+          onConfirm={() => void confirmLogout()}
+          onCancel={() => updateSignOut(null)}
+        />
+      )}
     </>
   );
 }

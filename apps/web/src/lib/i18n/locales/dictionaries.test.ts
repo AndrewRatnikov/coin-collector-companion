@@ -379,6 +379,15 @@ describe('locale dictionaries', () => {
       'wantList.savedListsIntro',
       'wantList.savedListsEmpty',
       'wantList.savedOn',
+      // run_20261226_165951: marking coins as owned.
+      'wantList.markCoins',
+      'wantList.markDone',
+      'wantList.markCoinLabel',
+      'wantList.markedToast',
+      'wantList.markFailed',
+      'wantList.waitingOne',
+      'wantList.waitingOther',
+      'wantList.droppedTitle',
     ];
 
     it('has exactly the contract keys in both want-list files', () => {
@@ -434,9 +443,11 @@ describe('locale dictionaries', () => {
       'privacy.analyticsBody',
       // run_20261225_144813
       'privacy.savedListsBody',
+      // run_20261226_165951
+      'privacy.markedCoinsBody',
     ];
 
-    it('has exactly the eleven contract keys in both privacy files', () => {
+    it('has exactly the twelve contract keys in both privacy files', () => {
       expect(Object.keys(enPrivacy).sort()).toEqual([...KEYS].sort());
       expect(Object.keys(esPrivacy).sort()).toEqual([...KEYS].sort());
     });
@@ -2089,6 +2100,47 @@ describe('locale dictionaries', () => {
 
     it('defines the fifteen strings with the exact EN and ES text', () => {
       expect(Object.keys(COPY)).toHaveLength(15);
+      for (const [key, text] of Object.entries(COPY)) {
+        expect(en[key], `en ${key}`).toBe(text.en);
+        expect(es[key], `es ${key}`).toBe(text.es);
+      }
+    });
+  });
+
+  describe('run_20261226_165951 criterion 33: marking coins and unsaved marks copy', () => {
+    const COPY: Record<string, { en: string; es: string }> = {
+      'wantList.markCoins': { en: 'Mark coins', es: 'Marcar monedas' },
+      'wantList.markDone': { en: 'Done', es: 'Listo' },
+      'wantList.markCoinLabel': { en: 'Mark {coin} as owned', es: 'Marcar {coin} como en posesión' },
+      'wantList.markedToast': { en: 'Marked {coin} as owned.', es: 'Se marcó {coin} como en posesión.' },
+      'wantList.markFailed': {
+        en: 'Couldn’t mark {coin}. It can’t be saved on this device.',
+        es: 'No se pudo marcar {coin}. No se puede guardar en este dispositivo.',
+      },
+      'wantList.waitingOne': { en: '1 coin waiting to be saved', es: '1 moneda pendiente de guardar' },
+      'wantList.waitingOther': { en: '{n} coins waiting to be saved', es: '{n} monedas pendientes de guardar' },
+      'wantList.droppedTitle': {
+        en: 'These coins couldn’t be saved because they’re no longer in the catalog:',
+        es: 'No se pudieron guardar estas monedas porque ya no están en el catálogo:',
+      },
+      'nav.logOutTitle': { en: 'Log out?', es: '¿Cerrar sesión?' },
+      'nav.logOutLosesOne': {
+        en: '1 marked coin hasn’t been saved yet. If you log out now, it will be lost.',
+        es: '1 moneda marcada aún no se ha guardado. Si cierras sesión ahora, se perderá.',
+      },
+      'nav.logOutLosesOther': {
+        en: '{n} marked coins haven’t been saved yet. If you log out now, they will be lost.',
+        es: '{n} monedas marcadas aún no se han guardado. Si cierras sesión ahora, se perderán.',
+      },
+      'nav.loggingOut': { en: 'Logging out…', es: 'Cerrando sesión…' },
+      'privacy.markedCoinsBody': {
+        en: 'Coins you mark as owned on a want list are kept on your device, under your account, until they are saved: the coin’s id, its label and the time you marked it. That record can stay for a while after the coin is saved, so older saved lists stay correct. It is removed when you sign out or delete your account. If the server ends your session, it stays on the device and unsaved coins are sent after you sign in again with the same account.',
+        es: 'Las monedas que marcas como en posesión en una lista de faltantes se guardan en tu dispositivo, con tu cuenta, hasta que se envían: el id de la moneda, su descripción y la hora en que la marcaste. Ese registro puede quedarse un tiempo después de enviarse, para que las listas guardadas antes sigan siendo correctas. Se elimina al cerrar sesión o al borrar tu cuenta. Si el servidor cierra tu sesión, se queda en el dispositivo y las monedas pendientes se envían cuando vuelvas a iniciar sesión con la misma cuenta.',
+      },
+    };
+
+    it('defines the thirteen strings with the exact EN and ES text', () => {
+      expect(Object.keys(COPY)).toHaveLength(13);
       for (const [key, text] of Object.entries(COPY)) {
         expect(en[key], `en ${key}`).toBe(text.en);
         expect(es[key], `es ${key}`).toBe(text.es);

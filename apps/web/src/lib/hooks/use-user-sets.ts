@@ -18,6 +18,7 @@ import type {
 } from '@coin-collector/shared';
 import { ApiError } from '@/lib/api-client';
 import { forgetSavedSet } from '@/lib/pwa/service-worker';
+import { shareKeepingRequestedAt, withRequestedAt } from '@/lib/requested-at';
 import { removeCoinsFromGaps } from '@/lib/set-page';
 import {
   createSet,
@@ -38,6 +39,10 @@ import {
 // Runs even while the browser is offline, so the request fails at once instead of pausing and the
 // page can show its saved copy. React Query drops refetchOnReconnect for 'always' unless asked.
 const OFFLINE_READY = { networkMode: 'always', refetchOnReconnect: true } as const;
+
+// The want lists hide coins marked on this device until the data was requested after the send, so
+// these two queries remember when theirs was.
+const KEEP_REQUESTED_AT = { structuralSharing: shareKeepingRequestedAt } as const;
 
 // `enabled` lets a public page skip this authenticated call for an anonymous visitor
 // (see useCollection).
@@ -64,7 +69,8 @@ export function useSetsSummary() {
 export function useWantList() {
   return useQuery<WantListResponse>({
     queryKey: ['user-sets', 'wants'],
-    queryFn: getWantList,
+    queryFn: () => withRequestedAt(getWantList),
+    ...KEEP_REQUESTED_AT,
     ...OFFLINE_READY,
   });
 }
@@ -92,7 +98,8 @@ export function useChecklistProgress() {
 export function useSetGaps(id: string, { offlineReady = false }: { offlineReady?: boolean } = {}) {
   return useQuery<GapViewResponse>({
     queryKey: ['user-sets', id, 'gaps'],
-    queryFn: () => getSetGaps(id),
+    queryFn: () => withRequestedAt(() => getSetGaps(id)),
+    ...KEEP_REQUESTED_AT,
     enabled: Boolean(id),
     ...(offlineReady ? OFFLINE_READY : {}),
   });

@@ -8,6 +8,8 @@ const privacy = {
     'Your account email, a hash of your password if you set one, your Google account id if you sign in with Google, the sets you build, and the coins you mark as owned with their grades, and the copies, prices and private notes you save for them. If you report a data issue on a coin, we keep the report (its category, your note, any link and suggested value) with your account; only you and the catalog editors see it, and it is deleted with your account. Nothing else.',
   'privacy.savedListsBody':
     'Want lists you open are saved on your device and removed when you sign out.',
+  'privacy.markedCoinsBody':
+    'Coins you mark as owned on a want list are kept on your device, under your account, until they are saved: the coin’s id, its label and the time you marked it. That record can stay for a while after the coin is saved, so older saved lists stay correct. It is removed when you sign out or delete your account. If the server ends your session, it stays on the device and unsaved coins are sent after you sign in again with the same account.',
   'privacy.googleHeading': 'Signing in with Google',
   'privacy.googleBody':
     'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',
