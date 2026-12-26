@@ -197,6 +197,8 @@ model Coin {
   purity            Float?
   pureMetalOzt      Float?
   isKeyDate         Boolean    @default(false)
+  // Never issued for circulation, only sold to collectors. Filled only by the catalog import.
+  collectorOnly     Boolean    @default(false)
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
@@ -253,6 +255,9 @@ model UserSet {
   clonedFromUserSetId   String?
   // The owner's personal minimum-grade goal; never copied by a clone.
   minGrade              CoinGrade?
+  // The owner's private switch: collector-only coins don't count in their view of the set.
+  // Never copied by a clone and never sent to anyone else.
+  circulationOnly       Boolean  @default(false)
   createdAt            DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
