@@ -24,3 +24,7 @@ The one migration in this run is expand only: it adds the new columns and enums 
 - Nothing goes down on deploy, and the old API keeps working against the new schema.
 - The old columns are dead weight until the contract run; that run is a required follow-up.
 - The omit is not in the types: `PrismaService` still extends `PrismaClient` without type arguments (deviation, slice 1), so Prisma result types still list the deprecated keys. Nothing reads them.
+
+## Update (2026-12-25)
+
+The contract step is done: migration `20261225180000_drop_old_coin_photo_columns` drops the three old columns and `coin_image_side`, and `DEPRECATED_COIN_COLUMNS` and the `omit` are gone from `PrismaService`.
