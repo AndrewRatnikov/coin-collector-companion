@@ -19,7 +19,7 @@ import type { CollectionFilters } from '@/lib/collection-api';
 import { isCounted } from '@/lib/not-counted';
 
 /** Same rounding as the API's gap view (sets.service.ts). */
-function completionPercent(ownedCount: number, totalCount: number): number {
+export function completionPercent(ownedCount: number, totalCount: number): number {
   return totalCount === 0 ? 0 : Math.round((ownedCount / totalCount) * 100);
 }
 
