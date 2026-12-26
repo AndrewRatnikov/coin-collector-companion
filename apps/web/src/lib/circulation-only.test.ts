@@ -165,10 +165,19 @@ describe('buildYearGroups', () => {
     expect(upgrade.flatMap((g) => ids(g.slots))).toEqual(['c1']);
   });
 
-  it('keeps a busy not-counted coin visible while it saves', () => {
-    const missing = buildYearGroups(view(true).slots, { missingOnly: true, busyCoinIds: new Set(['k1']) });
+  it('never shows a not-counted coin under Missing or Needs upgrade, even while it saves', () => {
+    const busyCoinIds = new Set(['k1']);
+    const missing = buildYearGroups(view(true).slots, { missingOnly: true, busyCoinIds });
+    const upgrade = buildYearGroups(view(true).slots, { needsUpgradeOnly: true, busyCoinIds });
 
-    expect(missing.flatMap((g) => ids(g.slots))).toEqual(['k1', 'c2']);
+    expect(missing.flatMap((g) => ids(g.slots))).toEqual(['c2']);
+    expect(upgrade.flatMap((g) => ids(g.slots))).toEqual(['c1']);
+  });
+
+  it('keeps a busy counted owned coin visible under Missing while it saves', () => {
+    const missing = buildYearGroups(view(true).slots, { missingOnly: true, busyCoinIds: new Set(['c3']) });
+
+    expect(missing.flatMap((g) => ids(g.slots))).toEqual(['c2', 'c3']);
   });
 });
 
