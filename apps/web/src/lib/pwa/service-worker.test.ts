@@ -83,8 +83,8 @@ afterEach(() => {
 describe('constants', () => {
   it('match the contract', () => {
     expect(OFFLINE_PATH).toBe('/offline');
-    expect(shellVariant('en', 'system')).toBe('1|en|system');
-    expect(shellVariant('es', 'dark')).toBe('1|es|dark');
+    expect(shellVariant('en', 'system')).toBe('2|en|system');
+    expect(shellVariant('es', 'dark')).toBe('2|es|dark');
   });
 
   it('keeps the switch in step with SWITCHED_OFF in public/sw.js', () => {

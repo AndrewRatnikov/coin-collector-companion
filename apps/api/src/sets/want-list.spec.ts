@@ -334,7 +334,7 @@ describe('SetsService.getWantList', () => {
     const slotArgs = mockPrismaService.userSetCoin.findMany.mock.calls[0][0];
     expect(slotArgs).toEqual(expect.objectContaining({ where: { userSet: { userId: caller } } }));
     expect(slotArgs.select.coin.select).toEqual(CATALOG_COIN_SELECT);
-    expect(slotArgs.select.userSet.select).toEqual({ id: true, name: true, minGrade: true });
+    expect(slotArgs.select.userSet.select).toEqual({ id: true, name: true, minGrade: true, circulationOnly: true });
     expect(slotArgs.select.coin.select).not.toHaveProperty('submittedByUserId');
 
     expect(mockPrismaService.ownership.findMany).toHaveBeenCalledTimes(1);

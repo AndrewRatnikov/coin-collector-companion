@@ -38,6 +38,7 @@ function desiredRow(overrides: Partial<DesiredCoinRow> = {}): DesiredCoinRow {
     metal: 'none',
     purity: null,
     pureMetalOzt: null,
+    collectorOnly: false,
     ...overrides,
   };
 }
@@ -256,7 +257,7 @@ describe('planCoinImport', () => {
     expect(plan.conflicts).toEqual([]);
   });
 
-  it('does not mutate its inputs and returns only the 30 write columns for creates', () => {
+  it('does not mutate its inputs and returns only the 31 write columns for creates', () => {
     const desired = [desiredRow({ name: 'A' }), desiredRow({ name: 'B' })];
     const existing = [existingRow({ name: 'Old' })];
     const desiredCopy = structuredClone(desired);
@@ -299,6 +300,7 @@ describe('planCoinImport', () => {
         'metal',
         'purity',
         'pureMetalOzt',
+        'collectorOnly',
       ].sort(),
     );
     expect(Object.keys(created)).not.toContain('imageUrl');
@@ -510,6 +512,33 @@ describe('planCoinImport conflicts (non-approved rows on a fixture key)', () => 
 
   it('returns the plan keys in the documented order', () => {
     expect(Object.keys(planCoinImport([], []))).toEqual(['toCreate', 'toUpdate', 'unchanged', 'conflicts']);
+  });
+});
+
+describe('planCoinImport collectorOnly', () => {
+  it('creates the row with the value the fixture wants', () => {
+    const plan = planCoinImport(
+      [desiredRow({ year: 2012, collectorOnly: true }), desiredRow({ year: 2011, collectorOnly: false })],
+      [],
+    );
+    expect(plan.toCreate.map((r) => [r.year, r.collectorOnly])).toEqual([
+      [2012, true],
+      [2011, false],
+    ]);
+  });
+
+  it('updates only collectorOnly, in both directions', () => {
+    const marked = planCoinImport([desiredRow({ collectorOnly: true })], [existingRow({ collectorOnly: false })]);
+    expect(marked.toUpdate.map((u) => u.data)).toEqual([{ collectorOnly: true }]);
+
+    const unmarked = planCoinImport([desiredRow({ collectorOnly: false })], [existingRow({ collectorOnly: true })]);
+    expect(unmarked.toUpdate.map((u) => u.data)).toEqual([{ collectorOnly: false }]);
+  });
+
+  it('plans nothing when the stored value already matches', () => {
+    const plan = planCoinImport([desiredRow({ collectorOnly: true })], [existingRow({ collectorOnly: true })]);
+    expect(plan.toUpdate).toEqual([]);
+    expect(plan.unchanged).toHaveLength(1);
   });
 });
 

@@ -273,6 +273,7 @@ describe('importFixtureFile with design photos', () => {
       defaultSide: 'obverse',
       isKeyDate: false,
       metal: 'none',
+      collectorOnly: false,
     };
   }
 

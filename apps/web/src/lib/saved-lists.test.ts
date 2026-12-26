@@ -105,7 +105,7 @@ afterEach(() => {
 
 describe('constants and paths', () => {
   it('match the contract', () => {
-    expect(SAVED_LIST_FORMAT).toBe(1);
+    expect(SAVED_LIST_FORMAT).toBe(2);
     expect(SAVED_LIST_KEY_PREFIX).toBe('ccc-saved-list:');
     expect(SAVED_SETS_LIMIT).toBe(20);
     expect(WANT_LIST_PATH).toBe('/want-list');
@@ -126,7 +126,7 @@ describe('the combined list', () => {
     expect(saveWantList(WANTS, T0)).toEqual({ saved: true, evicted: [] });
 
     const entry = rawEntry('user-1', 'all');
-    expect(entry.v).toBe(1);
+    expect(entry.v).toBe(2);
     expect(entry.savedAt).toBe(T0);
     expect(entry.openedAt).toBe(NOW);
     expect(entry.data).toBeDefined();
@@ -181,6 +181,65 @@ describe('a set list', () => {
     expect(copy?.data.gaps.slots.map((s) => s.coin.id)).toEqual(['missing', 'upgrade']);
     expect(copy?.data.gaps.slots[1]).toMatchObject({ owned: true, grade: 'F', needsUpgrade: true, position: 2 });
     expect(readSetList('set-b')).toBeNull();
+  });
+});
+
+describe('a set list with "Circulation coins only" on', () => {
+  const gapsOn = (notCountedCount: number): GapViewResponse => ({
+    ...GAPS,
+    circulationOnly: true,
+    notCountedCount,
+    slots: [
+      ...GAPS.slots,
+      {
+        id: 's4',
+        position: 3,
+        coin: makeCoin('collectors', 1917, { collectorOnly: true }),
+        owned: false,
+        grade: null,
+        needsUpgrade: false,
+        notCounted: true,
+      },
+    ],
+  });
+
+  it('stores the not-counted number, not the not-counted slots', () => {
+    saveSetList('set-a', { name: 'On', gaps: gapsOn(1) }, T0);
+
+    const copy = readSetList('set-a');
+    expect(copy?.data.gaps.notCountedCount).toBe(1);
+    expect(copy?.data.gaps.totalCount).toBe(3);
+    expect(copy?.data.gaps.slots.map((s) => s.coin.id)).toEqual(['missing', 'upgrade']);
+  });
+
+  it('keeps the number of a set where no coin counts, so it is not read as complete', () => {
+    const none: GapViewResponse = {
+      setId: 'set-n',
+      ownedCount: 0,
+      totalCount: 0,
+      completionPercent: 0,
+      minGrade: null,
+      circulationOnly: true,
+      notCountedCount: 4,
+      slots: [],
+    };
+    saveSetList('set-n', { name: 'None', gaps: none }, T0);
+
+    expect(readSetList('set-n')?.data.gaps.notCountedCount).toBe(4);
+  });
+
+  it('adds no number to a set without the switch', () => {
+    saveSetList('set-a', { name: 'Off', gaps: GAPS }, T0);
+
+    expect(readSetList('set-a')?.data.gaps).not.toHaveProperty('notCountedCount');
+  });
+
+  it('ignores a copy whose not-counted number is not a number', () => {
+    saveSetList('set-a', { name: 'On', gaps: gapsOn(1) }, T0);
+    const raw = localStorage.getItem(key('user-1', 'set-a')) ?? '';
+    localStorage.setItem(key('user-1', 'set-a'), raw.replace('"notCountedCount":1', '"notCountedCount":"1"'));
+
+    expect(readSetList('set-a')).toBeNull();
   });
 });
 
@@ -346,7 +405,15 @@ describe('damaged, old and unavailable storage', () => {
 
   it('ignores a different format version', () => {
     corrupt((entry) => {
-      entry.v = 2;
+      entry.v = 3;
+    });
+    expect(readWantList()).toBeNull();
+    expect(listSavedLists()).toEqual([]);
+  });
+
+  it('ignores a copy saved in the older format', () => {
+    corrupt((entry) => {
+      entry.v = 1;
     });
     expect(readWantList()).toBeNull();
     expect(listSavedLists()).toEqual([]);
