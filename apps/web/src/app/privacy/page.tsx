@@ -25,6 +25,9 @@ export default function PrivacyPage() {
         <p data-testid="privacy-saved-lists" className={BODY_CLASSES}>
           {t('privacy.savedListsBody')}
         </p>
+        <p data-testid="privacy-marked-coins" className={BODY_CLASSES}>
+          {t('privacy.markedCoinsBody')}
+        </p>
       </section>
 
       <section data-testid="privacy-google" className="flex flex-col gap-3">

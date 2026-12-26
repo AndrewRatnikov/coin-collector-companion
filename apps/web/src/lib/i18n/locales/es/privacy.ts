@@ -10,6 +10,8 @@ const privacy: Record<keyof typeof enPrivacy, string> = {
     'El email de tu cuenta, un hash de tu contraseña si creaste una, el id de tu cuenta de Google si inicias sesión con Google, las colecciones que creas y las monedas que marcas como tuyas con su grado, y los ejemplares, precios y notas privadas que guardas para ellas. Si informas de un error en los datos de una moneda, guardamos el informe (su categoría, tu nota, el enlace y el valor sugerido) con tu cuenta; solo tú y los editores del catálogo lo veis, y se borra con tu cuenta. Nada más.',
   'privacy.savedListsBody':
     'Las listas de faltantes que abres se guardan en tu dispositivo y se eliminan al cerrar sesión.',
+  'privacy.markedCoinsBody':
+    'Las monedas que marcas como en posesión en una lista de faltantes se guardan en tu dispositivo, con tu cuenta, hasta que se envían: el id de la moneda, su descripción y la hora en que la marcaste. Ese registro puede quedarse un tiempo después de enviarse, para que las listas guardadas antes sigan siendo correctas. Se elimina al cerrar sesión o al borrar tu cuenta. Si el servidor cierra tu sesión, se queda en el dispositivo y las monedas pendientes se envían cuando vuelvas a iniciar sesión con la misma cuenta.',
   'privacy.googleHeading': 'Iniciar sesión con Google',
   'privacy.googleBody':
     'Si inicias sesión con Google, Google nos comparte tu nombre, tu correo y el id de tu cuenta de Google. Solo guardamos el correo y el id de la cuenta.',

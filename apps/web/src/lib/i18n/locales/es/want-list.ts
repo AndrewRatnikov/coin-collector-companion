@@ -36,6 +36,16 @@ const wantList: Record<keyof typeof enWantList, string> = {
   'wantList.savedListsEmpty':
     'No hay listas de faltantes guardadas en este dispositivo. Abre una con conexión para guardarla.',
   'wantList.savedOn': 'Guardada el {date}',
+  // marking missing coins as owned, and the marks the server doesn't have yet
+  'wantList.markCoins': 'Marcar monedas',
+  'wantList.markDone': 'Listo',
+  'wantList.markCoinLabel': 'Marcar {coin} como en posesión',
+  'wantList.markedToast': 'Se marcó {coin} como en posesión.',
+  'wantList.markFailed': 'No se pudo marcar {coin}. No se puede guardar en este dispositivo.',
+  'wantList.waitingOne': '1 moneda pendiente de guardar',
+  'wantList.waitingOther': '{n} monedas pendientes de guardar',
+  'wantList.droppedTitle':
+    'No se pudieron guardar estas monedas porque ya no están en el catálogo:',
 };
 
 export default wantList;

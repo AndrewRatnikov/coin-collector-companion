@@ -28,6 +28,13 @@ const common: Record<keyof typeof enCommon, string> = {
   'nav.themeSystem': 'Igual que el dispositivo',
   'nav.accountMenu': 'Menú de la cuenta',
   'nav.accountMenuFor': 'Menú de la cuenta de',
+  // signing out while coins marked on a want list wait to be saved
+  'nav.logOutTitle': '¿Cerrar sesión?',
+  'nav.logOutLosesOne':
+    '1 moneda marcada aún no se ha guardado. Si cierras sesión ahora, se perderá.',
+  'nav.logOutLosesOther':
+    '{n} monedas marcadas aún no se han guardado. Si cierras sesión ahora, se perderán.',
+  'nav.loggingOut': 'Cerrando sesión…',
 
   // language switcher
   'languageSwitcher.english': 'English',

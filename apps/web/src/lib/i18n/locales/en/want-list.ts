@@ -34,6 +34,16 @@ const wantList = {
   'wantList.savedListsEmpty':
     'No want lists are saved on this device. Open one while you’re online to save it.',
   'wantList.savedOn': 'Saved {date}',
+  // marking missing coins as owned, and the marks the server doesn't have yet
+  'wantList.markCoins': 'Mark coins',
+  'wantList.markDone': 'Done',
+  'wantList.markCoinLabel': 'Mark {coin} as owned',
+  'wantList.markedToast': 'Marked {coin} as owned.',
+  'wantList.markFailed': 'Couldn’t mark {coin}. It can’t be saved on this device.',
+  'wantList.waitingOne': '1 coin waiting to be saved',
+  'wantList.waitingOther': '{n} coins waiting to be saved',
+  'wantList.droppedTitle':
+    'These coins couldn’t be saved because they’re no longer in the catalog:',
 } as const;
 
 export default wantList;
