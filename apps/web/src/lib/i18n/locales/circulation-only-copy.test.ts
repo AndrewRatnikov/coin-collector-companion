@@ -17,6 +17,27 @@ const COPY = [
     'Collector only. Sold to collectors, not issued for circulation.',
     'Solo para coleccionistas. Se vendió a coleccionistas, no se emitió para circular.',
   ],
+  [
+    'coinDetail.ownedNoteCollectorOnly',
+    'Counted as owned in every set that includes it, except sets that count circulation coins only.',
+    'Cuenta como poseída en todas las colecciones que la incluyen, excepto en las que solo cuentan monedas de circulación.',
+  ],
+  [
+    'coinDetail.notOwnedNoteCollectorOnly',
+    'Mark it owned and every set that includes it updates, except sets that count circulation coins only.',
+    'Márcala como poseída y se actualizarán todas las colecciones que la incluyen, excepto las que solo cuentan monedas de circulación.',
+  ],
+  // The notes for every other coin stay as they were.
+  [
+    'coinDetail.ownedNote',
+    'Counted as owned in every set that includes it.',
+    'Cuenta como poseída en todas las colecciones que la incluyen.',
+  ],
+  [
+    'coinDetail.notOwnedNote',
+    'Mark it owned and every set that includes it updates.',
+    'Márcala como poseída y se actualizarán todas las colecciones que la incluyen.',
+  ],
   ['setEditor.circulationOnlyLabel', 'Circulation coins only', 'Solo monedas de circulación'],
   [
     'setEditor.circulationOnlyHint',

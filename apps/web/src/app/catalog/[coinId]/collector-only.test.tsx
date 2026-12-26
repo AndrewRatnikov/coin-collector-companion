@@ -1,7 +1,7 @@
 /**
  * Tests for: CoinDetailView, the collector-only line and a set in which no coin counts
  * Contract source: runs/run_20261226_085325/plan.md § Interface Contract (coin page, getCoinSetRows)
- * Covers criteria: #23, #29, #32
+ * Covers criteria: #23, #29, #32, and the ownership note of a collector-only coin (plan.md D3b)
  *
  * CONTRACT_GAPS: none
  */
@@ -27,6 +27,7 @@ vi.mock('@/lib/hooks/use-collection', () => ({
 vi.mock('@/lib/hooks/use-user-sets', () => ({ useUserSets: vi.fn(), useAddCoinsToSet: vi.fn() }));
 vi.mock('@/lib/user-sets-api', () => ({ getSetGaps: vi.fn() }));
 vi.mock('@/lib/auth-token', () => ({ getStoredToken: vi.fn() }));
+vi.mock('@/lib/data-reports-api', () => ({ getMyDataReports: async () => [] }));
 
 const getSetGapsMock = vi.mocked(getSetGaps);
 
@@ -89,6 +90,65 @@ describe('collector-only line', () => {
 
     expect(screen.getByTestId('coin-detail-subtitle')).toBeInTheDocument();
     expect(screen.queryByTestId('coin-detail-collector-only')).not.toBeInTheDocument();
+  });
+});
+
+describe('ownership note', () => {
+  const OWNED_EXCEPT =
+    'Counted as owned in every set that includes it, except sets that count circulation coins only.';
+  const NOT_OWNED_EXCEPT =
+    'Mark it owned and every set that includes it updates, except sets that count circulation coins only.';
+
+  function signIn(coin: CatalogCoin, owned: boolean) {
+    vi.mocked(getStoredToken).mockReturnValue('tok-abc');
+    vi.mocked(useCollection).mockReturnValue({
+      data: owned ? [{ coinId: coin.id, coin, ownedAt: new Date(0), grade: null }] : [],
+      isLoading: false,
+      isError: false,
+    } as never);
+  }
+
+  it.each([
+    [true, OWNED_EXCEPT],
+    [false, NOT_OWNED_EXCEPT],
+  ])('names the exception for a collector-only coin (owned: %s)', async (owned, text) => {
+    const coin = { ...COIN, collectorOnly: true };
+    signIn(coin, owned);
+
+    renderView(coin);
+
+    const note = await screen.findByTestId('coin-detail-ownership-note');
+    expect(note.textContent).toBe(text);
+  });
+
+  it.each([
+    [false, true, 'Counted as owned in every set that includes it.'],
+    [false, false, 'Mark it owned and every set that includes it updates.'],
+    [undefined, true, 'Counted as owned in every set that includes it.'],
+    [undefined, false, 'Mark it owned and every set that includes it updates.'],
+  ])('keeps the usual note when collectorOnly is %j (owned: %s)', async (collectorOnly, owned, text) => {
+    const coin = { ...COIN, collectorOnly };
+    signIn(coin, owned);
+
+    renderView(coin);
+
+    const note = await screen.findByTestId('coin-detail-ownership-note');
+    expect(note.textContent).toBe(text);
+  });
+
+  it('keeps the failed-save note for a collector-only coin', async () => {
+    const coin = { ...COIN, collectorOnly: true };
+    signIn(coin, false);
+    vi.mocked(useSetOwnership).mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      failedCoinIds: new Set<string>([coin.id]),
+    } as never);
+
+    renderView(coin);
+
+    const note = await screen.findByTestId('coin-detail-ownership-note');
+    expect(note.textContent).toBe('Nothing changed. Check your connection and try again.');
   });
 });
 
