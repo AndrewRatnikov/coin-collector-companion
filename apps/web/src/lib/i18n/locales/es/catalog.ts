@@ -83,6 +83,10 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'coinDetail.notInCollection': 'No está en tu colección',
   'coinDetail.notOwnedNote': 'Márcala como poseída y se actualizarán todas las colecciones que la incluyen.',
   'coinDetail.ownedNote': 'Cuenta como poseída en todas las colecciones que la incluyen.',
+  'coinDetail.notOwnedNoteCollectorOnly':
+    'Márcala como poseída y se actualizarán todas las colecciones que la incluyen, excepto las que solo cuentan monedas de circulación.',
+  'coinDetail.ownedNoteCollectorOnly':
+    'Cuenta como poseída en todas las colecciones que la incluyen, excepto en las que solo cuentan monedas de circulación.',
   'coinDetail.saving': 'Guardando…',
   'coinDetail.saveFailed': 'No se pudo guardar',
   'coinDetail.saveFailedNote': 'No se cambió nada. Revisa tu conexión e inténtalo de nuevo.',

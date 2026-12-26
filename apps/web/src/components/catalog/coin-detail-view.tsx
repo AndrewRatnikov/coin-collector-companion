@@ -400,6 +400,7 @@ export function CoinDetailView({
                 onToggle={handleToggle}
                 onRetry={handleRetry}
                 disabled={saveDetails.isPending}
+                collectorOnly={coin.collectorOnly === true}
               />
             ) : (
               <p data-testid="coin-detail-login-prompt" className="text-sm text-neutral-700">
@@ -595,6 +596,7 @@ export function CoinDetailView({
           onToggle={handleToggle}
           onRetry={handleRetry}
           disabled={saveDetails.isPending}
+          collectorOnly={coin?.collectorOnly === true}
           className={BAR_BLEED}
         />
       )}
