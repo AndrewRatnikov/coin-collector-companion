@@ -88,8 +88,9 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
-  await flush();
+  // Before flush(): it waits on a setTimeout, which never fires while the clock is faked.
   vi.useRealTimers();
+  await flush();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
