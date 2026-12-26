@@ -37,6 +37,8 @@ export interface SavedCopy<T> {
   data: T;
   savedAt: number;
   openedAt: number;
+  /** When the request for it started; 0 for a copy saved without it. */
+  requestedAt: number;
 }
 
 export interface SetListData {
@@ -293,13 +295,19 @@ function writeEntry(key: string, entry: Fields): boolean {
 }
 
 /** The entry in the current format, with its `data` not checked yet. */
-function readRaw(key: string): { savedAt: number; openedAt: number; data: unknown } | null {
+function readRaw(key: string): SavedCopy<unknown> | null {
   try {
     const raw = storage()?.getItem(key);
     if (!raw) return null;
     const entry = fields(JSON.parse(raw));
     if (entry.v !== SAVED_LIST_FORMAT) return null;
-    return { savedAt: num(entry.savedAt), openedAt: num(entry.openedAt), data: entry.data };
+    return {
+      savedAt: num(entry.savedAt),
+      openedAt: num(entry.openedAt),
+      // Added without a new format, which would have deleted everyone's saved lists.
+      requestedAt: entry.requestedAt === undefined ? 0 : num(entry.requestedAt),
+      data: entry.data,
+    };
   } catch {
     return null;
   }
@@ -330,13 +338,18 @@ function evictSets(prefix: string, writtenSetId: string): string[] {
   return evicted.map(({ setId }) => setId);
 }
 
-export function saveWantList(data: WantListResponse, savedAt: number): SaveResult {
+export function saveWantList(
+  data: WantListResponse,
+  savedAt: number,
+  requestedAt = 0,
+): SaveResult {
   const accountId = account();
   if (!accountId) return { saved: false, evicted: [] };
   const saved = writeEntry(accountPrefix(accountId) + ALL_SETS, {
     v: SAVED_LIST_FORMAT,
     savedAt,
     openedAt: Date.now(),
+    requestedAt,
     data: slimWantList(data),
   });
   return { saved, evicted: [] };
@@ -347,7 +360,12 @@ export function readWantList(): SavedCopy<WantListResponse> | null {
   return accountId ? readEntry(accountPrefix(accountId) + ALL_SETS, parseWantList) : null;
 }
 
-export function saveSetList(setId: string, data: SetListData, savedAt: number): SaveResult {
+export function saveSetList(
+  setId: string,
+  data: SetListData,
+  savedAt: number,
+  requestedAt = 0,
+): SaveResult {
   const accountId = account();
   if (!accountId) return { saved: false, evicted: [] };
   const prefix = accountPrefix(accountId);
@@ -355,6 +373,7 @@ export function saveSetList(setId: string, data: SetListData, savedAt: number): 
     v: SAVED_LIST_FORMAT,
     savedAt,
     openedAt: Date.now(),
+    requestedAt,
     data: slimSetList(data),
   });
   return { saved, evicted: saved ? evictSets(prefix, setId) : [] };
@@ -403,6 +422,25 @@ export function listSavedLists(): SavedListEntry[] {
       savedAt: copy.savedAt,
     })),
   ];
+}
+
+/** The coins each readable copy of the account lists as missing, and when that copy was requested. */
+export function savedMissingCoins(
+  accountId: string,
+): { requestedAt: number; coinIds: ReadonlySet<string> }[] {
+  const prefix = accountPrefix(accountId);
+  return keysWith(prefix).flatMap((key) => {
+    if (key === prefix + ALL_SETS) {
+      const copy = readEntry(key, parseWantList);
+      if (!copy) return [];
+      const coinIds = new Set(copy.data.missing.map((want) => want.coin.id));
+      return [{ requestedAt: copy.requestedAt, coinIds }];
+    }
+    const copy = readEntry(key, parseSetList);
+    if (!copy) return [];
+    const missing = copy.data.gaps.slots.filter((slot) => !slot.owned);
+    return [{ requestedAt: copy.requestedAt, coinIds: new Set(missing.map((slot) => slot.coin.id)) }];
+  });
 }
 
 /** Page paths of every account's readable copies: the pages worth keeping for offline use. */
