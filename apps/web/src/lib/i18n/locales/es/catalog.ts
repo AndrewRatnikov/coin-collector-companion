@@ -48,6 +48,8 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'coinDetail.inCollection': 'En tu colección',
   'coinDetail.loginPrompt': 'Inicia sesión para registrar esta moneda en tu colección.',
   'coinDetail.keyDateBadge': 'Fecha clave',
+  'coinDetail.collectorOnly':
+    'Solo para coleccionistas. Se vendió a coleccionistas, no se emitió para circular.',
   'coinDetail.diameter': 'Diámetro',
   'coinDetail.weight': 'Peso',
   'coinDetail.thickness': 'Grosor',

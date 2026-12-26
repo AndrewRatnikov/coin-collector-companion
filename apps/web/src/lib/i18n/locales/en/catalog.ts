@@ -46,6 +46,7 @@ const catalog = {
   'coinDetail.inCollection': 'In your collection',
   'coinDetail.loginPrompt': 'Log in to record this coin in your collection.',
   'coinDetail.keyDateBadge': 'Key date',
+  'coinDetail.collectorOnly': 'Collector only. Sold to collectors, not issued for circulation.',
   'coinDetail.diameter': 'Diameter',
   'coinDetail.weight': 'Weight',
   'coinDetail.thickness': 'Thickness',

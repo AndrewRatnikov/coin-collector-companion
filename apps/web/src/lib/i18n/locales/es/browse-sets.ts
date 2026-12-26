@@ -17,6 +17,8 @@ const browseSets: Record<keyof typeof enBrowseSets, string> = {
   'dashboard.tileClosestToGoMany': 'Faltan {n} monedas',
   'dashboard.tileClosestComplete': 'Todas las colecciones están completas',
   'dashboard.tileClosestNoCoins': 'Añade monedas a una colección para ver el progreso',
+  'dashboard.tileClosestNoCounted':
+    'Ninguna moneda cuenta en tus colecciones mientras «Solo monedas de circulación» está activado',
   'dashboard.tileCollectionLabel': 'monedas en tu colección',
   'dashboard.tileCollectionLink': 'Abrir colección',
   'dashboard.searchLabel': 'Buscar en tus colecciones',

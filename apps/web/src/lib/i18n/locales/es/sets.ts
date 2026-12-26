@@ -39,6 +39,13 @@ const sets: Record<keyof typeof enSets, string> = {
   'setEditor.minGradeSaved': 'Conservación mínima: {grade}.',
   'setEditor.minGradeCleared': 'Conservación mínima eliminada.',
   'setEditor.minGradeSaveFailed': 'No se pudo guardar la conservación mínima. Se ha restaurado la anterior.',
+  'setEditor.circulationOnlyLabel': 'Solo monedas de circulación',
+  'setEditor.circulationOnlyHint':
+    'Las monedas vendidas solo a coleccionistas siguen en la colección, pero no cuentan.',
+  'setEditor.circulationOnlyOn': 'Ahora solo cuentan las monedas de circulación en esta colección.',
+  'setEditor.circulationOnlyOff': 'Ahora cuentan todas las monedas de esta colección.',
+  'setEditor.circulationOnlySaveFailed':
+    'No se pudo guardar «Solo monedas de circulación». Se ha restaurado el valor anterior.',
 
   // set album
   'setAlbum.legendLabel': 'Leyenda',
@@ -74,9 +81,13 @@ const sets: Record<keyof typeof enSets, string> = {
   'missingList.noGrade': 'sin grado',
   'missingList.empty': 'Tienes todas las monedas de esta colección. No hay nada que imprimir.',
 
-  // set progress (checklists and public sets)
+  // set progress (checklists and public sets; the not-counted texts are for the owner's own sets)
   'setProgress.youOwnOfTotal': 'Tienes {owned} de {total}',
   'setProgress.cloneCtaWithOwned': 'Empezar esta colección · {owned} de {total} ya conseguidas',
+  'setProgress.notCountedOne': '1 moneda solo para coleccionistas no cuenta',
+  'setProgress.notCountedOther': '{n} monedas solo para coleccionistas no cuentan',
+  'setProgress.noCounted':
+    'Todas las monedas de esta colección son solo para coleccionistas, así que ninguna cuenta.',
 
   // set page (/sets/[id], Phase 4 redesign)
   'setPage.breadcrumbMySets': '‹ Mis colecciones',
