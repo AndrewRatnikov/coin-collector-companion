@@ -23,3 +23,9 @@ export function toSpecFields(file: Pick<RawFixtureFile, 'specs'>, entry: RawCoin
     isKeyDate: entry.isKeyDate ?? false,
   };
 }
+
+// Never issued for circulation, only sold to collectors: the coin's own value wins over the
+// file-level one, and a coin nothing marks is false.
+export function toCollectorOnly(file: Pick<RawFixtureFile, 'collectorOnly'>, entry: RawCoinEntry): boolean {
+  return entry.collectorOnly ?? file.collectorOnly ?? false;
+}

@@ -57,13 +57,19 @@ For each fixture file (shape: `../fixtures/README.md`):
   file-level `specs` object is the default, and a coin's own `specs` overrides it field by field
   (e.g. the 1943 steel cent). Per-coin `mintage` and `isKeyDate` are written as-is. Anything
   missing imports as `null` (or `false` for `isKeyDate`) and is simply not shown in the UI
+- sets `collectorOnly`, true for a coin that was only sold to collectors and never issued for
+  circulation: the coin's own `collectorOnly`, else the file-level `collectorOnly`, else `false`
+  (`toCollectorOnly` in `lib/specs.ts`). A coin's `false` overrides a file-level `true`. It is
+  compared and updated like any other field, so removing a mark and importing again sets the coin
+  back to `false`. A file that uses it must cite its source in `collectorOnlySource`, which the
+  import itself ignores (see [fixtures/README.md](fixtures/README.md#collector-only-coins-all-files))
 - works out each coin's silver or gold content (`metal`, `purity`, `pureMetalOzt`) from those specs
   and a table of known US issues (see [Metal content](#metal-content))
 - matches coins by their natural key (`country`, `denomination`, `year`, `mintMark`, `variety`)
   in batches, per file:
   1. one `findMany` reads every existing coin for the file's (`country`, `denomination`);
   2. a pure planner (`lib/plan.ts`, `planCoinImport`) sorts the file's coins into rows to
-     create, rows whose name, photo fields, `defaultSide`, spec or metal fields changed, and
+     create, rows whose name, photo fields, `defaultSide`, spec, `collectorOnly` or metal fields changed, and
      unchanged rows (`null` and a missing value count as equal). If a key appears twice in one file, the
      last entry wins. A fourth outcome is a **conflict**: a coin already stored on a fixture
      key whose `status` is not exactly `approved` (a pending or rejected user submission, or a
