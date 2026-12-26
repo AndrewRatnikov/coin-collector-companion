@@ -86,8 +86,7 @@ export class FixtureImageError extends Error {
 }
 
 // The Commons file name of a photo URL: drop the query and fragment, take the last path
-// segment, percent-decode it (keeping the raw segment when it can't be decoded). The SQL
-// function coin_image_side in the add_coin_sides migration mirrors these steps.
+// segment, percent-decode it (keeping the raw segment when it can't be decoded).
 export function commonsFileName(url: string): string {
   const path = url.split('#')[0].split('?')[0];
   const segment = path.slice(path.lastIndexOf('/') + 1);
