@@ -28,7 +28,7 @@ const LINK_CLASS =
 export function MySetsSummary({ sets, summary }: MySetsSummaryProps) {
   const { t, locale } = useTranslation();
   const closest = getClosestToComplete(sets);
-  const anySetCountsCoins =sets.some((set) => set.totalCount > 0);
+  const anySetCountsCoins = sets.some((set) => set.totalCount > 0);
 
   let closestBody;
   if (closest) {
