@@ -4,8 +4,10 @@
  * coin as owned, reopen again and reconnect to see it sent once, then sign out offline and confirm
  * that nothing is left. Uses only localhost.
  *
- *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs OFFLINE_CHECK_OUT=/tmp/shots \
- *     node apps/web/scripts/offline-check.mjs
+ *   OFFLINE_CHECK_OUT=/tmp/shots node apps/web/scripts/offline-check.mjs
+ *
+ * It uses the web app's @playwright/test and its Chromium (`pnpm --filter web exec playwright
+ * install chromium` once). PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs uses another copy.
  *
  * "Offline" means the servers are stopped and navigator.onLine is false. Playwright's own
  * setOffline() doesn't reliably reach the service worker after a relaunch. The browser's HTTP
@@ -295,12 +297,11 @@ async function startWeb(port, env) {
 // ---- The check
 
 async function main() {
+  // The web app's own @playwright/test, unless PLAYWRIGHT_MODULE names another copy.
   const playwrightPath = process.env.PLAYWRIGHT_MODULE;
-  check(
-    playwrightPath,
-    'Set PLAYWRIGHT_MODULE to the path of an installed playwright/index.mjs (it is not a dependency of this repo).',
-  );
-  const { chromium } = await import(pathToFileURL(path.resolve(playwrightPath)).href);
+  const { chromium } = playwrightPath
+    ? await import(pathToFileURL(path.resolve(playwrightPath)).href)
+    : await import('@playwright/test');
 
   const out = process.env.OFFLINE_CHECK_OUT
     ? path.resolve(process.env.OFFLINE_CHECK_OUT)

@@ -31,7 +31,7 @@ Password-reset emails go through Resend. Until a sending domain is verified, Res
 | Email | Resend (password reset) |
 | Shared types | `packages/shared`: contract types used by both apps |
 | API docs | Swagger at `/api/docs` |
-| Tests | Jest (API unit + e2e), Vitest + Testing Library (web) |
+| Tests | Jest (API unit + e2e), Vitest + Testing Library (web), Playwright (browser tests, Chromium) |
 
 The frontend and backend are **separate services** on purpose, rather than one Next.js app with API routes, to keep a real API boundary with DTOs, validation and guards.
 
@@ -107,6 +107,19 @@ pnpm --filter keep-warm test
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck (including the keep-warm worker), the API and web builds, migrations, the API, web and keep-warm unit tests and the API e2e tests on pushes and pull requests to `main`. CI never deploys the keep-warm worker.
+
+### Browser tests
+
+A small Playwright suite (`apps/web/e2e`) runs the real web app and API against a throwaway Postgres in Chromium: sign-up, the core loop on a curated checklist (also on a phone-sized touch screen), a set built from catalog filters, "Mark coins" on the want list, and a signed-out visitor. Details stay with the unit and API e2e tests ([ADR](docs/adr/2026-12-27-browser-tests-cover-the-core-flows-only.md)).
+
+```bash
+pnpm --filter web exec playwright install chromium   # once
+docker run -d --name ccc-browser-test -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test \
+  -e POSTGRES_DB=ccc_browser_test -p 5433:5432 postgres:16-alpine
+BROWSER_TEST_DATABASE_URL=postgresql://test:test@localhost:5433/ccc_browser_test pnpm test:browser
+```
+
+`pnpm test:browser` checks the database URL, applies migrations, imports a few catalog fixtures and checklists, builds everything, starts the API on :4000 and the web app on :3000 (production builds), runs the tests and stops both. It only accepts a database on `localhost` or `127.0.0.1` whose name contains `browser_test`, and reads no other database setting, so it can't touch Neon. Ports 3000 and 4000 must be free. Arguments after `--` go to Playwright (`pnpm test:browser -- --grep "want list"`); `BROWSER_TEST_SKIP_BUILD=1` reuses the last builds of this command. The HTML report, traces and failure screenshots go to `apps/web/e2e-output/`. It overwrites `apps/web/.next`, so build the web app again before using a local production build. CI runs it, then the offline check (`node apps/web/scripts/offline-check.mjs`), in the "Browser tests" job.
 
 ## Deployment
 

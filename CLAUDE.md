@@ -55,6 +55,7 @@ pnpm --filter <api|web|keep-warm|@coin-collector/shared> typecheck
 pnpm --filter api test | test:e2e                # e2e needs a database
 pnpm --filter web test
 pnpm --filter keep-warm test | typecheck         # keep-warm worker (deploy by hand, see README)
+BROWSER_TEST_DATABASE_URL=postgresql://test:test@localhost:5433/ccc_browser_test pnpm test:browser   # Playwright, see below
 pnpm --filter <api|web> build
 pnpm --filter api exec prisma migrate deploy     # apply pending migrations (Render's build runs this on every deploy)
 pnpm --filter api run seed:canonical             # upsert canonical sets from seed/templates
@@ -62,6 +63,8 @@ cd scripts/import-catalog && pnpm run import     # upsert catalog coins from fix
 ```
 
 Builds exclude test files, so always run `typecheck` too. The CI job (`.github/workflows/ci.yml`) and the orchestrator's `.claude/verify.json` run the same checks: lint, typecheck, the API and web builds, the API and web unit tests, the keep-warm worker's typecheck and tests, migrations and e2e (neither deploys the worker). verify.json also checks that `schema.prisma` matches the migrations.
+
+**Browser tests** (`apps/web/e2e`, `*.e2e.ts`, Chromium only): `pnpm test:browser` builds and starts the real API (:4000) and web app (:3000) against a throwaway local Postgres and runs a few core flows; CI runs it in a separate "Browser tests" job, followed by the offline check. It reads only `BROWSER_TEST_DATABASE_URL`, which must be on `localhost`/`127.0.0.1` with `browser_test` in the database name; never point it anywhere else. Each test makes its own user and its own `X-Forwarded-For` address, so leave the rate limits alone. Keep the suite to the core flows ([ADR](docs/adr/2026-12-27-browser-tests-cover-the-core-flows-only.md)); details belong in unit or API e2e tests. Commands and gotchas: `.claude/rules/test-commands.md`.
 
 ## Database safety
 

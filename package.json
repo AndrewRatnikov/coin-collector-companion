@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:browser": "node apps/web/e2e/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
