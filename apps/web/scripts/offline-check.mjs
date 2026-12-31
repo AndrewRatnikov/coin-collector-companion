@@ -418,7 +418,10 @@ async function main() {
   const checkLooks = async (page) => {
     const looks = await page.evaluate(async () => {
       await document.fonts.ready;
-      const fonts = [...document.fonts];
+      // next/font's "<family> Fallback" faces point at fonts on the computer (local(Arial),
+      // local(Times New Roman)) only to size text while the web font loads. Linux runners don't
+      // have those fonts, so the faces fail there; they are never downloaded, online or offline.
+      const fonts = [...document.fonts].filter((font) => !font.family.endsWith(' Fallback'));
       const logo = document.querySelector('[data-testid="site-nav-brand"] img');
       return {
         loaded: fonts.filter((font) => font.status === 'loaded').length,
