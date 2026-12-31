@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 const GENERATE = 'pnpm --filter api exec prisma generate';
-const MIGRATE = 'pnpm --filter api exec prisma migrate deploy';
+// Through Neon's direct address: the advisory lock times out (P1002) through the pooler.
+const MIGRATE = 'DATABASE_URL="$DIRECT_DATABASE_URL" pnpm --filter api exec prisma migrate deploy';
 const SHARED_BUILD = 'pnpm --filter @coin-collector/shared build';
 const API_BUILD = 'pnpm --filter api build';
 
@@ -110,7 +111,8 @@ describe('render.yaml rest of the service is unchanged', () => {
     expect(stripQuotes((line ?? '').replace(/^\s*plan:\s*/, ''))).toBe('free');
   });
 
-  it('still lists DATABASE_URL as an env var (the build needs it)', () => {
+  it('lists both database addresses as env vars (the app and the migrate step)', () => {
     expect(readRenderYaml()).toMatch(/^\s*-\s*key:\s*DATABASE_URL\s*$/m);
+    expect(readRenderYaml()).toMatch(/^\s*-\s*key:\s*DIRECT_DATABASE_URL\s*$/m);
   });
 });

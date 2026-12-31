@@ -155,6 +155,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-26](2026-12-26-coins-marked-on-want-lists-go-through-device-queue.md) | Coins marked as owned on a want list, online or offline, go through a queue in `localStorage` that the open app sends, and a sent mark keeps hiding its coin on lists requested before the send | Accepted |
 | [2026-12-26](2026-12-26-only-a-deliberate-session-end-deletes-unsent-marks.md) | Whoever ends a session says whether it was deliberate: only sign-out and account deletion delete the coins marked on the device, and sign-out asks before losing unsent ones | Accepted |
 | [2026-12-27](2026-12-27-browser-tests-cover-the-core-flows-only.md) | A small Playwright suite runs the real web app, API and a throwaway Postgres together, and covers only the core flows | Accepted |
+| [2026-12-31](2026-12-31-render-migrations-use-neon-direct-address.md) | Render's migrate step connects through Neon's direct address, not the pooler | Accepted |
 
 ## Where else decisions live
 
