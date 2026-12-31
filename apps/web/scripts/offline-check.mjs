@@ -424,9 +424,13 @@ async function main() {
         loaded: fonts.filter((font) => font.status === 'loaded').length,
         broken: fonts.filter((font) => font.status === 'error').length,
         logoWidth: logo?.naturalWidth ?? 0,
+        fonts: fonts.map((font) => `${font.family} ${font.weight} ${font.style}: ${font.status}`),
       };
     });
-    check(looks.loaded > 0 && looks.broken === 0, `fonts not loaded on ${page.url()}`);
+    check(
+      looks.loaded > 0 && looks.broken === 0,
+      [`fonts not loaded on ${page.url()}`, ...looks.fonts, ...problems].join('\n  '),
+    );
     check(looks.logoWidth > 0, `logo not drawn on ${page.url()}`);
   };
   const screenshots = async (page, name) => {
