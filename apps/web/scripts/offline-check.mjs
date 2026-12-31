@@ -4,8 +4,10 @@
  * coin as owned, reopen again and reconnect to see it sent once, then sign out offline and confirm
  * that nothing is left. Uses only localhost.
  *
- *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs OFFLINE_CHECK_OUT=/tmp/shots \
- *     node apps/web/scripts/offline-check.mjs
+ *   OFFLINE_CHECK_OUT=/tmp/shots node apps/web/scripts/offline-check.mjs
+ *
+ * It uses the web app's @playwright/test and its Chromium (`pnpm --filter web exec playwright
+ * install chromium` once). PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs uses another copy.
  *
  * "Offline" means the servers are stopped and navigator.onLine is false. Playwright's own
  * setOffline() doesn't reliably reach the service worker after a relaunch. The browser's HTTP
@@ -295,12 +297,11 @@ async function startWeb(port, env) {
 // ---- The check
 
 async function main() {
+  // The web app's own @playwright/test, unless PLAYWRIGHT_MODULE names another copy.
   const playwrightPath = process.env.PLAYWRIGHT_MODULE;
-  check(
-    playwrightPath,
-    'Set PLAYWRIGHT_MODULE to the path of an installed playwright/index.mjs (it is not a dependency of this repo).',
-  );
-  const { chromium } = await import(pathToFileURL(path.resolve(playwrightPath)).href);
+  const { chromium } = playwrightPath
+    ? await import(pathToFileURL(path.resolve(playwrightPath)).href)
+    : await import('@playwright/test');
 
   const out = process.env.OFFLINE_CHECK_OUT
     ? path.resolve(process.env.OFFLINE_CHECK_OUT)
@@ -417,15 +418,22 @@ async function main() {
   const checkLooks = async (page) => {
     const looks = await page.evaluate(async () => {
       await document.fonts.ready;
-      const fonts = [...document.fonts];
+      // next/font's "<family> Fallback" faces point at fonts on the computer (local(Arial),
+      // local(Times New Roman)) only to size text while the web font loads. Linux runners don't
+      // have those fonts, so the faces fail there; they are never downloaded, online or offline.
+      const fonts = [...document.fonts].filter((font) => !font.family.endsWith(' Fallback'));
       const logo = document.querySelector('[data-testid="site-nav-brand"] img');
       return {
         loaded: fonts.filter((font) => font.status === 'loaded').length,
         broken: fonts.filter((font) => font.status === 'error').length,
         logoWidth: logo?.naturalWidth ?? 0,
+        fonts: fonts.map((font) => `${font.family} ${font.weight} ${font.style}: ${font.status}`),
       };
     });
-    check(looks.loaded > 0 && looks.broken === 0, `fonts not loaded on ${page.url()}`);
+    check(
+      looks.loaded > 0 && looks.broken === 0,
+      [`fonts not loaded on ${page.url()}`, ...looks.fonts, ...problems].join('\n  '),
+    );
     check(looks.logoWidth > 0, `logo not drawn on ${page.url()}`);
   };
   const screenshots = async (page, name) => {

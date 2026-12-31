@@ -24,11 +24,10 @@ On its next online visit, each browser deletes the stored pages and unregisters 
 
 ### Checking it in a real browser
 
-`scripts/offline-check.mjs` makes a production build, runs it against a stub API on localhost, opens both lists, stops the servers, reopens the browser and reads the lists. Still offline, it marks a coin as owned, closes and reopens the browser, and checks that the coin is still marked. It then reconnects, checks that exactly one request sent the coin, signs out offline and checks that nothing is left. Playwright isn't a dependency of this repo, so pass the path of an installed copy:
+`scripts/offline-check.mjs` makes a production build, runs it against a stub API on localhost, opens both lists, stops the servers, reopens the browser and reads the lists. Still offline, it marks a coin as owned, closes and reopens the browser, and checks that the coin is still marked. It then reconnects, checks that exactly one request sent the coin, signs out offline and checks that nothing is left. It uses the web app's `@playwright/test` and its Chromium (`pnpm --filter web exec playwright install chromium` once); `PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs` uses another copy instead. CI runs it in the "Browser tests" job.
 
 ```bash
-PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs OFFLINE_CHECK_OUT=/tmp/offline-check \
-  node apps/web/scripts/offline-check.mjs
+OFFLINE_CHECK_OUT=/tmp/offline-check node apps/web/scripts/offline-check.mjs
 ```
 
 It exits non-zero on the first failed step. Phone-sized screenshots in light and dark go to `OFFLINE_CHECK_OUT` (a new temporary folder if unset). It overwrites `apps/web/.next`, so run `pnpm --filter web build` again before using a local production build.

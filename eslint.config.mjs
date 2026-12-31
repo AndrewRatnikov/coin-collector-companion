@@ -84,6 +84,19 @@ export default tseslint.config(
     },
   },
   {
+    // The browser-test runner and its database check: plain Node ESM.
+    files: ['apps/web/e2e/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        URL: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
+  },
+  {
     // handleRequest overrides Passport's AuthGuard signature positionally (err, user, info,
     // context, status) — the trailing params after the last used one (`user`) must stay
     // present to match the base signature/call sites, but are otherwise unused.

@@ -28,6 +28,8 @@ apps/api/src/generated/
 
 # Testing / coverage
 coverage/
+# Browser tests (pnpm test:browser): report, traces, screenshots
+apps/web/e2e-output/
 
 # Logs
 *.log
