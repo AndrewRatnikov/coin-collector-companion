@@ -7,13 +7,17 @@ services:
     rootDir: apps/api
     # pnpm goes into $HOME because npm's default global folder (/usr/lib/node_modules) can be
     # read-only on Render; a plain `npm install -g` then fails the build with EROFS.
-    buildCommand: npm install -g --prefix "$HOME/.local" pnpm@11.5.0 && export PATH="$HOME/.local/bin:$PATH" && pnpm install --frozen-lockfile && pnpm --filter api exec prisma generate && pnpm --filter api exec prisma migrate deploy && pnpm --filter @coin-collector/shared build && pnpm --filter api build
+    buildCommand: npm install -g --prefix "$HOME/.local" pnpm@11.5.0 && export PATH="$HOME/.local/bin:$PATH" && pnpm install --frozen-lockfile && pnpm --filter api exec prisma generate && DATABASE_URL="$DIRECT_DATABASE_URL" pnpm --filter api exec prisma migrate deploy && pnpm --filter @coin-collector/shared build && pnpm --filter api build
     startCommand: node dist/main
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
         value: '26'
       - key: DATABASE_URL
+        sync: false
+      # Neon's direct address (no -pooler in the host), used only by the build's migrate step:
+      # Prisma's advisory lock times out (P1002) through the pooler.
+      - key: DIRECT_DATABASE_URL
         sync: false
       - key: JWT_SECRET
         generateValue: true
