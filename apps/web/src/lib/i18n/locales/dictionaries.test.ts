@@ -448,9 +448,11 @@ describe('locale dictionaries', () => {
       'privacy.savedListsBody',
       // run_20261226_165951
       'privacy.markedCoinsBody',
+      // run_20270101_222806
+      'privacy.sharedSetsBody',
     ];
 
-    it('has exactly the twelve contract keys in both privacy files', () => {
+    it('has exactly the thirteen contract keys in both privacy files', () => {
       expect(Object.keys(enPrivacy).sort()).toEqual([...KEYS].sort());
       expect(Object.keys(esPrivacy).sort()).toEqual([...KEYS].sort());
     });

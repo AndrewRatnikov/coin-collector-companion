@@ -1738,6 +1738,7 @@ describe('SetsService', () => {
           userId: true,
           minGrade: true,
           circulationOnly: true,
+          shareProgress: true,
           coins: {
             orderBy: { position: 'asc' },
             select: {
@@ -2034,6 +2035,7 @@ describe('SetsService', () => {
           userId: true,
           minGrade: true,
           circulationOnly: true,
+          shareProgress: true,
           coins: {
             orderBy: { position: 'asc' },
             select: {
