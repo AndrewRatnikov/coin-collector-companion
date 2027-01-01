@@ -36,6 +36,7 @@ const COIN_1 = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
+  material: null,
   isKeyDate: false,
 };
 const COIN_2 = { ...COIN_1, id: 'coin-2', year: 1910 };
