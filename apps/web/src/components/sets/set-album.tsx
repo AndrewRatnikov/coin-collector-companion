@@ -17,6 +17,8 @@ export interface SetAlbumProps {
   isSwapped: (coinId: string) => boolean;
   /** Swaps this coin's pair (the page keeps the state, so it survives view and mode switches). */
   onSwap: (coinId: string) => void;
+  /** true: each card shows an aria-hidden check disc in place of its toggle (no control). Default false. */
+  readOnly?: boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export function SetAlbum({
   onSelect,
   isSwapped,
   onSwap,
+  readOnly = false,
 }: SetAlbumProps) {
   return (
     <ul
@@ -50,6 +53,7 @@ export function SetAlbum({
             notCounted={slot.notCounted === true}
             status={visitor ? 'idle' : statusFor(slot.coin.id)}
             visitor={visitor}
+            readOnly={readOnly}
             selectMode={selectMode}
             selected={selectMode && selectedCoinIds.has(slot.coin.id)}
             onToggle={() => onToggle(slot)}
