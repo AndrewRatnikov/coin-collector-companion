@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getCoinName, type UserSetDetail } from '@coin-collector/shared';
 import { getStoredToken } from '@/lib/auth-token';
+import { startSetPath } from '@/lib/auth-flow';
+import { SignupCta } from '@/components/auth/signup-cta';
+import { ACCENT_BUTTON_CLASS } from '@/components/ui/button-styles';
 import { withEverySlotCounted } from '@/lib/not-counted';
 import { isNotFoundError } from '@/lib/not-found-error';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -100,14 +103,17 @@ export function PublicSetDetailView({ id, initialSet }: { id: string; initialSet
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            {isLoggedIn && (
-              <Link
-                href={`/sets/new?cloneFrom=user&cloneFromId=${id}`}
-                data-testid="public-set-clone-cta"
-                className="w-fit rounded-[2px] bg-[var(--color-accent)] px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-[var(--color-bg)] hover:bg-[color-mix(in_srgb,var(--color-accent)_86%,#000)]"
-              >
+            {isLoggedIn ? (
+              <Link href={startSetPath('user', id)} data-testid="public-set-clone-cta" className={ACCENT_BUTTON_CLASS}>
                 {cloneLabel}
               </Link>
+            ) : (
+              <SignupCta
+                page="public_set"
+                testIdPrefix="public-set"
+                label={t('publicSetDetail.signupCta')}
+                returnTo={startSetPath('user', id)}
+              />
             )}
           </div>
 

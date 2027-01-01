@@ -38,6 +38,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { NotFoundContent } from '@/components/ui/not-found-content';
 import type { StatusToggleState } from '@/components/ui/status-toggle';
 import { CoinOwnershipPanel } from '@/components/catalog/coin-ownership-panel';
+import { SignupCta } from '@/components/auth/signup-cta';
 import { YourCoinCard } from '@/components/catalog/your-coin-card';
 import { RemoveDetailsDialog } from '@/components/ui/remove-details-dialog';
 import { AddToSetMenu, type AddToSetMenuSet } from '@/components/catalog/add-to-set-menu';
@@ -403,9 +404,14 @@ export function CoinDetailView({
                 collectorOnly={coin.collectorOnly === true}
               />
             ) : (
-              <p data-testid="coin-detail-login-prompt" className="text-sm text-neutral-700">
-                {t('coinDetail.loginPrompt')}
-              </p>
+              <div data-testid="coin-detail-login-prompt">
+                <SignupCta
+                  page="coin"
+                  testIdPrefix="coin-detail"
+                  label={t('coinDetail.signupCta')}
+                  returnTo={`/catalog/${coin.id}`}
+                />
+              </div>
             )}
           </div>
 

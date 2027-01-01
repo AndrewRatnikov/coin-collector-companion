@@ -46,7 +46,7 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'coinDetail.markOwned': 'Marcar como poseída',
   'coinDetail.removeOwned': 'Quitar de la colección',
   'coinDetail.inCollection': 'En tu colección',
-  'coinDetail.loginPrompt': 'Inicia sesión para registrar esta moneda en tu colección.',
+  'coinDetail.signupCta': 'Añadir a mi colección, gratis',
   'coinDetail.keyDateBadge': 'Fecha clave',
   'coinDetail.collectorOnly':
     'Solo para coleccionistas. Se vendió a coleccionistas, no se emitió para circular.',
