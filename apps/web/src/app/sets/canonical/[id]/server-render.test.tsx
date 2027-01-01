@@ -179,7 +179,11 @@ describe('/sets/canonical/[id] server render with data', () => {
     expect(within(container).queryByTestId('canonical-set-detail-progress-loading')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('canonical-set-coin-mark')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
-    expect(within(container).getByText('Log in to clone this set into your own collection.')).toBeInTheDocument();
+    expect(within(container).getByTestId('canonical-set-signup-cta')).toHaveTextContent(/^Start this checklist, free$/);
+    expect(within(container).getByTestId('canonical-set-signup-cta').getAttribute('href')).toBe(
+      `/signup?returnTo=${encodeURIComponent(`/sets/new?cloneFrom=canonical&cloneFromId=${ID}`)}`,
+    );
+    expect(container.textContent).not.toContain('Log in to clone');
   });
 
   it('adds BreadcrumbList and ItemList JSON-LD that parse with the exact fields', async () => {
@@ -318,6 +322,7 @@ describe('/sets/canonical/[id] hydration with a stored token (criterion 9)', () 
     getStoredTokenMock.mockReturnValue(null);
     const html = renderToString(tree);
     expect(html).not.toContain('canonical-set-clone-cta');
+    expect(html).toContain('canonical-set-signup-cta');
 
     getStoredTokenMock.mockReturnValue('tok-abc');
     useCanonicalSetGapsMock.mockImplementation(

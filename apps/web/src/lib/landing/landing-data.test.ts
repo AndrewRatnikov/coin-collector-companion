@@ -7,7 +7,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { COVERAGE_FALLBACKS, getCoverageCounts, getFullChecklistHref } from '@/lib/landing/landing-data';
+import {
+  COVERAGE_FALLBACKS,
+  getCoverageCounts,
+  getFullChecklistHref,
+  getUsCoverage,
+  US_COVERAGE,
+} from '@/lib/landing/landing-data';
 
 const LINCOLN = 'Lincoln Wheat Cents';
 const KEY_DATES = 'Lincoln Wheat Cent Key Dates';
@@ -87,5 +93,85 @@ describe('getCoverageCounts', () => {
       circulation: 187,
       commemoratives: 31,
     });
+  });
+});
+
+const US_SETS = [
+  { id: 'lc', name: 'Lincoln Cents 1909-2025', coinCount: 10 },
+  { id: 'jn', name: 'Jefferson Nickels 1938-2025', coinCount: 20 },
+  { id: 'rd', name: 'Roosevelt Dimes 1946-2025', coinCount: 30 },
+  { id: 'wq', name: 'Washington Quarters 1932-1998', coinCount: 40 },
+  { id: 'sq', name: '50 State Quarters', coinCount: 1 },
+  { id: 'md', name: 'Morgan Dollars 1878-1921', coinCount: 50 },
+  { id: 'pd', name: 'Peace Dollars 1921-1935', coinCount: 2 },
+  { id: 'ei', name: 'Eisenhower Dollars', coinCount: 100 },
+  { id: 'sb', name: 'Susan B. Anthony Dollars', coinCount: 200 },
+  { id: 'sa', name: 'Sacagawea and Native American Dollars', coinCount: 300 },
+  { id: 'pr', name: 'Presidential Dollars 2007-2020', coinCount: 400 },
+  { id: 'ai', name: 'American Innovation Dollars', coinCount: 500 },
+  // Key-date and silver subsets: never counted.
+  { id: 'wk', name: 'Lincoln Wheat Cent Key Dates', coinCount: 7000 },
+  { id: 'ws', name: 'Washington Quarters Silver 1932-1964', coinCount: 8000 },
+];
+
+const FALLBACKS_BY_ID = [
+  ['lincoln', 288],
+  ['jefferson', 194],
+  ['roosevelt', 168],
+  ['quarters', 246],
+  ['morganPeace', 119],
+  ['modernDollars', 227],
+];
+
+describe('US_COVERAGE', () => {
+  it('lists the six entries in order with their fallback counts and label keys', () => {
+    expect(US_COVERAGE.map((entry) => [entry.id, entry.fallback])).toEqual(FALLBACKS_BY_ID);
+    expect(US_COVERAGE.map((entry) => entry.labelKey)).toEqual([
+      'landing.coverageUsLincoln',
+      'landing.coverageUsJefferson',
+      'landing.coverageUsRoosevelt',
+      'landing.coverageUsQuarters',
+      'landing.coverageUsMorganPeace',
+      'landing.coverageUsModernDollars',
+    ]);
+    expect(US_COVERAGE.map((entry) => entry.linkToChecklist)).toEqual([true, true, true, false, false, false]);
+  });
+});
+
+describe('getUsCoverage', () => {
+  it('gives every entry its fallback and the list link while the data is missing or empty', () => {
+    for (const sets of [undefined, []]) {
+      const entries = getUsCoverage(sets);
+      expect(entries.map((entry) => [entry.id, entry.count])).toEqual(FALLBACKS_BY_ID);
+      expect(entries.every((entry) => entry.href === '/sets/canonical')).toBe(true);
+    }
+  });
+
+  it('sums the listed checklists only and links single-checklist entries to their checklist', () => {
+    expect(getUsCoverage(US_SETS).map(({ id, count, href }) => [id, count, href])).toEqual([
+      ['lincoln', 10, '/sets/canonical/lc'],
+      ['jefferson', 20, '/sets/canonical/jn'],
+      ['roosevelt', 30, '/sets/canonical/rd'],
+      ['quarters', 41, '/sets/canonical'],
+      ['morganPeace', 52, '/sets/canonical'],
+      ['modernDollars', 1500, '/sets/canonical'],
+    ]);
+  });
+
+  it('falls back for the whole entry when one of its checklists is missing, and for that entry only', () => {
+    const without = US_SETS.filter((set) => set.id !== 'sq' && set.id !== 'jn');
+    expect(getUsCoverage(without).map(({ id, count, href }) => [id, count, href])).toEqual([
+      ['lincoln', 10, '/sets/canonical/lc'],
+      ['jefferson', 194, '/sets/canonical'],
+      ['roosevelt', 30, '/sets/canonical/rd'],
+      ['quarters', 246, '/sets/canonical'],
+      ['morganPeace', 52, '/sets/canonical'],
+      ['modernDollars', 1500, '/sets/canonical'],
+    ]);
+  });
+
+  it('matches names exactly, case included', () => {
+    const [lincoln] = getUsCoverage([{ id: 'x', name: 'lincoln cents 1909-2025', coinCount: 5 }]);
+    expect(lincoln).toMatchObject({ count: 288, href: '/sets/canonical' });
   });
 });

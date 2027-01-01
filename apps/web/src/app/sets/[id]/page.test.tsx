@@ -358,14 +358,14 @@ describe('SetEditorPage', () => {
       expect(crumb).toHaveAttribute('href', '/dashboard');
     });
 
-    it('shows "‹ Public sets" linking to /sets/public for a visitor', async () => {
+    it('shows "‹ Collectors\' sets" linking to /sets/public for a visitor', async () => {
       setStoredToken('tok-abc');
       useUserSetsMock.mockReturnValue(queryResult({ data: [] }));
       renderPage();
       await waitForPage();
 
       const crumb = screen.getByTestId('set-editor-breadcrumb');
-      expect(crumb).toHaveTextContent('‹ Public sets');
+      expect(crumb).toHaveTextContent("‹ Collectors' sets");
       expect(crumb).toHaveAttribute('href', '/sets/public');
     });
 

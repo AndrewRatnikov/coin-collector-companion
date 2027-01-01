@@ -316,7 +316,9 @@ describe('criterion 14: heading, toolbar and rows', () => {
     await openPublic();
 
     expect(screen.getByTestId('set-new-public-toolbar')).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Search public sets' })).toBe(screen.getByTestId('set-new-public-search'));
+    expect(screen.getByRole('searchbox', { name: "Search collectors' sets" })).toBe(
+      screen.getByTestId('set-new-public-search'),
+    );
     expect(screen.getByRole('group', { name: 'Filter by origin' })).toBe(screen.getByTestId('set-new-public-filter'));
   });
 
@@ -341,7 +343,7 @@ describe('criterion 14: heading, toolbar and rows', () => {
     expect(within(first).getByTestId('set-new-public-row-count')).toHaveTextContent(/^1 coin$/);
     expect(within(first).getByTestId('set-new-public-row-count-short')).toHaveTextContent(/^1$/);
     const second = rowOf('Public Set 02');
-    expect(within(second).getByTestId('set-new-public-row-origin')).toHaveTextContent('Cloned from a collector’s set');
+    expect(within(second).getByTestId('set-new-public-row-origin')).toHaveTextContent('Copied from a collector’s set');
     expect(within(second).getByTestId('set-new-public-row-count')).toHaveTextContent(/^2 coins$/);
     expect(within(rowOf('Public Set 03')).getByTestId('set-new-public-row-origin')).toHaveTextContent('Started blank');
   });
@@ -360,7 +362,7 @@ describe('criterion 14: heading, toolbar and rows', () => {
 
     expect(screen.getByTestId('set-new-public-filter-all')).toHaveTextContent('All');
     expect(screen.getByTestId('set-new-public-filter-checklist')).toHaveTextContent('Based on a checklist');
-    expect(screen.getByTestId('set-new-public-filter-collector')).toHaveTextContent('Cloned from a collector’s set');
+    expect(screen.getByTestId('set-new-public-filter-collector')).toHaveTextContent('Copied from a collector’s set');
     expect(screen.getByTestId('set-new-public-filter-blank')).toHaveTextContent('Started blank');
     expect(screen.getByTestId('set-new-public-filter-all-count')).toHaveTextContent('45');
     expect(screen.getByTestId('set-new-public-filter-checklist-count')).toHaveTextContent('15');
@@ -627,7 +629,7 @@ describe('criterion 16: no match, empty, one set, failures', () => {
     await user.click(screen.getByTestId('set-new-public-filter-blank'));
 
     expect(screen.getByTestId('set-new-public-no-match')).toHaveAttribute('role', 'status');
-    expect(screen.getByTestId('set-new-public-no-match-title')).toHaveTextContent('No public sets in this group');
+    expect(screen.getByTestId('set-new-public-no-match-title')).toHaveTextContent("No collectors' sets in this group");
     expect(screen.queryByTestId('set-new-public-no-match-body')).not.toBeInTheDocument();
     expect(screen.getByTestId('set-new-public-no-match-show-all')).toHaveTextContent('Show all sets');
     expect(screen.queryByTestId('set-new-public-no-match-clear')).not.toBeInTheDocument();
@@ -668,7 +670,7 @@ describe('criterion 16: no match, empty, one set, failures', () => {
       expect(screen.getByTestId('set-new-public-no-match')).toHaveAttribute('role', 'status');
       expect(screen.getByTestId('set-new-public-no-match-title')).toHaveTextContent('No sets match “zzz”');
       expect(screen.getByTestId('set-new-public-no-match-body')).toHaveTextContent(
-        'Try fewer words, or look in all 45 public sets.',
+        "Try fewer words, or look in all 45 collectors' sets.",
       );
       expect(screen.getByTestId('set-new-public-no-match-clear')).toHaveTextContent('Clear search and filter');
       expect(screen.queryByTestId('set-new-public-no-match-show-all')).not.toBeInTheDocument();
@@ -717,7 +719,7 @@ describe('criterion 16: no match, empty, one set, failures', () => {
     );
     await openPublic();
 
-    expect(screen.getByTestId('set-new-public-empty')).toHaveTextContent('No public sets yet.');
+    expect(screen.getByTestId('set-new-public-empty')).toHaveTextContent("No collectors' sets yet.");
     expect(screen.queryByTestId('set-new-public-toolbar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('set-new-public-count')).not.toBeInTheDocument();
     expect(screen.queryByTestId('set-new-public-pagination')).not.toBeInTheDocument();
@@ -731,7 +733,7 @@ describe('criterion 16: no match, empty, one set, failures', () => {
     await goToPage(user, 2);
 
     expect(screen.getByTestId('set-new-public-failed')).toHaveTextContent(
-      'Something went wrong loading public sets. Please try again.',
+      "Something went wrong loading collectors' sets. Please try again.",
     );
     expect(screen.getByTestId('set-new-public-toolbar')).toBeInTheDocument();
     expect(screen.getByTestId('set-new-public-count')).toHaveTextContent('45 sets');

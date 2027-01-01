@@ -21,10 +21,10 @@ export async function runMainLoop(
   // Start the checklist from the Checklists page.
   await press(mainNav(page).getByRole('link', { name: 'Checklists' }), touch);
   await expect(page).toHaveURL(/\/sets\/canonical$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Canonical sets' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Checklists' })).toBeVisible();
   await press(page.getByRole('link', { name: new RegExp(`^${CHECKLIST.name}`) }), touch);
   await expect(page.getByRole('heading', { level: 1, name: CHECKLIST.name })).toBeVisible();
-  await press(page.getByRole('link', { name: 'Clone into my sets' }), touch);
+  await press(page.getByRole('link', { name: 'Start this checklist', exact: true }), touch);
   const created = apiRequest(page, 'POST', /^\/sets$/);
   await press(page.getByRole('button', { name: `Create set with ${CHECKLIST.size} coins` }), touch);
   expect((await created).status()).toBe(201);

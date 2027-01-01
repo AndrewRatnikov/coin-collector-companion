@@ -24,7 +24,7 @@
  *     landing/landing-points.tsx: landing-points
  *     landing/ways-in.tsx: landing-ways-in, landing-counts-error, landing-counts-retry, landing-way-count,
  *       landing-way-count-loading, home-catalog-link, home-canonical-link, home-public-link
- *     landing/coverage.tsx: landing-coverage, landing-coverage-lincoln-meta, landing-coverage-ukraine-meta
+ *     landing/coverage.tsx: landing-coverage, landing-coverage-ukraine-meta, landing-coverage-us-entry
  *     landing/gap-demo.tsx: gap-demo, gap-demo-subtitle, gap-demo-owned, gap-demo-percent, gap-demo-note,
  *       gap-demo-full-link
  *     landing/want-list.tsx: want-list-count
@@ -510,7 +510,10 @@ describe('Home', () => {
       useCanonicalSetsMock.mockReturnValue(canonicalSetsResult({ isLoading: true }));
       render(<Home />);
 
-      expect(screen.getByTestId('landing-coverage-lincoln-meta')).toHaveTextContent('142 coins · 7 key dates');
+      const entries = screen.getAllByTestId('landing-coverage-us-entry');
+      expect(entries).toHaveLength(6);
+      expect(entries[0]).toHaveTextContent('288 coins');
+      expect(entries[0]).toHaveAttribute('href', '/sets/canonical');
       expect(screen.getByTestId('landing-coverage-ukraine-meta')).toHaveTextContent(
         '187 circulation · 31 commemoratives',
       );
@@ -518,10 +521,16 @@ describe('Home', () => {
     });
 
     it('uses the real coin counts of the matching templates and falls back per field', () => {
-      useCanonicalSetsMock.mockReturnValue(canonicalSetsResult({ data: CANONICAL_SETS as never }));
+      useCanonicalSetsMock.mockReturnValue(
+        canonicalSetsResult({ data: [...CANONICAL_SETS, set('lc', 'Lincoln Cents 1909-2025', 301)] as never }),
+      );
       render(<Home />);
 
-      expect(screen.getByTestId('landing-coverage-lincoln-meta')).toHaveTextContent('150 coins · 8 key dates');
+      const entries = screen.getAllByTestId('landing-coverage-us-entry');
+      expect(entries[0]).toHaveTextContent('301 coins');
+      expect(entries[0]).toHaveAttribute('href', '/sets/canonical/lc');
+      expect(entries[1]).toHaveTextContent('194 coins');
+      expect(entries[1]).toHaveAttribute('href', '/sets/canonical');
       expect(screen.getByTestId('landing-coverage-ukraine-meta')).toHaveTextContent(
         '200 circulation · 31 commemoratives',
       );
@@ -531,7 +540,7 @@ describe('Home', () => {
       useCanonicalSetsMock.mockReturnValue(canonicalSetsResult({ isError: true }));
       render(<Home />);
 
-      expect(screen.getByTestId('landing-coverage-lincoln-meta')).toHaveTextContent('142 coins · 7 key dates');
+      expect(screen.getAllByTestId('landing-coverage-us-entry')[0]).toHaveTextContent('288 coins');
     });
 
     it('feeds the set coin count into the demo subtitle', () => {

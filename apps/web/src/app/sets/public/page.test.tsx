@@ -300,7 +300,9 @@ describe('PublicSetsPage: run_20261130_224602', () => {
       render(<PublicSetsPage />);
 
       expect(screen.getByTestId('public-sets-toolbar')).toBeInTheDocument();
-      expect(screen.getByRole('searchbox', { name: 'Search public sets' })).toBe(screen.getByTestId('public-sets-search'));
+      expect(screen.getByRole('searchbox', { name: "Search collectors' sets" })).toBe(
+        screen.getByTestId('public-sets-search'),
+      );
       expect(screen.getByRole('group', { name: 'Filter by origin' })).toBe(screen.getByTestId('public-sets-filter'));
     });
   });
@@ -312,7 +314,7 @@ describe('PublicSetsPage: run_20261130_224602', () => {
 
       expect(screen.getByTestId('public-sets-filter-all')).toHaveTextContent('All');
       expect(screen.getByTestId('public-sets-filter-checklist')).toHaveTextContent('Based on a checklist');
-      expect(screen.getByTestId('public-sets-filter-collector')).toHaveTextContent('Cloned from a collector’s set');
+      expect(screen.getByTestId('public-sets-filter-collector')).toHaveTextContent('Copied from a collector’s set');
       expect(screen.getByTestId('public-sets-filter-blank')).toHaveTextContent('Started blank');
       expect(screen.getByTestId('public-sets-filter-all-count')).toHaveTextContent('183');
       expect(screen.getByTestId('public-sets-filter-checklist-count')).toHaveTextContent('60');
@@ -510,7 +512,7 @@ describe('PublicSetsPage: run_20261130_224602', () => {
 
       const origins = screen.getAllByTestId('public-set-item-origin').map((el) => el.textContent);
       const dates = screen.getAllByTestId('public-set-item-date').map((el) => el.textContent);
-      expect(origins).toEqual(['Based on a checklist', 'Cloned from a collector’s set', 'Started blank']);
+      expect(origins).toEqual(['Based on a checklist', 'Copied from a collector’s set', 'Started blank']);
       expect(dates).toEqual(['Oct 1, 2026', 'Sep 15, 2026', 'Aug 2, 2026']);
     });
 
@@ -693,7 +695,7 @@ describe('PublicSetsPage: run_20261130_224602', () => {
       await user.click(screen.getByTestId('public-sets-filter-blank'));
 
       expect(screen.getByTestId('public-sets-no-match')).toHaveAttribute('role', 'status');
-      expect(screen.getByTestId('public-sets-no-match-title')).toHaveTextContent('No public sets in this group');
+      expect(screen.getByTestId('public-sets-no-match-title')).toHaveTextContent("No collectors' sets in this group");
       expect(screen.queryByTestId('public-sets-no-match-body')).not.toBeInTheDocument();
       expect(screen.getByTestId('public-sets-no-match-show-all')).toHaveTextContent('Show all sets');
       expect(screen.queryByTestId('public-sets-no-match-clear')).not.toBeInTheDocument();
@@ -739,7 +741,7 @@ describe('PublicSetsPage: run_20261130_224602', () => {
 
         expect(screen.getByTestId('public-sets-no-match')).toHaveAttribute('role', 'status');
         expect(screen.getByTestId('public-sets-no-match-title')).toHaveTextContent('No sets match “zzz”');
-        expect(screen.getByTestId('public-sets-no-match-body')).toHaveTextContent('Try fewer words, or look in all 5 public sets.');
+        expect(screen.getByTestId('public-sets-no-match-body')).toHaveTextContent("Try fewer words, or look in all 5 collectors' sets.");
         expect(screen.getByTestId('public-sets-no-match-clear')).toHaveTextContent('Clear search and filter');
         expect(screen.queryByTestId('public-sets-no-match-show-all')).not.toBeInTheDocument();
         expect(screen.queryByTestId('public-sets-list')).not.toBeInTheDocument();
@@ -805,7 +807,7 @@ describe('PublicSetsPage: run_20261130_224602', () => {
       usePublicSetsMock.mockReturnValue(queryResult({ isError: true }));
       render(<PublicSetsPage />);
 
-      expect(screen.getByTestId('public-sets-error')).toHaveTextContent('Something went wrong loading public sets. Please try again.');
+      expect(screen.getByTestId('public-sets-error')).toHaveTextContent("Something went wrong loading collectors' sets. Please try again.");
       expect(screen.queryByTestId('public-sets-toolbar')).not.toBeInTheDocument();
       expect(screen.queryByTestId('public-sets-list')).not.toBeInTheDocument();
       expect(screen.queryByTestId('public-sets-pagination')).not.toBeInTheDocument();

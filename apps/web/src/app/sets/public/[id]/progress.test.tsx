@@ -257,7 +257,7 @@ describe('PublicSetDetailView: your own progress', () => {
       useSetGapsMock.mockReturnValue(gapsResult({ isLoading: true }));
       renderPage('set-1');
 
-      expect(await screen.findByTestId('public-set-clone-cta')).toHaveTextContent('Clone into my sets');
+      expect(await screen.findByTestId('public-set-clone-cta')).toHaveTextContent(/^Start this set$/);
     });
   });
 
@@ -281,7 +281,7 @@ describe('PublicSetDetailView: your own progress', () => {
       useSetGapsMock.mockReturnValue(gapsResult({ isError: true }));
       renderPage('set-1');
 
-      expect(await screen.findByTestId('public-set-clone-cta')).toHaveTextContent('Clone into my sets');
+      expect(await screen.findByTestId('public-set-clone-cta')).toHaveTextContent(/^Start this set$/);
     });
   });
 
@@ -310,7 +310,7 @@ describe('PublicSetDetailView: your own progress', () => {
 
       const cta = await screen.findByTestId('public-set-clone-cta');
       expect(screen.queryByTestId('public-set-detail-progress')).not.toBeInTheDocument();
-      expect(cta).toHaveTextContent('Clone into my sets');
+      expect(cta).toHaveTextContent(/^Start this set$/);
     });
   });
 
@@ -411,7 +411,7 @@ describe('PublicSetDetailView: your own progress', () => {
 
       await screen.findByTestId('public-set-detail-progress');
       const cta = screen.getByTestId('public-set-clone-cta');
-      expect(cta).toHaveTextContent('Clone into my sets');
+      expect(cta).toHaveTextContent(/^Start this set$/);
       expect(cta).not.toHaveTextContent('already owned');
       expect(cta.getAttribute('href')).toBe('/sets/new?cloneFrom=user&cloneFromId=set-1');
     });
