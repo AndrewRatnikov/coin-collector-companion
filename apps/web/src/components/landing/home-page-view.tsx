@@ -14,7 +14,7 @@ import { useCanonicalSets } from '@/lib/hooks/use-canonical-sets';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { usePublicSets } from '@/lib/hooks/use-public-sets';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
-import { getCoverageCounts, getFullChecklistHref } from '@/lib/landing/landing-data';
+import { getCoverageCounts, getFullChecklistHref, getUsCoverage } from '@/lib/landing/landing-data';
 import type { HomeInitialData } from '@/lib/server-home';
 
 /**
@@ -82,7 +82,7 @@ export function HomePageView({ initialData = {} }: { initialData?: HomeInitialDa
         onRetry={retryCounts}
         compact={compact}
       />
-      <Coverage counts={coverage} />
+      <Coverage counts={coverage} us={getUsCoverage(canonicalSets.data)} />
     </main>
   );
 }
