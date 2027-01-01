@@ -93,7 +93,7 @@ describe('parseCoinSearch', () => {
   it('treats everything else as words, whatever the order', () => {
     expect(parseCoinSearch('morgan 1921')).toEqual(parsed([1921], [], ['morgan']));
     expect(parseCoinSearch('1921 Morgan d')).toEqual(parsed([1921], ['D'], ['morgan']));
-    expect(parseCoinSearch('MÉDAILLE St.Louis')).toEqual(parsed([], [], ['medaille', 'st', 'louis']));
+    expect(parseCoinSearch('MÉDAILLE St.Paul')).toEqual(parsed([], [], ['medaille', 'st', 'paul']));
   });
 
   it('does not take a number that is not four digits for a year', () => {
