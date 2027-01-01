@@ -14,14 +14,8 @@ import {
 import { Prisma } from '../generated/prisma/client';
 import { CATALOG_COIN_SELECT } from '../catalog/catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  FOLD_FROM,
-  FOLD_TO,
-  compareQuickAddCoins,
-  matchesNothing,
-  mintMarksFor,
-  parseQuickSearch,
-} from './quick-add-search';
+import { coinSearchWhere, matchesNothing, parseCoinSearch } from '../catalog/coin-search';
+import { compareQuickAddCoins } from './quick-add-search';
 
 /** The fields a search sorts on, read for every match before the first page is loaded. */
 interface SortRow {
@@ -43,14 +37,6 @@ interface OwnedTypeRow {
 }
 
 const RECENT_TYPES_LIMIT = 3;
-
-/** SQL twin of `foldSearchText` for one column (D3: no `unaccent` extension). */
-function foldColumn(column: string): Prisma.Sql {
-  return Prisma.sql`regexp_replace(translate(lower(${Prisma.raw(`"${column}"`)}), ${FOLD_FROM}::text, ${FOLD_TO}::text), '[^a-z0-9]+', ' ', 'g')`;
-}
-
-// Every field's folded words, joined by spaces, with a leading space so ' word' finds a word start.
-const HAYSTACK = Prisma.sql`(' ' || ${foldColumn('name')} || ' ' || ${foldColumn('denomination')} || ' ' || ${foldColumn('variety')} || ' ' || ${foldColumn('country')})`;
 
 function visibleTo(userId: string): Prisma.Sql {
   return Prisma.sql`("status" = 'approved' OR ("status" = 'pending' AND "submittedByUserId" = ${userId}))`;
@@ -79,23 +65,14 @@ export class QuickAddService {
   constructor(private readonly prisma: PrismaService) {}
 
   async search(userId: string, q: string): Promise<QuickAddSearchResponse> {
-    const parsed = parseQuickSearch(q);
+    const parsed = parseCoinSearch(q);
     const year = parsed.years.length === 1 ? parsed.years[0] : null;
     const recentKeys = (await this.recentTypes(userId)).map(coinTypeKey);
     const sort = (rows: SortRow[]) => rows.sort((a, b) => compareQuickAddCoins(a, b, recentKeys));
 
     let matches: SortRow[] = [];
     if (!matchesNothing(parsed)) {
-      const conditions: Prisma.Sql[] = [visibleTo(userId)];
-      if (year !== null) conditions.push(Prisma.sql`"year" = ${year}`);
-      if (parsed.mintMarks.length === 1) {
-        conditions.push(
-          Prisma.sql`"mintMark" IN (${Prisma.join(mintMarksFor(parsed.mintMarks[0]))})`,
-        );
-      }
-      for (const word of parsed.words) {
-        conditions.push(Prisma.sql`${HAYSTACK} LIKE ${`% ${word}%`}`);
-      }
+      const conditions: Prisma.Sql[] = [visibleTo(userId), coinSearchWhere(parsed)];
       matches = sort(await this.sortRows(Prisma.join(conditions, ' AND ')));
     }
 
