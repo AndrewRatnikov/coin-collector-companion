@@ -1,5 +1,5 @@
 import { expect, newEmail, PASSWORD, test } from './support/fixtures';
-import { CHECKLIST, HRYVNIAS, mainNav } from './support/pages';
+import { apiRequest, CHECKLIST, HRYVNIAS, mainNav } from './support/pages';
 
 test('a signed-out visitor browses the catalog, a coin, a checklist and a public set', async ({
   page,
@@ -56,12 +56,16 @@ test('a signed-out visitor browses the catalog, a coin, a checklist and a public
   await expect(page.getByRole('heading', { level: 1, name: HRYVNIAS.denomination })).toBeVisible();
   await expect(page.getByText('Ukraine · 2021', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Specifications' })).toBeVisible();
-  await expect(page.getByText('Log in to record this coin in your collection.')).toBeVisible();
+  await expect(page.getByTestId('coin-detail-signup-cta')).toHaveText('Add to my collection, free');
+  await expect(page.getByTestId('coin-detail-signup-cta')).toHaveAttribute(
+    'href',
+    `/signup?returnTo=${encodeURIComponent(`/catalog/${shared.find((coin) => coin.year === 2021)?.id}`)}`,
+  );
 
   // A curated checklist.
   await mainNav(page).getByRole('link', { name: 'Checklists' }).click();
   await expect(page).toHaveURL(/\/sets(\/canonical)?$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Canonical sets' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Checklists' })).toBeVisible();
   await page.getByRole('link', { name: new RegExp(`^${CHECKLIST.name}`) }).click();
   await expect(page.getByRole('heading', { level: 1, name: CHECKLIST.name })).toBeVisible();
   await expect(
@@ -75,9 +79,44 @@ test('a signed-out visitor browses the catalog, a coin, a checklist and a public
   await expect(setCoins).toHaveCount(2);
   await expect(setCoins.filter({ hasText: '2021' })).toHaveCount(1);
   await expect(setCoins.filter({ hasText: '2022' })).toHaveCount(1);
+  await expect(page.getByTestId('public-set-signup-cta')).toHaveText('Start this set, free');
 
   // A private page leads to sign-in.
   await page.goto('/collection');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
+});
+
+test('a visitor starts a checklist, signs up, creates the set and sees it under My sets', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/sets/canonical');
+  await page.getByRole('link', { name: new RegExp(`^${CHECKLIST.name}`) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: CHECKLIST.name })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Start this checklist, free', exact: true }).click();
+  await expect(page).toHaveURL(
+    /\/signup\?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3D[0-9a-f-]{36}$/,
+  );
+
+  await page.getByRole('textbox', { name: 'Email' }).fill(newEmail(testInfo, 'visitor-start'));
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(PASSWORD);
+  await page.getByRole('textbox', { name: 'Confirm password' }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign up' }).click();
+
+  // Back on the step that names and creates the copy.
+  await expect(page).toHaveURL(/\/sets\/new\?cloneFrom=canonical&cloneFromId=[0-9a-f-]{36}$/);
+  const created = apiRequest(page, 'POST', /^\/sets$/);
+  await page.getByRole('button', { name: `Create set with ${CHECKLIST.size} coins` }).click();
+  expect((await created).status()).toBe(201);
+  await expect(page).toHaveURL(/\/sets\/[0-9a-f-]{36}$/);
+  const setPath = new URL(page.url()).pathname;
+
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { level: 1, name: 'My sets' })).toBeVisible();
+  const row = page
+    .getByRole('main')
+    .getByRole('listitem')
+    .filter({ has: page.locator(`a[href="${setPath}"]`) });
+  await expect(row).toContainText(CHECKLIST.name);
 });

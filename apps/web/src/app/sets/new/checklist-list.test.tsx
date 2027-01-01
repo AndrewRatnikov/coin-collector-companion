@@ -701,7 +701,7 @@ describe('criterion 4: no match and empty', () => {
     useCanonicalSetsMock.mockReturnValue(loaded([]) as never);
     await openPage();
 
-    expect(screen.getByTestId('set-new-canonical-empty')).toHaveTextContent('No canonical sets yet.');
+    expect(screen.getByTestId('set-new-canonical-empty')).toHaveTextContent('No checklists yet.');
     expect(screen.queryByTestId('set-new-checklist-toolbar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('set-new-checklist-preview')).not.toBeInTheDocument();
     expect(screen.queryByTestId('set-new-checklist-count')).not.toBeInTheDocument();

@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getCoinName, type CanonicalSetDetail } from '@coin-collector/shared';
 import { getStoredToken } from '@/lib/auth-token';
+import { startSetPath } from '@/lib/auth-flow';
+import { SignupCta } from '@/components/auth/signup-cta';
+import { ACCENT_BUTTON_CLASS } from '@/components/ui/button-styles';
 import { isNotFoundError } from '@/lib/not-found-error';
 import { useCanonicalSet } from '@/lib/hooks/use-canonical-sets';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
@@ -44,7 +47,7 @@ export function CanonicalSetDetailView({ id, initialSet }: { id: string; initial
   const showProgressArea = isLoggedIn && set !== undefined && set.coins.length > 0;
   const cloneLabel =
     gaps && gaps.ownedCount > 0
-      ? formatOwnedOfTotal(t('setProgress.cloneCtaWithOwned'), gaps.ownedCount, gaps.totalCount)
+      ? formatOwnedOfTotal(t('canonicalSetDetail.cloneCtaWithOwned'), gaps.ownedCount, gaps.totalCount)
       : t('canonicalSetDetail.cloneCta');
 
   return (
@@ -76,8 +79,11 @@ export function CanonicalSetDetailView({ id, initialSet }: { id: string; initial
 
       {set && (
         <>
-          <p className="text-[11px] font-medium uppercase tracking-[.14em] text-[color:var(--color-neutral-600)]">
-            Canonical set
+          <p
+            data-testid="canonical-set-eyebrow"
+            className="text-[11px] font-medium uppercase tracking-[.14em] text-[color:var(--color-neutral-600)]"
+          >
+            {t('canonicalSetDetail.eyebrow')}
           </p>
 
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,300px)] items-end gap-x-6 gap-y-3 max-[899px]:grid-cols-1">
@@ -115,14 +121,19 @@ export function CanonicalSetDetailView({ id, initialSet }: { id: string; initial
           <div className="flex items-center justify-between gap-4 border-y border-[color:var(--color-divider)] py-4">
             {isLoggedIn ? (
               <Link
-                href={`/sets/new?cloneFrom=canonical&cloneFromId=${id}`}
+                href={startSetPath('canonical', id)}
                 data-testid="canonical-set-clone-cta"
-                className="inline-flex w-fit items-center justify-center rounded-[2px] bg-[color:var(--color-accent)] px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[.1em] text-[color:var(--color-bg)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_86%,black)]"
+                className={ACCENT_BUTTON_CLASS}
               >
                 {cloneLabel}
               </Link>
             ) : (
-              <p className="text-sm text-[color:var(--color-neutral-700)]">Log in to clone this set into your own collection.</p>
+              <SignupCta
+                page="checklist"
+                testIdPrefix="canonical-set"
+                label={t('canonicalSetDetail.signupCta')}
+                returnTo={startSetPath('canonical', id)}
+              />
             )}
             <span className="font-mono text-sm tabular-nums text-[color:var(--color-neutral-600)]">
               {set.coins.length}

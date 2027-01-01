@@ -5,8 +5,8 @@ import type enCommon from '../en/common';
 const common: Record<keyof typeof enCommon, string> = {
   // nav
   'nav.catalog': 'Catálogo',
-  'nav.canonicalSets': 'Colecciones canónicas',
-  'nav.publicSets': 'Colecciones públicas',
+  'nav.canonicalSets': 'Listas de control',
+  'nav.publicSets': 'Colecciones de coleccionistas',
   'nav.dashboard': 'Panel',
   'nav.collection': 'Colección',
   'nav.mySubmissions': 'Mis envíos',

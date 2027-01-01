@@ -1,17 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { DEFAULT_RETURN_TO } from '@coin-collector/shared';
 import { FormField } from '@/components/auth/form-field';
 import { GoogleSignInLink } from '@/components/auth/google-sign-in-link';
+import { ACCENT_BUTTON_CLASS, AUTH_LINK_CLASS } from '@/components/ui/button-styles';
 import { register } from '@/lib/auth-api';
+import { loginHref, PASSWORD_MIN_LENGTH, readReturnTo } from '@/lib/auth-flow';
 import { getFirstTouchChannel, track } from '@/lib/analytics';
 import { ApiError } from '@/lib/api-client';
 import { fieldErrorsFrom } from '@/lib/form-errors';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 const FIELDS = ['email', 'password'];
+
+// The accent button stretched to the form's width.
+const SUBMIT_CLASS = ACCENT_BUTTON_CLASS.replace('w-fit', 'w-full');
 
 export default function SignupPage() {
   const router = useRouter();
@@ -21,11 +28,23 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+  const [returnTo, setReturnTo] = useState<string>(DEFAULT_RETURN_TO);
+
+  // Read ?returnTo= in an effect (not useSearchParams) so the page needs no Suspense boundary and
+  // server/client markup match. readReturnTo passes it through sanitizeReturnTo.
+  useEffect(() => {
+    setReturnTo(readReturnTo(window.location.search));
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldErrors({});
     setFormError('');
+
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      setFieldErrors({ password: t('signup.passwordTooShort') });
+      return;
+    }
 
     if (password !== confirmPassword) {
       setFieldErrors({
@@ -38,7 +57,7 @@ export default function SignupPage() {
     try {
       await register({ email, password });
       track('user_signed_up', { channel: getFirstTouchChannel(), method: 'password' });
-      router.push('/dashboard');
+      router.push(returnTo);
     } catch (error) {
       if (error instanceof ApiError) {
         // Only a 400 (Nest's ValidationPipe) actually carries an array of class-validator's
@@ -90,6 +109,7 @@ export default function SignupPage() {
           autoComplete="new-password"
           value={password}
           onChange={setPassword}
+          hint={t('signup.passwordHint')}
           error={fieldErrors.password}
         />
         <FormField
@@ -109,13 +129,19 @@ export default function SignupPage() {
         <button
           type="submit"
           data-testid="signup-submit"
-          className="w-full rounded-[2px] bg-[var(--color-accent)] px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-[var(--color-bg)] hover:bg-[color-mix(in_srgb,var(--color-accent)_86%,#000)]"
+          className={SUBMIT_CLASS}
         >
           {t('signup.submit')}
         </button>
       </form>
 
-      <GoogleSignInLink returnTo="/dashboard" />
+      <p className="text-center text-sm">
+        <Link data-testid="signup-login-link" href={loginHref(returnTo)} className={AUTH_LINK_CLASS}>
+          {t('signup.logInLink')}
+        </Link>
+      </p>
+
+      <GoogleSignInLink returnTo={returnTo} />
     </main>
   );
 }

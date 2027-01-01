@@ -6,6 +6,9 @@ import type { DataReportCategory, ImportSource } from '@coin-collector/shared';
 
 export type AnalyticsRegion = 'eu' | 'us';
 
+/** The page kind a visitor's sign-up button sits on. */
+export type SignupCtaPage = 'checklist' | 'public_set' | 'coin';
+
 /** The closed list of custom events and their only allowed properties. */
 export interface AnalyticsEvents {
   user_signed_up: { channel: string; method: 'password' | 'google' };
@@ -37,6 +40,8 @@ export interface AnalyticsEvents {
   data_report_sent: { category: DataReportCategory };
   /** The stats page was opened (once per mount). Carries no numbers from the collection. */
   stats_viewed: Record<string, never>;
+  /** A signed-out visitor pressed a sign-up button (never the log-in link). Only the page kind. */
+  signup_cta_clicked: { page: SignupCtaPage };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

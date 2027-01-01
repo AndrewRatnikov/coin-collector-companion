@@ -66,17 +66,17 @@ export const PUBLIC_API_ENDPOINTS: readonly { method: 'GET'; path: string; descr
     {
       method: 'GET',
       path: '/sets/public',
-      description: 'Public sets built by collectors, paginated.',
+      description: "Collectors' sets, paginated.",
     },
     {
       method: 'GET',
       path: '/sets/public/:id',
-      description: 'One public set with its ordered coins.',
+      description: "One collector's set with its ordered coins.",
     },
   ];
 
 const ABOUT =
-  'Coin Companion is a free coin catalog and collection tracker. Collectors browse a catalog of circulation and commemorative coins by country, denomination, year, mint mark and variety, start from a curated checklist or from another collector’s public set, mark the coins they own, and see the gaps: the coins still missing from each set. The catalog, the curated checklists and public sets are open to everyone; an account is only needed to track your own collection.';
+  'Coin Companion is a free coin catalog and collection tracker. Collectors browse a catalog of circulation and commemorative coins by country, denomination, year, mint mark and variety, start from a curated checklist or from another collector’s set, mark the coins they own, and see the gaps: the coins still missing from each set. The catalog, the checklists and collectors’ sets are open to everyone; an account is only needed to track your own collection.';
 
 const LICENCE =
   'Catalog data derived from [Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content), used under CC BY-SA 4.0.';
@@ -96,7 +96,7 @@ export function buildLlmsTxt(input: {
       '',
       `- [Coin catalog](${siteOrigin}/catalog): every approved coin, filterable by country, denomination, year and name`,
       `- [Curated checklists](${siteOrigin}/sets/canonical): ready-made checklists for popular series`,
-      `- [Public sets](${siteOrigin}/sets/public): sets built by collectors, free to clone`,
+      `- [Collectors' sets](${siteOrigin}/sets/public): sets built by collectors, free to copy`,
       `- [Glossary](${siteOrigin}/glossary): coin collecting terms`,
     ].join('\n'),
   ];

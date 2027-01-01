@@ -56,7 +56,7 @@ describe('SetBreadcrumbJsonLd', () => {
     render(<SetBreadcrumbJsonLd items={publicSetBreadcrumb('p-9', 'Alice')} />);
 
     const data = JSON.parse(screen.getByTestId('set-breadcrumb-json-ld').innerHTML);
-    expect(data.itemListElement[1]).toMatchObject({ name: 'Public sets', item: 'https://other.example/sets/public' });
+    expect(data.itemListElement[1]).toMatchObject({ name: "Collectors' sets", item: 'https://other.example/sets/public' });
     expect(data.itemListElement[2]).toMatchObject({ name: 'Alice', item: 'https://other.example/sets/public/p-9' });
   });
 

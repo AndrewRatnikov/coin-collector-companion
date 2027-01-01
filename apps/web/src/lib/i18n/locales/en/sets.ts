@@ -12,7 +12,7 @@ const sets = {
   'setEditor.renameSet': 'Rename set',
   'setEditor.actionsLabel': 'Set actions',
   'setEditor.breadcrumbMySets': 'My sets',
-  'setEditor.breadcrumbPublicSets': 'Public sets',
+  'setEditor.breadcrumbPublicSets': "Collectors' sets",
   'setEditor.ownedOfTotal': '{owned} of {total} owned',
   'setEditor.completionLabel': 'Set completion',
   'setEditor.markNotOwned': 'Mark not owned',
@@ -77,7 +77,7 @@ const sets = {
   'missingList.noGrade': 'no grade',
   'missingList.empty': 'You own every coin in this set. Nothing to print.',
 
-  // set progress (checklists and public sets; the not-counted texts are for the owner's own sets)
+  // set progress (checklists and collectors' sets; the not-counted texts are for the owner's own sets)
   'setProgress.youOwnOfTotal': 'You own {owned} of {total}',
   'setProgress.cloneCtaWithOwned': 'Start this set · {owned} of {total} already owned',
   'setProgress.notCountedOne': '1 collector-only coin isn’t counted',
@@ -86,7 +86,7 @@ const sets = {
 
   // set page (/sets/[id], Phase 4 redesign)
   'setPage.breadcrumbMySets': '‹ My sets',
-  'setPage.breadcrumbPublicSets': '‹ Public sets',
+  'setPage.breadcrumbPublicSets': "‹ Collectors' sets",
   'setPage.kindCurated': 'Curated checklist',
   'setPage.kindCopied': 'Copied set',
   'setPage.kindOwn': 'Custom set',

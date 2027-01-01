@@ -44,7 +44,7 @@ const catalog = {
   'coinDetail.markOwned': 'Mark as owned',
   'coinDetail.removeOwned': 'Remove from collection',
   'coinDetail.inCollection': 'In your collection',
-  'coinDetail.loginPrompt': 'Log in to record this coin in your collection.',
+  'coinDetail.signupCta': 'Add to my collection, free',
   'coinDetail.keyDateBadge': 'Key date',
   'coinDetail.collectorOnly': 'Collector only. Sold to collectors, not issued for circulation.',
   'coinDetail.diameter': 'Diameter',

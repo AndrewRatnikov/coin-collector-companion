@@ -16,7 +16,7 @@ export function GoogleSignInLink({ returnTo }: { returnTo?: string }) {
 
   return (
     <div data-testid="google-sign-in" className="flex flex-col gap-4">
-      <p className="text-center text-sm text-[var(--color-neutral-600)]">{t('googleSignIn.divider')}</p>
+      <p data-testid="google-sign-in-divider" className="text-center text-sm text-neutral-700">{t('googleSignIn.divider')}</p>
       <a
         data-testid="google-sign-in-link"
         href={googleSignInUrl(returnTo)}

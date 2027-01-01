@@ -98,7 +98,8 @@ describe('SignupPage', () => {
       );
       render(<SignupPage />);
 
-      await fillAndSubmit('new-user@example.com', 'short');
+      // 8+ characters: a shorter one is stopped by the form before register() is called.
+      await fillAndSubmit('new-user@example.com', 'password123');
 
       await waitFor(() => {
         expect(document.getElementById('password-error')?.textContent).toBe(

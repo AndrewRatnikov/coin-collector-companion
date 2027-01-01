@@ -156,6 +156,7 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-26](2026-12-26-only-a-deliberate-session-end-deletes-unsent-marks.md) | Whoever ends a session says whether it was deliberate: only sign-out and account deletion delete the coins marked on the device, and sign-out asks before losing unsent ones | Accepted |
 | [2026-12-27](2026-12-27-browser-tests-cover-the-core-flows-only.md) | A small Playwright suite runs the real web app, API and a throwaway Postgres together, and covers only the core flows | Accepted |
 | [2026-12-31](2026-12-31-render-migrations-use-neon-direct-address.md) | Render's migrate step connects through Neon's direct address, not the pooler | Accepted |
+| [2027-01-01](2027-01-01-return-to-carried-through-login-and-sign-up.md) | Log-in and sign-up carry a `returnTo` path, checked by the shared `sanitizeReturnTo`, and a new account lands on the naming step instead of getting a copy automatically | Accepted |
 
 ## Where else decisions live
 

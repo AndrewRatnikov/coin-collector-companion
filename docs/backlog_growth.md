@@ -108,7 +108,7 @@ The registries show that collectors want to show a set and its progress; this is
 
 - [ ] 4.1 "Share progress" action on `/sets/[id]`: copies the public set URL. The public page already shows the owner's progress (ADR 2026-11-09).
 - [ ] 4.2 Generated preview image for public set pages (set name, percent complete, coins to go) via `opengraph-image`.
-- [ ] 4.3 "Start this checklist" action for logged-out visitors on a shared set: sign-up, then clone, in one flow.
+- [x] 4.3 "Start this checklist" action for logged-out visitors on a shared set: sign-up, then clone, in one flow. Done 2027-01-01: signed-out visitors on a checklist, a collector's set or a coin page get a "Start this checklist, free" ("Start this set, free", "Add to my collection, free") button and an "Already have an account? Log in" link. Both go to `/signup` or `/login` with a `returnTo` of the page's own target (`/sets/new?cloneFrom=…&cloneFromId=…`, or the coin page), which the two pages read after mount, pass through the shared `sanitizeReturnTo`, and use after a password sign-in, after registration and in the Google sign-in link. After sign-up the visitor lands on the step that names and creates the copy; the copy is not made automatically. A click on the button sends `signup_cta_clicked` with the page kind only. Dark-theme and Spanish screenshots and the browser tests are a pending manual pass.
 - [ ] 4.4 Public sets list can be sorted by number of clones, so good checklists surface.
 - [ ] 4.5 Analytics events for share and for sign-ups that arrive from a shared set.
 

@@ -84,9 +84,9 @@ describe('constants', () => {
     );
     expect(CANONICAL_SET_FALLBACK_TITLE).toBe('Coin checklist · Coin Companion');
     expect(CANONICAL_SET_FALLBACK_DESCRIPTION).toBe('Coin checklist on Coin Companion.');
-    expect(PUBLIC_SET_FALLBACK_TITLE).toBe('Public coin set · Coin Companion');
-    expect(PUBLIC_SET_FALLBACK_DESCRIPTION).toBe('Public coin set on Coin Companion.');
-    expect(PUBLIC_SET_DESCRIPTION_SUFFIX).toBe('Public coin set shared on Coin Companion.');
+    expect(PUBLIC_SET_FALLBACK_TITLE).toBe("Collector's coin set · Coin Companion");
+    expect(PUBLIC_SET_FALLBACK_DESCRIPTION).toBe("Collector's coin set on Coin Companion.");
+    expect(PUBLIC_SET_DESCRIPTION_SUFFIX).toBe("Collector's coin set shared on Coin Companion.");
     expect(SOCIAL_IMAGE_ALT).toBe("See what you're still missing. Free checklists for coin collectors.");
   });
 });
@@ -139,10 +139,10 @@ describe('descriptions', () => {
 
   it('public: count and years plus the fixed suffix', () => {
     expect(publicSetDescription(publicSet() as never)).toBe(
-      '2 coins, 1909-1958. Public coin set shared on Coin Companion.',
+      "2 coins, 1909-1958. Collector's coin set shared on Coin Companion.",
     );
     expect(publicSetDescription(publicSet({ coins: [slot(0, coin('c', 1943))] }) as never)).toBe(
-      '1 coin, 1943. Public coin set shared on Coin Companion.',
+      "1 coin, 1943. Collector's coin set shared on Coin Companion.",
     );
   });
 });
@@ -222,7 +222,7 @@ describe('publicSetMetadata', () => {
     expect(publicSetMetadata('p-1', publicSet() as never, ORIGIN)).toEqual(
       expectedMetadata(
         "Alice's Wheat Cents checklist · Coin Companion",
-        '2 coins, 1909-1958. Public coin set shared on Coin Companion.',
+        "2 coins, 1909-1958. Collector's coin set shared on Coin Companion.",
         `${ORIGIN}/sets/public/p-1`,
       ),
     );
@@ -256,10 +256,10 @@ describe('breadcrumb items', () => {
     ]);
   });
 
-  it('public detail: Home, Public sets, the set', () => {
+  it('public detail: Home, Collectors\' sets, the set', () => {
     expect(publicSetBreadcrumb('p1', 'Alice')).toEqual([
       { name: 'Home', path: '/' },
-      { name: 'Public sets', path: '/sets/public' },
+      { name: "Collectors' sets", path: '/sets/public' },
       { name: 'Alice', path: '/sets/public/p1' },
     ]);
   });

@@ -231,8 +231,8 @@ describe('locale dictionaries', () => {
   describe('criterion 1: en values match the exact current UI copy (no behavior drift)', () => {
     it('keeps the nav labels byte-identical to the pre-i18n hardcoded strings', () => {
       expect(en['nav.catalog']).toBe('Catalog');
-      expect(en['nav.canonicalSets']).toBe('Canonical Sets');
-      expect(en['nav.publicSets']).toBe('Public Sets');
+      expect(en['nav.canonicalSets']).toBe('Checklists');
+      expect(en['nav.publicSets']).toBe("Collectors' sets");
       expect(en['nav.dashboard']).toBe('Dashboard');
       expect(en['nav.collection']).toBe('Collection');
       expect(en['nav.logOut']).toBe('Log out');
@@ -589,12 +589,12 @@ describe('locale dictionaries', () => {
 
   describe('run_20261130_224602 criterion 27: canonical and public sets lists copy', () => {
     const COPY: Record<string, { en: string; es: string }> = {
-      'canonicalSets.countOne': { en: '1 checklist', es: '1 colección' },
-      'canonicalSets.countMany': { en: '{n} checklists', es: '{n} colecciones' },
-      'canonicalSets.searchLabel': { en: 'Search checklists', es: 'Buscar colecciones' },
+      'canonicalSets.countOne': { en: '1 checklist', es: '1 lista' },
+      'canonicalSets.countMany': { en: '{n} checklists', es: '{n} listas' },
+      'canonicalSets.searchLabel': { en: 'Search checklists', es: 'Buscar listas' },
       'canonicalSets.searchPlaceholder': {
         en: 'Search checklists, e.g. Morgan',
-        es: 'Buscar colecciones, p. ej. Morgan',
+        es: 'Buscar listas, p. ej. Morgan',
       },
       'canonicalSets.filterGroupLabel': { en: 'Filter by size', es: 'Filtrar por tamaño' },
       'canonicalSets.filterAll': { en: 'All', es: 'Todas' },
@@ -610,31 +610,31 @@ describe('locale dictionaries', () => {
       'canonicalSets.showing': { en: 'Showing {n} of {total}', es: 'Mostrando {n} de {total}' },
       'canonicalSets.noMatchTitle': {
         en: 'No checklists match “{query}”',
-        es: 'Ninguna colección coincide con “{query}”',
+        es: 'Ninguna lista coincide con “{query}”',
       },
       'canonicalSets.noMatchBody': {
         en: 'Try fewer words, or look in all {n} checklists.',
-        es: 'Prueba con menos palabras o busca entre las {n} colecciones.',
+        es: 'Prueba con menos palabras o busca entre las {n} listas.',
       },
       'canonicalSets.noMatchClear': { en: 'Clear search and filter', es: 'Borrar búsqueda y filtro' },
       'canonicalSets.noGroupTitle': {
         en: 'No checklists of this size',
-        es: 'No hay colecciones de este tamaño',
+        es: 'No hay listas de este tamaño',
       },
-      'canonicalSets.noGroupShowAll': { en: 'Show all checklists', es: 'Ver todas las colecciones' },
+      'canonicalSets.noGroupShowAll': { en: 'Show all checklists', es: 'Ver todas las listas' },
       'publicSets.countOne': { en: '1 set', es: '1 colección' },
       'publicSets.countMany': { en: '{n} sets', es: '{n} colecciones' },
-      'publicSets.searchLabel': { en: 'Search public sets', es: 'Buscar colecciones públicas' },
+      'publicSets.searchLabel': { en: "Search collectors' sets", es: 'Buscar colecciones de coleccionistas' },
       'publicSets.searchPlaceholder': {
-        en: 'Search public sets by name',
-        es: 'Buscar colecciones públicas por nombre',
+        en: "Search collectors' sets by name",
+        es: 'Buscar colecciones de coleccionistas por nombre',
       },
       'publicSets.filterGroupLabel': { en: 'Filter by origin', es: 'Filtrar por origen' },
       'publicSets.filterAll': { en: 'All', es: 'Todas' },
-      'publicSets.filterChecklist': { en: 'Based on a checklist', es: 'Basadas en una colección canónica' },
+      'publicSets.filterChecklist': { en: 'Based on a checklist', es: 'Basadas en una lista' },
       'publicSets.filterCollector': {
-        en: 'Cloned from a collector’s set',
-        es: 'Clonadas de la colección de un coleccionista',
+        en: 'Copied from a collector’s set',
+        es: 'Copiadas de la colección de un coleccionista',
       },
       'publicSets.filterBlank': { en: 'Started blank', es: 'Empezadas en blanco' },
       'publicSets.sortLabel': { en: 'Sort', es: 'Ordenar' },
@@ -654,13 +654,13 @@ describe('locale dictionaries', () => {
         es: 'Ninguna colección coincide con “{query}”',
       },
       'publicSets.noMatchBody': {
-        en: 'Try fewer words, or look in all {n} public sets.',
-        es: 'Prueba con menos palabras o busca entre las {n} colecciones públicas.',
+        en: "Try fewer words, or look in all {n} collectors' sets.",
+        es: 'Prueba con menos palabras o busca entre las {n} colecciones de coleccionistas.',
       },
       'publicSets.noMatchClear': { en: 'Clear search and filter', es: 'Borrar búsqueda y filtro' },
       'publicSets.noGroupTitle': {
-        en: 'No public sets in this group',
-        es: 'No hay colecciones públicas en este grupo',
+        en: "No collectors' sets in this group",
+        es: 'No hay colecciones de coleccionistas en este grupo',
       },
       'publicSets.noGroupShowAll': { en: 'Show all sets', es: 'Ver todas las colecciones' },
     };
@@ -1574,7 +1574,7 @@ describe('locale dictionaries', () => {
     // run_20261219_180632: expected change. The bracketed list now ends with the stats page, with none of its numbers.
     it('adds the data report and the stats page to the analytics list in privacy.analyticsBody, and keeps the rest', () => {
       expect(en['privacy.analyticsBody']).toContain(
-        '(signing up, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers)',
+        '(signing up, pressing a sign-up button on a checklist, set or coin page, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers)',
       );
       expect(es['privacy.analyticsBody']).toContain(
         'búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría, y abrir tu página de estadísticas, sin ninguno de sus números)',

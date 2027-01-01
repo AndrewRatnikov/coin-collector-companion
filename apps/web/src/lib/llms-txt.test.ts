@@ -131,8 +131,17 @@ describe('buildLlmsTxt', () => {
   it('links the entry points on the site origin', () => {
     expect(text).toContain(`- [Coin catalog](${SITE}/catalog): `);
     expect(text).toContain(`- [Curated checklists](${SITE}/sets/canonical): `);
-    expect(text).toContain(`- [Public sets](${SITE}/sets/public): `);
+    expect(text).toContain(`- [Collectors' sets](${SITE}/sets/public): sets built by collectors, free to copy`);
     expect(text).toContain(`- [Glossary](${SITE}/glossary): `);
+  });
+
+  it("says collectors' sets and copy, never public sets or clone", () => {
+    const descriptions = Object.fromEntries(PUBLIC_API_ENDPOINTS.map((e) => [e.path, e.description]));
+    expect(descriptions['/sets/public']).toBe("Collectors' sets, paginated.");
+    expect(descriptions['/sets/public/:id']).toBe("One collector's set with its ordered coins.");
+    expect(text).toContain('from another collector’s set');
+    expect(text).toContain('The catalog, the checklists and collectors’ sets are open to everyone');
+    expect(text).not.toMatch(/public sets?\b|\bclone|canonical set/i);
   });
 
   it('lists each checklist with its url and coin count, in API order', () => {

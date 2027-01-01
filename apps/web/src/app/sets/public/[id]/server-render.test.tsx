@@ -185,6 +185,10 @@ describe('/sets/public/[id] server render with data', () => {
     expect(within(container).queryByTestId('public-set-detail-progress-loading')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('public-set-detail-coin-mark')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('public-set-detail-coin-grade')).not.toBeInTheDocument();
+    expect(within(container).getByTestId('public-set-signup-cta')).toHaveTextContent(/^Start this set, free$/);
+    expect(within(container).getByTestId('public-set-signup-cta').getAttribute('href')).toBe(
+      `/signup?returnTo=${encodeURIComponent(`/sets/new?cloneFrom=user&cloneFromId=${ID}`)}`,
+    );
   });
 
   it('adds BreadcrumbList and ItemList JSON-LD that parse with the exact fields', async () => {
@@ -197,7 +201,7 @@ describe('/sets/public/[id] server render with data', () => {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${ORIGIN}/` },
-        { '@type': 'ListItem', position: 2, name: 'Public sets', item: `${ORIGIN}/sets/public` },
+        { '@type': 'ListItem', position: 2, name: "Collectors' sets", item: `${ORIGIN}/sets/public` },
         { '@type': 'ListItem', position: 3, name: "Alice's Wheat Cents", item: `${ORIGIN}/sets/public/${ID}` },
       ],
     });
@@ -236,7 +240,7 @@ describe('/sets/public/[id] generateMetadata', () => {
 
     const meta = await generateMetadata(params());
 
-    const description = '3 coins, 1909-1958. Public coin set shared on Coin Companion.';
+    const description = "3 coins, 1909-1958. Collector's coin set shared on Coin Companion.";
     expect(meta.title).toBe("Alice's Wheat Cents checklist · Coin Companion");
     expect(meta.description).toBe(description);
     expect(meta.alternates?.canonical).toBe(`${ORIGIN}/sets/public/${ID}`);
@@ -262,7 +266,7 @@ describe('/sets/public/[id] generateMetadata', () => {
     const meta = await generateMetadata(params());
 
     expect(meta.title).toBe('Bob Dimes checklist · Coin Companion');
-    expect(meta.description).toBe('1 coin, 1946. Public coin set shared on Coin Companion.');
+    expect(meta.description).toBe("1 coin, 1946. Collector's coin set shared on Coin Companion.");
   });
 
   it.each([
@@ -273,8 +277,8 @@ describe('/sets/public/[id] generateMetadata', () => {
 
     const meta = await generateMetadata(params());
 
-    expect(meta.title).toBe('Public coin set · Coin Companion');
-    expect(meta.description).toBe('Public coin set on Coin Companion.');
+    expect(meta.title).toBe("Collector's coin set · Coin Companion");
+    expect(meta.description).toBe("Collector's coin set on Coin Companion.");
     expect(meta.alternates?.canonical).toBe(`${ORIGIN}/sets/public/${ID}`);
   });
 });
@@ -323,6 +327,7 @@ describe('/sets/public/[id] hydration with a stored token (criterion 9)', () => 
     getStoredTokenMock.mockReturnValue(null);
     const html = renderToString(tree);
     expect(html).not.toContain('public-set-clone-cta');
+    expect(html).toContain('public-set-signup-cta');
 
     getStoredTokenMock.mockReturnValue('tok-abc');
     useSetGapsMock.mockImplementation(

@@ -226,7 +226,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       const cta = await screen.findByTestId('canonical-set-clone-cta');
-      expect(cta).toHaveTextContent('Clone into my sets');
+      expect(cta).toHaveTextContent(/^Start this checklist$/);
     });
   });
 
@@ -250,7 +250,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
       useCanonicalSetGapsMock.mockReturnValue(gapsResult({ isError: true }));
       renderPage('set-1');
 
-      expect(await screen.findByTestId('canonical-set-clone-cta')).toHaveTextContent('Clone into my sets');
+      expect(await screen.findByTestId('canonical-set-clone-cta')).toHaveTextContent(/^Start this checklist$/);
     });
   });
 
@@ -293,7 +293,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
       );
       renderPage('set-1');
 
-      expect(await screen.findByTestId('canonical-set-clone-cta')).toHaveTextContent('Clone into my sets');
+      expect(await screen.findByTestId('canonical-set-clone-cta')).toHaveTextContent(/^Start this checklist$/);
     });
   });
 
@@ -379,7 +379,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
 
       const cta = await screen.findByTestId('canonical-set-clone-cta');
       await waitFor(() => {
-        expect(cta).toHaveTextContent('Start this set · 1 of 2 already owned');
+        expect(cta).toHaveTextContent('Start this checklist · 1 of 2 already owned');
       });
       expect(cta.getAttribute('href')).toBe('/sets/new?cloneFrom=canonical&cloneFromId=set-1');
     });
@@ -396,7 +396,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
 
       const cta = await screen.findByTestId('canonical-set-clone-cta');
       await waitFor(() => {
-        expect(cta).toHaveTextContent('Start this set · 3 of 3 already owned');
+        expect(cta).toHaveTextContent('Start this checklist · 3 of 3 already owned');
       });
       expect(cta).not.toHaveTextContent('1 of 2');
     });
@@ -408,7 +408,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
 
       await screen.findByTestId('canonical-set-detail-progress');
       const cta = screen.getByTestId('canonical-set-clone-cta');
-      expect(cta).toHaveTextContent('Clone into my sets');
+      expect(cta).toHaveTextContent(/^Start this checklist$/);
       expect(cta).not.toHaveTextContent('already owned');
       expect(cta.getAttribute('href')).toBe('/sets/new?cloneFrom=canonical&cloneFromId=set-1');
     });

@@ -17,9 +17,9 @@ export const CHECKLISTS_DESCRIPTION =
   'Browse curated coin checklists on Coin Companion and track which coins you own and which are missing.';
 export const CANONICAL_SET_FALLBACK_TITLE = `Coin checklist · ${SITE_BRAND}`;
 export const CANONICAL_SET_FALLBACK_DESCRIPTION = 'Coin checklist on Coin Companion.';
-export const PUBLIC_SET_FALLBACK_TITLE = `Public coin set · ${SITE_BRAND}`;
-export const PUBLIC_SET_FALLBACK_DESCRIPTION = 'Public coin set on Coin Companion.';
-export const PUBLIC_SET_DESCRIPTION_SUFFIX = 'Public coin set shared on Coin Companion.';
+export const PUBLIC_SET_FALLBACK_TITLE = `Collector's coin set · ${SITE_BRAND}`;
+export const PUBLIC_SET_FALLBACK_DESCRIPTION = "Collector's coin set on Coin Companion.";
+export const PUBLIC_SET_DESCRIPTION_SUFFIX = "Collector's coin set shared on Coin Companion.";
 /** Same text as app/opengraph-image.alt.txt. */
 export const SOCIAL_IMAGE_ALT = "See what you're still missing. Free checklists for coin collectors.";
 
@@ -135,7 +135,7 @@ export function canonicalSetBreadcrumb(id: string, name: string): BreadcrumbItem
 }
 
 export function publicSetBreadcrumb(id: string, name: string): BreadcrumbItem[] {
-  return [{ ...HOME_CRUMB }, { name: 'Public sets', path: PUBLIC_SETS_PATH }, { name, path: publicSetPath(id) }];
+  return [{ ...HOME_CRUMB }, { name: "Collectors' sets", path: PUBLIC_SETS_PATH }, { name, path: publicSetPath(id) }];
 }
 
 export function coinJsonLdName(coin: CatalogCoin): string {
