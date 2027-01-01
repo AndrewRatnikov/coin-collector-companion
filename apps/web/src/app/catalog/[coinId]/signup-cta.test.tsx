@@ -17,7 +17,7 @@ import { track } from '@/lib/analytics';
 import { getStoredToken } from '@/lib/auth-token';
 import { useCoin } from '@/lib/hooks/use-catalog';
 import { useCollection, useSaveCoinDetails, useSetOwnership } from '@/lib/hooks/use-collection';
-import { useMyDataReports } from '@/lib/hooks/use-data-reports';
+import { useCreateDataReport, useMyDataReports } from '@/lib/hooks/use-data-reports';
 import { useAddCoinsToSet, useUserSets } from '@/lib/hooks/use-user-sets';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 
@@ -28,7 +28,7 @@ vi.mock('@/lib/hooks/use-collection', () => ({
   useSaveCoinDetails: vi.fn(),
 }));
 vi.mock('@/lib/hooks/use-user-sets', () => ({ useUserSets: vi.fn(), useAddCoinsToSet: vi.fn() }));
-vi.mock('@/lib/hooks/use-data-reports', () => ({ useMyDataReports: vi.fn() }));
+vi.mock('@/lib/hooks/use-data-reports', () => ({ useMyDataReports: vi.fn(), useCreateDataReport: vi.fn() }));
 vi.mock('@/lib/user-sets-api', () => ({ getSetGaps: vi.fn() }));
 vi.mock('@/lib/auth-token', () => ({ getStoredToken: vi.fn() }));
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
@@ -98,6 +98,10 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
   } as unknown as ReturnType<typeof useMyDataReports>);
+  vi.mocked(useCreateDataReport).mockReturnValue({
+    mutate: vi.fn(),
+    isPending: false,
+  } as unknown as ReturnType<typeof useCreateDataReport>);
   getStoredTokenMock.mockReset();
   getStoredTokenMock.mockReturnValue(null);
   trackMock.mockReset();
