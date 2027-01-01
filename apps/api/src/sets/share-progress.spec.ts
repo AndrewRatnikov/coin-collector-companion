@@ -410,7 +410,7 @@ describe('public reads and clones never carry shareProgress', () => {
     const { prisma, service } = makeService();
     prisma.userSet.findMany.mockResolvedValue([{ ...publicRow, _count: { coins: 2 } }]);
 
-    const result = await service.findAllPublic({ page: 1, limit: 20 });
+    const result = await service.findAllPublic({ page: 1, limit: 20, sort: 'newest' });
 
     expect(result.items).toHaveLength(1);
     expect(result.items[0]).toMatchObject({ id: SET_ID, coinCount: 2 });
