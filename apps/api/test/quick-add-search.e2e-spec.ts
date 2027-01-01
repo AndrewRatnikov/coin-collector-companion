@@ -2,6 +2,7 @@
  * Tests for: GET /quick-add/search, GET /quick-add/types, GET /quick-add/types/coins
  * Contract source: runs/run_20261223_071218/plan.md § Interface Contract
  * Covers criteria: #6, #7, #8, #15, #17, #31, #32
+ *                  and #5, #6, #7 of run_20270101_162136 (the search shared with the catalog)
  *
  * CONTRACT_GAP: none.
  *
@@ -128,6 +129,7 @@ describe('Quick add search and coin types (e2e)', () => {
     for (let i = 0; i < 23; i += 1) {
       await makeCoin(`bulk${i}`, { name: 'Bulk Piece', year: 1707, variety: `V${String(i).padStart(2, '0')}` });
     }
+    await makeCoin('dotted', { name: 'Washington D.C. Piece', year: 1708 });
   });
 
   afterAll(async () => {
@@ -154,8 +156,24 @@ describe('Quick add search and coin types (e2e)', () => {
       expect(idsOf(res.sameYear)).toEqual(pick('morgan', 'morganS', 'peace'));
     });
 
-    it.each(['1703-D', '1703d', `d 1703 MORGAN ${token}`])('reads "%s" the same way', async (q) => {
-      expect(idsOf((await search(q)).items)).toEqual(pick('morganD'));
+    it.each(['1703-D', '1703d', `d 1703 MORGAN ${token}`, '1703-D,', '(1703-D).'])(
+      'reads "%s" the same way',
+      async (q) => {
+        expect(idsOf((await search(q)).items)).toEqual(pick('morganD'));
+      },
+    );
+
+    it.each(['Одеса', '...'])('finds nothing for "%s", which has nothing readable', async (q) => {
+      expect(await search(q)).toEqual({ total: 0, items: [], year: null, sameYear: [] });
+    });
+
+    it('reads plurals and "penny" as the catalog does', async () => {
+      expect(idsOf((await search(`morgan dollars ${token}`)).items)).toEqual(pick('morgan', 'morganD', 'morganS'));
+      expect(idsOf((await search(`1704 pennies ${token}`)).items)).toEqual(pick('centPlain', 'centP', 'centD'));
+    });
+
+    it('reads dotted initials', async () => {
+      expect(idsOf((await search(`D.C. ${token}`)).items)).toEqual(pick('dotted'));
     });
 
     it('orders by name, year and mint mark, with no best match and no same-year list for several', async () => {

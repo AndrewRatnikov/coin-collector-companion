@@ -10,6 +10,9 @@
  * run_20261203_215929: the row's own numeral disc and raw <img> (catalog-item-numeral, catalog-item-image) are gone.
  * The row now holds one shared PlaceholderCoin at 40 showing the coin's shown side. Their two tests are replaced.
  *
+ * run_20270101_162136 (criteria #13, #15): titles are full, and a Country column takes the place of the
+ * Year column. The default fixture's name is its denomination, so its title is "25 Kopiyok, 1992".
+ *
  * CONTRACT_GAP: none.
  */
 
@@ -27,7 +30,7 @@ function makeCoin(overrides: Partial<CatalogListItem> = {}): CatalogListItem {
     year: 1992,
     mintMark: '',
     variety: '',
-    name: 'Circulation coin',
+    name: '25 Kopiyok',
     ...NO_COIN_PHOTOS,
     diameterMm: null,
     weightG: null,
@@ -72,13 +75,38 @@ describe('CatalogResultsList', () => {
       expect(screen.getAllByTestId('catalog-item')).toHaveLength(3);
     });
 
-    it('the row link goes to /catalog/{id} and shows the denomination as title for a plain coin', () => {
+    it('the row link goes to /catalog/{id} and is titled by denomination and year for a plain coin', () => {
       render(<CatalogResultsList coins={[makeCoin({ id: 'coin-42' })]} isLoading={false} />);
 
       const link = screen.getByTestId('catalog-item-link');
       expect(link).toHaveAttribute('href', '/catalog/coin-42');
-      expect(link).toHaveTextContent('25 Kopiyok');
-      expect(link).not.toHaveTextContent('1992');
+      expect(link.textContent).toBe('25 Kopiyok, 1992');
+    });
+
+    it('titles each row in full from that coin', () => {
+      render(
+        <CatalogResultsList
+          coins={[
+            makeCoin({ id: 'a', country: 'USA', denomination: 'Dollar', name: 'Morgan Dollar', year: 1878, mintMark: 'CC' }),
+            makeCoin({
+              id: 'b',
+              country: 'USA',
+              denomination: 'Cent',
+              name: 'Lincoln Wheat Cent',
+              year: 1909,
+              mintMark: 'S',
+              variety: 'VDB',
+            }),
+          ]}
+          isLoading={false}
+        />,
+      );
+
+      expect(screen.getAllByTestId('catalog-item-link').map((link) => link.textContent)).toEqual([
+        '1878-CC Morgan Dollar',
+        '1909-S VDB Lincoln Wheat Cent',
+      ]);
+      expect(screen.queryByTestId('catalog-item-variety')).not.toBeInTheDocument();
     });
 
     it('each row links to its own coin id', () => {
@@ -88,21 +116,23 @@ describe('CatalogResultsList', () => {
       expect(links.map((link) => link.getAttribute('href'))).toEqual(['/catalog/a', '/catalog/b']);
     });
 
-    it('shows the series name as the variety line and the part after ": " as the title', () => {
+    it('shows the series name as the variety line and the design with the year as the title', () => {
       render(
         <CatalogResultsList
           coins={[
             makeCoin({
               year: 2025,
               denomination: '10 Hryvnias',
+              name: '10 Hryvnias',
               variety: 'We Are Strong. We Are Together: Donetsk Oblast',
+              defaultSide: 'reverse',
             }),
           ]}
           isLoading={false}
         />,
       );
 
-      expect(screen.getByTestId('catalog-item-link')).toHaveTextContent('Donetsk Oblast');
+      expect(screen.getByTestId('catalog-item-link').textContent).toBe('Donetsk Oblast, 2025');
       expect(screen.getByTestId('catalog-item-variety')).toHaveTextContent('We Are Strong. We Are Together');
     });
 
@@ -112,17 +142,33 @@ describe('CatalogResultsList', () => {
       expect(screen.queryByTestId('catalog-item-variety')).not.toBeInTheDocument();
     });
 
-    it('renders the year in its own cell, with the mint mark appended', () => {
+    it('shows each coin’s stored country in its own cell, and no year cell', () => {
       render(
         <CatalogResultsList
-          coins={[makeCoin({ id: 'a', year: 1909, mintMark: 'S', variety: 'VDB', denomination: 'Cent' }), makeCoin({ id: 'b', year: 1992 })]}
+          coins={[makeCoin({ id: 'a', country: 'USA' }), makeCoin({ id: 'b', country: 'Ukraine' })]}
           isLoading={false}
         />,
       );
 
-      const years = screen.getAllByTestId('catalog-item-year');
-      expect(years[0]).toHaveTextContent('1909 S');
-      expect(years[1]).toHaveTextContent(/^1992$/);
+      expect(screen.getAllByTestId('catalog-item-country').map((cell) => cell.textContent)).toEqual(['USA', 'Ukraine']);
+      expect(screen.queryByTestId('catalog-item-year')).not.toBeInTheDocument();
+    });
+
+    it('heads the column "Country", not "Year"', () => {
+      render(<CatalogResultsList coins={[makeCoin()]} isLoading={false} />);
+
+      expect(screen.getByTestId('catalog-col-country').textContent).toBe('Country');
+      expect(screen.queryByText('Year')).not.toBeInTheDocument();
+    });
+
+    it('lets a long title and country wrap, and hides only the denomination on small screens', () => {
+      render(<CatalogResultsList coins={[makeCoin()]} isLoading={false} />);
+
+      expect(screen.getByTestId('catalog-item-link').className).not.toMatch(/(^|\s)truncate(\s|$)/);
+      const country = screen.getByTestId('catalog-item-country');
+      expect(country.className).not.toMatch(/(^|\s)truncate(\s|$)/);
+      expect(country.className).not.toContain('hidden');
+      expect(screen.getByTestId('catalog-item-denomination').className).toContain('max-[720px]:hidden');
     });
 
     it('renders the denomination in its own column', () => {
@@ -375,10 +421,10 @@ describe('CatalogResultsList', () => {
       }
     });
 
-    it('keeps the row link, year and denomination cells when badges show (criterion #9)', () => {
+    it('keeps the row link, country and denomination cells when badges show (criterion #9)', () => {
       render(
         <CatalogResultsList
-          coins={[makeCoin({ id: 'coin-7', year: 1909, denomination: 'Cent', owned: true, inSetsCount: 4 })]}
+          coins={[makeCoin({ id: 'coin-7', year: 1909, denomination: 'Cent', name: 'Cent', owned: true, inSetsCount: 4 })]}
           isLoading={false}
           showOwnership
         />,
@@ -386,7 +432,8 @@ describe('CatalogResultsList', () => {
 
       const row = screen.getByTestId('catalog-item');
       expect(within(row).getByTestId('catalog-item-link')).toHaveAttribute('href', '/catalog/coin-7');
-      expect(within(row).getByTestId('catalog-item-year')).toHaveTextContent('1909');
+      expect(within(row).getByTestId('catalog-item-link').textContent).toBe('Cent, 1909');
+      expect(within(row).getByTestId('catalog-item-country')).toHaveTextContent('Ukraine');
       expect(within(row).getByTestId('catalog-item-denomination')).toHaveTextContent('Cent');
     });
   });

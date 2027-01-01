@@ -319,8 +319,34 @@ function makeFakePrisma(data: FakeData) {
       };
     }
   }
+  // The catalog's name search: `SELECT "id" FROM "Coin" WHERE …`, passed as a Prisma.Sql or as a tagged
+  // template. Only the word patterns ('% word%') and the year are honoured, which is enough to tell answers apart.
+  const flatten = (value: unknown): unknown[] =>
+    typeof value === 'object' && value !== null && 'values' in value
+      ? (value as { values: unknown[] }).values.flatMap(flatten)
+      : [value];
+  const queryRaw = async (first: unknown, ...rest: unknown[]) => {
+    calls.push('$queryRaw');
+    if (failNext > 0) {
+      failNext -= 1;
+      throw new Error('database unavailable');
+    }
+    const values = Array.isArray(first) ? rest.flatMap(flatten) : flatten(first);
+    const words = values.flatMap((v) => {
+      const match = typeof v === 'string' ? /^% ([a-z0-9]+)%$/.exec(v) : null;
+      return match ? [match[1]] : [];
+    });
+    const years = values.filter((v) => typeof v === 'number');
+    return data.coins
+      .filter((coin) => {
+        const haystack = ` ${lower(coin.name)} ${lower(coin.denomination)} ${lower(coin.country)}`;
+        return words.every((w) => haystack.includes(` ${w}`)) && (years.length === 0 || years.includes(coin.year));
+      })
+      .map((coin) => ({ id: coin.id }));
+  };
+
   return {
-    prisma: counted,
+    prisma: { ...counted, $queryRaw: queryRaw },
     calls,
     queryCount: () => calls.length,
     failNextQueries: (n: number) => {
@@ -500,6 +526,21 @@ describe('public routes served from the cache', () => {
       await withCache.app.close();
       await withoutCache.app.close();
     }
+  });
+
+  it('runs the matcher once for an anonymous name search, then answers from memory', async () => {
+    const morgan = await cached.get('/catalog?name=Morgan');
+    const caribou = await cached.get('/catalog?name=Caribou');
+    expect(cached.db.calls.filter((call) => call === '$queryRaw')).toHaveLength(2);
+    expect(new Set((morgan.body.items as Row[]).map((c) => c.name))).toEqual(new Set(['Morgan Dollar']));
+    expect(new Set((caribou.body.items as Row[]).map((c) => c.name))).toEqual(new Set(['Caribou Quarter']));
+
+    const before = cached.db.queryCount();
+    expect((await cached.get('/catalog?name=Morgan')).body).toEqual(morgan.body);
+    // A search with nothing readable is empty and needs no query at all.
+    const unreadable = await cached.get('/catalog?name=%D0%9E%D0%B4%D0%B5%D1%81%D0%B0');
+    expect(unreadable.body).toEqual({ items: [], page: 1, limit: 20, total: 0 });
+    expect(cached.db.queryCount()).toBe(before);
   });
 
   it('shares one entry between queries that differ only in what the API ignores or normalizes', async () => {
