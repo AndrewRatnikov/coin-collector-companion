@@ -29,8 +29,8 @@
  * documented in the Interface Contract are exercised the same way Nest's ValidationPipe would
  * produce them — no name/shape is invented beyond what plan.md's DTO field list already specifies.
  *
- * The P2002 backstop test constructs a real Prisma.PrismaClientKnownRequestError from
- * @prisma/client (same pattern already established in collection.service.spec.ts's
+ * The P2002 backstop test constructs a real PrismaClientKnownRequestError from
+ * @prisma/client/runtime/client (same pattern already established in collection.service.spec.ts's
  * makeP2003Error) rather than a shape-alike plain object, so the
  * `err instanceof Prisma.PrismaClientKnownRequestError` check in the implementation is
  * exercised faithfully.
@@ -71,7 +71,8 @@ import { PublicCacheService } from '../public-cache/public-cache.service';
 import { publicCacheForTests } from '../public-cache/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Prisma } from '../generated/prisma/client';
+// The generated client's Prisma.PrismaClientKnownRequestError is this same class, re-exported.
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { CATALOG_COIN_SELECT, CatalogService, SUBMITTED_COIN_SELECT } from './catalog.service';
 import { FindCatalogQueryDto } from './dto/find-catalog-query.dto';
 import { CreateCoinDto } from './dto/create-coin.dto';
@@ -93,8 +94,8 @@ function makeCreateDto(overrides: Partial<CreateCoinDto> = {}): CreateCoinDto {
   });
 }
 
-function makeP2002Error(): Prisma.PrismaClientKnownRequestError {
-  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+function makeP2002Error(): PrismaClientKnownRequestError {
+  return new PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
     clientVersion: '6.19.3',
   });

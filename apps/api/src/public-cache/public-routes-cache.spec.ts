@@ -340,7 +340,7 @@ function makeFakePrisma(data: FakeData) {
     return data.coins
       .filter((coin) => {
         const haystack = ` ${lower(coin.name)} ${lower(coin.denomination)} ${lower(coin.country)}`;
-        return words.every((w) => haystack.includes(` ${w}`)) && (years.length === 0 || years.includes(coin.year));
+        return words.every((w) => haystack.includes(` ${w}`)) && (years.length === 0 || years.some((year) => year === coin.year));
       })
       .map((coin) => ({ id: coin.id }));
   };
