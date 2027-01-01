@@ -75,6 +75,7 @@ describe('PublicSetDetailView', () => {
     await screen.findByTestId('public-set-detail-progress');
 
     expect(screen.getAllByTestId('public-set-detail-coin-item')).toHaveLength(3);
-    expect(screen.getByTestId('public-set-detail-page')).not.toHaveTextContent(/collector/i);
+    // Not a bare /collector/: the back link reads "Collectors' sets".
+    expect(screen.getByTestId('public-set-detail-page')).not.toHaveTextContent(/collector[- ]only/i);
   });
 });

@@ -48,9 +48,17 @@ function makeCoin(id: string): CatalogCoin {
     mintMark: 'S',
     variety: 'VDB',
     name: 'Lincoln Wheat Cent',
+    diameterMm: null,
+    weightG: null,
+    thicknessMm: null,
+    material: null,
+    mintage: null,
     isKeyDate: true,
     status: 'approved',
-  } as unknown as CatalogCoin;
+    submittedAt: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
 }
 
 function coinResult(overrides: Record<string, unknown>) {
