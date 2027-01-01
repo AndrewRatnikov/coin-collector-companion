@@ -130,7 +130,12 @@ describe('loadHomeInitialData', () => {
       if (path.startsWith('/sets/public')) throw new Error('timeout');
       return answer(path);
     });
-    await expect(loadHomeInitialData()).resolves.toEqual({ catalog: CATALOG, canonicalSets: CHECKLISTS, publicSets: undefined });
+    await expect(loadHomeInitialData()).resolves.toEqual({
+      catalog: CATALOG,
+      canonicalSets: CHECKLISTS,
+      publicSets: undefined,
+      samplePhotos: EXPECTED_PHOTOS,
+    });
   });
 });
 
