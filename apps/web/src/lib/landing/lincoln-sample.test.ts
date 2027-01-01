@@ -7,15 +7,21 @@
  * CONTRACT_GAPs: none
  */
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NO_COIN_PHOTOS } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin } from '@coin-collector/shared';
 import {
+  matchSamplePhotos,
+  slotsHavePhoto,
+  withSamplePhotos,
   LINCOLN_SAMPLE_CSV_NAME,
   LINCOLN_SAMPLE_KEY_DATE_IDS,
   LINCOLN_SAMPLE_MOBILE_SLOTS,
   LINCOLN_SAMPLE_SET_NAME,
   LINCOLN_SAMPLE_SLOTS,
   collectorLabel,
+  type SamplePhotos,
 } from '@/lib/landing/lincoln-sample';
 
 const EXPECTED_IDS = [
@@ -153,6 +159,164 @@ describe('LINCOLN_SAMPLE_MOBILE_SLOTS', () => {
       'sample-1910-S',
       'sample-1912-S',
     ]);
+  });
+});
+
+const PHOTO_KEYS = [
+  'obverseImageUrl',
+  'obverseImageSource',
+  'obverseImageLicense',
+  'reverseImageUrl',
+  'reverseImageSource',
+  'reverseImageLicense',
+  'combinedImageUrl',
+  'combinedImageSource',
+  'combinedImageLicense',
+  'combinedObverseHalf',
+  'defaultSide',
+].sort();
+
+function catalogCoin(over: Partial<CatalogCoin>): CatalogCoin {
+  return {
+    id: 'coin-x',
+    country: 'USA',
+    denomination: 'Cent',
+    year: 1909,
+    mintMark: '',
+    variety: '',
+    name: 'Lincoln Wheat Cent',
+    ...NO_COIN_PHOTOS,
+    diameterMm: null,
+    weightG: null,
+    thicknessMm: null,
+    material: null,
+    mintage: null,
+    isKeyDate: false,
+    status: 'approved',
+    submittedAt: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...over,
+  };
+}
+
+describe('matchSamplePhotos', () => {
+  it('copies exactly the photo fields, and nothing else, from the matching coin', () => {
+    const photos = matchSamplePhotos([
+      catalogCoin({
+        id: 'real',
+        isKeyDate: true,
+        obverseImageUrl: 'o.jpg',
+        obverseImageSource: 'os',
+        obverseImageLicense: 'ol',
+        reverseImageUrl: 'r.jpg',
+        reverseImageSource: 'rs',
+        reverseImageLicense: 'rl',
+        defaultSide: 'reverse',
+        obverseImageYear: 1920,
+        obverseImageMintMark: 'D',
+        reverseImageYear: 1921,
+        reverseImageMintMark: 'S',
+      }),
+    ]);
+
+    expect(Object.keys(photos)).toEqual(['sample-1909']);
+    expect(Object.keys(photos['sample-1909']).sort()).toEqual(PHOTO_KEYS);
+    expect(photos['sample-1909']).toMatchObject({
+      obverseImageUrl: 'o.jpg',
+      obverseImageSource: 'os',
+      obverseImageLicense: 'ol',
+      reverseImageUrl: 'r.jpg',
+      reverseImageSource: 'rs',
+      reverseImageLicense: 'rl',
+      defaultSide: 'reverse',
+    });
+  });
+
+  it('matches year, mint mark and variety, with empty matching only empty', () => {
+    const photos = matchSamplePhotos([
+      catalogCoin({ variety: 'VDB', obverseImageUrl: 'vdb.jpg' }),
+      catalogCoin({ mintMark: 'S', obverseImageUrl: 's.jpg' }),
+      catalogCoin({ year: 1914, mintMark: 'D', reverseImageUrl: 'd.jpg' }),
+      catalogCoin({ year: 1958, obverseImageUrl: 'unused.jpg' }),
+    ]);
+
+    expect(Object.keys(photos).sort()).toEqual(['sample-1909-S', 'sample-1909-VDB', 'sample-1914-D']);
+    expect(photos['sample-1909-VDB'].obverseImageUrl).toBe('vdb.jpg');
+    expect(photos['sample-1909-S'].obverseImageUrl).toBe('s.jpg');
+    expect(photos['sample-1914-D'].reverseImageUrl).toBe('d.jpg');
+  });
+
+  it('treats a null mint mark or variety as empty', () => {
+    const photos = matchSamplePhotos([
+      catalogCoin({
+        year: 1910,
+        mintMark: null as unknown as string,
+        variety: null as unknown as string,
+        obverseImageUrl: 'n.jpg',
+      }),
+    ]);
+
+    expect(Object.keys(photos)).toEqual(['sample-1910']);
+  });
+
+  it('counts a combined photo, and leaves out a match without any photo', () => {
+    const photos = matchSamplePhotos([
+      catalogCoin({ year: 1911, combinedImageUrl: 'both.jpg', combinedObverseHalf: 'right' }),
+      catalogCoin({ year: 1912 }),
+    ]);
+
+    expect(Object.keys(photos)).toEqual(['sample-1911']);
+    expect(photos['sample-1911']).toMatchObject({ combinedImageUrl: 'both.jpg', combinedObverseHalf: 'right' });
+  });
+
+  it('returns nothing for no coins', () => {
+    expect(matchSamplePhotos([])).toEqual({});
+  });
+});
+
+describe('withSamplePhotos and slotsHavePhoto', () => {
+  const photos = { 'sample-1909-S': { ...NO_COIN_PHOTOS, obverseImageUrl: 's.jpg' } };
+
+  it('spreads the photo over its slot only, keeping id, owned, key date and name', () => {
+    const slots = withSamplePhotos(LINCOLN_SAMPLE_SLOTS, photos);
+
+    expect(slots).toHaveLength(24);
+    const before = LINCOLN_SAMPLE_SLOTS.find((s) => s.id === 'sample-1909-S');
+    const after = slots.find((s) => s.id === 'sample-1909-S');
+    expect(after?.coin.obverseImageUrl).toBe('s.jpg');
+    expect(after?.owned).toBe(false);
+    expect(after?.coin).toMatchObject({ id: 'sample-1909-S', isKeyDate: true, name: before?.coin.name });
+    expect(slots.filter((s) => s.coin.obverseImageUrl !== null)).toHaveLength(1);
+    expect(before?.coin.obverseImageUrl).toBeNull();
+  });
+
+  it.each<SamplePhotos | undefined>([undefined, {}])('leaves the drawn coins when the photos are %s', (none) => {
+    const slots = withSamplePhotos(LINCOLN_SAMPLE_SLOTS, none);
+
+    expect(slots).toEqual(LINCOLN_SAMPLE_SLOTS);
+    expect(slotsHavePhoto(slots)).toBe(false);
+  });
+
+  it('says whether any slot has a photo', () => {
+    expect(slotsHavePhoto(LINCOLN_SAMPLE_SLOTS)).toBe(false);
+    expect(slotsHavePhoto(withSamplePhotos(LINCOLN_SAMPLE_SLOTS, photos))).toBe(true);
+    expect(slotsHavePhoto(withSamplePhotos(LINCOLN_SAMPLE_SLOTS.slice(0, 2), photos))).toBe(false);
+  });
+});
+
+describe('the sample against the Lincoln Wheat Cents template', () => {
+  it('has exactly one template coin for every sample coin', () => {
+    const template = JSON.parse(
+      readFileSync(path.resolve(__dirname, '../../../../../seed/templates/lincoln-wheat-cents.v2.json'), 'utf8'),
+    ) as { coins: { year: number; mintMark?: string | null; variety?: string | null }[] };
+
+    for (const { id, coin } of LINCOLN_SAMPLE_SLOTS) {
+      const matches = template.coins.filter(
+        (c) => c.year === coin.year && (c.mintMark ?? '') === coin.mintMark && (c.variety ?? '') === coin.variety,
+      );
+      expect(matches, id).toHaveLength(1);
+    }
   });
 });
 

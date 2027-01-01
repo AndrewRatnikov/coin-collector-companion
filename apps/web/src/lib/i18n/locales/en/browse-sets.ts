@@ -92,6 +92,7 @@ const browseSets = {
   'canonicalSetDetail.cloneCtaWithOwned': 'Start this checklist · {owned} of {total} already owned',
   'canonicalSetDetail.signupCta': 'Start this checklist, free',
   'canonicalSetDetail.eyebrow': 'Checklist',
+  'canonicalSetDetail.printButton': 'Print',
 
   // public sets
   'publicSets.title': "Collectors' sets",
@@ -125,6 +126,7 @@ const browseSets = {
   'publicSetDetail.errorLoading': 'Something went wrong loading this set. Please try again.',
   'publicSetDetail.cloneCta': 'Start this set',
   'publicSetDetail.signupCta': 'Start this set, free',
+  'publicSetDetail.printButton': 'Print',
 } satisfies Record<string, string>;
 
 export default browseSets;

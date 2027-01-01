@@ -180,9 +180,9 @@ For MVP, `name` is a simple case-insensitive substring match against `coins.name
 | `/catalog` | none | Browse/filter coin catalog |
 | `/catalog/[coinId]` | none | Coin detail |
 | `/sets/canonical` | none | Browse canonical sets |
-| `/sets/canonical/[id]` | none | Canonical set detail (with "clone" CTA if logged in) |
+| `/sets/canonical/[id]` | none | Checklist detail: album by year, Print (with a "Start this checklist" button; signed-in viewers also see their own owned marks and grades, read-only) |
 | `/sets/public` | none | Browse public sets created by other users (§4.6) |
-| `/sets/public/[id]` | none | Public set detail (with "clone" CTA if logged in; shows the caller's own owned/missing status against the set's coins if logged in, §4.6) |
+| `/sets/public/[id]` | none | Collector's set detail: album by year, Print (with a "Start this set" button; shows the caller's own owned/missing status against the set's coins if logged in, §4.6) |
 | `/glossary` | none | Static coin-collecting term glossary — app-specific and general numismatic vocabulary |
 | `/login`, `/signup` | none | Email/password forms, plus "Continue with Google" (a plain link to `GET /auth/google`) when `NEXT_PUBLIC_GOOGLE_LOGIN` is `1`. `/login?error=<code>` shows a friendly message per Google error code |
 | `/auth/callback` | none | Landing page after Google sign-in: calls `POST /auth/refresh` (the refresh cookie was just set) to get an access token, then routes to the validated `returnTo`; on failure, `/login?error=failed`. Fires `user_signed_up` with `method: 'google'` only on `new=1` |

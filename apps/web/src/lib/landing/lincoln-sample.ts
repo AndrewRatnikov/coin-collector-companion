@@ -1,4 +1,5 @@
-import { NO_COIN_PHOTOS, type CatalogCoin, type GapSlot } from '@coin-collector/shared';
+import { NO_COIN_PHOTOS, type CatalogCoin, type CoinPhotoFields, type GapSlot } from '@coin-collector/shared';
+import { getDiscImage } from '@/lib/coin-sides';
 
 /**
  * Static Lincoln Wheat Cents sample for the signed-out landing page: 24 coins, 1909-1916,
@@ -83,4 +84,51 @@ export const LINCOLN_SAMPLE_MOBILE_SLOTS: GapSlot[] = LINCOLN_SAMPLE_SLOTS.slice
 /** "1909", "1909 VDB", "1909-S", "1909-S VDB". */
 export function collectorLabel(coin: Pick<CatalogCoin, 'year' | 'mintMark' | 'variety'>): string {
   return `${coin.year}${coin.mintMark ? `-${coin.mintMark}` : ''}${coin.variety ? ` ${coin.variety}` : ''}`;
+}
+
+/** Example photos for the sample, keyed by sample id (read on the server from the real checklist). */
+export type SamplePhotos = Readonly<Record<string, CoinPhotoFields>>;
+
+const PHOTO_KEYS = Object.keys(NO_COIN_PHOTOS) as (keyof CoinPhotoFields)[];
+
+function hasPhoto(coin: CatalogCoin): boolean {
+  return getDiscImage(coin, 'obverse') !== null || getDiscImage(coin, 'reverse') !== null;
+}
+
+function photoFields(coin: CatalogCoin): CoinPhotoFields {
+  const fields: Record<string, unknown> = {};
+  for (const key of PHOTO_KEYS) fields[key] = coin[key];
+  return fields as CoinPhotoFields;
+}
+
+/**
+ * For each sample entry, the photo fields of the first coin with the same year, mint mark and
+ * variety (null counts as ''). Entries with no match, or a match without a photo, are left out.
+ */
+export function matchSamplePhotos(coins: readonly CatalogCoin[]): SamplePhotos {
+  const photos: Record<string, CoinPhotoFields> = {};
+  for (const entry of ENTRIES) {
+    const match = coins.find(
+      (coin) =>
+        coin.year === entry.year &&
+        (coin.mintMark ?? '') === entry.mintMark &&
+        (coin.variety ?? '') === entry.variety,
+    );
+    if (match && hasPhoto(match)) photos[sampleId(entry)] = photoFields(match);
+  }
+  return photos;
+}
+
+/** The slots with each entry's photo over its coin; slots without one keep the drawn coin. Never mutates. */
+export function withSamplePhotos(slots: readonly GapSlot[], photos: SamplePhotos | undefined): GapSlot[] {
+  if (!photos) return [...slots];
+  return slots.map((slot) => {
+    const photo = photos[slot.coin.id];
+    return photo ? { ...slot, coin: { ...slot.coin, ...photo } } : slot;
+  });
+}
+
+/** True when any slot's coin has a photo on either side. */
+export function slotsHavePhoto(slots: readonly GapSlot[]): boolean {
+  return slots.some((slot) => hasPhoto(slot.coin));
 }

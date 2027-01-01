@@ -484,6 +484,31 @@ describe('SetAlbum: Upgrade state (run_20261103_192441 criteria 5, 6, 10, 11)', 
   });
 });
 
+describe('SetAlbum: readOnly (run_20270101_192626 criterion 3)', () => {
+  it('shows a check disc in place of the toggle for each card, keeping the owned and missing states', () => {
+    renderAlbum({ readOnly: true });
+
+    expect(screen.queryAllByTestId('status-toggle')).toHaveLength(0);
+    expect(screen.getAllByTestId('coin-card-check')).toHaveLength(3);
+    expect(within(itemFor('coin-donetsk')).getByTestId('coin-card')).toHaveAttribute('data-state', 'owned');
+    expect(within(itemFor('coin-luhansk')).getByTestId('coin-card')).toHaveAttribute('data-state', 'missing');
+  });
+
+  it('defaults to false: the toggle is there and no check disc', () => {
+    renderAlbum();
+
+    expect(screen.getAllByTestId('status-toggle')).toHaveLength(3);
+    expect(screen.queryAllByTestId('coin-card-check')).toHaveLength(0);
+  });
+
+  it('shows neither check nor toggle for a visitor', () => {
+    renderAlbum({ readOnly: true, visitor: true });
+
+    expect(screen.queryAllByTestId('status-toggle')).toHaveLength(0);
+    expect(screen.queryAllByTestId('coin-card-check')).toHaveLength(0);
+  });
+});
+
 describe('SetViewSwitch', () => {
   it('renders a labelled group with Album first, then List', () => {
     render(<SetViewSwitch view="album" onChange={vi.fn()} />);

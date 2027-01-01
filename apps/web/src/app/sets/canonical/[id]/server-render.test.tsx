@@ -17,6 +17,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 
 vi.mock('server-only', () => ({}));
 
@@ -58,6 +59,8 @@ function coin(id: string, year: number, extra: Record<string, unknown> = {}) {
     variety: '',
     name: 'Lincoln Wheat Cent',
     isKeyDate: false,
+    ...NO_COIN_PHOTOS,
+    material: null,
     ...extra,
   };
 }
@@ -121,7 +124,7 @@ function jsonLd(container: HTMLElement, testId: string) {
 }
 
 describe('/sets/canonical/[id] server render with data', () => {
-  it('puts the name, description, coin count and every coin row in the HTML, in position order, with no client fetch', async () => {
+  it('puts the name, description, coin count and every coin card in the HTML, by year, with no client fetch', async () => {
     serverApiGetMock.mockResolvedValue(SET);
 
     const container = await renderContainer();
@@ -137,18 +140,29 @@ describe('/sets/canonical/[id] server render with data', () => {
     expect(within(container).queryByTestId('canonical-set-detail-loading')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('canonical-set-detail-error')).not.toBeInTheDocument();
 
-    expect(within(container).getByTestId('canonical-set-coin-list')).toBeInTheDocument();
-    const items = within(container).getAllByTestId('canonical-set-coin-item');
+    const album = within(container).getByTestId('canonical-set-album');
+    expect(within(album).getAllByTestId('set-year-group').map((g) => g.getAttribute('data-year'))).toEqual([
+      '1909',
+      '1955',
+      '1958',
+    ]);
+    const items = within(album).getAllByTestId('set-album-item');
     expect(items).toHaveLength(3);
-    expect(within(items[0]).getByTestId('canonical-set-coin-link').getAttribute('href')).toBe('/catalog/coin-1');
-    expect(within(items[0]).getByTestId('canonical-set-coin-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[0]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^VDB$/);
-    expect(within(items[0]).getByTestId('canonical-set-coin-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
-    expect(within(items[1]).getByTestId('canonical-set-coin-link').getAttribute('href')).toBe('/catalog/coin-2');
-    expect(within(items[1]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[1]).getByTestId('canonical-set-coin-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
-    expect(within(items[2]).getByTestId('canonical-set-coin-link').getAttribute('href')).toBe('/catalog/coin-3');
-    expect(within(items[2]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^Doubled Die Obverse$/);
+    expect(within(items[0]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-1');
+    expect(within(items[0]).getByTestId('coin-card-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^VDB$/);
+    expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+    expect(within(items[1]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-3');
+    expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Doubled Die Obverse$/);
+    expect(within(items[2]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-2');
+    expect(within(items[2]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[2]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
+    for (const item of items) {
+      expect(within(item).getByTestId('coin-card')).toHaveAttribute('data-state', 'visitor');
+    }
+    expect(within(container).queryByTestId('set-year-group-summary')).not.toBeInTheDocument();
+    expect(within(container).getByTestId('canonical-set-print-button')).toBeInTheDocument();
+    expect(within(container).queryByTestId('set-print-list')).not.toBeInTheDocument();
   });
 
   it('renders another set from another response (the HTML is derived from the data)', async () => {
@@ -163,7 +177,7 @@ describe('/sets/canonical/[id] server render with data', () => {
 
     expect(within(container).getByTestId('canonical-set-detail-name')).toHaveTextContent('Morgan Dollars');
     expect(within(container).queryByTestId('canonical-set-detail-description')).not.toBeInTheDocument();
-    expect(within(container).getAllByTestId('canonical-set-coin-item')).toHaveLength(1);
+    expect(within(container).getAllByTestId('coin-card')).toHaveLength(1);
     expect(container.innerHTML).not.toContain('Lincoln Wheat Cents');
   });
 
@@ -177,8 +191,9 @@ describe('/sets/canonical/[id] server render with data', () => {
     expect(within(container).queryByTestId('canonical-set-clone-cta')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('canonical-set-detail-progress')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('canonical-set-detail-progress-loading')).not.toBeInTheDocument();
-    expect(within(container).queryByTestId('canonical-set-coin-mark')).not.toBeInTheDocument();
-    expect(within(container).queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
+    expect(within(container).queryByTestId('coin-card-status')).not.toBeInTheDocument();
+    expect(within(container).queryByTestId('coin-card-check')).not.toBeInTheDocument();
+    expect(within(container).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
     expect(within(container).getByTestId('canonical-set-signup-cta')).toHaveTextContent(/^Start this checklist, free$/);
     expect(within(container).getByTestId('canonical-set-signup-cta').getAttribute('href')).toBe(
       `/signup?returnTo=${encodeURIComponent(`/sets/new?cloneFrom=canonical&cloneFromId=${ID}`)}`,
@@ -306,7 +321,8 @@ describe('/sets/canonical/[id] when the server helper fails (criterion 8)', () =
 
     expect(within(container).getByTestId('canonical-set-detail-page')).toBeInTheDocument();
     expect(within(container).getByTestId('canonical-set-detail-loading')).toBeInTheDocument();
-    expect(within(container).queryByTestId('canonical-set-coin-list')).not.toBeInTheDocument();
+    expect(within(container).queryByTestId('canonical-set-album')).not.toBeInTheDocument();
+    expect(within(container).queryByTestId('canonical-set-print-button')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('canonical-set-detail-error')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('not-found')).not.toBeInTheDocument();
     expect(within(container).queryByTestId('set-breadcrumb-json-ld')).not.toBeInTheDocument();
@@ -323,6 +339,7 @@ describe('/sets/canonical/[id] hydration with a stored token (criterion 9)', () 
     const html = renderToString(tree);
     expect(html).not.toContain('canonical-set-clone-cta');
     expect(html).toContain('canonical-set-signup-cta');
+    expect(html).not.toContain('set-print-list');
 
     getStoredTokenMock.mockReturnValue('tok-abc');
     useCanonicalSetGapsMock.mockImplementation(
@@ -343,6 +360,7 @@ describe('/sets/canonical/[id] hydration with a stored token (criterion 9)', () 
     expect(onRecoverableError).not.toHaveBeenCalled();
     const cta = within(container).getByTestId('canonical-set-clone-cta');
     expect(cta.getAttribute('href')).toBe(`/sets/new?cloneFrom=canonical&cloneFromId=${ID}`);
-    expect(within(container).getAllByTestId('canonical-set-coin-item')).toHaveLength(3);
+    expect(within(container).getAllByTestId('coin-card')).toHaveLength(3);
+    expect(within(container).getByTestId('set-print-list')).toBeInTheDocument();
   });
 });

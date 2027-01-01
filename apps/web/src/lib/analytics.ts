@@ -16,7 +16,7 @@ export interface AnalyticsEvents {
   set_cloned: { source: 'canonical' | 'public'; coin_count: number };
   /** 'want_list': marked on a want list, counted once the server has confirmed it. */
   coins_marked_owned: { via: 'toggle' | 'bulk' | 'import' | 'want_list'; count: number };
-  want_list_exported: { format: 'print' | 'csv'; scope: 'set' | 'all' | 'sample' };
+  want_list_exported: { format: 'print' | 'csv'; scope: 'set' | 'all' | 'sample' | 'checklist' };
   catalog_no_results: {
     country: string | null;
     denomination: string | null;

@@ -66,6 +66,7 @@ const COIN_1 = {
   mintMark: '',
   variety: '',
   name: 'Lincoln Wheat Cent',
+  material: null,
   isKeyDate: false,
 };
 

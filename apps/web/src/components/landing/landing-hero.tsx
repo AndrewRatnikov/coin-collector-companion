@@ -9,6 +9,8 @@ import {
   LINCOLN_SAMPLE_KEY_DATE_IDS,
   LINCOLN_SAMPLE_MOBILE_SLOTS,
   LINCOLN_SAMPLE_SLOTS,
+  withSamplePhotos,
+  type SamplePhotos,
 } from '@/lib/landing/lincoln-sample';
 
 export interface LandingHeroProps {
@@ -18,6 +20,10 @@ export interface LandingHeroProps {
   compact?: boolean;
   setCoinCount: number;
   fullChecklistHref: string;
+  /** Example photos read on the server from the real checklist; sample coins without one stay drawn. */
+  samplePhotos?: SamplePhotos;
+  /** The sign-up link shown after a tap in variant B. */
+  saveHref?: string;
 }
 
 /**
@@ -25,14 +31,21 @@ export interface LandingHeroProps {
  * right (stacked copy, demo, want list on mobile). Owns the variant-B sample ownership, which
  * lives only in local state: nothing is saved and nothing goes to the API.
  */
-export function LandingHero({ interactive = false, compact = false, setCoinCount, fullChecklistHref }: LandingHeroProps) {
+export function LandingHero({
+  interactive = false,
+  compact = false,
+  setCoinCount,
+  fullChecklistHref,
+  samplePhotos,
+  saveHref,
+}: LandingHeroProps) {
   const { t } = useTranslation();
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
 
   const slots = useMemo(() => {
-    const base = compact ? LINCOLN_SAMPLE_MOBILE_SLOTS : LINCOLN_SAMPLE_SLOTS;
+    const base = withSamplePhotos(compact ? LINCOLN_SAMPLE_MOBILE_SLOTS : LINCOLN_SAMPLE_SLOTS, samplePhotos);
     return base.map((slot) => (slot.id in overrides ? { ...slot, owned: overrides[slot.id] } : slot));
-  }, [compact, overrides]);
+  }, [compact, overrides, samplePhotos]);
 
   function handleToggle(coinId: string) {
     const current = slots.find((slot) => slot.coin.id === coinId);
@@ -91,6 +104,7 @@ export function LandingHero({ interactive = false, compact = false, setCoinCount
           compact={compact}
           setCoinCount={setCoinCount}
           fullChecklistHref={fullChecklistHref}
+          saveHref={saveHref}
         />
       </div>
 

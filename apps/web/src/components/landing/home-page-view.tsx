@@ -14,7 +14,12 @@ import { useCanonicalSets } from '@/lib/hooks/use-canonical-sets';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { usePublicSets } from '@/lib/hooks/use-public-sets';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
-import { getCoverageCounts, getFullChecklistHref, getUsCoverage } from '@/lib/landing/landing-data';
+import {
+  getCoverageCounts,
+  getFullChecklistHref,
+  getSampleSignupHref,
+  getUsCoverage,
+} from '@/lib/landing/landing-data';
 import type { HomeInitialData } from '@/lib/server-home';
 
 /**
@@ -59,7 +64,8 @@ export function HomePageView({ initialData = {} }: { initialData?: HomeInitialDa
   }
 
   // The demo is static sample data and never waits on these queries; only the ways-in counts,
-  // the full-checklist link and the coverage numbers come from the API.
+  // the full-checklist link, the sign-up link and the coverage numbers come from the API. Its
+  // example photos come only from the server's initialData, never from a browser request.
   return (
     <main data-testid="home-page" className="flex w-full flex-1 flex-col">
       <WebsiteJsonLd />
@@ -67,10 +73,12 @@ export function HomePageView({ initialData = {} }: { initialData?: HomeInitialDa
         <AccountDeletedNotice />
       </div>
       <LandingHero
-        interactive={false}
+        interactive
         compact={compact}
         setCoinCount={coverage.coins}
         fullChecklistHref={getFullChecklistHref(canonicalSets.data)}
+        samplePhotos={initialData.samplePhotos}
+        saveHref={getSampleSignupHref(canonicalSets.data)}
       />
       <LandingPoints />
       <WaysIn

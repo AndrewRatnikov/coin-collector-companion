@@ -7,12 +7,15 @@
  * Mock setup mirrors page.test.tsx. The view keeps using useSetGaps (the caller's own ownership);
  * the set owner's minGrade / upgradeCount / needsUpgrade in that response must be ignored.
  * run_20261127_120807: only the import and the renderPage helper change (the page is now a server component).
+ * run_20270101_192626: the text rows became read-only album cards. Owned/missing is the card's data-state and
+ * status text, the grade is coin-card-grade, and each year header counts what is owned.
  *
  * CONTRACT_GAPS: none
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { PublicSetDetailView } from '@/components/sets/public-set-detail-view';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import { useSetGaps } from '@/lib/hooks/use-user-sets';
@@ -62,6 +65,8 @@ function makeCoin(id: string, year: number) {
     variety: '',
     name: 'Lincoln Wheat Cent',
     isKeyDate: false,
+    ...NO_COIN_PHOTOS,
+    material: null,
   };
 }
 
@@ -113,8 +118,8 @@ const OWNER_GOAL_GAPS = {
   minGrade: 'VF',
   upgradeCount: 1,
   slots: [
-    { id: 'usc-1', position: 0, coin: COIN_1, owned: true, grade: 'G', needsUpgrade: true },
-    { id: 'usc-2', position: 1, coin: COIN_2, owned: false, grade: null, needsUpgrade: false },
+    { id: 'usc-1', position: 0, coin: COIN_1, owned: true, grade: 'G', needsUpgrade: true, quantity: 3, hasDetails: true },
+    { id: 'usc-2', position: 1, coin: COIN_2, owned: false, grade: null, needsUpgrade: false, notCounted: true },
     { id: 'usc-3', position: 2, coin: COIN_3, owned: true, grade: 'XF', needsUpgrade: false },
   ],
 };
@@ -122,6 +127,10 @@ const OWNER_GOAL_GAPS = {
 function signIn() {
   getStoredTokenMock.mockReturnValue('tok-abc');
 }
+
+const items = () => within(screen.getByTestId('public-set-album')).getAllByTestId('set-album-item');
+const cardStates = () => items().map((item) => within(item).getByTestId('coin-card').getAttribute('data-state'));
+const summaries = () => screen.queryAllByTestId('set-year-group-summary').map((el) => el.textContent);
 
 describe('PublicSetDetailView: your own progress', () => {
   beforeEach(() => {
@@ -138,18 +147,21 @@ describe('PublicSetDetailView: your own progress', () => {
       useSetGapsMock.mockReturnValue(gapsResult({ data: GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
-      await screen.findAllByTestId('public-set-detail-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(screen.queryByTestId('public-set-detail-progress')).not.toBeInTheDocument();
       expect(screen.queryByTestId('public-set-detail-progress-loading')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('public-set-detail-coin-mark')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('public-set-detail-coin-grade')).not.toBeInTheDocument();
+      expect(cardStates()).toEqual(['visitor', 'visitor', 'visitor']);
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-check')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+      expect(summaries()).toEqual([]);
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
     it('asks for no gaps (the hook only ever gets an empty id) and shows no CTA', async () => {
       renderPage('set-1');
 
-      await screen.findAllByTestId('public-set-detail-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(useSetGapsMock).toHaveBeenCalledWith('');
       expect(useSetGapsMock).not.toHaveBeenCalledWith('set-1');
       expect(screen.queryByTestId('public-set-clone-cta')).not.toBeInTheDocument();
@@ -199,14 +211,13 @@ describe('PublicSetDetailView: your own progress', () => {
   });
 
   describe('criterion 10: the old overlap line and plain labels are gone', () => {
-    it('renders neither the overlap line nor the status span', async () => {
+    it('renders neither the overlap line nor the old status span', async () => {
       signIn();
       useSetGapsMock.mockReturnValue(gapsResult({ data: GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
       await screen.findByTestId('public-set-detail-progress');
       expect(screen.queryByTestId('public-set-detail-overlap')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('public-set-detail-coin-status')).not.toBeInTheDocument();
       expect(screen.queryByText(/You already own/)).not.toBeInTheDocument();
     });
   });
@@ -220,28 +231,31 @@ describe('PublicSetDetailView: your own progress', () => {
       await screen.findByTestId('public-set-detail-progress');
       expect(screen.queryByTestId('set-editor-upgrade-count')).not.toBeInTheDocument();
       expect(screen.queryByTestId('upgrade-badge')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-upgrade')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-copies')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-note')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-not-counted')).not.toBeInTheDocument();
       expect(screen.queryByText(/upgrade/i)).not.toBeInTheDocument();
       // the owner's goal (VF) is not shown anywhere; the slots carry only the viewer's own G and XF
       expect(screen.queryByText(/VF/)).not.toBeInTheDocument();
     });
 
-    it('still shows owned/missing marks and the viewer\'s own grade chips, with the numbers unchanged', async () => {
+    it('still shows owned/missing states and the viewer\'s own grade chips, counting every coin', async () => {
       signIn();
       useSetGapsMock.mockReturnValue(gapsResult({ data: OWNER_GOAL_GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
       const owned = await screen.findByTestId('public-set-detail-owned-count');
       expect(owned.textContent).toBe('You own 2 of 3');
-      const items = screen.getAllByTestId('public-set-detail-coin-item');
-      expect(within(items[0]).getByTestId('public-set-detail-coin-mark')).toHaveAttribute('data-owned', 'true');
-      expect(within(items[0]).getByTestId('public-set-detail-coin-grade')).toHaveAttribute('data-grade', 'G');
-      expect(within(items[1]).getByTestId('public-set-detail-coin-mark')).toHaveAttribute('data-owned', 'false');
-      expect(within(items[2]).getByTestId('public-set-detail-coin-grade')).toHaveAttribute('data-grade', 'XF');
+      expect(cardStates()).toEqual(['owned', 'missing', 'owned']);
+      expect(within(items()[0]).getByTestId('coin-card-grade')).toHaveTextContent(/^G$/);
+      expect(within(items()[2]).getByTestId('coin-card-grade')).toHaveTextContent(/^XF$/);
+      expect(summaries()).toEqual(['1 of 1 owned', '0 of 1 owned', '1 of 1 owned']);
     });
   });
 
   describe('criterion 6: loading', () => {
-    it('shows the progress skeleton instead of the block while gaps load', async () => {
+    it('shows the progress skeleton instead of the block while gaps load, with visitor-look cards', async () => {
       signIn();
       useSetGapsMock.mockReturnValue(gapsResult({ isLoading: true }));
       renderPage('set-1');
@@ -249,7 +263,9 @@ describe('PublicSetDetailView: your own progress', () => {
       const loading = await screen.findByTestId('public-set-detail-progress-loading');
       expect(within(loading).getAllByTestId('skeleton').length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByTestId('public-set-detail-progress')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('public-set-detail-coin-mark')).not.toBeInTheDocument();
+      expect(cardStates()).toEqual(['visitor', 'visitor', 'visitor']);
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
+      expect(summaries()).toEqual([]);
     });
 
     it('keeps the old clone label while loading', async () => {
@@ -268,10 +284,11 @@ describe('PublicSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('public-set-clone-cta');
-      expect(screen.getAllByTestId('public-set-detail-coin-item')).toHaveLength(3);
+      expect(cardStates()).toEqual(['visitor', 'visitor', 'visitor']);
+      expect(summaries()).toEqual([]);
       expect(screen.queryByTestId('public-set-detail-progress')).not.toBeInTheDocument();
       expect(screen.queryByTestId('public-set-detail-progress-loading')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('public-set-detail-coin-mark')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
       expect(screen.queryByTestId('public-set-detail-error')).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
@@ -310,6 +327,7 @@ describe('PublicSetDetailView: your own progress', () => {
 
       const cta = await screen.findByTestId('public-set-clone-cta');
       expect(screen.queryByTestId('public-set-detail-progress')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('public-set-album')).not.toBeInTheDocument();
       expect(cta).toHaveTextContent(/^Start this set$/);
     });
   });
@@ -321,19 +339,17 @@ describe('PublicSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('public-set-detail-progress');
-      const items = screen.getAllByTestId('public-set-detail-coin-item');
-      expect(items).toHaveLength(3);
+      expect(items()).toHaveLength(3);
+      expect(cardStates()).toEqual(['owned', 'missing', 'owned']);
 
-      const marks = items.map((item) => within(item).getByTestId('public-set-detail-coin-mark'));
-      expect(marks[0]).toHaveAttribute('data-owned', 'true');
-      expect(marks[0]).toHaveTextContent('Owned');
-      expect(marks[1]).toHaveAttribute('data-owned', 'false');
-      expect(marks[1]).toHaveTextContent('Missing');
-      expect(marks[2]).toHaveAttribute('data-owned', 'true');
-      expect(marks[2]).toHaveTextContent('Owned');
+      const statuses = items().map((item) => within(item).getByTestId('coin-card-status'));
+      expect(statuses[0]).toHaveTextContent('In collection');
+      expect(statuses[1]).toHaveTextContent('Missing');
+      expect(statuses[2]).toHaveTextContent('In collection');
 
-      items.forEach((item, index) => {
-        expect(within(item).getByTestId('public-set-detail-coin-link').contains(marks[index])).toBe(false);
+      items().forEach((item, index) => {
+        expect(within(item).getByTestId('coin-card-link').contains(statuses[index])).toBe(false);
+        expect(within(item).getByTestId('coin-card-check')).toHaveAttribute('aria-hidden', 'true');
       });
     });
 
@@ -343,29 +359,22 @@ describe('PublicSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('public-set-detail-progress');
-      const items = screen.getAllByTestId('public-set-detail-coin-item');
-
-      const chip = within(items[0]).getByTestId('public-set-detail-coin-grade');
-      expect(chip).toHaveAttribute('data-grade', 'VF');
-      expect(within(items[0]).getByTestId('public-set-detail-coin-link').contains(chip)).toBe(false);
-      expect(within(items[1]).queryByTestId('public-set-detail-coin-grade')).not.toBeInTheDocument();
-      expect(within(items[2]).queryByTestId('public-set-detail-coin-grade')).not.toBeInTheDocument();
-      expect(screen.getAllByTestId('public-set-detail-coin-grade')).toHaveLength(1);
+      const chip = within(items()[0]).getByTestId('coin-card-grade');
+      expect(chip).toHaveTextContent(/^VF$/);
+      expect(within(items()[0]).getByTestId('coin-card-link').contains(chip)).toBe(false);
+      expect(within(items()[1]).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+      expect(within(items()[2]).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+      expect(screen.getAllByTestId('coin-card-grade')).toHaveLength(1);
     });
 
-    it('marks every row Missing, with no chips, when nothing is owned', async () => {
+    it('marks every card missing, with no chips, when nothing is owned', async () => {
       signIn();
       useSetGapsMock.mockReturnValue(gapsResult({ data: NONE_OWNED_GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
       await screen.findByTestId('public-set-detail-progress');
-      const marks = screen.getAllByTestId('public-set-detail-coin-mark');
-      expect(marks).toHaveLength(3);
-      marks.forEach((mark) => {
-        expect(mark).toHaveAttribute('data-owned', 'false');
-        expect(mark).toHaveTextContent('Missing');
-      });
-      expect(screen.queryByTestId('public-set-detail-coin-grade')).not.toBeInTheDocument();
+      expect(cardStates()).toEqual(['missing', 'missing', 'missing']);
+      expect(screen.queryByTestId('coin-card-grade')).not.toBeInTheDocument();
     });
   });
 
@@ -425,7 +434,14 @@ describe('PublicSetDetailView: your own progress', () => {
 
       await screen.findByTestId('public-set-detail-progress');
       expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-year-group-mark-all')).not.toBeInTheDocument();
+      // The only buttons are the photo swaps and Print.
+      const otherButtons = screen
+        .queryAllByRole('button')
+        .filter(
+          (button) => !['coin-pair-swap', 'public-set-print-button'].includes(button.getAttribute('data-testid') ?? ''),
+        );
+      expect(otherButtons).toHaveLength(0);
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
   });

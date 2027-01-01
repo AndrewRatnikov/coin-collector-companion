@@ -95,6 +95,7 @@ const browseSets: Record<keyof typeof enBrowseSets, string> = {
   'canonicalSetDetail.cloneCtaWithOwned': 'Empezar esta lista · {owned} de {total} ya conseguidas',
   'canonicalSetDetail.signupCta': 'Empezar esta lista, gratis',
   'canonicalSetDetail.eyebrow': 'Lista de control',
+  'canonicalSetDetail.printButton': 'Imprimir',
 
   // public sets
   'publicSets.title': 'Colecciones de coleccionistas',
@@ -128,6 +129,7 @@ const browseSets: Record<keyof typeof enBrowseSets, string> = {
   'publicSetDetail.errorLoading': 'Algo salió mal al cargar esta colección. Inténtalo de nuevo.',
   'publicSetDetail.cloneCta': 'Empezar esta colección',
   'publicSetDetail.signupCta': 'Empezar esta colección, gratis',
+  'publicSetDetail.printButton': 'Imprimir',
 };
 
 export default browseSets;

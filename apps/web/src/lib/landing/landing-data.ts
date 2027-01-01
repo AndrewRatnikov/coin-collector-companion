@@ -1,4 +1,5 @@
 import type { CanonicalSetSummary } from '@coin-collector/shared';
+import { signupHref, startSetPath } from '@/lib/auth-flow';
 import type { MessageKey } from '@/lib/i18n/locales/en';
 
 export interface CoverageCounts {
@@ -38,10 +39,21 @@ export function getCoverageCounts(
   };
 }
 
+/** The Lincoln Wheat Cents checklist's id (exact name), or null when the sets are unknown or lack it. */
+export function getLincolnChecklistId(sets: readonly Pick<CanonicalSetSummary, 'id' | 'name'>[] | undefined): string | null {
+  return sets?.find((set) => set.name === LINCOLN_SET_NAME)?.id ?? null;
+}
+
 /** The Lincoln Wheat Cents checklist when it's known, else the checklist list. */
 export function getFullChecklistHref(sets: readonly Pick<CanonicalSetSummary, 'id' | 'name'>[] | undefined): string {
-  const lincoln = sets?.find((set) => set.name === LINCOLN_SET_NAME);
-  return lincoln ? `/sets/canonical/${lincoln.id}` : '/sets/canonical';
+  const id = getLincolnChecklistId(sets);
+  return id ? `/sets/canonical/${id}` : '/sets/canonical';
+}
+
+/** The sample's sign-up link: sign up, then start the Lincoln Wheat Cents checklist when it's known. */
+export function getSampleSignupHref(sets: readonly Pick<CanonicalSetSummary, 'id' | 'name'>[] | undefined): string {
+  const id = getLincolnChecklistId(sets);
+  return id ? signupHref(startSetPath('canonical', id)) : '/signup';
 }
 
 export type UsCoverageId = 'lincoln' | 'jefferson' | 'roosevelt' | 'quarters' | 'morganPeace' | 'modernDollars';

@@ -1,5 +1,7 @@
 /**
- * Tests for: GapDemo (variants A and B, filter, auto-switch, reduced motion) and the variant-B flow through LandingHero
+ * Tests for: GapDemo (variants A and B, filter, no automatic switch, examples line, save link) and the variant-B flow
+ * through LandingHero
+ * run_20270101_192626: the 2.5 s auto-switch, its constant and its notes are gone; its tests are replaced.
  * Contract source: runs/run_20261117_063301/plan.md § Interface Contract → Component: GapDemo, Component: LandingHero
  *                   runs/run_20261203_215929/plan.md § Interface Contract (Swap plumbing: GapDemo holds useCoinSwap)
  * Covers criteria: #8, #11, #12 (from prd.md); swap on the landing demo (run_20261203_215929)
@@ -15,11 +17,16 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { DEMO_AUTO_SWITCH_MS, GapDemo, type GapDemoProps } from '@/components/landing/gap-demo';
+import { GapDemo, type GapDemoProps } from '@/components/landing/gap-demo';
 import { LandingHero } from '@/components/landing/landing-hero';
+import { track } from '@/lib/analytics';
 import { fill } from '@/lib/fill-template';
+import { I18nProvider } from '@/lib/i18n/i18n-context';
 import en from '@/lib/i18n/locales/en';
+import es from '@/lib/i18n/locales/es';
 import { LINCOLN_SAMPLE_MOBILE_SLOTS, LINCOLN_SAMPLE_SLOTS } from '@/lib/landing/lincoln-sample';
+
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 
 function installMatchMedia(reduced: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -226,13 +233,11 @@ describe('GapDemo: variant A (read-only, default)', () => {
     expect(screen.getByTestId('gap-demo-full-link')).toHaveAttribute('href', '/sets/canonical');
   });
 
-  it('keeps an always-present polite status note, empty at first', () => {
+  it('has no status note about switching', () => {
     renderDemo();
 
-    const note = screen.getByTestId('gap-demo-note');
-    expect(note).toHaveAttribute('role', 'status');
-    expect(note).toHaveAttribute('aria-live', 'polite');
-    expect(note.textContent?.trim()).toBe('');
+    expect(screen.queryByTestId('gap-demo-note')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
 
@@ -343,7 +348,7 @@ describe('GapDemo: the All / Missing control', () => {
   });
 });
 
-describe('GapDemo: auto-switch to Missing', () => {
+describe('GapDemo: no automatic switch', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -353,92 +358,106 @@ describe('GapDemo: auto-switch to Missing', () => {
     Reflect.deleteProperty(window, 'matchMedia');
   });
 
-  it('switches after 2.5 s, shows the auto note, and never switches back by itself', () => {
-    expect(DEMO_AUTO_SWITCH_MS).toBe(2500);
-    renderDemo();
-
-    advance(2499);
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
-    expect(screen.getByTestId('gap-demo-note').textContent?.trim()).toBe('');
-    advance(1);
-
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'missing');
-    expect(screen.getByTestId('gap-demo-note')).toHaveTextContent(en['landing.autoNote']);
-    expect(screen.getAllByTestId('coin-card')).toHaveLength(8);
-    advance(30000);
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'missing');
-  });
-
-  it('any filter click cancels the timer: All clicked at 1 s stays All after 10 s', () => {
-    renderDemo();
-    advance(1000);
-
-    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
-    advance(10000);
-
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
-    expect(screen.getByTestId('gap-demo-note').textContent?.trim()).toBe('');
-  });
-
-  it('a manual Missing click shows no auto note', () => {
-    renderDemo();
-    advance(500);
-
-    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
-    advance(10000);
-
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'missing');
-    expect(screen.getByTestId('gap-demo-note').textContent?.trim()).toBe('');
-  });
-
-  it('clicking All after the auto-switch clears the note and stays on All', () => {
-    renderDemo();
-    advance(2500);
-    expect(screen.getByTestId('gap-demo-note')).toHaveTextContent(en['landing.autoNote']);
-
-    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
-    advance(10000);
-
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
-    expect(screen.getByTestId('gap-demo-note')).not.toHaveTextContent(en['landing.autoNote']);
-  });
-
-  it('leaves no timer behind after unmount', () => {
-    const { unmount } = renderDemo();
-
-    unmount();
-
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('never auto-switches under prefers-reduced-motion and shows the tap note instead', () => {
-    installMatchMedia(true);
-    renderDemo();
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ])('stays on All with 24 coins after 30 s (reduced motion %s, interactive %s)', (reduced, interactive) => {
+    installMatchMedia(reduced);
+    renderDemo({ interactive });
 
     advance(30000);
 
     expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
-    expect(screen.getByTestId('gap-demo-note')).toHaveTextContent(en['landing.tapNote']);
     expect(screen.getAllByTestId('coin-card')).toHaveLength(24);
+    expect(screen.queryByTestId('gap-demo-note')).not.toBeInTheDocument();
   });
 
-  it('drops the tap note once the visitor clicks Missing under reduced motion', () => {
-    installMatchMedia(true);
+  it('changes only when the visitor chooses, and stays where it was put', () => {
     renderDemo();
 
     fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
-
+    advance(10000);
     expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'missing');
-    expect(screen.getByTestId('gap-demo-note')).not.toHaveTextContent(en['landing.tapNote']);
-  });
 
-  it('still auto-switches when matchMedia exists and reduced motion is off', () => {
-    installMatchMedia(false);
+    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
+    advance(10000);
+    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
+  });
+});
+
+describe('GapDemo: the examples line (run_20270101_192626 criterion 18)', () => {
+  type PhotoField = 'obverseImageUrl' | 'reverseImageUrl' | 'combinedImageUrl';
+
+  function withPhoto(id: string, field: PhotoField = 'obverseImageUrl') {
+    return LINCOLN_SAMPLE_SLOTS.map((slot) =>
+      slot.id === id ? { ...slot, coin: { ...slot.coin, [field]: 'https://img.example/x.jpg' } } : slot,
+    );
+  }
+
+  it('is absent when no sample coin has a photo', () => {
     renderDemo();
 
-    advance(2500);
+    expect(screen.queryByTestId('gap-demo-photo-note')).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'missing');
+  it.each<PhotoField>(['obverseImageUrl', 'reverseImageUrl', 'combinedImageUrl'])(
+    'appears once, after the coins, when a coin has %s',
+    (field) => {
+      renderDemo({ slots: withPhoto('sample-1909', field) });
+
+      expect(screen.getAllByTestId('gap-demo-photo-note')).toHaveLength(1);
+      const note = screen.getByTestId('gap-demo-photo-note');
+      expect(note).toHaveTextContent('Photos are examples of the design, not of each coin.');
+      expect(
+        screen.getByTestId('gap-demo-groups').compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getByTestId('gap-demo-groups')).not.toContainElement(note);
+    },
+  );
+
+  it('stays when the Missing filter hides the only coin with a photo', () => {
+    renderDemo({ slots: withPhoto('sample-1909') });
+
+    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
+
+    expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+    expect(screen.getByTestId('gap-demo-photo-note')).toBeInTheDocument();
+  });
+
+  it('reads in Spanish under a Spanish provider', () => {
+    render(
+      <I18nProvider initialLocale="es">
+        <GapDemo slots={withPhoto('sample-1909')} setCoinCount={142} fullChecklistHref="/sets/canonical" />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId('gap-demo-photo-note')).toHaveTextContent(
+      'Las fotos son ejemplos del diseño, no de cada moneda.',
+    );
+    expect(es['landing.photoNote']).not.toBe(en['landing.photoNote']);
+  });
+});
+
+describe('GapDemo: the sign-up link after a tap (run_20270101_192626 criterion 19)', () => {
+  it.each([
+    '/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3Dabc',
+    '/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3Dxyz',
+  ])('uses the saveHref it is given (%s), with the same text and no event', (saveHref) => {
+    vi.mocked(track).mockReset();
+    renderDemo({ interactive: true, saveHref });
+
+    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('status-toggle'));
+    const link = screen.getByTestId('gap-demo-save-link');
+
+    expect(link).toHaveAttribute('href', saveHref);
+    expect(link).toHaveTextContent(en['landing.ctaPrimary']);
+
+    link.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(link);
+
+    expect(track).not.toHaveBeenCalled();
   });
 });
 
@@ -525,7 +544,7 @@ describe('GapDemo: variant B (interactive)', () => {
     expect(screen.getAllByTestId('gap-demo-group').map((g) => g.getAttribute('data-year'))).not.toContain('1910');
   });
 
-  it('counts a toggle as an interaction: no auto-switch afterwards', () => {
+  it('stays on All after a toggle', () => {
     vi.useFakeTimers();
     renderDemo({ interactive: true, onToggle: vi.fn() });
     advance(1000);

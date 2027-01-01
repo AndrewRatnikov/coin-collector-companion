@@ -11,6 +11,8 @@ import {
   COVERAGE_FALLBACKS,
   getCoverageCounts,
   getFullChecklistHref,
+  getLincolnChecklistId,
+  getSampleSignupHref,
   getUsCoverage,
   US_COVERAGE,
 } from '@/lib/landing/landing-data';
@@ -48,6 +50,29 @@ describe('getFullChecklistHref', () => {
     expect(getFullChecklistHref([])).toBe('/sets/canonical');
     expect(getFullChecklistHref([{ id: 's1', name: KEY_DATES }])).toBe('/sets/canonical');
     expect(getFullChecklistHref([{ id: 's3', name: 'lincoln wheat cents' }])).toBe('/sets/canonical');
+  });
+});
+
+describe('getLincolnChecklistId and getSampleSignupHref', () => {
+  it.each(['abc', 'def'])('find the Lincoln Wheat Cents checklist (%s) and start it after sign-up', (id) => {
+    const sets = [
+      { id: 'kd', name: KEY_DATES },
+      { id, name: LINCOLN },
+    ];
+
+    expect(getLincolnChecklistId(sets)).toBe(id);
+    expect(getSampleSignupHref(sets)).toBe(
+      `/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3D${id}`,
+    );
+  });
+
+  it.each([
+    ['the data is missing', undefined],
+    ['the list is empty', []],
+    ['only near-miss names match', [{ id: 'a', name: 'Lincoln Wheat Cents 1941-1945' }, { id: 'b', name: KEY_DATES }]],
+  ])('fall back to a plain sign-up when %s', (_label, sets) => {
+    expect(getLincolnChecklistId(sets)).toBeNull();
+    expect(getSampleSignupHref(sets)).toBe('/signup');
   });
 });
 

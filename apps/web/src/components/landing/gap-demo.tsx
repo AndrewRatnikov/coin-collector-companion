@@ -1,18 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import type { GapSlot } from '@coin-collector/shared';
 import { Badge } from '@/components/ui/badge';
 import { CoinCard } from '@/components/ui/coin-card';
 import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
-import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { fill } from '@/lib/fill-template';
-import { collectorLabel, LINCOLN_SAMPLE_SET_NAME } from '@/lib/landing/lincoln-sample';
-
-/** The demo switches itself to Missing this long after mount, unless the visitor acted first. */
-export const DEMO_AUTO_SWITCH_MS = 2500;
+import { collectorLabel, LINCOLN_SAMPLE_SET_NAME, slotsHavePhoto } from '@/lib/landing/lincoln-sample';
 
 export interface GapDemoProps {
   /** The sample with its current ownership (24 coins, or the 12-coin 1909-1912 slice on mobile). */
@@ -26,6 +22,8 @@ export interface GapDemoProps {
   /** {total} in the subtitle: the coin count of the real Lincoln Wheat Cents checklist. */
   setCoinCount: number;
   fullChecklistHref: string;
+  /** Variant B: the sign-up link shown after a tap (e.g. one that starts the real checklist). Default '/signup'. */
+  saveHref?: string;
 }
 
 type DemoFilter = 'all' | 'missing';
@@ -65,34 +63,18 @@ export function GapDemo({
   compact = false,
   setCoinCount,
   fullChecklistHref,
+  saveHref = '/signup',
 }: GapDemoProps) {
   const { t } = useTranslation();
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  // Starts on All and changes only when the visitor picks a filter.
   const [filter, setFilter] = useState<DemoFilter>('all');
-  // True once the visitor acted or the auto-switch ran: no (further) automatic switch.
-  const [settled, setSettled] = useState(false);
-  const [note, setNote] = useState<'auto' | null>(null);
   const [tapped, setTapped] = useState(false);
 
-  useEffect(() => {
-    if (settled || reducedMotion) return undefined;
-    const timer = setTimeout(() => {
-      setFilter('missing');
-      setNote('auto');
-      setSettled(true);
-    }, DEMO_AUTO_SWITCH_MS);
-    return () => clearTimeout(timer);
-  }, [settled, reducedMotion]);
-
   function chooseFilter(next: DemoFilter) {
-    setSettled(true);
-    setNote(null);
     setFilter(next);
   }
 
   function handleToggle(coinId: string) {
-    setSettled(true);
-    setNote(null);
     setTapped(true);
     onToggle?.(coinId);
   }
@@ -114,9 +96,8 @@ export function GapDemo({
   // The demo's own swap state: a coin that leaves the shown list starts unswapped when it returns.
   const coinSwap = useCoinSwap(groups.flatMap((group) => group.shown.map((slot) => slot.coin.id)));
 
-  let noteText = '';
-  if (note === 'auto') noteText = t('landing.autoNote');
-  else if (reducedMotion && !settled && filter === 'all') noteText = t('landing.tapNote');
+  // From every sample coin, not only the shown ones, so the line stays when the filter changes.
+  const hasPhotos = slotsHavePhoto(slots);
 
   const subtitle = compact
     ? fill(t('landing.demoSubtitleShort'), { from, to })
@@ -200,9 +181,6 @@ export function GapDemo({
             </button>
           </div>
         </div>
-        <p data-testid="gap-demo-note" role="status" aria-live="polite" className="text-[13px] text-neutral-700">
-          {noteText}
-        </p>
       </div>
 
       {/* Two year groups per row only when each still fits two ~100px cards: 2 × (2 × 100 + 8)
@@ -257,11 +235,17 @@ export function GapDemo({
         </div>
       </div>
 
+      {hasPhotos && (
+        <p data-testid="gap-demo-photo-note" className="text-[13px] text-neutral-700">
+          {t('landing.photoNote')}
+        </p>
+      )}
+
       {interactive && tapped && (
         <p data-testid="gap-demo-save-note" className="rounded-[var(--radius-md)] bg-accent-100 px-4 py-3 text-sm text-accent-800">
           {t('landing.saveNote')}{' '}
           <Link
-            href="/signup"
+            href={saveHref}
             data-testid="gap-demo-save-link"
             className="font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
           >

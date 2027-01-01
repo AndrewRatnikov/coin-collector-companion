@@ -9,8 +9,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { LandingHero, type LandingHeroProps } from '@/components/landing/landing-hero';
+import type { SamplePhotos } from '@/lib/landing/lincoln-sample';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import en from '@/lib/i18n/locales/en';
 import es from '@/lib/i18n/locales/es';
@@ -66,6 +68,63 @@ describe('LandingHero: copy and calls to action', () => {
     expect(screen.getByTestId('landing-headline')).toHaveTextContent(es['landing.headline']);
     expect(screen.getByTestId('landing-cta-primary')).toHaveTextContent(es['landing.ctaPrimary']);
     expect(es['landing.headline']).not.toBe(en['landing.headline']);
+  });
+});
+
+describe('LandingHero: sample photos and save link (run_20270101_192626)', () => {
+  const photos = (id: string, url: string): SamplePhotos => ({
+    [id]: { ...NO_COIN_PHOTOS, obverseImageUrl: url },
+  });
+
+  function cardFor(coinId: string): HTMLElement {
+    const card = screen.getAllByTestId('coin-card').find((el) => el.getAttribute('data-coin-id') === coinId);
+    if (!card) throw new Error(`no card for ${coinId}`);
+    return card;
+  }
+
+  it.each([
+    ['sample-1909', 'https://img.example/a.jpg'],
+    ['sample-1912-D', 'https://img.example/b.jpg'],
+  ])('puts the photo on %s only, and shows the examples line', (id, url) => {
+    renderHero({ samplePhotos: photos(id, url) });
+
+    expect(within(cardFor(id)).getByTestId('placeholder-coin-image')).toHaveAttribute('src', url);
+    expect(screen.getAllByTestId('placeholder-coin-image')).toHaveLength(1);
+    expect(screen.getByTestId('gap-demo-photo-note')).toBeInTheDocument();
+  });
+
+  it('keeps the photo when the visitor changes the coin’s ownership', () => {
+    renderHero({ interactive: true, samplePhotos: photos('sample-1910-S', 'https://img.example/c.jpg') });
+
+    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('status-toggle'));
+
+    expect(cardFor('sample-1910-S')).toHaveAttribute('data-state', 'owned');
+    expect(within(cardFor('sample-1910-S')).getByTestId('placeholder-coin-image')).toBeInTheDocument();
+    expect(screen.getByTestId('want-list-count')).toHaveTextContent('7 coins');
+  });
+
+  it('shows no examples line on the mobile slice when only a later coin has a photo', () => {
+    renderHero({ compact: true, samplePhotos: photos('sample-1915', 'https://img.example/d.jpg') });
+
+    expect(screen.getAllByTestId('coin-card')).toHaveLength(12);
+    expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('gap-demo-photo-note')).not.toBeInTheDocument();
+  });
+
+  it('keeps the drawn coins without photos', () => {
+    renderHero();
+
+    expect(screen.queryByTestId('placeholder-coin-image')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('gap-demo-photo-note')).not.toBeInTheDocument();
+  });
+
+  it('passes saveHref through to the link shown after a tap', () => {
+    const saveHref = '/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3Dabc';
+    renderHero({ interactive: true, saveHref });
+
+    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('status-toggle'));
+
+    expect(screen.getByTestId('gap-demo-save-link')).toHaveAttribute('href', saveHref);
   });
 });
 

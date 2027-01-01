@@ -160,6 +160,8 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2027-01-01](2027-01-01-catalog-and-quick-add-share-one-coin-search.md) | The catalog and quick add use one coin search, in `apps/api/src/catalog/coin-search.ts`, with one set of matching rules | Accepted |
 | [2027-01-01](2027-01-01-catalog-search-selects-ids-with-sql-then-filters-in-prisma.md) | The catalog runs the shared search as a raw SQL id query and keeps its filters, sorting and paging in Prisma | Accepted |
 | [2027-01-01](2027-01-01-catalog-titles-drop-a-variety-already-in-the-name.md) | Catalog row titles carry the year and mint mark, and leave out a variety whose words are already in the coin's name | Accepted |
+| [2027-01-01](2027-01-01-set-pages-album-built-from-own-coins-with-owned-and-grade-overlay.md) | Checklist and collector's set pages build their album from the set's own coins and lay only the viewer's owned flag and grade over them | Accepted |
+| [2027-01-01](2027-01-01-front-page-sample-photos-read-on-the-server-from-checklist.md) | The front-page sample stays static data and takes only its photos from the server's cached read of the Lincoln Wheat Cents checklist | Accepted |
 
 ## Where else decisions live
 

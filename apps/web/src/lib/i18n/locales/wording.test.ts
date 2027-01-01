@@ -152,13 +152,33 @@ describe('removed keys', () => {
   });
 });
 
+describe('run_20270101_192626: Print and sample copy', () => {
+  it.each([
+    ['canonicalSetDetail.printButton', 'Print', 'Imprimir'],
+    ['publicSetDetail.printButton', 'Print', 'Imprimir'],
+    [
+      'landing.photoNote',
+      'Photos are examples of the design, not of each coin.',
+      'Las fotos son ejemplos del diseño, no de cada moneda.',
+    ],
+  ])('%s', (key, en, es) => {
+    expect(english[key]).toBe(en);
+    expect(spanish[key]).toBe(es);
+  });
+
+  it.each(['landing.autoNote', 'landing.tapNote'])('%s is gone from both dictionaries', (key) => {
+    expect(Object.keys(english)).not.toContain(key);
+    expect(Object.keys(spanish)).not.toContain(key);
+  });
+});
+
 describe('privacy page', () => {
-  it('lists pressing a sign-up button among the counted actions, with the rest unchanged', () => {
+  it('lists pressing a sign-up button and printing a checklist among the counted actions, with the rest unchanged', () => {
     expect(english['privacy.analyticsBody']).toBe(
-      'PostHog counts visits and a few actions (signing up, pressing a sign-up button on a checklist, set or coin page, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers). For a catalog search that finds nothing it receives only the filters and the search text, shortened to 40 characters. It sets no cookies, stores nothing in your browser, and never receives your email, account id or set names.',
+      'PostHog counts visits and a few actions (signing up, pressing a sign-up button on a checklist, set or coin page, creating or copying a set, marking coins owned, printing or downloading a want list, printing a checklist or a collector’s set, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers). For a catalog search that finds nothing it receives only the filters and the search text, shortened to 40 characters. It sets no cookies, stores nothing in your browser, and never receives your email, account id or set names.',
     );
     expect(spanish['privacy.analyticsBody']).toBe(
-      'PostHog cuenta visitas y algunas acciones (registrarse, pulsar un botón de registro en una lista, una colección o una moneda, crear o copiar una colección, marcar monedas como tuyas, imprimir o descargar una lista de búsqueda, búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría, y abrir tu página de estadísticas, sin ninguno de sus números). De una búsqueda en el catálogo sin resultados solo recibe los filtros y el texto buscado, recortado a 40 caracteres. No usa cookies, no guarda nada en tu navegador y nunca recibe tu email, el id de tu cuenta ni los nombres de tus colecciones.',
+      'PostHog cuenta visitas y algunas acciones (registrarse, pulsar un botón de registro en una lista, una colección o una moneda, crear o copiar una colección, marcar monedas como tuyas, imprimir o descargar una lista de búsqueda, imprimir una lista o una colección, búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría, y abrir tu página de estadísticas, sin ninguno de sus números). De una búsqueda en el catálogo sin resultados solo recibe los filtros y el texto buscado, recortado a 40 caracteres. No usa cookies, no guarda nada en tu navegador y nunca recibe tu email, el id de tu cuenta ni los nombres de tus colecciones.',
     );
   });
 });

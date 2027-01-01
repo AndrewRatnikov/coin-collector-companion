@@ -68,6 +68,7 @@ const DETAIL = {
         mintMark: 'S',
         variety: '',
         name: 'Lincoln Wheat Cent',
+        material: null,
         isKeyDate: false,
       },
     },
