@@ -16,10 +16,13 @@
  * no QueryClientProvider here). No assertion changes.
  *
  * run_20261127_120807: only the import and the renderPage helper change (the page is now a server component).
+ *
+ * run_20270101_192626: the rows are now album cards, ordered by year (1909, 1955, 1958).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CanonicalSetDetailView } from '@/components/sets/canonical-set-detail-view';
 import { useCanonicalSet } from '@/lib/hooks/use-canonical-sets';
 import { useCanonicalSetGaps } from '@/lib/hooks/use-user-sets';
@@ -74,6 +77,8 @@ const DETAIL = {
         variety: 'Doubled Die Obverse',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
     {
@@ -88,6 +93,8 @@ const DETAIL = {
         variety: 'VDB',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
     {
@@ -102,6 +109,8 @@ const DETAIL = {
         variety: '',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
   ],
@@ -125,50 +134,47 @@ describe('CanonicalSetDetailView: coin variety and link to coin page', () => {
   async function getItems() {
     renderPage('set-1');
     await waitFor(() => {
-      expect(screen.getAllByTestId('canonical-set-coin-item')).toHaveLength(3);
+      expect(within(screen.getByTestId('canonical-set-album')).getAllByTestId('set-album-item')).toHaveLength(3);
     });
-    return screen.getAllByTestId('canonical-set-coin-item');
+    return within(screen.getByTestId('canonical-set-album')).getAllByTestId('set-album-item');
   }
 
-  it('criterion 1/5: shows each coin variety verbatim as the title of its own row, with the type name as eyebrow', async () => {
+  it('criterion 1/5: shows each coin variety verbatim as the title of its own card, with the type name as eyebrow', async () => {
     const items = await getItems();
 
-    expect(within(items[0]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^VDB$/);
-    expect(within(items[0]).getByTestId('canonical-set-coin-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[2]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^Doubled Die Obverse$/);
-    expect(within(items[2]).getByTestId('canonical-set-coin-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^VDB$/);
+    expect(within(items[0]).getByTestId('coin-card-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Doubled Die Obverse$/);
+    expect(within(items[1]).getByTestId('coin-card-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
   });
 
   it('criterion 2/5: the coin with an empty variety is titled by its type name, with no eyebrow and no variety text', async () => {
     const items = await getItems();
 
-    expect(within(items[1]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[1]).queryByTestId('canonical-set-coin-eyebrow')).not.toBeInTheDocument();
-    expect(within(items[1]).getByTestId('canonical-set-coin-link').textContent).not.toMatch(/VDB|Doubled/);
+    expect(within(items[2]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[2]).queryByTestId('coin-card-eyebrow')).not.toBeInTheDocument();
+    expect(within(items[2]).getByTestId('coin-card-link').textContent).not.toMatch(/VDB|Doubled/);
   });
 
-  it('the raw variety line is gone from every row', async () => {
+  it('the raw variety line is gone from every card', async () => {
     const items = await getItems();
 
     items.forEach((item) => {
-      expect(within(item).queryByTestId('canonical-set-coin-variety')).not.toBeInTheDocument();
+      expect(item.querySelector('[data-testid$="-coin-variety"]')).toBeNull();
     });
-    expect(screen.queryByTestId('canonical-set-coin-variety')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-testid$="-coin-variety"]')).toBeNull();
   });
 
-  it('criterion 3/5: each row has a link to /catalog/{coin.id} containing the eyebrow, title and subtitle', async () => {
+  it('criterion 3/5: each card has a link to /catalog/{coin.id} named by its title, with the subtitle on the card', async () => {
     const items = await getItems();
 
-    const link0 = within(items[0]).getByTestId('canonical-set-coin-link');
+    const link0 = within(items[0]).getByTestId('coin-card-link');
     expect(link0.getAttribute('href')).toBe('/catalog/coin-1');
-    expect(within(link0).getByTestId('canonical-set-coin-eyebrow')).toHaveTextContent('Lincoln Wheat Cent');
-    expect(within(link0).getByTestId('canonical-set-coin-title')).toHaveTextContent('VDB');
-    expect(within(link0).getByTestId('canonical-set-coin-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+    expect(link0).toHaveTextContent(/^VDB$/);
+    expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+    expect(within(items[1]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1955$/);
 
-    const link2 = within(items[2]).getByTestId('canonical-set-coin-link');
-    expect(within(link2).getByTestId('canonical-set-coin-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1955$/);
-
-    expect(within(items[1]).getByTestId('canonical-set-coin-link').getAttribute('href')).toBe('/catalog/coin-2');
-    expect(within(items[2]).getByTestId('canonical-set-coin-link').getAttribute('href')).toBe('/catalog/coin-3');
+    expect(within(items[1]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-3');
+    expect(within(items[2]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-2');
   });
 });

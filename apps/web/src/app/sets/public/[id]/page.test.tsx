@@ -25,10 +25,15 @@
  * (public-set-detail-coin-status) are gone. The tests that covered them now cover the shared progress
  * block and the read-only marks (public-set-detail-coin-mark). Gap fixtures carry `grade` and `minGrade`.
  * The fuller signed-in/out matrix lives in progress.test.tsx.
+ *
+ * run_20270101_192626: the text list became the photo album (public-set-album, coin cards); the list tests
+ * are rewritten for it and a Print block is added.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
+import { track } from '@/lib/analytics';
 import { PublicSetDetailView } from '@/components/sets/public-set-detail-view';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
 import { useSetGaps } from '@/lib/hooks/use-user-sets';
@@ -45,6 +50,8 @@ vi.mock('@/lib/hooks/use-user-sets', () => ({
 vi.mock('@/lib/auth-token', () => ({
   getStoredToken: vi.fn(),
 }));
+
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 
 const usePublicSetMock = vi.mocked(usePublicSet);
 const useSetGapsMock = vi.mocked(useSetGaps);
@@ -89,6 +96,8 @@ const DETAIL = {
         variety: '',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
     {
@@ -103,6 +112,8 @@ const DETAIL = {
         variety: '',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
   ],
@@ -166,8 +177,8 @@ describe('PublicSetDetailView', () => {
     });
   });
 
-  describe('criterion 5: renders the base coin list, sorted by position, for an anonymous visitor', () => {
-    it('renders name and coin list with no owned/missing mark when logged out', async () => {
+  describe('criterion 5: renders the coin album by year for an anonymous visitor', () => {
+    it('renders name and album with no owned/missing state when logged out', async () => {
       getStoredTokenMock.mockReturnValue(null);
       usePublicSetMock.mockReturnValue(publicSetResult({ data: DETAIL as never }));
       renderPage('set-1');
@@ -175,18 +186,16 @@ describe('PublicSetDetailView', () => {
       await waitFor(() => {
         expect(screen.getByTestId('public-set-detail-name')).toHaveTextContent("Alice's Wheat Cents");
       });
-      const items = screen.getAllByTestId('public-set-detail-coin-item');
+      const items = within(screen.getByTestId('public-set-album')).getAllByTestId('set-album-item');
       expect(items).toHaveLength(2);
-      expect(within(items[0]).getByTestId('public-set-detail-coin-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[0]).getByTestId('public-set-detail-coin-subtitle')).toHaveTextContent(
-        /^USA · 1 Cent · 1909-S$/,
-      );
-      expect(within(items[1]).getByTestId('public-set-detail-coin-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[1]).getByTestId('public-set-detail-coin-subtitle')).toHaveTextContent(
-        /^USA · 1 Cent · 1958$/,
-      );
-      expect(screen.queryByTestId('public-set-detail-coin-mark')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('public-set-detail-coin-status')).not.toBeInTheDocument();
+      expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+      expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(within(items[1]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
+      for (const item of items) {
+        expect(within(item).getByTestId('coin-card')).toHaveAttribute('data-state', 'visitor');
+      }
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
       expect(usePublicSetMock.mock.calls.at(-1)?.[0]).toBe('set-1');
     });
 
@@ -194,44 +203,111 @@ describe('PublicSetDetailView', () => {
       usePublicSetMock.mockReturnValue(publicSetResult({ data: DETAIL as never }));
       renderPage('set-1');
 
-      await screen.findAllByTestId('public-set-detail-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(screen.queryByText('USA 1 Cent (1909 S)')).not.toBeInTheDocument();
       expect(screen.queryByText('USA 1 Cent (1958)')).not.toBeInTheDocument();
     });
   });
 
-  describe('criterion 6 / run_20261109_220451 criterion 9: shows an owned/missing mark per coin when logged in and gaps resolve', () => {
-    it('renders a mark matching each coin GapSlot.owned value, with the old status labels gone', async () => {
+  describe('criterion 6 / run_20261109_220451 criterion 9: shows an owned/missing state per coin when logged in and gaps resolve', () => {
+    it('renders a card state matching each coin GapSlot.owned value', async () => {
       getStoredTokenMock.mockReturnValue('tok-abc');
       usePublicSetMock.mockReturnValue(publicSetResult({ data: DETAIL as never }));
       useSetGapsMock.mockReturnValue(gapsResult({ data: GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
-      await waitFor(() => {
-        expect(screen.getAllByTestId('public-set-detail-coin-item')).toHaveLength(2);
-      });
-      const items = screen.getAllByTestId('public-set-detail-coin-item');
-      await waitFor(() => {
-        expect(within(items[0]).getByTestId('public-set-detail-coin-mark')).toHaveAttribute('data-owned', 'true');
-      });
-      expect(within(items[0]).getByTestId('public-set-detail-coin-mark')).toHaveTextContent('Owned');
-      expect(within(items[1]).getByTestId('public-set-detail-coin-mark')).toHaveAttribute('data-owned', 'false');
-      expect(within(items[1]).getByTestId('public-set-detail-coin-mark')).toHaveTextContent('Missing');
-      expect(screen.queryByTestId('public-set-detail-coin-status')).not.toBeInTheDocument();
+      await screen.findByTestId('public-set-detail-progress');
+      const items = within(screen.getByTestId('public-set-album')).getAllByTestId('set-album-item');
+      expect(items).toHaveLength(2);
+      expect(within(items[0]).getByTestId('coin-card')).toHaveAttribute('data-state', 'owned');
+      expect(within(items[0]).getByTestId('coin-card-status')).toHaveTextContent('In collection');
+      expect(within(items[1]).getByTestId('coin-card')).toHaveAttribute('data-state', 'missing');
+      expect(within(items[1]).getByTestId('coin-card-status')).toHaveTextContent('Missing');
     });
   });
 
   describe('criterion 6: gaps-fetch failure does not block the base coin list from rendering', () => {
-    it('still renders the full coin list, with no marks, when the gaps query errors', async () => {
+    it('still renders the full album, with no state, when the gaps query errors', async () => {
       getStoredTokenMock.mockReturnValue('tok-abc');
       usePublicSetMock.mockReturnValue(publicSetResult({ data: DETAIL as never }));
       useSetGapsMock.mockReturnValue(gapsResult({ isError: true }));
       renderPage('set-1');
 
-      await waitFor(() => {
-        expect(screen.getAllByTestId('public-set-detail-coin-item')).toHaveLength(2);
-      });
-      expect(screen.queryByTestId('public-set-detail-coin-mark')).not.toBeInTheDocument();
+      await screen.findByTestId('public-set-clone-cta');
+      expect(screen.getAllByTestId('coin-card')).toHaveLength(2);
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20270101_192626 criteria 10-12: Print', () => {
+    let printSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+      vi.mocked(track).mockReset();
+    });
+
+    afterEach(() => {
+      printSpy.mockRestore();
+    });
+
+    /** True when the element or an ancestor is taken out of the printout. */
+    function hiddenInPrint(element: HTMLElement): boolean {
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        if (node.classList.contains('print:hidden')) return true;
+      }
+      return false;
+    }
+
+    it.each([
+      ['a visitor', null],
+      ['a signed-in viewer', 'tok-abc'],
+    ])('gives %s a Print button that prints and records a checklist export', async (_label, token) => {
+      getStoredTokenMock.mockReturnValue(token);
+      usePublicSetMock.mockReturnValue(publicSetResult({ data: DETAIL as never }));
+      renderPage('set-1');
+
+      fireEvent.click(await screen.findByTestId('public-set-print-button'));
+
+      expect(screen.getByTestId('public-set-print-button')).toHaveTextContent(/^Print$/);
+      expect(printSpy).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith('want_list_exported', { format: 'print', scope: 'checklist' });
+    });
+
+    it('adds the print list with the set name, and takes the screen content out of the printout', async () => {
+      usePublicSetMock.mockReturnValue(publicSetResult({ data: DETAIL as never }));
+      renderPage('set-1');
+
+      const list = await screen.findByTestId('set-print-list');
+      expect(screen.getByTestId('public-set-detail-page')).toContainElement(list);
+      expect(within(list).getByTestId('set-print-list-name')).toHaveTextContent(/^Alice's Wheat Cents$/);
+      expect(within(list).getAllByTestId('want-list-year').map((el) => el.textContent)).toEqual(['1909', '1958']);
+      expect(hiddenInPrint(list)).toBe(false);
+      expect(hiddenInPrint(screen.getByTestId('public-set-album'))).toBe(true);
+      expect(hiddenInPrint(screen.getByTestId('public-set-detail-name'))).toBe(true);
+    });
+
+    it('shows no album, button or list for a set with no coins', async () => {
+      usePublicSetMock.mockReturnValue(publicSetResult({ data: { ...DETAIL, coins: [] } as never }));
+      renderPage('set-1');
+
+      await screen.findByTestId('public-set-detail-name');
+      expect(screen.queryByTestId('public-set-album')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('public-set-print-button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-print-list')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['loading', { isLoading: true }, 'public-set-detail-loading'],
+      ['failing', { isError: true }, 'public-set-detail-error'],
+    ])('shows no button or list while %s', async (_label, result, shown) => {
+      usePublicSetMock.mockReturnValue(publicSetResult(result));
+      renderPage('set-1');
+
+      expect(await screen.findByTestId(shown)).toBeInTheDocument();
+      expect(screen.queryByTestId('public-set-print-button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-print-list')).not.toBeInTheDocument();
     });
   });
 

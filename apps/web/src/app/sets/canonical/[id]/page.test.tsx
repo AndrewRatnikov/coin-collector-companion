@@ -13,10 +13,15 @@
  * fallback path, which is the old behaviour). Only the import, the renderPage helper and the hook-argument
  * assertion change: the hook now takes an optional second argument, so the id check looks at the first
  * argument only. Every other assertion is carried over.
+ *
+ * run_20270101_192626: the text list became the photo album (canonical-set-album, coin cards); the list tests
+ * are rewritten for it and a Print block is added.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
+import { track } from '@/lib/analytics';
 import { CanonicalSetDetailView } from '@/components/sets/canonical-set-detail-view';
 import { useCanonicalSet } from '@/lib/hooks/use-canonical-sets';
 import { useCanonicalSetGaps } from '@/lib/hooks/use-user-sets';
@@ -33,6 +38,8 @@ vi.mock('@/lib/hooks/use-user-sets', () => ({
 vi.mock('@/lib/auth-token', () => ({
   getStoredToken: vi.fn(),
 }));
+
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 
 const useCanonicalSetMock = vi.mocked(useCanonicalSet);
 const useCanonicalSetGapsMock = vi.mocked(useCanonicalSetGaps);
@@ -70,6 +77,8 @@ const DETAIL = {
         variety: '',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
     {
@@ -84,6 +93,8 @@ const DETAIL = {
         variety: '',
         name: 'Lincoln Wheat Cent',
         isKeyDate: false,
+        ...NO_COIN_PHOTOS,
+        material: null,
       },
     },
   ],
@@ -140,8 +151,8 @@ describe('CanonicalSetDetailView', () => {
     });
   });
 
-  describe('criterion 9: renders name, description, and the coin list ordered by position', () => {
-    it('sorts coins by position ascending regardless of API array order, naming each by getCoinName', async () => {
+  describe('criterion 9: renders name, description, and the coin album by year', () => {
+    it('orders the cards by year regardless of API array order, naming each by getCoinName', async () => {
       useCanonicalSetMock.mockReturnValue(queryResult({ data: DETAIL as never }));
       renderPage('set-1');
 
@@ -150,16 +161,14 @@ describe('CanonicalSetDetailView', () => {
       });
       expect(screen.getByTestId('canonical-set-detail-page')).toBeInTheDocument();
       expect(screen.getByTestId('canonical-set-detail-description')).toHaveTextContent('Every wheat cent year');
-      expect(screen.getByTestId('canonical-set-coin-list')).toBeInTheDocument();
+      const album = screen.getByTestId('canonical-set-album');
 
-      const items = screen.getAllByTestId('canonical-set-coin-item');
+      const items = within(album).getAllByTestId('set-album-item');
       expect(items).toHaveLength(2);
-      expect(within(items[0]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[0]).getByTestId('canonical-set-coin-subtitle')).toHaveTextContent(
-        /^USA · 1 Cent · 1909-S$/,
-      );
-      expect(within(items[1]).getByTestId('canonical-set-coin-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[1]).getByTestId('canonical-set-coin-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
+      expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+      expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(within(items[1]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
       expect(useCanonicalSetMock.mock.calls.at(-1)?.[0]).toBe('set-1');
     });
 
@@ -167,9 +176,81 @@ describe('CanonicalSetDetailView', () => {
       useCanonicalSetMock.mockReturnValue(queryResult({ data: DETAIL as never }));
       renderPage('set-1');
 
-      await screen.findAllByTestId('canonical-set-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(screen.queryByText('USA 1 Cent (1909 S)')).not.toBeInTheDocument();
       expect(screen.queryByText('USA 1 Cent (1958)')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('run_20270101_192626 criteria 10-12: Print', () => {
+    let printSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+      vi.mocked(track).mockReset();
+    });
+
+    afterEach(() => {
+      printSpy.mockRestore();
+    });
+
+    /** True when the element or an ancestor is taken out of the printout. */
+    function hiddenInPrint(element: HTMLElement): boolean {
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        if (node.classList.contains('print:hidden')) return true;
+      }
+      return false;
+    }
+
+    it.each([
+      ['a visitor', null],
+      ['a signed-in viewer', 'tok-abc'],
+    ])('gives %s a Print button that prints and records a checklist export', async (_label, token) => {
+      getStoredTokenMock.mockReturnValue(token);
+      useCanonicalSetMock.mockReturnValue(queryResult({ data: DETAIL as never }));
+      renderPage('set-1');
+
+      fireEvent.click(await screen.findByTestId('canonical-set-print-button'));
+
+      expect(screen.getByTestId('canonical-set-print-button')).toHaveTextContent(/^Print$/);
+      expect(printSpy).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith('want_list_exported', { format: 'print', scope: 'checklist' });
+    });
+
+    it('adds the print list with the set name, and takes the screen content out of the printout', async () => {
+      useCanonicalSetMock.mockReturnValue(queryResult({ data: DETAIL as never }));
+      renderPage('set-1');
+
+      const list = await screen.findByTestId('set-print-list');
+      expect(screen.getByTestId('canonical-set-detail-page')).toContainElement(list);
+      expect(within(list).getByTestId('set-print-list-name')).toHaveTextContent(/^Lincoln Wheat Cents$/);
+      expect(within(list).getAllByTestId('want-list-year').map((el) => el.textContent)).toEqual(['1909', '1958']);
+      expect(hiddenInPrint(list)).toBe(false);
+      expect(hiddenInPrint(screen.getByTestId('canonical-set-album'))).toBe(true);
+      expect(hiddenInPrint(screen.getByTestId('canonical-set-detail-name'))).toBe(true);
+    });
+
+    it('shows no album, button or list for a set with no coins', async () => {
+      useCanonicalSetMock.mockReturnValue(queryResult({ data: { ...DETAIL, coins: [] } as never }));
+      renderPage('set-1');
+
+      await screen.findByTestId('canonical-set-detail-name');
+      expect(screen.queryByTestId('canonical-set-album')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('canonical-set-print-button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-print-list')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['loading', { isLoading: true }, 'canonical-set-detail-loading'],
+      ['failing', { isError: true }, 'canonical-set-detail-error'],
+    ])('shows no button or list while %s', async (_label, result, shown) => {
+      useCanonicalSetMock.mockReturnValue(queryResult(result));
+      renderPage('set-1');
+
+      expect(await screen.findByTestId(shown)).toBeInTheDocument();
+      expect(screen.queryByTestId('canonical-set-print-button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-print-list')).not.toBeInTheDocument();
     });
   });
 

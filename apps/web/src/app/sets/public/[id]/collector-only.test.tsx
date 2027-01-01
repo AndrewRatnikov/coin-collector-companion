@@ -8,6 +8,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { PublicSetDetailView } from '@/components/sets/public-set-detail-view';
 import { getStoredToken } from '@/lib/auth-token';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
@@ -27,6 +28,8 @@ const coin = (id: string, year: number, collectorOnly: boolean) => ({
   name: 'Some Dollar',
   isKeyDate: false,
   collectorOnly,
+  ...NO_COIN_PHOTOS,
+  material: null,
 });
 const COINS = [coin('k1', 2000, true), coin('c1', 2001, false), coin('c2', 2002, false)];
 const DETAIL = {
@@ -74,8 +77,23 @@ describe('PublicSetDetailView', () => {
     render(<PublicSetDetailView id="set-1" />);
     await screen.findByTestId('public-set-detail-progress');
 
-    expect(screen.getAllByTestId('public-set-detail-coin-item')).toHaveLength(3);
+    expect(screen.getAllByTestId('coin-card')).toHaveLength(3);
     // Not a bare /collector/: the back link reads "Collectors' sets".
     expect(screen.getByTestId('public-set-detail-page')).not.toHaveTextContent(/collector[- ]only/i);
+    expect(screen.queryByTestId('coin-card-not-counted')).not.toBeInTheDocument();
+    for (const card of screen.getAllByTestId('coin-card')) {
+      expect(card).toHaveAttribute('data-not-counted', 'false');
+    }
+  });
+
+  it('counts the collector-only coin in its year header', async () => {
+    render(<PublicSetDetailView id="set-1" />);
+    await screen.findByTestId('public-set-detail-progress');
+
+    expect(screen.getAllByTestId('set-year-group-summary').map((el) => el.textContent)).toEqual([
+      '1 of 1 owned',
+      '1 of 1 owned',
+      '0 of 1 owned',
+    ]);
   });
 });

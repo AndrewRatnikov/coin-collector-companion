@@ -95,6 +95,9 @@
  * run_20261223_071218: the new `quick-add` area (prefix quickAdd) joins AREA_PREFIXES, EN_AREAS and ES_AREAS, and a
  * new block at the end pins its copy and the two new setPage.* toast keys. Existing assertions are untouched.
  *
+ * run_20270101_192626: the bracketed analytics list pinned by the run_20261219_180632 block also names printing a
+ * checklist or a collector's set (an expected change).
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -1574,7 +1577,7 @@ describe('locale dictionaries', () => {
     // run_20261219_180632: expected change. The bracketed list now ends with the stats page, with none of its numbers.
     it('adds the data report and the stats page to the analytics list in privacy.analyticsBody, and keeps the rest', () => {
       expect(en['privacy.analyticsBody']).toContain(
-        '(signing up, pressing a sign-up button on a checklist, set or coin page, creating or copying a set, marking coins owned, printing or downloading a want list, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers)',
+        '(signing up, pressing a sign-up button on a checklist, set or coin page, creating or copying a set, marking coins owned, printing or downloading a want list, printing a checklist or a collector’s set, catalog searches that find nothing, and sending a data report, with its category only, and opening your stats page, with none of its numbers)',
       );
       expect(es['privacy.analyticsBody']).toContain(
         'búsquedas en el catálogo sin resultados, y el envío de un informe de datos, solo con su categoría, y abrir tu página de estadísticas, sin ninguno de sus números)',

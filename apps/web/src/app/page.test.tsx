@@ -15,6 +15,9 @@
  * otherwise the page would also switch to the 12-coin mobile slice. jsdom has no matchMedia, so the default
  * is the wide viewport with motion allowed.
  *
+ * run_20270101_192626: the sample is tappable and no longer switches to Missing by itself. The read-only and
+ * auto-switch tests are replaced; gap-demo-note is gone.
+ *
  * CONTRACT_GAP: contract.json `testids` does not declare the pre-existing ids this file has always queried.
  * Every test below is preserved verbatim (plan: "Nothing else in that file changes"), so none can be dropped,
  * and selectors must not be obfuscated to dodge the checker. Needed in contract.json:
@@ -235,11 +238,45 @@ describe('Home', () => {
       expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('16 of 24 owned');
     });
 
-    it('ships variant A: read-only cards, no buttons inside any card', () => {
+    it('ships the tappable sample: a check button on every card and the try hint', () => {
       render(<Home />);
 
-      expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
-      expect(screen.getAllByTestId('coin-card-check')).toHaveLength(24);
+      expect(screen.getAllByTestId('status-toggle')).toHaveLength(24);
+      expect(screen.queryByTestId('coin-card-check')).not.toBeInTheDocument();
+      expect(screen.getByTestId('gap-demo-try-hint')).toBeInTheDocument();
+    });
+
+    it('updates the numbers on a tap and sends nothing', () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      render(<Home />);
+      const card = screen.getAllByTestId('coin-card').find((el) => el.getAttribute('data-coin-id') === 'sample-1910-S');
+      if (!card) throw new Error('no 1910-S card');
+
+      fireEvent.click(within(card).getByTestId('status-toggle'));
+
+      expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('17 of 24 owned');
+      expect(screen.getByTestId('want-list-count')).toHaveTextContent('7 coins');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the checklist is known', CANONICAL_SETS, '/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3Ds2'],
+      [
+        'it has another id',
+        [set('other-id', 'Lincoln Wheat Cents')],
+        '/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3Dother-id',
+      ],
+      ['it is not known', undefined, '/signup'],
+    ])('points the sign-up link after a tap at the right place when %s', (_label, sets, href) => {
+      useCanonicalSetsMock.mockReturnValue(canonicalSetsResult({ data: sets as never }));
+      render(<Home />);
+      expect(screen.queryByTestId('gap-demo-save-link')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getAllByTestId('status-toggle')[0]);
+
+      expect(screen.getByTestId('gap-demo-save-link')).toHaveAttribute('href', href);
+      expect(screen.getByTestId('landing-cta-primary')).toHaveAttribute('href', '/signup');
     });
 
     it('builds the want list with 6 year rows and 8 coins', () => {
@@ -258,30 +295,17 @@ describe('Home', () => {
     });
   });
 
-  describe('criterion 12: auto-switch to Missing', () => {
-    it('switches to Missing at 2.5 s and not before', () => {
-      vi.useFakeTimers();
-      render(<Home />);
-
-      advance(2400);
-      expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
-      advance(100);
-
-      expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'missing');
-      expect(screen.getByTestId('gap-demo-note')).toHaveTextContent(en['landing.autoNote']);
-      expect(screen.getAllByTestId('coin-card')).toHaveLength(8);
-    });
-
-    it('does not switch under prefers-reduced-motion and shows the tap note', () => {
-      installMatchMedia({ reduced: true });
+  describe('run_20270101_192626 criterion 15: the sample starts on All and never switches by itself', () => {
+    it.each([false, true])('stays on All with every coin after 10 s (reduced motion: %s)', (reduced) => {
+      installMatchMedia({ reduced });
       vi.useFakeTimers();
       render(<Home />);
 
       advance(10000);
 
       expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
-      expect(screen.getByTestId('gap-demo-note')).toHaveTextContent(en['landing.tapNote']);
-      expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('16 of 24 owned');
+      expect(screen.getAllByTestId('coin-card')).toHaveLength(24);
+      expect(screen.queryByTestId('gap-demo-note')).not.toBeInTheDocument();
     });
 
     it('keeps 24 coins at the wide viewport even when matchMedia exists and motion is allowed', () => {

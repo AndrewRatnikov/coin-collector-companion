@@ -7,12 +7,15 @@
  * Mock setup mirrors page.test.tsx (no QueryClientProvider, so the gaps hook is mocked). Signed in/out
  * comes from the mocked getStoredToken, read in an effect, so assertions use waitFor / findBy.
  * run_20261127_120807: only the import and the renderPage helper change (the page is now a server component).
+ * run_20270101_192626: the text rows became read-only album cards. Owned/missing is the card's data-state and
+ * status text, the grade is coin-card-grade, and each year header counts what is owned.
  *
  * CONTRACT_GAPS: none
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CanonicalSetDetailView } from '@/components/sets/canonical-set-detail-view';
 import { useCanonicalSet } from '@/lib/hooks/use-canonical-sets';
 import { useCanonicalSetGaps } from '@/lib/hooks/use-user-sets';
@@ -62,6 +65,8 @@ function makeCoin(id: string, year: number) {
     variety: '',
     name: 'Lincoln Wheat Cent',
     isKeyDate: false,
+    ...NO_COIN_PHOTOS,
+    material: null,
   };
 }
 
@@ -110,6 +115,10 @@ function signIn() {
   getStoredTokenMock.mockReturnValue('tok-abc');
 }
 
+const items = () => within(screen.getByTestId('canonical-set-album')).getAllByTestId('set-album-item');
+const cardStates = () => items().map((item) => within(item).getByTestId('coin-card').getAttribute('data-state'));
+const summaries = () => screen.queryAllByTestId('set-year-group-summary').map((el) => el.textContent);
+
 describe('CanonicalSetDetailView: your own progress', () => {
   beforeEach(() => {
     useCanonicalSetMock.mockReset();
@@ -125,18 +134,21 @@ describe('CanonicalSetDetailView: your own progress', () => {
       useCanonicalSetGapsMock.mockReturnValue(gapsResult({ data: GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
-      await screen.findAllByTestId('canonical-set-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(screen.queryByTestId('canonical-set-detail-progress')).not.toBeInTheDocument();
       expect(screen.queryByTestId('canonical-set-detail-progress-loading')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('canonical-set-coin-mark')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
+      expect(cardStates()).toEqual(['visitor', 'visitor', 'visitor']);
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-check')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+      expect(summaries()).toEqual([]);
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
     it('asks for no gaps (the hook is only ever called with enabled: false)', async () => {
       renderPage('set-1');
 
-      await screen.findAllByTestId('canonical-set-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(useCanonicalSetGapsMock).toHaveBeenCalledWith('set-1', { enabled: false });
       const enabledCalls = useCanonicalSetGapsMock.mock.calls.filter(([, options]) => options?.enabled === true);
       expect(enabledCalls).toHaveLength(0);
@@ -146,7 +158,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
       useCanonicalSetGapsMock.mockReturnValue(gapsResult({ data: GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
-      await screen.findAllByTestId('canonical-set-coin-item');
+      await screen.findAllByTestId('coin-card');
       expect(screen.queryByTestId('canonical-set-clone-cta')).not.toBeInTheDocument();
     });
   });
@@ -193,6 +205,15 @@ describe('CanonicalSetDetailView: your own progress', () => {
       expect(screen.getByTestId('canonical-set-detail-name')).toHaveTextContent('Lincoln Wheat Cents');
       expect(screen.getByTestId('canonical-set-detail-description')).toHaveTextContent('Every wheat cent year');
     });
+
+    it('counts what is owned in each year header', async () => {
+      signIn();
+      useCanonicalSetGapsMock.mockReturnValue(gapsResult({ data: GAPS as never, isSuccess: true }));
+      renderPage('set-1');
+
+      await screen.findByTestId('canonical-set-detail-progress');
+      expect(summaries()).toEqual(['1 of 1 owned', '0 of 1 owned', '1 of 1 owned']);
+    });
   });
 
   describe('criterion 5: no upgrade count and no upgrade state', () => {
@@ -209,7 +230,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
   });
 
   describe('criterion 6: loading', () => {
-    it('shows the progress skeleton instead of the block while gaps load', async () => {
+    it('shows the progress skeleton instead of the block while gaps load, with visitor-look cards', async () => {
       signIn();
       useCanonicalSetGapsMock.mockReturnValue(gapsResult({ isLoading: true }));
       renderPage('set-1');
@@ -217,7 +238,9 @@ describe('CanonicalSetDetailView: your own progress', () => {
       const loading = await screen.findByTestId('canonical-set-detail-progress-loading');
       expect(within(loading).getAllByTestId('skeleton').length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByTestId('canonical-set-detail-progress')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('canonical-set-coin-mark')).not.toBeInTheDocument();
+      expect(cardStates()).toEqual(['visitor', 'visitor', 'visitor']);
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
+      expect(summaries()).toEqual([]);
     });
 
     it('keeps the old clone label while loading', async () => {
@@ -237,10 +260,11 @@ describe('CanonicalSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('canonical-set-clone-cta');
-      expect(screen.getAllByTestId('canonical-set-coin-item')).toHaveLength(3);
+      expect(cardStates()).toEqual(['visitor', 'visitor', 'visitor']);
+      expect(summaries()).toEqual([]);
       expect(screen.queryByTestId('canonical-set-detail-progress')).not.toBeInTheDocument();
       expect(screen.queryByTestId('canonical-set-detail-progress-loading')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('canonical-set-coin-mark')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-card-status')).not.toBeInTheDocument();
       expect(screen.queryByTestId('canonical-set-detail-error')).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
@@ -268,7 +292,7 @@ describe('CanonicalSetDetailView: your own progress', () => {
 
       await screen.findByTestId('canonical-set-clone-cta');
       expect(screen.queryByTestId('canonical-set-detail-progress')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('canonical-set-coin-mark')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('canonical-set-album')).not.toBeInTheDocument();
     });
 
     it('shows no skeleton either while gaps load', async () => {
@@ -304,19 +328,17 @@ describe('CanonicalSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('canonical-set-detail-progress');
-      const items = screen.getAllByTestId('canonical-set-coin-item');
-      expect(items).toHaveLength(3);
+      expect(items()).toHaveLength(3);
+      expect(cardStates()).toEqual(['owned', 'missing', 'owned']);
 
-      const marks = items.map((item) => within(item).getByTestId('canonical-set-coin-mark'));
-      expect(marks[0]).toHaveAttribute('data-owned', 'true');
-      expect(marks[0]).toHaveTextContent('Owned');
-      expect(marks[1]).toHaveAttribute('data-owned', 'false');
-      expect(marks[1]).toHaveTextContent('Missing');
-      expect(marks[2]).toHaveAttribute('data-owned', 'true');
-      expect(marks[2]).toHaveTextContent('Owned');
+      const statuses = items().map((item) => within(item).getByTestId('coin-card-status'));
+      expect(statuses[0]).toHaveTextContent('In collection');
+      expect(statuses[1]).toHaveTextContent('Missing');
+      expect(statuses[2]).toHaveTextContent('In collection');
 
-      items.forEach((item, index) => {
-        expect(within(item).getByTestId('canonical-set-coin-link').contains(marks[index])).toBe(false);
+      items().forEach((item, index) => {
+        expect(within(item).getByTestId('coin-card-link').contains(statuses[index])).toBe(false);
+        expect(within(item).getByTestId('coin-card-check')).toHaveAttribute('aria-hidden', 'true');
       });
     });
 
@@ -326,14 +348,12 @@ describe('CanonicalSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('canonical-set-detail-progress');
-      const items = screen.getAllByTestId('canonical-set-coin-item');
-
-      const chip = within(items[0]).getByTestId('canonical-set-coin-grade');
-      expect(chip).toHaveAttribute('data-grade', 'VF');
-      expect(within(items[0]).getByTestId('canonical-set-coin-link').contains(chip)).toBe(false);
-      expect(within(items[1]).queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
-      expect(within(items[2]).queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
-      expect(screen.getAllByTestId('canonical-set-coin-grade')).toHaveLength(1);
+      const chip = within(items()[0]).getByTestId('coin-card-grade');
+      expect(chip).toHaveTextContent(/^VF$/);
+      expect(within(items()[0]).getByTestId('coin-card-link').contains(chip)).toBe(false);
+      expect(within(items()[1]).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+      expect(within(items()[2]).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
+      expect(screen.getAllByTestId('coin-card-grade')).toHaveLength(1);
     });
 
     it('shows no chip on a missing coin even if the slot carries a grade', async () => {
@@ -346,23 +366,17 @@ describe('CanonicalSetDetailView: your own progress', () => {
       renderPage('set-1');
 
       await screen.findByTestId('canonical-set-detail-progress');
-      const items = screen.getAllByTestId('canonical-set-coin-item');
-      expect(within(items[1]).queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
+      expect(within(items()[1]).queryByTestId('coin-card-grade')).not.toBeInTheDocument();
     });
 
-    it('marks every row Missing, with no chips, when nothing is owned', async () => {
+    it('marks every card missing, with no chips, when nothing is owned', async () => {
       signIn();
       useCanonicalSetGapsMock.mockReturnValue(gapsResult({ data: NONE_OWNED_GAPS as never, isSuccess: true }));
       renderPage('set-1');
 
       await screen.findByTestId('canonical-set-detail-progress');
-      const marks = screen.getAllByTestId('canonical-set-coin-mark');
-      expect(marks).toHaveLength(3);
-      marks.forEach((mark) => {
-        expect(mark).toHaveAttribute('data-owned', 'false');
-        expect(mark).toHaveTextContent('Missing');
-      });
-      expect(screen.queryByTestId('canonical-set-coin-grade')).not.toBeInTheDocument();
+      expect(cardStates()).toEqual(['missing', 'missing', 'missing']);
+      expect(screen.queryByTestId('coin-card-grade')).not.toBeInTheDocument();
     });
   });
 
@@ -422,7 +436,15 @@ describe('CanonicalSetDetailView: your own progress', () => {
 
       await screen.findByTestId('canonical-set-detail-progress');
       expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('set-year-group-mark-all')).not.toBeInTheDocument();
+      // The only buttons are the photo swaps and Print.
+      const otherButtons = screen
+        .queryAllByRole('button')
+        .filter(
+          (button) =>
+            !['coin-pair-swap', 'canonical-set-print-button'].includes(button.getAttribute('data-testid') ?? ''),
+        );
+      expect(otherButtons).toHaveLength(0);
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
   });

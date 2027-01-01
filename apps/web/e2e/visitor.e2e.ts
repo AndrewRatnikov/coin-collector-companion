@@ -68,9 +68,8 @@ test('a signed-out visitor browses the catalog, a coin, a checklist and a public
   await expect(page.getByRole('heading', { level: 1, name: 'Checklists' })).toBeVisible();
   await page.getByRole('link', { name: new RegExp(`^${CHECKLIST.name}`) }).click();
   await expect(page.getByRole('heading', { level: 1, name: CHECKLIST.name })).toBeVisible();
-  await expect(
-    page.getByRole('main').getByRole('link', { name: new RegExp(`^${CHECKLIST.coinLabel} `) }),
-  ).toHaveCount(CHECKLIST.size);
+  // One album card per coin. A card's link carries only the title, so count the cards.
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(CHECKLIST.size);
 
   // Another collector's public set.
   await page.goto(`/sets/public/${set.id}`);
