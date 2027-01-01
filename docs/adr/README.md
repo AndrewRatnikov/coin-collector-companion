@@ -134,9 +134,9 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-21](2026-12-21-metal-content-stored-as-float-columns-on-coin.md) | Metal content is stored as plain Float columns on Coin and returned by every catalog read | Accepted |
 | [2026-12-21](2026-12-21-collection-melt-totals-from-a-separate-endpoint.md) | Collection melt totals come from GET /collection/melt, and a missing price makes a total null | Accepted |
 | [2026-12-21](2026-12-21-browser-rechecks-melt-of-a-cached-coin-page.md) | The browser re-checks the melt value of a cached coin page | Accepted |
-| [2026-12-23](2026-12-23-quick-add-has-its-own-endpoints.md) | Quick add searches, lists coin types and adds copies through its own endpoints, leaving `GET /catalog` and `PATCH /collection` unchanged | Accepted |
+| [2026-12-23](2026-12-23-quick-add-has-its-own-endpoints.md) | Quick add searches, lists coin types and adds copies through its own endpoints, leaving `GET /catalog` and `PATCH /collection` unchanged | Superseded by [2027-01-01-catalog-and-quick-add-share-one-coin-search](2027-01-01-catalog-and-quick-add-share-one-coin-search.md) in part: the search matching rules; the separate endpoints stand |
 | [2026-12-23](2026-12-23-quick-add-retry-and-undo-use-a-collection-addition-table.md) | Safe retry and exact Undo for Quick add rest on a `CollectionAddition` table keyed by a UUID the client generates | Accepted |
-| [2026-12-23](2026-12-23-quick-add-search-folds-accents-in-sql.md) | Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension | Accepted |
+| [2026-12-23](2026-12-23-quick-add-search-folds-accents-in-sql.md) | Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension | Superseded by [2027-01-01-catalog-and-quick-add-share-one-coin-search](2027-01-01-catalog-and-quick-add-share-one-coin-search.md) in part: where the search code lives and its TypeScript twin; the letter map in SQL stands |
 | [2026-12-24](2026-12-24-commons-image-match-rejects-other-countries-and-unknown-subjects.md) | A Commons file is never used when it names another country, and is listed for a human when it names a subject the circulation coin doesn't have | Accepted |
 | [2026-12-24](2026-12-24-commons-thumbnails-accepted-from-thumb-wikimedia-org.md) | Commons thumbnails are accepted from thumb.wikimedia.org and stored as the API returns them | Accepted |
 | [2026-12-25](2026-12-25-checklist-progress-is-its-own-route.md) | Checklist progress is its own route, `GET /sets/checklist-progress`, called only by the import's Done step | Accepted |
@@ -157,6 +157,9 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2026-12-27](2026-12-27-browser-tests-cover-the-core-flows-only.md) | A small Playwright suite runs the real web app, API and a throwaway Postgres together, and covers only the core flows | Accepted |
 | [2026-12-31](2026-12-31-render-migrations-use-neon-direct-address.md) | Render's migrate step connects through Neon's direct address, not the pooler | Accepted |
 | [2027-01-01](2027-01-01-return-to-carried-through-login-and-sign-up.md) | Log-in and sign-up carry a `returnTo` path, checked by the shared `sanitizeReturnTo`, and a new account lands on the naming step instead of getting a copy automatically | Accepted |
+| [2027-01-01](2027-01-01-catalog-and-quick-add-share-one-coin-search.md) | The catalog and quick add use one coin search, in `apps/api/src/catalog/coin-search.ts`, with one set of matching rules | Accepted |
+| [2027-01-01](2027-01-01-catalog-search-selects-ids-with-sql-then-filters-in-prisma.md) | The catalog runs the shared search as a raw SQL id query and keeps its filters, sorting and paging in Prisma | Accepted |
+| [2027-01-01](2027-01-01-catalog-titles-drop-a-variety-already-in-the-name.md) | Catalog row titles carry the year and mint mark, and leave out a variety whose words are already in the coin's name | Accepted |
 
 ## Where else decisions live
 
