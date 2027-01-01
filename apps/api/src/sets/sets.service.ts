@@ -594,7 +594,7 @@ export class SetsService {
       include: { coins: { orderBy: { position: 'asc' }, include: { coin: { select: CATALOG_COIN_SELECT } } } },
     });
     if (!set) {
-      throw new NotFoundException('Canonical set not found');
+      throw new NotFoundException('Checklist not found');
     }
     return set;
   }
@@ -748,7 +748,7 @@ export class SetsService {
       },
     });
     if (!set) {
-      throw new NotFoundException('Canonical set not found');
+      throw new NotFoundException('Checklist not found');
     }
 
     const { coins } = await this.withMelt(set);

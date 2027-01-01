@@ -14,7 +14,7 @@ const sets: Record<keyof typeof enSets, string> = {
   'setEditor.renameSet': 'Renombrar colección',
   'setEditor.actionsLabel': 'Acciones de la colección',
   'setEditor.breadcrumbMySets': 'Mis colecciones',
-  'setEditor.breadcrumbPublicSets': 'Colecciones públicas',
+  'setEditor.breadcrumbPublicSets': 'Colecciones de coleccionistas',
   'setEditor.ownedOfTotal': '{owned} de {total} conseguidas',
   'setEditor.completionLabel': 'Progreso de la colección',
   'setEditor.markNotOwned': 'Marcar como no poseída',
@@ -81,7 +81,7 @@ const sets: Record<keyof typeof enSets, string> = {
   'missingList.noGrade': 'sin grado',
   'missingList.empty': 'Tienes todas las monedas de esta colección. No hay nada que imprimir.',
 
-  // set progress (checklists and public sets; the not-counted texts are for the owner's own sets)
+  // set progress (checklists and collectors' sets; the not-counted texts are for the owner's own sets)
   'setProgress.youOwnOfTotal': 'Tienes {owned} de {total}',
   'setProgress.cloneCtaWithOwned': 'Empezar esta colección · {owned} de {total} ya conseguidas',
   'setProgress.notCountedOne': '1 moneda solo para coleccionistas no cuenta',
@@ -91,7 +91,7 @@ const sets: Record<keyof typeof enSets, string> = {
 
   // set page (/sets/[id], Phase 4 redesign)
   'setPage.breadcrumbMySets': '‹ Mis colecciones',
-  'setPage.breadcrumbPublicSets': '‹ Colecciones públicas',
+  'setPage.breadcrumbPublicSets': '‹ Colecciones de coleccionistas',
   'setPage.kindCurated': 'Lista seleccionada',
   'setPage.kindCopied': 'Colección copiada',
   'setPage.kindOwn': 'Colección propia',

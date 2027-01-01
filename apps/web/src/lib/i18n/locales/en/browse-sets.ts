@@ -61,9 +61,9 @@ const browseSets = {
   'dashboard.retry': 'Try again',
 
   // canonical sets
-  'canonicalSets.title': 'Canonical sets',
-  'canonicalSets.errorLoading': 'Something went wrong loading canonical sets. Please try again.',
-  'canonicalSets.emptyMessage': 'No canonical sets yet.',
+  'canonicalSets.title': 'Checklists',
+  'canonicalSets.errorLoading': 'Something went wrong loading checklists. Please try again.',
+  'canonicalSets.emptyMessage': 'No checklists yet.',
   'canonicalSets.countOne': '1 checklist',
   'canonicalSets.countMany': '{n} checklists',
   'canonicalSets.searchLabel': 'Search checklists',
@@ -87,21 +87,24 @@ const browseSets = {
   'canonicalSets.noGroupShowAll': 'Show all checklists',
 
   // canonical set detail
-  'canonicalSetDetail.errorLoading': 'Something went wrong loading this canonical set. Please try again.',
-  'canonicalSetDetail.cloneCta': 'Clone into my sets',
+  'canonicalSetDetail.errorLoading': 'Something went wrong loading this checklist. Please try again.',
+  'canonicalSetDetail.cloneCta': 'Start this checklist',
+  'canonicalSetDetail.cloneCtaWithOwned': 'Start this checklist · {owned} of {total} already owned',
+  'canonicalSetDetail.signupCta': 'Start this checklist, free',
+  'canonicalSetDetail.eyebrow': 'Checklist',
 
   // public sets
-  'publicSets.title': 'Public sets',
-  'publicSets.errorLoading': 'Something went wrong loading public sets. Please try again.',
-  'publicSets.emptyMessage': 'No public sets yet.',
+  'publicSets.title': "Collectors' sets",
+  'publicSets.errorLoading': "Something went wrong loading collectors' sets. Please try again.",
+  'publicSets.emptyMessage': "No collectors' sets yet.",
   'publicSets.countOne': '1 set',
   'publicSets.countMany': '{n} sets',
-  'publicSets.searchLabel': 'Search public sets',
-  'publicSets.searchPlaceholder': 'Search public sets by name',
+  'publicSets.searchLabel': "Search collectors' sets",
+  'publicSets.searchPlaceholder': "Search collectors' sets by name",
   'publicSets.filterGroupLabel': 'Filter by origin',
   'publicSets.filterAll': 'All',
   'publicSets.filterChecklist': 'Based on a checklist',
-  'publicSets.filterCollector': 'Cloned from a collector’s set',
+  'publicSets.filterCollector': 'Copied from a collector’s set',
   'publicSets.filterBlank': 'Started blank',
   'publicSets.sortLabel': 'Sort',
   'publicSets.sortNewest': 'Newest first',
@@ -113,14 +116,15 @@ const browseSets = {
   'publicSets.prevShort': 'Prev',
   'publicSets.nextShort': 'Next',
   'publicSets.noMatchTitle': 'No sets match “{query}”',
-  'publicSets.noMatchBody': 'Try fewer words, or look in all {n} public sets.',
+  'publicSets.noMatchBody': "Try fewer words, or look in all {n} collectors' sets.",
   'publicSets.noMatchClear': 'Clear search and filter',
-  'publicSets.noGroupTitle': 'No public sets in this group',
+  'publicSets.noGroupTitle': "No collectors' sets in this group",
   'publicSets.noGroupShowAll': 'Show all sets',
 
   // public set detail
   'publicSetDetail.errorLoading': 'Something went wrong loading this set. Please try again.',
-  'publicSetDetail.cloneCta': 'Clone into my sets',
+  'publicSetDetail.cloneCta': 'Start this set',
+  'publicSetDetail.signupCta': 'Start this set, free',
 } satisfies Record<string, string>;
 
 export default browseSets;

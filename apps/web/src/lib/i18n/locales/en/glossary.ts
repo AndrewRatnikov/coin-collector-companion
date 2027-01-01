@@ -7,21 +7,21 @@ const glossary = {
     'A quick reference for coin-collecting vocabulary — starting with terms this app uses directly, followed by general numismatic terms you may encounter elsewhere.',
   'glossary.appTermsHeading': 'Terms this app uses',
   'glossary.generalTermsHeading': 'General collecting terms',
-  'glossary.term.canonicalSet': 'Canonical set',
+  'glossary.term.canonicalSet': 'Checklist',
   'glossary.definition.canonicalSet':
-    'An admin-curated set of coins (e.g. "Lincoln Wheat Cents") that any user can clone as a starting point for their own collection.',
-  'glossary.term.cloningASet': 'Cloning a set',
+    'A curated list of coins (e.g. "Lincoln Wheat Cents") that anyone can start as a set of their own.',
+  'glossary.term.cloningASet': 'Copying a set',
   'glossary.definition.cloningASet':
-    "Copying another set's coin list into a new set of your own, either from a canonical set or from another user's public set. Ownership isn't copied — only the list of coins.",
+    "Starting a new set of your own from another set's coin list, either a checklist or another collector's set. Ownership isn't copied — only the list of coins.",
   'glossary.term.completionPercentage': 'Completion percentage',
   'glossary.definition.completionPercentage':
-    "The share of a set's coins you currently own, shown as a rounded percentage on the set's gap view.",
+    "The share of a set's coins you currently own, shown as a rounded percentage on the set's page.",
   'glossary.term.country': 'Country',
   'glossary.definition.country':
     'The issuing country of a coin (e.g. USA), one of the fields used to identify it in the catalog.',
   'glossary.term.denomination': 'Denomination',
   'glossary.definition.denomination': 'The face value of a coin (e.g. Cent, Nickel, Dollar).',
-  'glossary.term.gapView': 'Gap view',
+  'glossary.term.gapView': "What's missing",
   'glossary.definition.gapView':
     'The list, for one of your sets, of which coins you already own and which are still missing.',
   'glossary.term.mintMark': 'Mint mark',
@@ -30,12 +30,12 @@ const glossary = {
   'glossary.term.ownership': 'Ownership',
   'glossary.definition.ownership':
     'Marking a coin in the catalog as one you own. Ownership is global to your account — owning a coin once counts toward every set it appears in, not just one.',
-  'glossary.term.publicSet': 'Public set',
+  'glossary.term.publicSet': "Collector's set",
   'glossary.definition.publicSet':
-    "Any set built in this app is visible and cloneable by other users by default; there's no private-set option yet.",
+    "A set another collector has built. Every set in this app can be seen and copied by other users; there's no private-set option yet.",
   'glossary.term.userSet': 'User set',
   'glossary.definition.userSet':
-    "A set you've built yourself, whether from scratch, by filtering the catalog, or by cloning a canonical or public set.",
+    "A set you've built yourself, whether from scratch, by filtering the catalog, or by copying a checklist or a collector's set.",
   'glossary.term.variety': 'Variety',
   'glossary.definition.variety':
     'A distinguishing feature of a specific coin beyond year/mint mark (e.g. a design change or minting error), when the catalog records one.',

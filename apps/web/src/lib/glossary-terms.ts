@@ -10,7 +10,7 @@ export interface GlossaryTermEntry {
 }
 
 export const GLOSSARY_TERMS: GlossaryTermEntry[] = [
-  // App-grounded terms (tier: 'app') — alphabetical
+  // App-grounded terms (tier: 'app') — alphabetical (by English term)
   {
     id: 'canonical-set',
     tier: 'app',
@@ -18,16 +18,22 @@ export const GLOSSARY_TERMS: GlossaryTermEntry[] = [
     definitionKey: 'glossary.definition.canonicalSet',
   },
   {
-    id: 'cloning-a-set',
+    id: 'public-set',
     tier: 'app',
-    termKey: 'glossary.term.cloningASet',
-    definitionKey: 'glossary.definition.cloningASet',
+    termKey: 'glossary.term.publicSet',
+    definitionKey: 'glossary.definition.publicSet',
   },
   {
     id: 'completion-percentage',
     tier: 'app',
     termKey: 'glossary.term.completionPercentage',
     definitionKey: 'glossary.definition.completionPercentage',
+  },
+  {
+    id: 'cloning-a-set',
+    tier: 'app',
+    termKey: 'glossary.term.cloningASet',
+    definitionKey: 'glossary.definition.cloningASet',
   },
   {
     id: 'country',
@@ -42,12 +48,6 @@ export const GLOSSARY_TERMS: GlossaryTermEntry[] = [
     definitionKey: 'glossary.definition.denomination',
   },
   {
-    id: 'gap-view',
-    tier: 'app',
-    termKey: 'glossary.term.gapView',
-    definitionKey: 'glossary.definition.gapView',
-  },
-  {
     id: 'mint-mark',
     tier: 'app',
     termKey: 'glossary.term.mintMark',
@@ -60,12 +60,6 @@ export const GLOSSARY_TERMS: GlossaryTermEntry[] = [
     definitionKey: 'glossary.definition.ownership',
   },
   {
-    id: 'public-set',
-    tier: 'app',
-    termKey: 'glossary.term.publicSet',
-    definitionKey: 'glossary.definition.publicSet',
-  },
-  {
     id: 'user-set',
     tier: 'app',
     termKey: 'glossary.term.userSet',
@@ -76,6 +70,12 @@ export const GLOSSARY_TERMS: GlossaryTermEntry[] = [
     tier: 'app',
     termKey: 'glossary.term.variety',
     definitionKey: 'glossary.definition.variety',
+  },
+  {
+    id: 'gap-view',
+    tier: 'app',
+    termKey: 'glossary.term.gapView',
+    definitionKey: 'glossary.definition.gapView',
   },
 
   // General numismatic terms (tier: 'general') — alphabetical

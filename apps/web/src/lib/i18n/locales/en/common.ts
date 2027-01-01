@@ -3,8 +3,8 @@
 const common = {
   // nav
   'nav.catalog': 'Catalog',
-  'nav.canonicalSets': 'Canonical Sets',
-  'nav.publicSets': 'Public Sets',
+  'nav.canonicalSets': 'Checklists',
+  'nav.publicSets': "Collectors' sets",
   'nav.dashboard': 'Dashboard',
   'nav.collection': 'Collection',
   'nav.mySubmissions': 'My submissions',
