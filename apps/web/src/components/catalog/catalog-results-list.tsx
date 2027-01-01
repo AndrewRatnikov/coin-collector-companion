@@ -22,13 +22,13 @@ export interface CatalogPaginationProps {
   onPageChange: (page: number) => void;
 }
 
-// Header and rows share one grid so the Year and Denomination columns line up.
+// Header and rows share one grid so the Country and Denomination columns line up.
 const GRID_CLASS =
-  'grid grid-cols-[44px_minmax(0,1fr)_64px_130px_20px] items-center gap-x-4 px-3 max-[720px]:grid-cols-[40px_minmax(0,1fr)_56px_16px]';
+  'grid grid-cols-[44px_minmax(0,1fr)_96px_130px_20px] items-center gap-x-4 px-3 max-[720px]:grid-cols-[40px_minmax(0,1fr)_80px_16px]';
 
 function CatalogRow({ coin, showOwnership }: { coin: CatalogListItem; showOwnership: boolean }) {
   const { t } = useTranslation();
-  const { title, subtitle, yearLabel } = getCatalogRowText(coin);
+  const { title, subtitle } = getCatalogRowText(coin);
   const showOwned = showOwnership && coin.owned === true;
   const setsCount = showOwnership ? (coin.inSetsCount ?? 0) : 0;
   const hasOwnershipBadges = showOwned || setsCount >= 1;
@@ -43,7 +43,7 @@ function CatalogRow({ coin, showOwnership }: { coin: CatalogListItem; showOwners
         <Link
           data-testid="catalog-item-link"
           href={`/catalog/${coin.id}`}
-          className="truncate text-[15px] font-medium text-text outline-none after:absolute after:inset-0 after:rounded-[4px] after:content-[''] group-hover:text-accent-700 group-hover:underline focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-700"
+          className="break-words text-[15px] font-medium text-text outline-none after:absolute after:inset-0 after:rounded-[4px] after:content-[''] group-hover:text-accent-700 group-hover:underline focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-700"
         >
           {title}
         </Link>
@@ -71,8 +71,8 @@ function CatalogRow({ coin, showOwnership }: { coin: CatalogListItem; showOwners
           </div>
         )}
       </div>
-      <span data-testid="catalog-item-year" className="font-mono text-sm tabular-nums text-text">
-        {yearLabel}
+      <span data-testid="catalog-item-country" className="min-w-0 break-words text-sm text-text">
+        {coin.country}
       </span>
       <span data-testid="catalog-item-denomination" className="truncate text-sm text-neutral-800 max-[720px]:hidden">
         {coin.denomination}
@@ -98,7 +98,7 @@ export default function CatalogResultsList({
         className={`${GRID_CLASS} border-b border-divider pb-2 text-[12px] font-medium uppercase tracking-[0.04em] text-neutral-700`}
       >
         <span className="col-span-2">{t('catalog.colCoin')}</span>
-        <span>{t('catalog.colYear')}</span>
+        <span data-testid="catalog-col-country">{t('catalog.colCountry')}</span>
         <span className="max-[720px]:hidden">{t('catalog.colDenomination')}</span>
         <span />
       </div>

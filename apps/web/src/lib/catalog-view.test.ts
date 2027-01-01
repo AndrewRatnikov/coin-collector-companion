@@ -3,6 +3,10 @@
  * Contract source: runs/run_20261011_105146/plan.md § Interface Contract → Module: catalog-view.ts (CREATE)
  *                   runs/run_20261123_220432/plan.md § Interface Contract → Function: catalogNoResultsProps
  * Covers criteria: #10, #11, #13, #14, #16 (from prd.md), and #3, #6 of run_20261123_220432
+ *                  and #13, #14 of run_20270101_162136 (full result titles)
+ *
+ * run_20270101_162136: getCatalogRowText returns { title, subtitle } (no yearLabel), so its block
+ * is rewritten. The other blocks are unchanged.
  *
  * CONTRACT_GAP: none.
  */
@@ -321,50 +325,165 @@ describe('getPaginationItems (criterion #14)', () => {
   });
 });
 
-describe('getCatalogRowText (criterion #13)', () => {
-  it('plain coin: title is the denomination, no subtitle, bare year', () => {
-    expect(
-      getCatalogRowText({ year: 1992, mintMark: '', variety: '', denomination: '25 Kopiyok' }),
-    ).toEqual({ title: '25 Kopiyok', subtitle: '', yearLabel: '1992' });
+type RowCoin = Parameters<typeof getCatalogRowText>[0];
+
+function rowCoin(overrides: Partial<RowCoin>): RowCoin {
+  return {
+    year: 2000,
+    mintMark: '',
+    variety: '',
+    denomination: 'Cent',
+    name: 'Cent',
+    country: 'USA',
+    defaultSide: 'obverse',
+    ...overrides,
+  };
+}
+
+const morgan = { name: 'Morgan Dollar', denomination: 'Dollar' };
+const wheat = { name: 'Lincoln Wheat Cent', denomination: 'Cent' };
+const TOGETHER = 'We Are Strong. We Are Together';
+
+describe('getCatalogRowText: type names (run_20270101_162136 criteria #13, #14)', () => {
+  it.each<[Partial<RowCoin>, string]>([
+    [{ ...morgan, year: 1878, mintMark: 'CC' }, '1878-CC Morgan Dollar'],
+    [{ ...morgan, year: 1879 }, '1879 Morgan Dollar'],
+    [{ ...wheat, year: 1909, mintMark: 'S', variety: 'VDB' }, '1909-S VDB Lincoln Wheat Cent'],
+    [{ ...wheat, year: 1955, variety: 'Doubled Die' }, '1955 Doubled Die Lincoln Wheat Cent'],
+    [{ ...wheat, year: 1941, mintMark: 'D' }, '1941-D Lincoln Wheat Cent'],
+  ])('%o is titled "%s" with no second line', (coin, title) => {
+    expect(getCatalogRowText(rowCoin(coin))).toEqual({ title, subtitle: '' });
   });
 
-  it('series variety: title is the part after ": ", subtitle is the series', () => {
-    expect(
-      getCatalogRowText({
-        year: 2025,
-        mintMark: '',
-        variety: 'We Are Strong. We Are Together: Donetsk Oblast',
+  it.each(['Morgan', 'morgan', 'Dollar Morgan'])(
+    'leaves out the variety "%s", whose words are all in the name, also from the second line',
+    (variety) => {
+      expect(getCatalogRowText(rowCoin({ ...morgan, year: 1921, variety }))).toEqual({
+        title: '1921 Morgan Dollar',
+        subtitle: '',
+      });
+    },
+  );
+
+  it('drops the repeated "Peace" of the 1921 Peace Dollar', () => {
+    const coin = rowCoin({ name: 'Peace Dollar', denomination: 'Dollar', year: 1921, variety: 'Peace' });
+
+    expect(getCatalogRowText(coin)).toEqual({ title: '1921 Peace Dollar', subtitle: '' });
+  });
+
+  it('keeps a variety with a word the name does not have', () => {
+    expect(getCatalogRowText(rowCoin({ ...morgan, year: 1921, variety: 'Morgan Proof' })).title).toBe(
+      '1921 Morgan Proof Morgan Dollar',
+    );
+  });
+
+  it('compares whole words: a variety that is only part of a word in the name is kept', () => {
+    expect(getCatalogRowText(rowCoin({ ...wheat, year: 1909, variety: 'Linc' })).title).toBe(
+      '1909 Linc Lincoln Wheat Cent',
+    );
+  });
+
+  it('puts only the design of "Series: Design" in the title and the series on the second line', () => {
+    const coin = rowCoin({
+      name: 'Presidential Dollars',
+      denomination: 'Dollar',
+      year: 2007,
+      mintMark: 'P',
+      variety: 'Presidential Series: John Adams',
+    });
+
+    expect(getCatalogRowText(coin)).toEqual({
+      title: '2007-P John Adams Presidential Dollars',
+      subtitle: 'Presidential Series',
+    });
+  });
+
+  it('keeps the series when the design only repeats the name', () => {
+    const coin = rowCoin({ ...morgan, year: 1921, variety: 'Last Year: Morgan' });
+
+    expect(getCatalogRowText(coin)).toEqual({ title: '1921 Morgan Dollar', subtitle: 'Last Year' });
+  });
+
+  it('writes the year once when the name already has it', () => {
+    const coin = rowCoin({ name: '1972 Eisenhower Dollars', denomination: 'Dollar', year: 1972, mintMark: 'D' });
+
+    expect(getCatalogRowText(coin).title).toBe('1972-D Eisenhower Dollars');
+  });
+
+  it('a name that says more than country and denomination is a type name', () => {
+    const coin = rowCoin({
+      name: 'Ukraine Independence 10 Hryvnias',
+      denomination: '10 Hryvnias',
+      country: 'Ukraine',
+      year: 2021,
+    });
+
+    expect(getCatalogRowText(coin).title).toBe('2021 Ukraine Independence 10 Hryvnias');
+  });
+});
+
+describe('getCatalogRowText: design series (run_20270101_162136 criteria #13, #14)', () => {
+  const design = (overrides: Partial<RowCoin>) =>
+    getCatalogRowText(
+      rowCoin({
+        name: 'Circulation Commemorative',
         denomination: '10 Hryvnias',
+        country: 'Ukraine',
+        defaultSide: 'reverse',
+        ...overrides,
       }),
-    ).toEqual({ title: 'Donetsk Oblast', subtitle: 'We Are Strong. We Are Together', yearLabel: '2025' });
-  });
+    );
 
-  it('single-part variety with a mint mark: title is the variety, year label has the mint mark', () => {
-    expect(getCatalogRowText({ year: 1909, mintMark: 'S', variety: 'VDB', denomination: 'Cent' })).toEqual({
-      title: 'VDB',
-      subtitle: '',
-      yearLabel: '1909 S',
+  it('titles a reverse-side coin by design and year, with the series on the second line', () => {
+    expect(design({ year: 2025, variety: `${TOGETHER}: Donetsk Oblast` })).toEqual({
+      title: 'Donetsk Oblast, 2025',
+      subtitle: TOGETHER,
     });
   });
 
-  it('no variety but a mint mark: title is the denomination', () => {
-    expect(getCatalogRowText({ year: 1999, mintMark: 'D', variety: '', denomination: 'Cent' })).toEqual({
-      title: 'Cent',
+  it('adds the mint mark to the year and shows no type name', () => {
+    expect(design({ name: '50 State Quarters', year: 1999, mintMark: 'P', variety: 'Delaware' })).toEqual({
+      title: 'Delaware, 1999-P',
       subtitle: '',
-      yearLabel: '1999 D',
     });
   });
 
-  it('a whitespace-only variety counts as no variety', () => {
-    expect(getCatalogRowText({ year: 1950, mintMark: '', variety: '   ', denomination: '5 Cents' }).title).toBe(
-      '5 Cents',
-    );
+  it('uses the type rule for the same coin when it shows its obverse', () => {
+    const coin = design({ name: '50 State Quarters', year: 1999, variety: 'Delaware', defaultSide: 'obverse' });
+
+    expect(coin.title).toBe('1999 Delaware 50 State Quarters');
   });
 
-  it('never repeats the year in the title for a plain coin', () => {
-    expect(getCatalogRowText({ year: 1992, mintMark: '', variety: '', denomination: '25 Kopiyok' }).title).not.toContain(
-      '1992',
-    );
+  it('uses the type rule for a reverse-side coin with no variety', () => {
+    const coin = design({ ...wheat, country: 'USA', year: 1909, variety: '' });
+
+    expect(coin.title).toBe('1909 Lincoln Wheat Cent');
+  });
+
+  it.each([
+    ['UEFA Euro Final Tournament 2012', 2012, 'UEFA Euro Final Tournament, 2012'],
+    ['Olympic Games, 2018', 2018, 'Olympic Games, 2018'],
+    ['Victory Anniversary (1945)', 1945, 'Victory Anniversary, 1945'],
+    ['Battle of 1918', 2018, 'Battle of 1918, 2018'],
+    ['Model 19450', 1945, 'Model 19450, 1945'],
+  ])('writes the year once for the design "%s" of %i', (variety, year, title) => {
+    expect(design({ variety, year }).title).toBe(title);
+  });
+});
+
+describe('getCatalogRowText: other coins (run_20270101_162136 criteria #13, #14)', () => {
+  it.each<[Partial<RowCoin>, string, string]>([
+    [{ name: '10 Hryvnias', denomination: '10 Hryvnias', country: 'Ukraine', year: 2021 }, '10 Hryvnias, 2021', ''],
+    [
+      { name: 'Ukraine 10 Kopiyok', denomination: '10 Kopiyok', country: 'Ukraine', year: 2014, variety: 'Brass-plated steel' },
+      '10 Kopiyok, 2014',
+      'Brass-plated steel',
+    ],
+    [{ name: 'USA Cent', year: 1999, mintMark: 'D' }, 'Cent, 1999-D', ''],
+    [{ year: 1950, variety: '   ' }, 'Cent, 1950', ''],
+    [{ year: 1983, variety: 'Alloy: Copper' }, 'Cent, 1983', 'Alloy: Copper'],
+  ])('%o is titled "%s" with second line "%s"', (coin, title, subtitle) => {
+    expect(getCatalogRowText(rowCoin(coin))).toEqual({ title, subtitle });
   });
 });
 

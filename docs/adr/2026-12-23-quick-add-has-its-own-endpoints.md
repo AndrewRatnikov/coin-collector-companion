@@ -1,6 +1,6 @@
 # Quick add searches, lists coin types and adds copies through its own endpoints, leaving `GET /catalog` and `PATCH /collection` unchanged
 
-- **Status:** Accepted
+- **Status:** Superseded by [2027-01-01-catalog-and-quick-add-share-one-coin-search](2027-01-01-catalog-and-quick-add-share-one-coin-search.md) in part: the search matching rules; the separate endpoints stand
 - **Date:** 2026-12-23
 - **Source:** orchestrator run `run_20261223_071218` (Quick add; the task asked for this record, and `docs/design/2026-12-22_fast-coin-entry.md` sets the rules)
 - **Code:** `apps/api/src/quick-add/quick-add.controller.ts`, `apps/api/src/quick-add/quick-add.service.ts`, `apps/api/src/quick-add/quick-add-search.ts`, `apps/api/src/collection/collection-additions.controller.ts`, `apps/api/src/collection/collection-additions.service.ts`, `packages/shared/src/index.ts`

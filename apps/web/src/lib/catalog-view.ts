@@ -8,9 +8,9 @@ import {
   type CatalogListItem,
   type CatalogSort,
   type PaginatedResponse,
+  splitCoinVariety,
 } from '@coin-collector/shared';
 import type { CatalogFilters } from '@/lib/catalog-api';
-import { splitVariety } from '@/lib/album-layout';
 import type { AnalyticsEvents } from '@/lib/analytics';
 
 export const CATALOG_PAGE_SIZE = 20;
@@ -233,21 +233,76 @@ export function getPaginationItems(current: number, totalPages: number): Paginat
 export interface CatalogRowText {
   title: string;
   subtitle: string;
-  yearLabel: string;
+}
+
+// Whole word: bounded by the string edge or a character that is not a letter or digit (the same
+// test getCoinName uses in packages/shared).
+function wholeWordPattern(part: string): RegExp {
+  const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'giu');
+}
+
+function removeWholeWord(text: string, part: string): string {
+  return part === '' ? text : text.replace(wholeWordPattern(part), ' ');
+}
+
+function containsWholeWord(text: string, part: string): boolean {
+  return part !== '' && wholeWordPattern(part).test(text);
+}
+
+/** The text without the year as a whole word, and without the empty brackets and commas it leaves. */
+function stripYear(text: string, year: string): string {
+  return removeWholeWord(text, year)
+    .replace(/\(\s*\)|\[\s*\]/g, ' ')
+    .replace(/\s+,/g, ',')
+    .replace(/,(?:\s*,)+/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^,\s*|\s*,$/g, '')
+    .trim();
+}
+
+/** True when every word of `design` is a whole word of `name`, ignoring case. */
+function isRepeatOf(design: string, name: string): boolean {
+  const words = design.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '');
+  return words.length > 0 && words.every((word) => containsWholeWord(name, word));
 }
 
 /**
- * Row text for the catalog list. A coin with a variety is titled by the variety's design part
- * (the series prefix becomes the subtitle); a plain coin is titled by its denomination, so the
- * year is never repeated in the title.
+ * Row text for the catalog list, with the year (and mint mark) in the title, written once:
+ * - a design-series coin (shown reverse first) is "Design, 1999-P", its series on the second line;
+ * - a coin whose name says more than country and denomination is "1878-CC Morgan Dollar", with the
+ *   variety's design after the year unless its words are all in the name already;
+ * - any other coin is "10 Hryvnias, 2021", its variety on the second line.
+ * Catalog-only: getCoinName and album cards keep their own titles.
  */
 export function getCatalogRowText(
-  coin: Pick<CatalogCoin, 'year' | 'mintMark' | 'variety' | 'denomination'>,
+  coin: Pick<
+    CatalogCoin,
+    'year' | 'mintMark' | 'variety' | 'denomination' | 'name' | 'country' | 'defaultSide'
+  >,
 ): CatalogRowText {
-  const { eyebrow, title } = splitVariety(coin.variety);
-  return {
-    title: coin.variety.trim() === '' ? coin.denomination : title,
-    subtitle: eyebrow,
-    yearLabel: coin.mintMark === '' ? String(coin.year) : `${coin.year} ${coin.mintMark}`,
-  };
+  const year = String(coin.year);
+  const mintMark = (coin.mintMark ?? '').trim();
+  const variety = (coin.variety ?? '').trim();
+  const denomination = (coin.denomination ?? '').trim();
+  const name = (coin.name ?? '').trim();
+  const country = (coin.country ?? '').trim();
+  const notation = mintMark === '' ? year : `${year}-${mintMark}`;
+  const { series, design } = splitCoinVariety(variety);
+
+  if (coin.defaultSide === 'reverse' && variety !== '') {
+    return { title: `${stripYear(design, year)}, ${notation}`, subtitle: series };
+  }
+
+  const remainder = removeWholeWord(removeWholeWord(name, country), denomination);
+  if (/[\p{L}\p{N}]/u.test(remainder)) {
+    const varietyPart = isRepeatOf(design, name) ? '' : stripYear(design, year);
+    return {
+      title: [notation, varietyPart, stripYear(name, year)].filter(Boolean).join(' '),
+      subtitle: series,
+    };
+  }
+
+  return { title: `${denomination}, ${notation}`, subtitle: variety };
 }

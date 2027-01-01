@@ -1,6 +1,6 @@
 # Quick add search ignores case and accents with a letter map in SQL, without the `unaccent` extension
 
-- **Status:** Accepted
+- **Status:** Superseded by [2027-01-01-catalog-and-quick-add-share-one-coin-search](2027-01-01-catalog-and-quick-add-share-one-coin-search.md) in part: where the search code lives and its TypeScript twin; the letter map in SQL stands
 - **Date:** 2026-12-23
 - **Source:** orchestrator run `run_20261223_071218` (Quick add; the PRD's open question on ignoring accents without a database change)
 - **Code:** `apps/api/src/quick-add/quick-add-search.ts`, `apps/api/src/quick-add/quick-add.service.ts`

@@ -29,8 +29,8 @@
  * documented in the Interface Contract are exercised the same way Nest's ValidationPipe would
  * produce them — no name/shape is invented beyond what plan.md's DTO field list already specifies.
  *
- * The P2002 backstop test constructs a real Prisma.PrismaClientKnownRequestError from
- * @prisma/client (same pattern already established in collection.service.spec.ts's
+ * The P2002 backstop test constructs a real PrismaClientKnownRequestError from
+ * @prisma/client/runtime/client (same pattern already established in collection.service.spec.ts's
  * makeP2003Error) rather than a shape-alike plain object, so the
  * `err instanceof Prisma.PrismaClientKnownRequestError` check in the implementation is
  * exercised faithfully.
@@ -61,13 +61,18 @@
  *
  * run_20261211_063437: SUBMITTED_COIN_SELECT also carries submissionSource (the one exact
  * expectation changes on purpose) and CATALOG_COIN_SELECT must not.
+ *
+ * run_20270101_162136: `name` is no longer a Prisma substring filter. The shared matcher finds the
+ * matching ids with prisma.$queryRaw and they go into `where.id`. The old substring test is replaced
+ * and the describe block "findAll — name search" is added.
  */
 
 import { PublicCacheService } from '../public-cache/public-cache.service';
 import { publicCacheForTests } from '../public-cache/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Prisma } from '../generated/prisma/client';
+// The generated client's Prisma.PrismaClientKnownRequestError is this same class, re-exported.
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { CATALOG_COIN_SELECT, CatalogService, SUBMITTED_COIN_SELECT } from './catalog.service';
 import { FindCatalogQueryDto } from './dto/find-catalog-query.dto';
 import { CreateCoinDto } from './dto/create-coin.dto';
@@ -89,8 +94,8 @@ function makeCreateDto(overrides: Partial<CreateCoinDto> = {}): CreateCoinDto {
   });
 }
 
-function makeP2002Error(): Prisma.PrismaClientKnownRequestError {
-  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+function makeP2002Error(): PrismaClientKnownRequestError {
+  return new PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
     clientVersion: '6.19.3',
   });
@@ -111,7 +116,18 @@ describe('CatalogService', () => {
     };
     ownership: { findMany: jest.Mock };
     userSetCoin: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
   };
+
+  /** Every value bound by the raw query, whether it was passed as a Prisma.Sql or as a tagged template. */
+  function rawQueryValues(): unknown[] {
+    const [first, ...rest] = mockPrismaService.$queryRaw.mock.calls[0] as unknown[];
+    const flatten = (value: unknown): unknown[] =>
+      typeof value === 'object' && value !== null && 'values' in value
+        ? (value as { values: unknown[] }).values.flatMap(flatten)
+        : [value];
+    return Array.isArray(first) ? rest.flatMap(flatten) : flatten(first);
+  }
 
   beforeEach(async () => {
     mockPrismaService = {
@@ -124,6 +140,7 @@ describe('CatalogService', () => {
       },
       ownership: { findMany: jest.fn().mockResolvedValue([]) },
       userSetCoin: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -200,11 +217,14 @@ describe('CatalogService', () => {
       expect(where.denomination).toEqual({ equals: 'Cent', mode: 'insensitive' });
     });
 
-    it('applies a case-insensitive substring match on name (criterion #4)', async () => {
+    it('filters a name search by the ids the shared matcher found, not by a substring of name', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'coin-a' }, { id: 'coin-b' }]);
+
       await service.findAll(makeQuery({ name: 'lincoln' }));
 
       const { where } = mockPrismaService.coin.findMany.mock.calls[0][0];
-      expect(where.name).toEqual({ contains: 'lincoln', mode: 'insensitive' });
+      expect(where.id).toEqual({ in: ['coin-a', 'coin-b'] });
+      expect(where.name).toBeUndefined();
     });
 
     it('applies only yearMin when yearMax is absent (criterion #5)', async () => {
@@ -242,6 +262,101 @@ describe('CatalogService', () => {
       expect(where.country).toBeUndefined();
       expect(where.denomination).toBeUndefined();
       expect(where.name).toBeUndefined();
+    });
+  });
+
+  describe('findAll — name search (run_20270101_162136 criteria #1, #7, #8, #9)', () => {
+    const where = () => mockPrismaService.coin.findMany.mock.calls[0][0].where;
+
+    it('runs the matcher once, before the coin queries, with the parsed search bound', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'coin-a' }]);
+
+      await service.findAll(makeQuery({ name: '  1909-S wheat pennies ' }));
+
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPrismaService.coin.findMany.mock.invocationCallOrder[0],
+      );
+      expect(rawQueryValues()).toEqual(expect.arrayContaining([1909, 'S', '% wheat%', '% cent%']));
+    });
+
+    it('puts a different result of the matcher into both findMany and count', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'coin-z' }]);
+
+      await service.findAll(makeQuery({ name: 'morgan' }));
+
+      expect(where().id).toEqual({ in: ['coin-z'] });
+      expect(mockPrismaService.coin.count.mock.calls[0][0].where).toEqual(where());
+    });
+
+    it('keeps the other filters beside the ids', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'coin-a' }]);
+
+      await service.findAll(
+        makeQuery({
+          name: 'wheat',
+          country: 'USA',
+          denomination: 'Cent',
+          yearMin: 1909,
+          yearMax: 1958,
+          keyDateOnly: true,
+          hideOwned: true,
+        }),
+        SUBMITTER_USER_ID,
+      );
+
+      expect(where()).toEqual({
+        status: 'approved',
+        country: { equals: 'USA', mode: 'insensitive' },
+        denomination: { equals: 'Cent', mode: 'insensitive' },
+        year: { gte: 1909, lte: 1958 },
+        isKeyDate: true,
+        ownerships: { none: { userId: SUBMITTER_USER_ID } },
+        id: { in: ['coin-a'] },
+      });
+    });
+
+    it('keeps the submitter filter and select on a submittedByMe search', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'pending-1' }]);
+
+      await service.findAll(makeQuery({ name: 'steel', submittedByMe: true }), SUBMITTER_USER_ID);
+
+      expect(where()).toEqual({ submittedByUserId: SUBMITTER_USER_ID, id: { in: ['pending-1'] } });
+      expect(mockPrismaService.coin.findMany.mock.calls[0][0].select).toEqual(SUBMITTED_COIN_SELECT);
+    });
+
+    it.each(['Одеса', '...', '1909 1910', 'S S'])(
+      'answers "%s" with an empty page and runs no query',
+      async (name) => {
+        const result = await service.findAll(makeQuery({ name, page: 3, limit: 500 }), SUBMITTER_USER_ID);
+
+        expect(result).toEqual({ items: [], page: 3, limit: 100, total: 0 });
+        expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+        expect(mockPrismaService.coin.findMany).not.toHaveBeenCalled();
+        expect(mockPrismaService.coin.count).not.toHaveBeenCalled();
+        expect(mockPrismaService.ownership.findMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([undefined, '', '   '])('applies no search for the name %j', async (name) => {
+      await service.findAll(makeQuery({ name }));
+
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+      expect(where()).toEqual({ status: 'approved' });
+    });
+
+    it('serves a repeated anonymous search from the public cache', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'coin-a' }]);
+      const cached = new CatalogService(
+        mockPrismaService as unknown as PrismaService,
+        publicCacheForTests(mockPrismaService, { enabled: true }),
+      );
+
+      await cached.findAll(makeQuery({ name: 'wheat' }), undefined, true);
+      await cached.findAll(makeQuery({ name: 'wheat' }), undefined, true);
+
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.coin.findMany).toHaveBeenCalledTimes(1);
     });
   });
 
