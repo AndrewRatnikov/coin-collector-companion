@@ -14,6 +14,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PublicCacheService } from '../public-cache/public-cache.service';
 import { FindCatalogQueryDto } from './dto/find-catalog-query.dto';
 import { CreateCoinDto } from './dto/create-coin.dto';
+import {
+  type ParsedCoinSearch,
+  coinSearchWhere,
+  matchesNothing,
+  parseCoinSearch,
+} from './coin-search';
 
 const MAX_LIMIT = 100;
 
@@ -146,11 +152,19 @@ export class CatalogService {
     const limit = Math.min(query.limit, MAX_LIMIT);
     const ownSubmissions = Boolean(query.submittedByMe && userId);
 
+    // The shared coin search (the same as quick add's). A blank name is no search; a name with
+    // nothing that can match (only Cyrillic or punctuation, two years) is an empty page.
+    const text = query.name?.trim() ?? '';
+    const search = text === '' ? null : parseCoinSearch(text);
+    if (search && matchesNothing(search)) {
+      return { items: [], page, limit, total: 0 };
+    }
+    const ids = search ? await this.matchingCoinIds(search) : null;
+
     const where: Prisma.CoinWhereInput = {
       ...(ownSubmissions ? { submittedByUserId: userId } : { status: 'approved' }),
       ...(query.country ? { country: { equals: query.country, mode: 'insensitive' as const } } : {}),
       ...denominationClause(normaliseDenominations(query.denomination)),
-      ...(query.name ? { name: { contains: query.name, mode: 'insensitive' as const } } : {}),
       ...(query.yearMin !== undefined || query.yearMax !== undefined
         ? {
             year: {
@@ -162,6 +176,7 @@ export class CatalogService {
       ...(query.keyDateOnly === true ? { isKeyDate: true } : {}),
       // Like submittedByMe, only honoured for an authenticated caller.
       ...(query.hideOwned === true && userId ? { ownerships: { none: { userId } } } : {}),
+      ...(ids ? { id: { in: ids } } : {}),
     };
 
     const listArgs = {
@@ -185,6 +200,17 @@ export class CatalogService {
     }
 
     return { items: await this.addViewerFields(items, userId), page, limit, total };
+  }
+
+  /**
+   * Ids of every coin the search matches, whatever its status: the Prisma `where` still applies
+   * the status or owner filter. Only `id` is read, so no other column can leak.
+   */
+  private async matchingCoinIds(search: ParsedCoinSearch): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(
+      Prisma.sql`SELECT "id" FROM "Coin" WHERE ${coinSearchWhere(search)}`,
+    );
+    return rows.map((row) => row.id);
   }
 
   // Signed-in only: `owned` and `inSetsCount` for every item of the page, from two batched
