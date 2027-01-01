@@ -31,7 +31,7 @@ export function SiteFooter() {
             {t('footer.privacy')}
           </Link>
         </nav>
-        <p className="text-xs text-[var(--color-neutral-600)]">
+        <p data-testid="site-footer-attribution" className="text-xs text-[var(--color-neutral-700)]">
           {t('footer.attributionPrefix')}{' '}
           <a
             href="https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content"

@@ -38,7 +38,7 @@ export function LanguageSwitcher() {
             className={
               pressed
                 ? 'bg-[var(--color-text)] px-2.5 text-[var(--color-bg)]'
-                : 'bg-transparent px-2.5 text-[var(--color-neutral-600)] transition-colors hover:text-[var(--color-text)]'
+                : 'bg-transparent px-2.5 text-[var(--color-neutral-700)] transition-colors hover:text-[var(--color-text)]'
             }
           >
             {option.text}

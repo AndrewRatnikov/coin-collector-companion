@@ -7,6 +7,7 @@ const account: Record<keyof typeof enAccount, string> = {
   'login.title': 'Iniciar sesión',
   'login.submit': 'Iniciar sesión',
   'login.forgotPasswordLink': '¿Olvidaste tu contraseña?',
+  'login.signupLink': '¿Primera vez aquí? Crea una cuenta',
   'login.passwordResetNotice': 'Tu contraseña se restableció. Inicia sesión con tu nueva contraseña.',
   'login.googleErrorCancelled': 'Se canceló el inicio de sesión con Google. Puedes intentarlo de nuevo o iniciar sesión con tu correo.',
   'login.googleErrorState': 'Tu inicio de sesión con Google caducó o se inició en otra ventana. Inténtalo de nuevo.',
@@ -39,6 +40,9 @@ const account: Record<keyof typeof enAccount, string> = {
   'signup.confirmPasswordLabel': 'Confirmar contraseña',
   'signup.passwordsDoNotMatch': 'Las contraseñas no coinciden',
   'signup.submit': 'Registrarse',
+  'signup.logInLink': '¿Ya tienes una cuenta? Inicia sesión',
+  'signup.passwordHint': 'Al menos 8 caracteres',
+  'signup.passwordTooShort': 'Usa al menos 8 caracteres.',
 
   // settings
   'settings.title': 'Configuración',

@@ -4,9 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { DEFAULT_RETURN_TO } from '@coin-collector/shared';
 import { FormField } from '@/components/auth/form-field';
 import { GoogleSignInLink } from '@/components/auth/google-sign-in-link';
+import { ACCENT_BUTTON_CLASS, AUTH_LINK_CLASS } from '@/components/ui/button-styles';
 import { login } from '@/lib/auth-api';
+import { readReturnTo, signupHref } from '@/lib/auth-flow';
 import { ApiError } from '@/lib/api-client';
 import { fieldErrorsFrom } from '@/lib/form-errors';
 import { googleErrorMessageKey } from '@/lib/google-sign-in';
@@ -14,6 +17,9 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { MessageKey } from '@/lib/i18n/locales/en';
 
 const FIELDS = ['email', 'password'];
+
+// The accent button stretched to the form's width.
+const SUBMIT_CLASS = ACCENT_BUTTON_CLASS.replace('w-fit', 'w-full');
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,16 +30,19 @@ export default function LoginPage() {
   const [formError, setFormError] = useState('');
   const [showResetNotice, setShowResetNotice] = useState(false);
   const [googleErrorKey, setGoogleErrorKey] = useState<MessageKey | null>(null);
+  const [returnTo, setReturnTo] = useState<string>(DEFAULT_RETURN_TO);
 
   // /reset-password sends users here with ?reset=success, and GET /auth/google/callback with
   // ?error=<code>. Read in an effect (not useSearchParams) so the page needs no Suspense
   // boundary and server/client markup match. The code is mapped to a fixed message, never echoed.
+  // ?returnTo= is read the same way and always passes through sanitizeReturnTo.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('reset') === 'success') {
       setShowResetNotice(true);
     }
     setGoogleErrorKey(googleErrorMessageKey(params.get('error')));
+    setReturnTo(readReturnTo(window.location.search));
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -43,7 +52,7 @@ export default function LoginPage() {
 
     try {
       await login({ email, password });
-      router.push('/dashboard');
+      router.push(returnTo);
     } catch (error) {
       if (error instanceof ApiError) {
         // Only a 400 (Nest's ValidationPipe) actually carries an array of class-validator's
@@ -122,13 +131,19 @@ export default function LoginPage() {
         <button
           type="submit"
           data-testid="login-submit"
-          className="w-full rounded-[2px] bg-[var(--color-accent)] px-[26px] py-[13px] text-[12px] font-medium uppercase tracking-[0.1em] text-[var(--color-bg)] hover:bg-[color-mix(in_srgb,var(--color-accent)_86%,#000)]"
+          className={SUBMIT_CLASS}
         >
           {t('login.submit')}
         </button>
       </form>
 
-      <GoogleSignInLink returnTo="/dashboard" />
+      <p className="text-center text-sm">
+        <Link data-testid="login-signup-link" href={signupHref(returnTo)} className={AUTH_LINK_CLASS}>
+          {t('login.signupLink')}
+        </Link>
+      </p>
+
+      <GoogleSignInLink returnTo={returnTo} />
     </main>
   );
 }

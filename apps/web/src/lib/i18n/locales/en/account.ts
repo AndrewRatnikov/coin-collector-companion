@@ -5,6 +5,7 @@ const account = {
   'login.title': 'Log in',
   'login.submit': 'Log in',
   'login.forgotPasswordLink': 'Forgot password?',
+  'login.signupLink': 'New here? Create an account',
   'login.passwordResetNotice': 'Your password was reset. Log in with your new password.',
   'login.googleErrorCancelled': 'Google sign-in was cancelled. You can try again or log in with your email.',
   'login.googleErrorState': 'Your Google sign-in expired or was started in another window. Please try again.',
@@ -37,6 +38,9 @@ const account = {
   'signup.confirmPasswordLabel': 'Confirm password',
   'signup.passwordsDoNotMatch': 'Passwords do not match',
   'signup.submit': 'Sign up',
+  'signup.logInLink': 'Already have an account? Log in',
+  'signup.passwordHint': 'At least 8 characters',
+  'signup.passwordTooShort': 'Use at least 8 characters.',
 
   // settings
   'settings.title': 'Settings',
