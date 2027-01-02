@@ -1,5 +1,6 @@
-import type { CanonicalSetCoinItem, GapSlot } from '@coin-collector/shared';
+import type { CanonicalSetCoinItem, GapSlot, SharedCoinStatus, SharedSetProgress } from '@coin-collector/shared';
 import { buildWantGroups, type WantGroup } from '@/lib/missing-list';
+import type { YearGroup } from '@/lib/set-page';
 
 /** A checklist's or a public set's coin item; CanonicalSetCoinItem and UserSetCoinItem have this shape. */
 export type SetDetailCoin = Pick<CanonicalSetCoinItem, 'id' | 'position' | 'coin'>;
@@ -21,6 +22,24 @@ export function buildDetailSlots(
     const owned = viewer?.owned === true;
     return { id, position, coin, owned, grade: owned ? (viewer?.grade ?? null) : null };
   });
+}
+
+/** The set owner's status of each coin, by coin id. */
+export function ownerStatusMap(progress: SharedSetProgress): ReadonlyMap<string, SharedCoinStatus> {
+  return new Map(progress.coins.map(({ coinId, status }) => [coinId, status]));
+}
+
+/**
+ * "Missing only": keeps the cards of coins the set's owner is missing and drops years left empty.
+ * Each group's counts stay as they are.
+ */
+export function keepOwnerMissing(
+  groups: readonly YearGroup[],
+  statuses: ReadonlyMap<string, SharedCoinStatus>,
+): YearGroup[] {
+  return groups
+    .map((group) => ({ ...group, slots: group.slots.filter((slot) => statuses.get(slot.coin.id) === 'missing') }))
+    .filter((group) => group.slots.length > 0);
 }
 
 /** Every coin, sorted by year then position, through buildWantGroups (no grade, no target). */

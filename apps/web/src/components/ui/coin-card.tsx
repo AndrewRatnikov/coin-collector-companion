@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade } from '@coin-collector/shared';
+import { formatCoinLabel, getCoinName, type CatalogCoin, type CoinGrade, type SharedCoinStatus } from '@coin-collector/shared';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Badge } from '@/components/ui/badge';
 import { CollectorOnlyBadge } from '@/components/ui/collector-only-badge';
@@ -54,6 +54,8 @@ export interface CoinCardProps {
   hasNote?: boolean;
   /** The API left this coin out of the set's numbers: muted, with a "Collector only" pill. Ignored for visitors. */
   notCounted?: boolean;
+  /** What the set's owner shares about this coin; a line under the card's own status, for visitors too. */
+  ownerStatus?: SharedCoinStatus;
 }
 
 export type CoinCardDensity = 'default' | 'compact';
@@ -82,6 +84,43 @@ function ReadOnlyCheck({ owned, compact }: { owned: boolean; compact: boolean })
       <span className={`flex items-center justify-center rounded-full ${compact ? 'size-6' : 'size-8'} ${face}`}>
         <TickIcon className={compact ? 'size-3' : 'size-4'} />
       </span>
+    </span>
+  );
+}
+
+const OWNER_STATUS_KEYS = {
+  owned: 'ui.coin.ownerOwned',
+  missing: 'ui.coin.ownerMissing',
+  notCounted: 'ui.coin.ownerNotCounted',
+} as const;
+
+// A tick, an empty dashed ring, a dash: told apart by shape, not only by color.
+const OWNER_STATUS_ICONS = {
+  owned: <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />,
+  missing: <circle cx="8" cy="8" r="5.25" strokeDasharray="2.75 2.75" />,
+  notCounted: <path d="M4 8h8" strokeLinecap="round" />,
+} as const;
+
+/** The set owner's mark, in words. It never changes the card's own look, which is the viewer's. */
+function OwnerStatusLine({ status, compact }: { status: SharedCoinStatus; compact: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-testid="coin-card-owner-status"
+      data-owner-status={status}
+      className={`mt-1 flex items-start gap-1 text-neutral-800 ${compact ? 'text-[11px]' : 'text-xs'}`}
+    >
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        aria-hidden="true"
+        className="mt-px size-3.5 flex-none"
+      >
+        {OWNER_STATUS_ICONS[status]}
+      </svg>
+      <span className="min-w-0">{t(OWNER_STATUS_KEYS[status])}</span>
     </span>
   );
 }
@@ -115,6 +154,7 @@ export function CoinCard({
   copies = 1,
   hasNote = false,
   notCounted = false,
+  ownerStatus,
 }: CoinCardProps) {
   const { t } = useTranslation();
   // Uncontrolled fallback for standalone cards; a page passes swapped and onSwap instead.
@@ -298,6 +338,7 @@ export function CoinCard({
             )}
           </div>
         )}
+        {ownerStatus && <OwnerStatusLine status={ownerStatus} compact={compact} />}
         {compact && coin.isKeyDate && (
           <span className="mt-1 flex">
             <Badge variant="key-date" size="small" />
