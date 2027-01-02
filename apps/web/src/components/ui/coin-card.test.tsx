@@ -16,6 +16,8 @@
  * card shows `coin-card-copies` then `coin-card-note` in the well, also in select mode. A new block at the end covers
  * them; all earlier tests are unchanged.
  *
+ * run_20270102_091853: the key date badge wrapper (coin-card-key-date) and the `seriesLine` prop.
+ *
  * CONTRACT_GAPS: none
  */
 
@@ -23,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { NO_COIN_PHOTOS, type CatalogCoin } from '@coin-collector/shared';
 import { CoinCard, type CoinCardProps } from '@/components/ui/coin-card';
+import en from '@/lib/i18n/locales/en';
 
 const BASE: CatalogCoin = {
   id: 'coin-donetsk',
@@ -785,5 +788,75 @@ describe('CoinCard: copies and note mark (run_20261212_220243, criterion 17)', (
     expect(screen.getByTestId('coin-card-copies').className).toContain('pointer-events-none');
     expect(screen.getByTestId('coin-card-note').className).toContain('pointer-events-none');
     expect(screen.getByTestId('coin-card-link')).toBeInTheDocument();
+  });
+});
+
+describe('CoinCard: the key date badge sits above the coin (run_20270102_091853)', () => {
+  it('wraps the badge in a layer above the discs that takes no clicks', () => {
+    renderCard({ coin: KEY_COIN });
+
+    const wrapper = within(screen.getByTestId('coin-card-well')).getByTestId('coin-card-key-date');
+    expect(wrapper).toHaveClass('pointer-events-none', 'z-[3]');
+    const badge = within(wrapper).getByTestId('badge');
+    expect(badge).toHaveAttribute('data-variant', 'key-date');
+    expect(badge).toHaveClass('whitespace-normal');
+    expect(badge).not.toHaveClass('whitespace-nowrap');
+  });
+
+  it.each([
+    ['a coin that is not a key date', { coin: PLAIN_COIN }],
+    ['a compact card', { coin: KEY_COIN, density: 'compact' as const }],
+  ])('has no badge layer on %s', (_label, props) => {
+    renderCard(props);
+
+    expect(screen.queryByTestId('coin-card-key-date')).not.toBeInTheDocument();
+  });
+
+  it('keeps the full-card select button over it in select mode', () => {
+    const { onSelect } = renderCard({ coin: KEY_COIN, selectMode: true });
+
+    expect(screen.getByTestId('coin-card-key-date')).toBeInTheDocument();
+    expect(screen.getByTestId('coin-card-select')).toHaveClass('z-[4]');
+    fireEvent.click(screen.getByTestId('coin-card-select'));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CoinCard: seriesLine (run_20270102_091853)', () => {
+  const album = { coin: KEY_COIN, titleOverride: '1909-S VDB', seriesLine: 'Lincoln Wheat Cent' };
+
+  it('shows the title with the series under it, in place of the eyebrow and subtitle', () => {
+    renderCard(album);
+
+    expect(screen.getByTestId('coin-card-title')).toHaveTextContent(/^1909-S VDB$/);
+    expect(screen.getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(screen.queryByTestId('coin-card-eyebrow')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-subtitle')).not.toBeInTheDocument();
+  });
+
+  it('names the link with the title and the series', () => {
+    const { unmount } = renderCard(album);
+    expect(screen.getByTestId('coin-card-link')).toHaveAccessibleName('1909-S VDB Lincoln Wheat Cent');
+    unmount();
+
+    renderCard({ coin: KEY_COIN, titleOverride: '1914-D', seriesLine: 'Lincoln Cent' });
+    expect(screen.getByTestId('coin-card-link')).toHaveAccessibleName('1914-D Lincoln Cent');
+  });
+
+  it('adds "Collector only" to the link name of a coin left out of the numbers', () => {
+    renderCard({ ...album, notCounted: true });
+
+    expect(screen.getByTestId('coin-card-link')).toHaveAccessibleName(
+      `1909-S VDB Lincoln Wheat Cent, ${en['ui.coin.collectorOnly']}`,
+    );
+  });
+
+  it('changes nothing without seriesLine', () => {
+    renderCard({ coin: KEY_COIN });
+
+    expect(screen.queryByTestId('coin-card-series')).not.toBeInTheDocument();
+    expect(screen.getByTestId('coin-card-eyebrow')).toBeInTheDocument();
+    expect(screen.getByTestId('coin-card-subtitle')).toBeInTheDocument();
+    expect(screen.getByTestId('coin-card-link')).not.toHaveAttribute('aria-label');
   });
 });

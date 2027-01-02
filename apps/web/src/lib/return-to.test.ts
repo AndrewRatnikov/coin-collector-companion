@@ -71,6 +71,20 @@ describe('sanitizeReturnTo', () => {
     expect(sanitizeReturnTo(overLimit)).toBe('/dashboard');
   });
 
+  it.each(['/.//evil.com', '/..//evil.com', '/%2e//evil.com', '/././/evil.com', '/a/..//evil.com'])(
+    'rejects %j, which a browser normalizes to a path starting with "//"',
+    (raw) => {
+      expect(sanitizeReturnTo(raw)).toBe('/dashboard');
+    },
+  );
+
+  it.each(['/sets/new?cloneFrom=canonical&cloneFromId=x#top', '/a/../b', '/./sets'])(
+    'returns %j exactly as passed, with its query, hash and dot segments',
+    (path) => {
+      expect(sanitizeReturnTo(path)).toBe(path);
+    },
+  );
+
   it('does not decode percent-encoded sequences, so an encoded double slash stays a normal path', () => {
     expect(sanitizeReturnTo('/%2F%2Fevil.com')).toBe('/%2F%2Fevil.com');
     expect(sanitizeReturnTo('/%5Cevil.com')).toBe('/%5Cevil.com');

@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { NO_COIN_PHOTOS, type CatalogCoin, type GapSlot } from '@coin-collector/shared';
-import { buildDetailSlots, buildPrintGroups, type SetDetailCoin } from '@/lib/set-detail-album';
+import { albumCardName, buildDetailSlots, buildPrintGroups, type SetDetailCoin } from '@/lib/set-detail-album';
 
 function coin(id: string, year: number, over: Partial<CatalogCoin> = {}): CatalogCoin {
   return {
@@ -114,6 +114,41 @@ describe('buildDetailSlots', () => {
 
     expect(coins).toEqual(COINS);
     expect(viewer).toEqual(VIEWER);
+  });
+});
+
+describe('albumCardName (run_20270102_091853)', () => {
+  it.each([
+    [{ year: 1910 }, '1910'],
+    [{ year: 1910, mintMark: 'S' }, '1910-S'],
+    [{ year: 1909, mintMark: 'S', variety: 'VDB' }, '1909-S VDB'],
+    [{ year: 1922, variety: 'No D' }, '1922 No D'],
+  ])('titles %j as "%s" with the coin name as the series', (over, title) => {
+    const { year, ...rest } = over as Partial<CatalogCoin> & { year: number };
+
+    expect(albumCardName(coin('c', year, rest))).toEqual({ title, series: 'Lincoln Wheat Cent' });
+  });
+
+  it('uses the denomination as the series when the name is blank', () => {
+    expect(albumCardName(coin('c', 1910, { name: '  ' }))).toEqual({ title: '1910', series: '1 Cent' });
+  });
+
+  it('is null for a design series coin, which is told apart by its design', () => {
+    const quarter = coin('c', 1999, {
+      name: '50 State Quarters',
+      denomination: 'Quarter',
+      variety: 'Delaware',
+      defaultSide: 'reverse',
+    });
+
+    expect(albumCardName(quarter)).toBeNull();
+  });
+
+  it('treats a coin with no defaultSide (older data) as obverse', () => {
+    const old: Partial<CatalogCoin> = coin('c', 1910);
+    delete old.defaultSide;
+
+    expect(albumCardName(old as CatalogCoin)).toEqual({ title: '1910', series: 'Lincoln Wheat Cent' });
   });
 });
 

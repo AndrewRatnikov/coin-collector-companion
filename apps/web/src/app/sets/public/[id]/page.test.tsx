@@ -188,10 +188,11 @@ describe('PublicSetDetailView', () => {
       });
       const items = within(screen.getByTestId('public-set-album')).getAllByTestId('set-album-item');
       expect(items).toHaveLength(2);
-      expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
-      expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[1]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
+      expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^1909-S$/);
+      expect(within(items[0]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^1958$/);
+      expect(within(items[1]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(screen.queryByTestId('coin-card-subtitle')).not.toBeInTheDocument();
       for (const item of items) {
         expect(within(item).getByTestId('coin-card')).toHaveAttribute('data-state', 'visitor');
       }

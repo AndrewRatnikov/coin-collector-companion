@@ -37,6 +37,7 @@ import { NO_COIN_PHOTOS } from '@coin-collector/shared';
 import { CatalogPageView } from '@/components/catalog/catalog-page-view';
 import { useCatalog, useCatalogFacets } from '@/lib/hooks/use-catalog';
 import { setStoredToken } from '@/lib/auth-token';
+import { I18nProvider } from '@/lib/i18n/i18n-context';
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
@@ -807,6 +808,49 @@ describe('CatalogPageView', () => {
       render(<CatalogPageView />);
 
       expect(screen.getByTestId('catalog-live-region')).toHaveTextContent('3 coins');
+    });
+
+    it('says "1 coin" for one result, here and in the count (run_20270102_091853)', () => {
+      useCatalogMock.mockReturnValue(pageOf([COINS[0]], 1));
+      render(<CatalogPageView />);
+
+      expect(screen.getByTestId('catalog-count').textContent).toBe('1 coin');
+      expect(screen.getByTestId('catalog-live-region').textContent).toBe('1 coin');
+    });
+
+    it('keeps the plural for zero results (run_20270102_091853)', () => {
+      useCatalogMock.mockReturnValue(pageOf([], 0));
+      render(<CatalogPageView />);
+
+      expect(screen.getByTestId('catalog-live-region')).toHaveTextContent('0 coins');
+    });
+
+    it.each([
+      [1, '1 moneda'],
+      [3, '3 monedas'],
+    ])('reads total %i as "%s" in Spanish (run_20270102_091853)', (total, text) => {
+      useCatalogMock.mockReturnValue(pageOf(COINS, total));
+      render(
+        <I18nProvider initialLocale="es">
+          <CatalogPageView />
+        </I18nProvider>,
+      );
+
+      expect(screen.getByTestId('catalog-count').textContent).toBe(text);
+      expect(screen.getByTestId('catalog-live-region').textContent).toBe(text);
+    });
+
+    it('stops typing in the search box at 100 characters (run_20270102_091853)', () => {
+      render(<CatalogPageView />);
+
+      expect(screen.getByTestId('catalog-search')).toHaveAttribute('maxlength', '100');
+    });
+
+    it('cuts a longer name from the page URL to 100 characters before the request (run_20270102_091853)', () => {
+      searchParamsValue = new URLSearchParams([['name', 'x'.repeat(150)]]);
+      render(<CatalogPageView />);
+
+      expect(lastFilters()).toMatchObject({ name: 'x'.repeat(100) });
     });
 
     it('is always rendered, with empty text before the first data', () => {

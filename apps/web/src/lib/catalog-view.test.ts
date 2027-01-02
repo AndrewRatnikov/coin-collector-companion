@@ -13,6 +13,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  CATALOG_NAME_MAX_LENGTH,
   CATALOG_NO_RESULTS_NAME_MAX_LENGTH,
   CATALOG_PAGE_SIZE,
   EMPTY_CATALOG_VIEW_STATE,
@@ -105,6 +106,21 @@ describe('parseCatalogSearchParams (criterion #11)', () => {
     const parsed = parseCatalogSearchParams(new URLSearchParams([['country', '  USA '], ['name', '  lincoln  ']]));
     expect(parsed.country).toBe('USA');
     expect(parsed.name).toBe('lincoln');
+  });
+
+  it('cuts a name to CATALOG_NAME_MAX_LENGTH characters (run_20270102_091853)', () => {
+    expect(CATALOG_NAME_MAX_LENGTH).toBe(100);
+    const long = parseCatalogSearchParams(new URLSearchParams([['name', 'x'.repeat(150)]]));
+    expect(long.name).toBe('x'.repeat(100));
+    const atLimit = parseCatalogSearchParams(new URLSearchParams([['name', 'y'.repeat(100)]]));
+    expect(atLimit.name).toBe('y'.repeat(100));
+  });
+
+  it('trims before and after the cut (run_20270102_091853)', () => {
+    const padded = parseCatalogSearchParams(new URLSearchParams([['name', `   ${'z'.repeat(100)}   `]]));
+    expect(padded.name).toBe('z'.repeat(100));
+    const spaceAtCut = parseCatalogSearchParams(new URLSearchParams([['name', `${'a'.repeat(99)} bcd`]]));
+    expect(spaceAtCut.name).toBe('a'.repeat(99));
   });
 
   it('trims, drops empty and de-duplicates denominations, keeping first-seen order', () => {

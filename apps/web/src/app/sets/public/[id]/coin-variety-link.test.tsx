@@ -149,19 +149,19 @@ describe('PublicSetDetailView: coin variety and link to coin page', () => {
     return within(screen.getByTestId('public-set-album')).getAllByTestId('set-album-item');
   }
 
-  it('criterion 1/5: shows each coin variety verbatim as the title of its own card, with the type name as eyebrow', async () => {
+  it('criterion 1/5: titles each card by date, mint mark and variety, with the coin name below', async () => {
     const items = await getItems();
 
-    expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^VDB$/);
-    expect(within(items[0]).getByTestId('coin-card-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Doubled Die Obverse$/);
-    expect(within(items[1]).getByTestId('coin-card-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^1909-S VDB$/);
+    expect(within(items[0]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^1955 Doubled Die Obverse$/);
+    expect(within(items[1]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
   });
 
-  it('criterion 2/5: the coin with an empty variety is titled by its type name, with no eyebrow and no variety text', async () => {
+  it('criterion 2/5: the coin with an empty variety is titled by its year, with no eyebrow and no variety text', async () => {
     const items = await getItems();
 
-    expect(within(items[2]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[2]).getByTestId('coin-card-title')).toHaveTextContent(/^1958$/);
     expect(within(items[2]).queryByTestId('coin-card-eyebrow')).not.toBeInTheDocument();
     expect(within(items[2]).getByTestId('coin-card-link').textContent).not.toMatch(/VDB|Doubled/);
   });
@@ -176,13 +176,14 @@ describe('PublicSetDetailView: coin variety and link to coin page', () => {
     expect(document.querySelector('[data-testid$="-coin-variety"]')).toBeNull();
   });
 
-  it('criterion 3/5: each card has a link to /catalog/{coin.id} named by its title, with the subtitle on the card', async () => {
+  it('criterion 3/5: each card has a link to /catalog/{coin.id} named by its title and coin name', async () => {
     const items = await getItems();
 
     const link0 = within(items[0]).getByTestId('coin-card-link');
     expect(link0.getAttribute('href')).toBe('/catalog/coin-1');
-    expect(link0).toHaveTextContent(/^VDB$/);
-    expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+    expect(link0).toHaveTextContent(/^1909-S VDB$/);
+    expect(link0).toHaveAccessibleName('1909-S VDB Lincoln Wheat Cent');
+    expect(within(items[0]).queryByTestId('coin-card-subtitle')).not.toBeInTheDocument();
 
     expect(within(items[1]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-3');
     expect(within(items[2]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-2');

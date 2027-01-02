@@ -317,6 +317,94 @@ describe('CoinCard: readOnly', () => {
   });
 });
 
+describe('CoinCard: toggleOnCardClick (run_20270102_091853)', () => {
+  const sample: Partial<CoinCardProps> = {
+    density: 'compact',
+    linkToCoin: false,
+    swappable: false,
+    toggleOnCardClick: true,
+    titleOverride: '1909-S VDB',
+  };
+
+  it('has one button, the whole card, holding the well, pair, title, status and tick', () => {
+    renderCard({ ...sample, toggleLabel: 'Toggle this coin' });
+
+    const toggle = screen.getByTestId('coin-card-toggle');
+    expect(toggle.tagName).toBe('BUTTON');
+    expect(toggle).toHaveAttribute('type', 'button');
+    expect(toggle).toHaveAccessibleName('Toggle this coin');
+    expect(within(screen.getByTestId('coin-card')).getAllByRole('button')).toEqual([toggle]);
+    for (const id of ['coin-card-well', 'coin-pair', 'coin-card-title', 'coin-card-status', 'coin-card-check']) {
+      expect(toggle).toContainElement(screen.getByTestId(id));
+    }
+    expect(screen.getByTestId('coin-card-check')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+    expect(toggle).toHaveClass('focus-visible:outline-2');
+  });
+
+  it('is pressed when owned and not when missing, with the default name following', () => {
+    const { unmount } = renderCard({ ...sample, owned: false });
+    expect(screen.getByTestId('coin-card-toggle')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('coin-card-toggle')).toHaveAccessibleName(
+      en['ui.toggle.markOwned'].replace('{coin}', '1909-S VDB'),
+    );
+    unmount();
+
+    renderCard({ ...sample, owned: true });
+    expect(screen.getByTestId('coin-card-toggle')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('coin-card-toggle')).toHaveAccessibleName(
+      en['ui.toggle.markMissing'].replace('{coin}', '1909-S VDB'),
+    );
+  });
+
+  it.each(['coin-pair', 'coin-card-title', 'coin-card-status', 'coin-card-check', 'badge'])(
+    'calls onToggle exactly once for a click on %s',
+    (testId) => {
+      const onToggle = vi.fn();
+      renderCard({ ...sample, onToggle });
+
+      fireEvent.click(screen.getByTestId(testId));
+
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ['a visitor', { visitor: true }],
+    ['select mode', { selectMode: true }],
+    ['a read-only card', { readOnly: true }],
+  ])('is ignored for %s', (_label, props) => {
+    renderCard({ ...sample, ...props });
+
+    expect(screen.getByTestId('coin-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-toggle')).not.toBeInTheDocument();
+  });
+
+  it('is off by default: the card keeps its StatusToggle', () => {
+    renderCard({ density: 'compact' });
+
+    expect(screen.getByTestId('status-toggle')).toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-toggle')).not.toBeInTheDocument();
+  });
+});
+
+describe('CoinCard: swappable={false} (run_20270102_091853)', () => {
+  it.each(['obverse', 'reverse'] as const)('has no swap button and shows the default side (%s)', (defaultSide) => {
+    renderCard({ coin: { ...BASE, defaultSide }, swappable: false });
+
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', defaultSide);
+  });
+
+  it('ignores swapped and onSwap', () => {
+    renderCard({ swappable: false, swapped: true, onSwap: vi.fn() });
+
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+    expect(screen.getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+  });
+});
+
 describe('Badge: size', () => {
   it('defaults to data-size="default" with the 22px height', () => {
     render(<Badge variant="key-date" />);

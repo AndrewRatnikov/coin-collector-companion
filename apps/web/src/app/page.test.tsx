@@ -238,11 +238,14 @@ describe('Home', () => {
       expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('16 of 24 owned');
     });
 
-    it('ships the tappable sample: a check button on every card and the try hint', () => {
+    it('ships the tappable sample: one whole-card button per coin, no flip, and the try hint', () => {
       render(<Home />);
 
-      expect(screen.getAllByTestId('status-toggle')).toHaveLength(24);
-      expect(screen.queryByTestId('coin-card-check')).not.toBeInTheDocument();
+      const toggles = screen.getAllByTestId('coin-card-toggle');
+      expect(toggles).toHaveLength(24);
+      for (const toggle of toggles) expect(within(toggle).getByTestId('coin-card-check')).toBeInTheDocument();
+      expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
       expect(screen.getByTestId('gap-demo-try-hint')).toBeInTheDocument();
     });
 
@@ -253,7 +256,7 @@ describe('Home', () => {
       const card = screen.getAllByTestId('coin-card').find((el) => el.getAttribute('data-coin-id') === 'sample-1910-S');
       if (!card) throw new Error('no 1910-S card');
 
-      fireEvent.click(within(card).getByTestId('status-toggle'));
+      fireEvent.click(within(card).getByTestId('coin-pair'));
 
       expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('17 of 24 owned');
       expect(screen.getByTestId('want-list-count')).toHaveTextContent('7 coins');
@@ -273,7 +276,7 @@ describe('Home', () => {
       render(<Home />);
       expect(screen.queryByTestId('gap-demo-save-link')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getAllByTestId('status-toggle')[0]);
+      fireEvent.click(screen.getAllByTestId('coin-card-toggle')[0]);
 
       expect(screen.getByTestId('gap-demo-save-link')).toHaveAttribute('href', href);
       expect(screen.getByTestId('landing-cta-primary')).toHaveAttribute('href', '/signup');

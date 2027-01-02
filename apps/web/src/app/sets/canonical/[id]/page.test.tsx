@@ -152,7 +152,7 @@ describe('CanonicalSetDetailView', () => {
   });
 
   describe('criterion 9: renders name, description, and the coin album by year', () => {
-    it('orders the cards by year regardless of API array order, naming each by getCoinName', async () => {
+    it('orders the cards by year regardless of API array order, titling each by date and mint mark', async () => {
       useCanonicalSetMock.mockReturnValue(queryResult({ data: DETAIL as never }));
       renderPage('set-1');
 
@@ -165,10 +165,11 @@ describe('CanonicalSetDetailView', () => {
 
       const items = within(album).getAllByTestId('set-album-item');
       expect(items).toHaveLength(2);
-      expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
-      expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-      expect(within(items[1]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
+      expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^1909-S$/);
+      expect(within(items[0]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^1958$/);
+      expect(within(items[1]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+      expect(screen.queryByTestId('coin-card-subtitle')).not.toBeInTheDocument();
       expect(useCanonicalSetMock.mock.calls.at(-1)?.[0]).toBe('set-1');
     });
 

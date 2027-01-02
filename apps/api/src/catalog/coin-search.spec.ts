@@ -3,6 +3,10 @@
  * Contract source: runs/run_20270101_162136/plan.md § Interface Contract → API module: coin-search.ts
  * Covers criteria: #1, #2, #4, #5, #7, #8
  *
+ * run_20270102_091853: "No" + mint letter phrases, joined year-mint-VDB, US country aliases. The parse now
+ * also has `phrases` and `countries`; "us bus" reads "us" as a country alias.
+ * Contract source: runs/run_20270102_091853/plan.md § Approach §4
+ *
  * CONTRACT_GAP: none.
  *
  * The SQL itself is run against Postgres in test/catalog-search.e2e-spec.ts. Here only the parameters
@@ -12,6 +16,7 @@
 import {
   FOLD_FROM,
   FOLD_TO,
+  SEARCH_COUNTRY_ALIASES,
   SEARCH_MINT_MARKS,
   coinSearchWhere,
   foldSearchText,
@@ -20,12 +25,23 @@ import {
   parseCoinSearch,
 } from './coin-search';
 
-const parsed = (years: number[], mintMarks: string[], words: string[], initials: string[][] = []) => ({
+const parsed = (
+  years: number[],
+  mintMarks: string[],
+  words: string[],
+  initials: string[][] = [],
+  phrases: string[] = [],
+  countries: { words: string[]; country: string }[] = [],
+) => ({
   years,
   mintMarks,
   words,
   initials,
+  phrases,
+  countries,
 });
+
+const usa = (...words: string[]) => ({ words, country: 'USA' });
 
 /** The values bound by the condition for a search text. */
 const valuesFor = (text: string): unknown[] => coinSearchWhere(parseCoinSearch(text)).values;
@@ -111,7 +127,7 @@ describe('parseCoinSearch', () => {
     ['Morgan dollars', ['morgan', 'dollar']],
     ['dies', ['die']],
     ['glass', ['glas']],
-    ['us bus', ['us', 'bus']],
+    ['us bus', ['bus']],
   ])('drops one final "s" only from words of four or more characters: "%s"', (text, words) => {
     expect(parseCoinSearch(text as string).words).toEqual(words);
   });
@@ -151,6 +167,86 @@ describe('parseCoinSearch', () => {
   });
 });
 
+describe('parseCoinSearch: "No" and a mint letter is a variety (run_20270102_091853)', () => {
+  it.each(['1922 No D', '1922 no d', '1922 No. D', '1922 No-D', '1922 no.d'])(
+    'reads "%s" as a year and the phrase "no d", with no mint mark',
+    (text) => {
+      expect(parseCoinSearch(text)).toEqual(parsed([1922], [], [], [], ['no d']));
+    },
+  );
+
+  it('reads "no D" alone as the phrase', () => {
+    expect(parseCoinSearch('no D')).toEqual(parsed([], [], [], [], ['no d']));
+  });
+
+  it('works for another mint letter, beside a word', () => {
+    expect(parseCoinSearch('1982 No P dime')).toEqual(parsed([1982], [], ['dime'], [], ['no p']));
+  });
+
+  it.each(['1922-D', '1922 D', '1922D'])('still reads "%s" as year and mint mark D', (text) => {
+    expect(parseCoinSearch(text)).toEqual(parsed([1922], ['D'], []));
+  });
+
+  it.each([
+    ['nod', 'nod'],
+    ['no', 'no'],
+  ])('keeps "%s" as a plain word', (text, word) => {
+    expect(parseCoinSearch(text)).toEqual(parsed([], [], [word]));
+  });
+});
+
+describe('parseCoinSearch: year, mint mark and VDB written joined (run_20270102_091853)', () => {
+  it.each(['1909-S-VDB', '1909-SVDB', '1909-svdb', '1909S-VDB', '1909svdb'])(
+    'reads "%s" the same as "1909-S VDB"',
+    (text) => {
+      expect(parseCoinSearch(text)).toEqual(parsed([1909], ['S'], ['vdb']));
+      expect(parseCoinSearch(text)).toEqual(parseCoinSearch('1909-S VDB'));
+    },
+  );
+
+  it('takes the year and mint mark from the token', () => {
+    expect(parseCoinSearch('1914-D-VDB')).toEqual(parsed([1914], ['D'], ['vdb']));
+  });
+});
+
+describe('parseCoinSearch: US country names (run_20270102_091853)', () => {
+  it('lists the aliases', () => {
+    expect(SEARCH_COUNTRY_ALIASES).toEqual([usa('united', 'state'), usa('us'), usa('america')]);
+  });
+
+  it.each(['United States', 'united states', 'United-States'])('reads "%s" as a country alias', (text) => {
+    expect(parseCoinSearch(text)).toEqual(parsed([], [], [], [], [], [usa('united', 'state')]));
+  });
+
+  it.each([
+    ['US', 'us'],
+    ['us', 'us'],
+    ['America', 'america'],
+  ])('reads "%s" as a country alias', (text, word) => {
+    expect(parseCoinSearch(text)).toEqual(parsed([], [], [], [], [], [usa(word)]));
+  });
+
+  it('combines with a year and with other words', () => {
+    expect(parseCoinSearch('US 1909')).toEqual(parsed([1909], [], [], [], [], [usa('us')]));
+    expect(parseCoinSearch('America the Beautiful')).toEqual(
+      parsed([], [], ['the', 'beautiful'], [], [], [usa('america')]),
+    );
+    expect(parseCoinSearch('us bus')).toEqual(parsed([], [], ['bus'], [], [], [usa('us')]));
+  });
+
+  it.each([
+    ['usa', ['usa']],
+    ['american', ['american']],
+    ['states', ['state']],
+  ])('keeps "%s" as a plain word', (text, words) => {
+    expect(parseCoinSearch(text as string)).toEqual(parsed([], [], words as string[]));
+  });
+
+  it('does not join "united" and "states" across a year', () => {
+    expect(parseCoinSearch('united 1909 states')).toEqual(parsed([1909], [], ['united', 'state']));
+  });
+});
+
 describe('matchesNothing', () => {
   it.each(['1921 1922', '1921 1921', '1909 1909-S', 'd s', 'S S', '1921 D S', '1921-D 1922', 'Одеса', '...'])(
     'is true for "%s"',
@@ -159,9 +255,12 @@ describe('matchesNothing', () => {
     },
   );
 
-  it.each(['1921 D', 'morgan dollar', '1921', 'd', 'V.D.B.', 'Одеса 2025'])('is false for "%s"', (text) => {
-    expect(matchesNothing(parseCoinSearch(text))).toBe(false);
-  });
+  it.each(['1921 D', 'morgan dollar', '1921', 'd', 'V.D.B.', 'Одеса 2025', 'no D', 'US', 'United States', 'America'])(
+    'is false for "%s"',
+    (text) => {
+      expect(matchesNothing(parseCoinSearch(text))).toBe(false);
+    },
+  );
 });
 
 describe('mintMarksFor', () => {
@@ -212,6 +311,30 @@ describe('coinSearchWhere', () => {
     expect(where.values).toContain('% vdb%');
     expect(where.values).toContain('% v d b %');
     expect(where.sql).toContain(' OR ');
+  });
+
+  it('binds "No D" as whole words and no mint mark', () => {
+    const values = valuesFor('1922 No D');
+
+    expect(values).toContain(1922);
+    expect(values).toContain('% no d %');
+    expect(values).not.toContain('D');
+    expect(valuesFor('1922-D')).toContain('D');
+    expect(valuesFor('1922-D')).not.toContain('% no d %');
+  });
+
+  it('adds the stored country to the typed words of a country alias, as an OR', () => {
+    const where = coinSearchWhere(parseCoinSearch('United States'));
+
+    expect(where.values).toContain('% united%');
+    expect(where.values).toContain('% state%');
+    expect(where.values).toContain('USA');
+    expect(where.sql).toContain(' OR ');
+
+    const us = valuesFor('US');
+    expect(us).toContain('% us%');
+    expect(us).toContain('USA');
+    expect(valuesFor('usa')).not.toContain('USA');
   });
 
   it('is TRUE, with nothing bound, for a parse with no conditions', () => {

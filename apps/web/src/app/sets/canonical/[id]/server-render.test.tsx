@@ -149,14 +149,18 @@ describe('/sets/canonical/[id] server render with data', () => {
     const items = within(album).getAllByTestId('set-album-item');
     expect(items).toHaveLength(3);
     expect(within(items[0]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-1');
-    expect(within(items[0]).getByTestId('coin-card-eyebrow')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^VDB$/);
-    expect(within(items[0]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1909-S$/);
+    expect(within(items[0]).getByTestId('coin-card-title')).toHaveTextContent(/^1909-S VDB$/);
+    expect(within(items[0]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(items[0]).getByTestId('coin-card-link')).toHaveAttribute(
+      'aria-label',
+      '1909-S VDB Lincoln Wheat Cent',
+    );
     expect(within(items[1]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-3');
-    expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^Doubled Die Obverse$/);
+    expect(within(items[1]).getByTestId('coin-card-title')).toHaveTextContent(/^1955 Doubled Die Obverse$/);
     expect(within(items[2]).getByTestId('coin-card-link').getAttribute('href')).toBe('/catalog/coin-2');
-    expect(within(items[2]).getByTestId('coin-card-title')).toHaveTextContent(/^Lincoln Wheat Cent$/);
-    expect(within(items[2]).getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · 1 Cent · 1958$/);
+    expect(within(items[2]).getByTestId('coin-card-title')).toHaveTextContent(/^1958$/);
+    expect(within(items[2]).getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(within(album).queryByTestId('coin-card-subtitle')).not.toBeInTheDocument();
     for (const item of items) {
       expect(within(item).getByTestId('coin-card')).toHaveAttribute('data-state', 'visitor');
     }
