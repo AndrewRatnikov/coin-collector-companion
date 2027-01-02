@@ -162,6 +162,10 @@ Several of them **supersede positions in [`docs/system-design_v2.md`](../system-
 | [2027-01-01](2027-01-01-catalog-titles-drop-a-variety-already-in-the-name.md) | Catalog row titles carry the year and mint mark, and leave out a variety whose words are already in the coin's name | Accepted |
 | [2027-01-01](2027-01-01-set-pages-album-built-from-own-coins-with-owned-and-grade-overlay.md) | Checklist and collector's set pages build their album from the set's own coins and lay only the viewer's owned flag and grade over them | Accepted |
 | [2027-01-01](2027-01-01-front-page-sample-photos-read-on-the-server-from-checklist.md) | The front-page sample stays static data and takes only its photos from the server's cached read of the Lincoln Wheat Cents checklist | Accepted |
+| [2027-01-01](2027-01-01-owner-progress-public-only-through-opt-in-route.md) | A set owner's progress is public only through an opt-in route with a minimal fixed shape, where "not shared" looks the same as "no such set" | Accepted |
+| [2027-01-01](2027-01-01-shared-progress-read-live-only-shared-ids-cached.md) | Shared progress is read from the database on every request, and the API caches only which sets are shared | Accepted |
+| [2027-01-01](2027-01-01-shared-totals-follow-circulation-only-switch.md) | While an owner shares their progress, its totals follow their "Circulation coins only" switch | Accepted |
+| [2027-01-01](2027-01-01-browser-keeps-owner-progress-in-component-state.md) | The browser keeps a set owner's shared progress in component state, outside TanStack Query | Accepted |
 
 ## Where else decisions live
 
