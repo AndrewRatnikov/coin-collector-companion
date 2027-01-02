@@ -3,6 +3,9 @@
  * Contract source: runs/run_20270101_162136/plan.md § Interface Contract → API route GET /api/v1/catalog
  * Covers criteria: #2, #3, #4, #5, #7, #8, #9, #11
  *
+ * run_20270102_091853: "No D", joined VDB, US country names and the 100-character name limit. Two more
+ * wheat cents (1922) join the suite's USA country, so its counts and year orders include them.
+ *
  * CONTRACT_GAP: none.
  *
  * Needs a live DATABASE_URL, so it only runs in Verify's `api e2e` step. Suites share one database: every
@@ -52,8 +55,11 @@ describe('Catalog name search (e2e)', () => {
   let userId: string;
   let requests = 0;
   const ids: Record<string, string> = {};
+  // Marks the coins stored with the shared country "USA". It is not in any suite country, so a search for it
+  // never matches the coins above.
+  const alias = `za${stamp}`;
 
-  const WHEAT = ['w1909', 'w1909vdb', 'w1909s', 'w1909svdb', 'w1955', 'w1955dd'];
+  const WHEAT = ['w1909', 'w1909vdb', 'w1909s', 'w1909svdb', 'w1922nod', 'w1922d', 'w1955', 'w1955dd'];
   const MORGAN = ['m1878', 'm1878cc', 'm1878s', 'm1921', 'm1921d', 'm1921s'];
 
   // A new client address per request, so the 100 requests per minute limit never applies.
@@ -125,6 +131,14 @@ describe('Catalog name search (e2e)', () => {
     await makeCoin('w1955dd', { ...wheat, year: 1955, variety: 'Doubled Die' });
     await makeCoin('memorial', { name: 'Lincoln Memorial Cent', denomination: 'Cent', year: 1959 });
     await makeCoin('shield', { name: 'Lincoln Shield Cent', denomination: 'Cent', year: 2010 });
+    await makeCoin('w1922nod', { ...wheat, year: 1922, variety: 'No D' });
+    await makeCoin('w1922d', { ...wheat, year: 1922, mintMark: 'D' });
+
+    await makeCoin('us1909', { ...wheat, country: 'USA', year: 1909, variety: `${alias} one` });
+    await makeCoin('us1910', { ...wheat, country: 'USA', year: 1910, variety: `${alias} two` });
+    const control = { name: 'Control Piece', denomination: 'Token', country: ukraine, year: 1909 };
+    await makeCoin('aliasControl', { ...control, variety: `${alias} control` });
+    await makeCoin('beautiful', { ...control, variety: `America the Beautiful zb${stamp}` });
 
     const morgan = { name: 'Morgan Dollar', denomination: 'Dollar' };
     await makeCoin('m1878', { ...morgan, year: 1878 });
@@ -158,6 +172,7 @@ describe('Catalog name search (e2e)', () => {
   afterAll(async () => {
     await prisma.ownership.deleteMany({ where: { userId } });
     await prisma.coin.deleteMany({ where: { country: { in: [usa, ukraine, district, capitol] } } });
+    await prisma.coin.deleteMany({ where: { country: 'USA', variety: { contains: alias } } });
     await prisma.refreshToken.deleteMany({ where: { userId } });
     await prisma.user.deleteMany({ where: { email } });
     await app.close();
@@ -183,6 +198,15 @@ describe('Catalog name search (e2e)', () => {
       ['wheat pennies', WHEAT],
       ['Morgan dollars', MORGAN],
       ['Odesa 2025', []],
+      ['1922 No D', ['w1922nod']],
+      ['1922 no d', ['w1922nod']],
+      ['no D', ['w1922nod']],
+      ['1922-D', ['w1922d']],
+      ['1922 D', ['w1922d']],
+      ['1922D', ['w1922d']],
+      ['1909-S-VDB', ['w1909svdb']],
+      ['1909-SVDB', ['w1909svdb']],
+      ['1909S-VDB', ['w1909svdb']],
     ])('"%s" in the USA coins', async (name, keys) => {
       const page = await search(name);
 
@@ -204,11 +228,46 @@ describe('Catalog name search (e2e)', () => {
 
     it('matches the start of a word only', async () => {
       expect((await search('incoln')).total).toBe(0);
-      expect((await search('Linc')).total).toBe(8);
+      expect((await search('Linc')).total).toBe(10);
     });
 
     it('does not read "1909,S" as a year and a mint mark', async () => {
       expect((await search('1909,S')).total).toBe(0);
+    });
+  });
+
+  describe('US country names for coins stored as "USA"', () => {
+    // No country filter: it would have to be "USA", which other suites share. The token narrows the search.
+    const anywhere = (name: string) => catalog({ name });
+
+    it.each(['United States', 'US', 'America'])('"%s" finds the USA coins and not the control', async (name) => {
+      expect(sortedIds(await anywhere(`${name} ${alias}`))).toEqual(expected(['us1909', 'us1910']));
+    });
+
+    it('combines with a year', async () => {
+      expect(sortedIds(await anywhere(`US 1909 ${alias}`))).toEqual(expected(['us1909']));
+      expect(sortedIds(await anywhere(`United States 1910 ${alias}`))).toEqual(expected(['us1910']));
+    });
+
+    it('only adds results: words that matched before still match', async () => {
+      expect(sortedIds(await anywhere(`America the Beautiful zb${stamp}`))).toEqual(expected(['beautiful']));
+    });
+  });
+
+  describe('the name length limit', () => {
+    const get = (name: string) =>
+      request(app.getHttpServer())
+        .get(`${API}/catalog`)
+        .set('X-Forwarded-For', clientAddress())
+        .query({ name, country: usa });
+
+    it('accepts 100 characters after trimming', async () => {
+      await get('a'.repeat(100)).expect(200);
+      await get(`  ${'a'.repeat(100)}  `).expect(200);
+    });
+
+    it('rejects 101 characters with a 400', async () => {
+      await get('a'.repeat(101)).expect(400);
     });
   });
 
@@ -225,7 +284,7 @@ describe('Catalog name search (e2e)', () => {
       const missing = await catalog({ country: usa });
 
       expect(blank.total).toBe(missing.total);
-      expect(blank.total).toBe(15);
+      expect(blank.total).toBe(17);
     });
 
     it('ignores an unreadable token beside a readable one', async () => {
@@ -273,12 +332,12 @@ describe('Catalog name search (e2e)', () => {
 
     it('keeps each sort order and its tie-break', async () => {
       const oldest = await search('lincoln');
-      expect(oldest.items.map((i) => i.year)).toEqual([1909, 1909, 1909, 1909, 1955, 1955, 1959, 2010]);
+      expect(oldest.items.map((i) => i.year)).toEqual([1909, 1909, 1909, 1909, 1922, 1922, 1955, 1955, 1959, 2010]);
       const firstFour = oldest.items.slice(0, 4).map((i) => i.id);
       expect(firstFour).toEqual([...firstFour].sort());
 
       const newest = await search('lincoln', { sort: 'year_desc' });
-      expect(newest.items.map((i) => i.year)).toEqual([2010, 1959, 1955, 1955, 1909, 1909, 1909, 1909]);
+      expect(newest.items.map((i) => i.year)).toEqual([2010, 1959, 1955, 1955, 1922, 1922, 1909, 1909, 1909, 1909]);
 
       const byName = await search('cent', { sort: 'name_asc' });
       expect(byName.items.map((i) => i.name).slice(0, 3)).toEqual([

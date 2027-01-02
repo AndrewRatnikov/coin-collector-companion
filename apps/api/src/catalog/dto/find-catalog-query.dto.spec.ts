@@ -140,6 +140,33 @@ describe('FindCatalogQueryDto.hideOwned (run_20261011_105146 criterion #3)', () 
   });
 });
 
+describe('FindCatalogQueryDto.name (run_20270102_091853 criterion #17)', () => {
+  it('accepts exactly 100 characters', async () => {
+    const { instance, errors } = await validateQuery({ name: 'a'.repeat(100) });
+    expect(instance.name).toBe('a'.repeat(100));
+    expect(errors).toHaveLength(0);
+  });
+
+  it('rejects 101 characters with a maxLength error on name', async () => {
+    const { errors } = await validateQuery({ name: 'a'.repeat(101) });
+    expect(errors).toHaveLength(1);
+    expect(errors[0].property).toBe('name');
+    expect(errors[0].constraints).toHaveProperty('maxLength');
+  });
+
+  it('trims before counting', async () => {
+    const { instance, errors } = await validateQuery({ name: `  ${'a'.repeat(100)}  ` });
+    expect(instance.name).toBe('a'.repeat(100));
+    expect(errors).toHaveLength(0);
+  });
+
+  it('leaves name undefined when absent', async () => {
+    const { instance, errors } = await validateQuery({});
+    expect(instance.name).toBeUndefined();
+    expect(errors).toHaveLength(0);
+  });
+});
+
 describe('FindCatalogQueryDto.sort (run_20261011_105146 criterion #4)', () => {
   it('defaults to year_asc when absent', async () => {
     const { instance, errors } = await validateQuery({});

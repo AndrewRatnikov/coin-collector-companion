@@ -12,7 +12,12 @@ test('mark a coin from the want list: Undo keeps it missing, a sent mark reaches
     type: 'canonical',
     id: await api.canonicalSetId(CHECKLIST.name),
   });
-  const cents = await api.catalog({ country: 'USA', denomination: 'Cent' });
+  const cents = await api.catalog({
+    country: 'USA',
+    denomination: 'Cent',
+    yearMin: '2009',
+    yearMax: '2009',
+  });
   const coinId = (variety: string, mintMark: string) => {
     const coin = cents.find(
       (item) => item.year === 2009 && item.variety === variety && item.mintMark === mintMark,

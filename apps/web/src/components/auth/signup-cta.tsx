@@ -15,20 +15,27 @@ export interface SignupCtaProps {
   label: string;
   /** 'canonical-set' | 'public-set' | 'coin-detail' */
   testIdPrefix: string;
+  /** Added to the root's classes (e.g. a page's own layout under 600px). */
+  className?: string;
+  /** Added to the sign-up button's classes. */
+  buttonClassName?: string;
 }
 
 // A signed-out visitor's way in: the sign-up button plus a small log-in link, both carrying the
 // same checked returnTo. It reads no token, so the server HTML and the first client render match.
-export function SignupCta({ page, returnTo, label, testIdPrefix }: SignupCtaProps) {
+export function SignupCta({ page, returnTo, label, testIdPrefix, className, buttonClassName }: SignupCtaProps) {
   const { t } = useTranslation();
 
   return (
-    <div data-testid={`${testIdPrefix}-visitor-cta`} className="flex flex-col items-start gap-2">
+    <div
+      data-testid={`${testIdPrefix}-visitor-cta`}
+      className={`flex flex-col items-start gap-2${className ? ` ${className}` : ''}`}
+    >
       <Link
         data-testid={`${testIdPrefix}-signup-cta`}
         href={signupHref(returnTo)}
         onClick={() => track('signup_cta_clicked', { page })}
-        className={ACCENT_BUTTON_CLASS}
+        className={buttonClassName ? `${ACCENT_BUTTON_CLASS} ${buttonClassName}` : ACCENT_BUTTON_CLASS}
       >
         {label}
       </Link>

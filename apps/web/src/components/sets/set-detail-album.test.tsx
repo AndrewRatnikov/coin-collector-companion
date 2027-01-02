@@ -165,6 +165,57 @@ describe('SetDetailAlbum: signed-in viewer', () => {
   });
 });
 
+describe('SetDetailAlbum: card titles (run_20270102_091853 criteria 9-11)', () => {
+  const VDB = coin('c-vdb', 1909, { mintMark: 'S', variety: 'VDB' });
+  const DELAWARE = coin('c-de', 1999, {
+    mintMark: 'P',
+    denomination: 'Quarter',
+    name: '50 State Quarters',
+    variety: 'Delaware',
+    defaultSide: 'reverse',
+  });
+  const MIXED: SetDetailAlbumProps['coins'] = [
+    { id: 'usc-1909', position: 0, coin: C1909 },
+    { id: 'usc-1909s', position: 1, coin: C1909S },
+    { id: 'usc-vdb', position: 2, coin: VDB },
+    { id: 'usc-de', position: 3, coin: DELAWARE },
+  ];
+
+  it.each([
+    ['c-1909', '1909'],
+    ['c-1909s', '1909-S'],
+    ['c-vdb', '1909-S VDB'],
+  ])('titles %s "%s", with the series below and in the link name', (id, title) => {
+    renderAlbum({ coins: MIXED });
+    const item = within(itemFor(id));
+
+    expect(item.getByTestId('coin-card-title').textContent).toBe(title);
+    expect(item.getByTestId('coin-card-series')).toHaveTextContent(/^Lincoln Wheat Cent$/);
+    expect(item.queryByTestId('coin-card-eyebrow')).not.toBeInTheDocument();
+    expect(item.queryByTestId('coin-card-subtitle')).not.toBeInTheDocument();
+    expect(item.getByTestId('coin-card-link')).toHaveAccessibleName(`${title} Lincoln Wheat Cent`);
+    expect(item.getByTestId('coin-card-link')).toHaveAttribute('href', `/catalog/${id}`);
+  });
+
+  it('keeps the design name, eyebrow and subtitle of a design series coin', () => {
+    renderAlbum({ coins: MIXED });
+    const item = within(itemFor('c-de'));
+
+    expect(item.getByTestId('coin-card-title')).toHaveTextContent(/^Delaware$/);
+    expect(item.getByTestId('coin-card-eyebrow')).toHaveTextContent(/^50 State Quarters$/);
+    expect(item.getByTestId('coin-card-subtitle')).toHaveTextContent(/^USA · Quarter · 1999-P$/);
+    expect(item.queryByTestId('coin-card-series')).not.toBeInTheDocument();
+    expect(item.getByTestId('coin-card-link')).toHaveAccessibleName('Delaware');
+  });
+
+  it('titles a signed-in viewer\'s cards the same way', () => {
+    renderAlbum({ viewerSlots: VIEWER });
+
+    expect(within(itemFor('c-1909s')).getByTestId('coin-card-title')).toHaveTextContent(/^1909-S$/);
+    expect(within(itemFor('c-1958')).getByTestId('coin-card-title')).toHaveTextContent(/^1958$/);
+  });
+});
+
 describe('SetDetailAlbum: photos and swap', () => {
   it('shows the photo, loaded lazily, where there is one and the drawn coin otherwise', () => {
     renderAlbum();

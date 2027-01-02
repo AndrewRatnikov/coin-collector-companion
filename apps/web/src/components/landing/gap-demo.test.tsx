@@ -12,11 +12,17 @@
  * run_20261203_215929: the cards now carry a coin pair with a swap button, so the "no buttons inside a card"
  * check ignores coin-pair-swap, and a new block covers the swap state held by GapDemo.
  *
+ * run_20270102_091853: a tap anywhere on a sample card marks it (one whole-card button, coin-card-toggle), no
+ * card flips in either variant, and the sign-up note sits directly under gap-demo-header. The swap tests are
+ * replaced by no-flip tests.
+ * Contract source: runs/run_20270102_091853/plan.md § Interface Contract → Component: GapDemo
+ *
  * CONTRACT_GAPs: none
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { GapDemo, type GapDemoProps } from '@/components/landing/gap-demo';
 import { LandingHero } from '@/components/landing/landing-hero';
 import { track } from '@/lib/analytics';
@@ -99,7 +105,7 @@ describe('GapDemo: variant A (read-only, default)', () => {
     expect(screen.getAllByTestId('coin-card')).toHaveLength(12);
   });
 
-  it('renders 24 read-only cards with a check, a coin pair, no other buttons and no links inside any card', () => {
+  it('renders 24 read-only cards with a check, a coin pair, no buttons and no links inside any card', () => {
     renderDemo();
 
     const cards = screen.getAllByTestId('coin-card');
@@ -107,13 +113,11 @@ describe('GapDemo: variant A (read-only, default)', () => {
     for (const card of cards) {
       expect(within(card).getByTestId('coin-card-check')).toHaveAttribute('aria-hidden', 'true');
       expect(within(card).getByTestId('coin-pair')).toBeInTheDocument();
-      const otherButtons = within(card)
-        .queryAllByRole('button')
-        .filter((b) => b.getAttribute('data-testid') !== 'coin-pair-swap');
-      expect(otherButtons).toHaveLength(0);
+      expect(within(card).queryAllByRole('button')).toHaveLength(0);
       expect(within(card).queryAllByRole('link')).toHaveLength(0);
     }
     expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('coin-card-link')).not.toBeInTheDocument();
   });
 
@@ -241,7 +245,7 @@ describe('GapDemo: variant A (read-only, default)', () => {
   });
 });
 
-describe('GapDemo: swapping a coin pair (run_20261203_215929)', () => {
+describe('GapDemo: no flip in the sample (run_20270102_091853)', () => {
   it('starts every card with the obverse in front, since the sample coins have no photos and default to the obverse', () => {
     renderDemo();
 
@@ -250,58 +254,43 @@ describe('GapDemo: swapping a coin pair (run_20261203_215929)', () => {
     }
   });
 
-  it('swaps only the clicked card and leaves the others in front as before', () => {
+  it.each([false, true])('has no swap control on any card (interactive %s)', (interactive) => {
+    renderDemo({ interactive });
+
+    expect(screen.getAllByTestId('coin-card')).toHaveLength(24);
+    expect(screen.queryByTestId('coin-pair-swap')).not.toBeInTheDocument();
+  });
+
+  it('keeps the same side when a read-only picture is clicked, and changes no number', () => {
     renderDemo();
 
-    fireEvent.click(within(cardFor('sample-1909')).getByTestId('coin-pair-swap'));
+    fireEvent.click(within(cardFor('sample-1909')).getByTestId('coin-pair'));
 
-    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
-    expect(within(cardFor('sample-1910')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
+    expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('16 of 24 owned');
+    expect(screen.queryByTestId('gap-demo-save-note')).not.toBeInTheDocument();
+  });
+
+  it('marks the coin instead of flipping it when an interactive picture is clicked', () => {
+    const onToggle = vi.fn();
+    renderDemo({ interactive: true, onToggle });
+
+    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair'));
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith('sample-1909-S');
     expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
   });
 
-  it('swaps back on a second click', () => {
-    renderDemo();
-    const swap = () => within(cardFor('sample-1911')).getByTestId('coin-pair-swap');
-
-    fireEvent.click(swap());
-    expect(within(cardFor('sample-1911')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
-    fireEvent.click(swap());
-
-    expect(within(cardFor('sample-1911')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
-  });
-
-  it('keeps a swap when the filter goes to Missing and back, because the coin stayed on screen', () => {
-    renderDemo();
-    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair-swap'));
+  it('shows the same side after the filter goes to Missing and back', () => {
+    renderDemo({ interactive: true });
+    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair'));
 
     fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
-    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
+    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
     fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
 
-    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
-  });
-
-  it('forgets the swap of a coin that left the shown list and came back (it starts unswapped)', () => {
-    renderDemo();
-    fireEvent.click(within(cardFor('sample-1909')).getByTestId('coin-pair-swap'));
-    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'reverse');
-
-    // 1909 is owned, so the Missing filter drops it from the shown slots.
-    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
-    expect(screen.queryAllByTestId('coin-card').find((el) => el.getAttribute('data-coin-id') === 'sample-1909')).toBeUndefined();
-    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
-
-    expect(within(cardFor('sample-1909')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
-  });
-
-  it('does not count a swap as a way to change ownership: the numbers stay', () => {
-    renderDemo();
-
-    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('coin-pair-swap'));
-
-    expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('16 of 24 owned');
-    expect(screen.queryByTestId('gap-demo-save-note')).not.toBeInTheDocument();
+    expect(within(cardFor('sample-1909-S')).getByTestId('coin-pair')).toHaveAttribute('data-front', 'obverse');
   });
 });
 
@@ -448,7 +437,7 @@ describe('GapDemo: the sign-up link after a tap (run_20270101_192626 criterion 1
     vi.mocked(track).mockReset();
     renderDemo({ interactive: true, saveHref });
 
-    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('status-toggle'));
+    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('coin-card-toggle'));
     const link = screen.getByTestId('gap-demo-save-link');
 
     expect(link).toHaveAttribute('href', saveHref);
@@ -466,14 +455,19 @@ describe('GapDemo: variant B (interactive)', () => {
     vi.useRealTimers();
   });
 
-  it('puts a StatusToggle on every card, no read-only check, and shows the try hint', () => {
+  it('makes every card one button with the tick inside, and shows the try hint', () => {
     renderDemo({ interactive: true });
 
     const cards = screen.getAllByTestId('coin-card');
     expect(cards).toHaveLength(24);
     for (const card of cards) {
-      expect(within(card).getByTestId('status-toggle')).toHaveAttribute('aria-pressed');
-      expect(within(card).queryByTestId('coin-card-check')).not.toBeInTheDocument();
+      const toggle = within(card).getByTestId('coin-card-toggle');
+      expect(toggle.tagName).toBe('BUTTON');
+      expect(toggle).toHaveAttribute('aria-pressed');
+      expect(within(card).getAllByRole('button')).toEqual([toggle]);
+      const check = within(toggle).getByTestId('coin-card-check');
+      expect(check).toHaveAttribute('aria-hidden', 'true');
+      expect(within(card).queryByTestId('status-toggle')).not.toBeInTheDocument();
       expect(within(card).queryAllByRole('link')).toHaveLength(0);
     }
     expect(screen.getByTestId('gap-demo-try-hint')).toHaveTextContent(en['landing.tryHint']);
@@ -482,10 +476,10 @@ describe('GapDemo: variant B (interactive)', () => {
   it('labels the toggles with markOwned for a missing coin and markMissing for an owned one', () => {
     renderDemo({ interactive: true });
 
-    const missing = within(cardFor('sample-1909-S-VDB')).getByTestId('status-toggle');
+    const missing = within(cardFor('sample-1909-S-VDB')).getByTestId('coin-card-toggle');
     expect(missing).toHaveAttribute('aria-pressed', 'false');
     expect(missing).toHaveAccessibleName(fill(en['landing.markOwned'], { coin: '1909-S VDB' }));
-    const owned = within(cardFor('sample-1909')).getByTestId('status-toggle');
+    const owned = within(cardFor('sample-1909')).getByTestId('coin-card-toggle');
     expect(owned).toHaveAttribute('aria-pressed', 'true');
     expect(owned).toHaveAccessibleName(fill(en['landing.markMissing'], { coin: '1909' }));
   });
@@ -495,7 +489,7 @@ describe('GapDemo: variant B (interactive)', () => {
     renderDemo({ interactive: true, onToggle });
     expect(screen.queryByTestId('gap-demo-save-note')).not.toBeInTheDocument();
 
-    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('status-toggle'));
+    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('coin-card-toggle'));
 
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(onToggle).toHaveBeenCalledWith('sample-1909-S-VDB');
@@ -508,7 +502,7 @@ describe('GapDemo: variant B (interactive)', () => {
     const onToggle = vi.fn();
     renderDemo({ interactive: true, onToggle });
 
-    fireEvent.click(within(cardFor('sample-1914-D')).getByTestId('status-toggle'));
+    fireEvent.click(within(cardFor('sample-1914-D')).getByTestId('coin-card-toggle'));
 
     expect(onToggle).toHaveBeenCalledWith('sample-1914-D');
   });
@@ -549,10 +543,127 @@ describe('GapDemo: variant B (interactive)', () => {
     renderDemo({ interactive: true, onToggle: vi.fn() });
     advance(1000);
 
-    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('status-toggle'));
+    fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId('coin-card-toggle'));
     advance(10000);
 
     expect(screen.getByTestId('gap-demo')).toHaveAttribute('data-filter', 'all');
+  });
+});
+
+describe('GapDemo: a tap anywhere on a sample card (run_20270102_091853 criteria 1, 3)', () => {
+  it.each(['coin-pair', 'coin-card-title', 'coin-card-status', 'coin-card-check'])(
+    'toggles once from a click on %s',
+    (testId) => {
+      const onToggle = vi.fn();
+      renderDemo({ interactive: true, onToggle });
+
+      fireEvent.click(within(cardFor('sample-1909-S-VDB')).getByTestId(testId));
+
+      expect(onToggle).toHaveBeenCalledTimes(1);
+      expect(onToggle).toHaveBeenCalledWith('sample-1909-S-VDB');
+    },
+  );
+
+  it('toggles from the key date badge too', () => {
+    const onToggle = vi.fn();
+    renderDemo({ interactive: true, onToggle });
+
+    fireEvent.click(within(cardFor('sample-1914-D')).getByTestId('badge'));
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith('sample-1914-D');
+  });
+
+  it.each(['{Enter}', ' '])('toggles from the keyboard with "%s"', async (key) => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    renderDemo({ interactive: true, onToggle });
+
+    within(cardFor('sample-1909-S')).getByTestId('coin-card-toggle').focus();
+    await user.keyboard(key);
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith('sample-1909-S');
+  });
+
+  it('updates every number when the picture is tapped, through the parent state', () => {
+    render(<LandingHero interactive setCoinCount={142} fullChecklistHref="/sets/canonical" />);
+    const summary = () =>
+      within(
+        screen.getAllByTestId('gap-demo-group').find((g) => g.getAttribute('data-year') === '1909') as HTMLElement,
+      ).getByTestId('gap-demo-group-summary');
+    const progress = () => Number(screen.getByTestId('gap-demo-progress').getAttribute('aria-valuenow'));
+    expect(summary()).toHaveTextContent('2 of 4');
+    expect(progress()).toBe(67);
+
+    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair'));
+
+    expect(screen.getByTestId('gap-demo-owned')).toHaveTextContent('17 of 24 owned');
+    expect(screen.getByTestId('gap-demo-percent')).toHaveTextContent('71%');
+    expect(progress()).toBe(71);
+    expect(screen.getByTestId('gap-demo-filter-missing')).toHaveTextContent(/Missing\s*7/);
+    expect(summary()).toHaveTextContent('3 of 4');
+    expect(within(cardFor('sample-1909-S')).getByTestId('coin-card-toggle')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('removes a card from the Missing view when its picture is tapped', () => {
+    render(<LandingHero interactive setCoinCount={142} fullChecklistHref="/sets/canonical" />);
+    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
+    expect(screen.getAllByTestId('coin-card')).toHaveLength(8);
+
+    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('coin-pair'));
+
+    expect(screen.getAllByTestId('coin-card')).toHaveLength(7);
+    expect(
+      screen.getAllByTestId('coin-card').map((el) => el.getAttribute('data-coin-id')),
+    ).not.toContain('sample-1910-S');
+  });
+});
+
+describe('GapDemo: the sign-up note sits under the header (run_20270102_091853 criterion 4)', () => {
+  const FOLLOWS = Node.DOCUMENT_POSITION_FOLLOWING;
+
+  function expectNoteUnderHeader() {
+    const header = screen.getByTestId('gap-demo-header');
+    expect(screen.getAllByTestId('gap-demo-save-note')).toHaveLength(1);
+    const note = screen.getByTestId('gap-demo-save-note');
+    expect(header.nextElementSibling).toBe(note);
+    expect(header).not.toContainElement(note);
+    expect(note.parentElement).toBe(screen.getByTestId('gap-demo'));
+    for (const after of ['gap-demo-filter-all', 'gap-demo-groups']) {
+      expect(note.compareDocumentPosition(screen.getByTestId(after)) & FOLLOWS).toBeTruthy();
+    }
+  }
+
+  it('has the heading, subtitle and progress in the header row', () => {
+    renderDemo({ interactive: true });
+    const header = screen.getByTestId('gap-demo-header');
+
+    expect(header).toContainElement(screen.getByRole('heading', { level: 2 }));
+    for (const id of ['gap-demo-subtitle', 'gap-demo-owned', 'gap-demo-percent', 'gap-demo-progress']) {
+      expect(header).toContainElement(screen.getByTestId(id));
+    }
+  });
+
+  it('is absent before the first tap, then is the row right after the header', () => {
+    renderDemo({ interactive: true });
+    expect(screen.queryByTestId('gap-demo-save-note')).not.toBeInTheDocument();
+
+    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair'));
+
+    expectNoteUnderHeader();
+  });
+
+  it('stays there, once, after a filter change and more taps', () => {
+    renderDemo({ interactive: true });
+    fireEvent.click(within(cardFor('sample-1909-S')).getByTestId('coin-pair'));
+
+    fireEvent.click(screen.getByTestId('gap-demo-filter-missing'));
+    expectNoteUnderHeader();
+    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('coin-pair'));
+    fireEvent.click(screen.getByTestId('gap-demo-filter-all'));
+
+    expectNoteUnderHeader();
   });
 });
 
@@ -580,6 +691,7 @@ describe('LandingHero with interactive: variant B end to end, local state only',
     render(<LandingHero setCoinCount={142} fullChecklistHref="/sets/canonical" />);
 
     expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-toggle')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('coin-card-check')).toHaveLength(24);
   });
 
@@ -629,7 +741,7 @@ describe('LandingHero with interactive: variant B end to end, local state only',
 
     for (let i = 0; i < 8; i++) {
       const next = screen
-        .getAllByTestId('status-toggle')
+        .getAllByTestId('coin-card-toggle')
         .find((button) => button.getAttribute('aria-pressed') === 'false');
       if (!next) throw new Error('expected a missing coin');
       fireEvent.click(next);

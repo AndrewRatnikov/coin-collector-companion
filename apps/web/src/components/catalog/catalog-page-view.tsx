@@ -12,6 +12,7 @@ import SubmissionConfirmation from '@/components/catalog/submission-confirmation
 import { useCatalog, useCatalogFacets } from '@/lib/hooks/use-catalog';
 import {
   CATALOG_PAGE_SIZE,
+  CATALOG_NAME_MAX_LENGTH,
   EMPTY_CATALOG_VIEW_STATE,
   catalogFiltersToQueryString,
   catalogNoResultsProps,
@@ -180,7 +181,12 @@ function CatalogPageContent({ initialCatalog }: { initialCatalog?: CatalogInitia
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / CATALOG_PAGE_SIZE)) : 1;
-  const countText = data ? fillCount(t('catalog.coinCount'), data.total) : '';
+  // "1 coin" / "1 moneda"; every other number, 0 included, uses the plural.
+  const countText = data
+    ? data.total === 1
+      ? t('catalog.coinCountOne')
+      : fillCount(t('catalog.coinCount'), data.total)
+    : '';
 
   const sidebarProps = {
     state: view,
@@ -257,6 +263,7 @@ function CatalogPageContent({ initialCatalog }: { initialCatalog?: CatalogInitia
                 aria-label={t('catalog.searchLabel')}
                 placeholder={t('catalog.searchPlaceholder')}
                 value={searchText}
+                maxLength={CATALOG_NAME_MAX_LENGTH}
                 onChange={handleSearchChange}
                 className="h-[42px] w-full rounded-[4px] border border-neutral-300 bg-card pl-9 pr-3 text-sm text-text outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-200"
               />

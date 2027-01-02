@@ -2,6 +2,7 @@
 
 import type { GapSlot, SharedCoinStatus } from '@coin-collector/shared';
 import { CoinCard, type CoinCardStatus } from '@/components/ui/coin-card';
+import { albumCardName } from '@/lib/set-detail-album';
 
 export interface SetAlbumProps {
   /** One year group's visible slots, already ordered. */
@@ -23,6 +24,11 @@ export interface SetAlbumProps {
   ownerStatuses?: ReadonlyMap<string, SharedCoinStatus>;
   /** Replaces the cards' own owned and missing texts, e.g. "You own it" beside the owner's marks. */
   viewerLabels?: { owned: string; missing: string };
+  /**
+   * true: a non-design coin's card is titled by date and mint mark ("1909-S VDB") with its series name
+   * smaller below; design series coins keep their usual name. Default false.
+   */
+  collectorTitles?: boolean;
 }
 
 /**
@@ -42,36 +48,42 @@ export function SetAlbum({
   readOnly = false,
   ownerStatuses,
   viewerLabels,
+  collectorTitles = false,
 }: SetAlbumProps) {
   return (
     <ul
       data-testid="set-album-grid"
       className="grid grid-cols-[repeat(auto-fill,minmax(min(172px,100%),1fr))] gap-3.5 max-[899px]:grid-cols-2 max-[899px]:gap-2.5"
     >
-      {slots.map((slot) => (
-        <li key={slot.id} data-testid="set-album-item" data-coin-id={slot.coin.id}>
-          <CoinCard
-            coin={slot.coin}
-            owned={slot.owned}
-            grade={slot.grade}
-            copies={slot.quantity ?? 1}
-            needsUpgrade={slot.needsUpgrade === true}
-            notCounted={slot.notCounted === true}
-            status={visitor ? 'idle' : statusFor(slot.coin.id)}
-            visitor={visitor}
-            readOnly={readOnly}
-            selectMode={selectMode}
-            selected={selectMode && selectedCoinIds.has(slot.coin.id)}
-            onToggle={() => onToggle(slot)}
-            onSelect={() => onSelect(slot.coin.id)}
-            swapped={isSwapped(slot.coin.id)}
-            onSwap={() => onSwap(slot.coin.id)}
-            ownerStatus={ownerStatuses?.get(slot.coin.id)}
-            ownedStatusLabel={viewerLabels?.owned}
-            missingStatusLabel={viewerLabels?.missing}
-          />
-        </li>
-      ))}
+      {slots.map((slot) => {
+        const card = collectorTitles ? albumCardName(slot.coin) : null;
+        return (
+          <li key={slot.id} data-testid="set-album-item" data-coin-id={slot.coin.id}>
+            <CoinCard
+              coin={slot.coin}
+              owned={slot.owned}
+              grade={slot.grade}
+              copies={slot.quantity ?? 1}
+              needsUpgrade={slot.needsUpgrade === true}
+              notCounted={slot.notCounted === true}
+              status={visitor ? 'idle' : statusFor(slot.coin.id)}
+              visitor={visitor}
+              readOnly={readOnly}
+              selectMode={selectMode}
+              selected={selectMode && selectedCoinIds.has(slot.coin.id)}
+              onToggle={() => onToggle(slot)}
+              onSelect={() => onSelect(slot.coin.id)}
+              swapped={isSwapped(slot.coin.id)}
+              onSwap={() => onSwap(slot.coin.id)}
+              ownerStatus={ownerStatuses?.get(slot.coin.id)}
+              ownedStatusLabel={viewerLabels?.owned}
+              missingStatusLabel={viewerLabels?.missing}
+              titleOverride={card?.title}
+              seriesLine={card?.series}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }

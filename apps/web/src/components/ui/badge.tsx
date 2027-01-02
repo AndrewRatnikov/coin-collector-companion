@@ -12,11 +12,21 @@ export interface BadgeProps {
   children?: ReactNode;
   /** 'small' is the 18px pill used inside compact coin cards. Default 'default' (22px). */
   size?: BadgeSize;
+  /** true: the label may wrap onto a second line inside a pill that grows. Default false. */
+  wrap?: boolean;
 }
 
 export type BadgeSize = 'default' | 'small';
 
-const BASE_CLASSES = 'inline-flex items-center gap-1 rounded-full font-medium whitespace-nowrap leading-none';
+const BASE_CLASSES = 'inline-flex items-center gap-1 font-medium';
+
+const NOWRAP_CLASSES = 'rounded-full whitespace-nowrap leading-none';
+
+/** With `wrap`: no fixed height, so a long label can take a second line inside the pill. */
+const WRAP_CLASSES: Record<BadgeSize, string> = {
+  default: 'min-h-[22px] py-[3px] px-2 text-xs rounded-[11px] whitespace-normal leading-tight',
+  small: 'min-h-[18px] py-[2px] px-1.5 text-[10px] rounded-[9px] whitespace-normal leading-tight',
+};
 
 const SIZE_CLASSES: Record<BadgeSize, string> = {
   default: 'h-[22px] px-2 text-xs',
@@ -48,7 +58,7 @@ function labelKey(variant: BadgeVariant, count: number | undefined): MessageKey 
 }
 
 /** Small status pill: owned, in N sets, N missing, key date or complete. */
-export function Badge({ variant, count, children, size = 'default' }: BadgeProps) {
+export function Badge({ variant, count, children, size = 'default', wrap = false }: BadgeProps) {
   const { t } = useTranslation();
   const n = variant === 'missing' ? (count ?? 1) : count;
   const label = t(labelKey(variant, count))
@@ -60,7 +70,7 @@ export function Badge({ variant, count, children, size = 'default' }: BadgeProps
       data-testid="badge"
       data-variant={variant}
       data-size={size}
-      className={`${BASE_CLASSES} ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]}`}
+      className={`${BASE_CLASSES} ${wrap ? WRAP_CLASSES[size] : `${NOWRAP_CLASSES} ${SIZE_CLASSES[size]}`} ${VARIANT_CLASSES[variant]}`}
     >
       {children ?? label}
     </span>

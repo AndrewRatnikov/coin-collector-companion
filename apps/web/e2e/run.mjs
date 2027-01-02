@@ -41,10 +41,12 @@ const API_URL = `http://localhost:${API_PORT}/api/v1`;
 /** Only what the tests use. Keep in step with e2e/support/data.ts. */
 const FIXTURES = [
   'us-cents-lincoln-bicentennial.json',
+  'us-cents-lincoln-wheat.json',
   'ukraine-10-hryvnias.json',
   'ukraine-5-hryvnias.json',
 ];
-const TEMPLATES = ['lincoln-bicentennial-cents.v1.json'];
+// The wheat cents checklist is the one the front-page sample's sign-up link starts.
+const TEMPLATES = ['lincoln-bicentennial-cents.v1.json', 'lincoln-wheat-cents.v2.json'];
 
 /** Empty values win over apps/api/.env and apps/web/.env, so nothing can reach the internet. */
 const NO_OUTSIDE_SERVICES = {

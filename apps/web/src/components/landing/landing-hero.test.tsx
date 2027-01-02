@@ -96,7 +96,7 @@ describe('LandingHero: sample photos and save link (run_20270101_192626)', () =>
   it('keeps the photo when the visitor changes the coin’s ownership', () => {
     renderHero({ interactive: true, samplePhotos: photos('sample-1910-S', 'https://img.example/c.jpg') });
 
-    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('status-toggle'));
+    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('coin-card-toggle'));
 
     expect(cardFor('sample-1910-S')).toHaveAttribute('data-state', 'owned');
     expect(within(cardFor('sample-1910-S')).getByTestId('placeholder-coin-image')).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('LandingHero: sample photos and save link (run_20270101_192626)', () =>
     const saveHref = '/signup?returnTo=%2Fsets%2Fnew%3FcloneFrom%3Dcanonical%26cloneFromId%3Dabc';
     renderHero({ interactive: true, saveHref });
 
-    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('status-toggle'));
+    fireEvent.click(within(cardFor('sample-1910-S')).getByTestId('coin-card-toggle'));
 
     expect(screen.getByTestId('gap-demo-save-link')).toHaveAttribute('href', saveHref);
   });
@@ -143,12 +143,13 @@ describe('LandingHero: demo and want list', () => {
   it('is read-only by default and variant B with interactive', () => {
     const { unmount } = renderHero();
     expect(screen.queryByTestId('status-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('coin-card-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('gap-demo-try-hint')).not.toBeInTheDocument();
     unmount();
 
     renderHero({ interactive: true });
 
-    expect(screen.getAllByTestId('status-toggle')).toHaveLength(24);
+    expect(screen.getAllByTestId('coin-card-toggle')).toHaveLength(24);
     expect(screen.getByTestId('gap-demo-try-hint')).toBeInTheDocument();
   });
 

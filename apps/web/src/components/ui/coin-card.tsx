@@ -56,6 +56,16 @@ export interface CoinCardProps {
   notCounted?: boolean;
   /** What the set's owner shares about this coin; a line under the card's own status, for visitors too. */
   ownerStatus?: SharedCoinStatus;
+  /** false: no swap button, the default side always in front; swapped and onSwap are ignored. Default true. */
+  swappable?: boolean;
+  /**
+   * true (with !visitor, !selectMode, !readOnly): the whole card is one toggle button, with an aria-hidden
+   * tick in place of the StatusToggle. Callers also pass swappable={false} and linkToCoin={false}, so the
+   * button holds no other control. Default false.
+   */
+  toggleOnCardClick?: boolean;
+  /** Set: this line shows under the title in place of eyebrow and subtitle, and the link is named "{title} {seriesLine}". */
+  seriesLine?: string;
 }
 
 export type CoinCardDensity = 'default' | 'compact';
@@ -155,12 +165,15 @@ export function CoinCard({
   hasNote = false,
   notCounted = false,
   ownerStatus,
+  swappable = true,
+  toggleOnCardClick = false,
+  seriesLine,
 }: CoinCardProps) {
   const { t } = useTranslation();
   // Uncontrolled fallback for standalone cards; a page passes swapped and onSwap instead.
   const [ownSwapped, setOwnSwapped] = useState(false);
   const isSwapped = onSwap ? swapped === true : ownSwapped;
-  const front = getFrontSide(coin, isSwapped);
+  const front = getFrontSide(coin, swappable && isSwapped);
   const handleSwap = onSwap ?? (() => setOwnSwapped((current) => !current));
   const swapLabel = t(front === 'obverse' ? 'ui.coin.showReverseOf' : 'ui.coin.showObverseOf')
     .split('{coin}')
@@ -168,6 +181,8 @@ export function CoinCard({
   const name = getCoinName(coin);
   const titleText = titleOverride ?? name.title;
   const compact = density === 'compact';
+  const wholeCardToggle = toggleOnCardClick && !visitor && !selectMode && !readOnly;
+  const series = seriesLine !== undefined && !compact ? seriesLine : undefined;
   const showSaving = useDelayedPending(status === 'pending');
 
   const ownedLook = owned && !visitor;
@@ -249,26 +264,19 @@ export function CoinCard({
     }
   }
 
-  return (
-    <div
-      data-testid="coin-card"
-      data-coin-id={coin.id}
-      data-state={dataState}
-      data-status={status}
-      data-selected={selected ? 'true' : 'false'}
-      data-key-date={coin.isKeyDate ? 'true' : 'false'}
-      data-upgrade={upgrade ? 'true' : 'false'}
-      data-not-counted={leftOut ? 'true' : 'false'}
-      data-density={density}
-      className={rootClasses}
-    >
+  const content = (
+    <>
       <div
         data-testid="coin-card-well"
         className={`@container relative aspect-[4/3] flex items-center justify-center ${ownedLook ? 'bg-accent-200' : 'bg-neutral-200'}`}
       >
         {coin.isKeyDate && !compact && (
-          <span className="absolute left-2 top-2.5">
-            <Badge variant="key-date" />
+          // z-[3] keeps the whole badge above the discs (z-[2]); right-[52px] keeps it clear of the 44px tick.
+          <span
+            data-testid="coin-card-key-date"
+            className="pointer-events-none absolute left-2 right-[52px] top-2.5 z-[3] flex"
+          >
+            <Badge variant="key-date" wrap />
           </span>
         )}
         <CoinPair
@@ -277,7 +285,7 @@ export function CoinCard({
           front={front}
           owned={ownedLook}
           missing={(!owned && !visitor) || leftOut}
-          onSwap={selectMode ? undefined : handleSwap}
+          onSwap={selectMode || !swappable ? undefined : handleSwap}
           swapLabel={swapLabel}
         />
         {(showCopies || showNote) && (
@@ -289,7 +297,7 @@ export function CoinCard({
       </div>
 
       <div className={`flex min-w-0 flex-col gap-px ${compact ? 'px-2 pt-[7px] pb-2' : 'px-3 pt-2.5 pb-3'}`}>
-        {name.eyebrow !== '' && !hideEyebrow && !compact && (
+        {name.eyebrow !== '' && !hideEyebrow && !compact && series === undefined && (
           <span data-testid="coin-card-eyebrow" className="truncate text-[11px] font-medium text-neutral-700">
             {name.eyebrow}
           </span>
@@ -300,16 +308,23 @@ export function CoinCard({
           <Link
             data-testid="coin-card-link"
             href={`/catalog/${coin.id}`}
+            aria-label={series !== undefined ? `${titleText} ${series}${leftOutText}` : undefined}
             className="after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-700 group-hover:underline"
           >
             {title}
             {leftOut && <span className="sr-only">{leftOutText}</span>}
           </Link>
         )}
-        {!compact && (
-          <span data-testid="coin-card-subtitle" className="text-xs text-neutral-700">
-            {name.subtitle}
+        {series !== undefined ? (
+          <span data-testid="coin-card-series" className="text-xs text-neutral-700">
+            {series}
           </span>
+        ) : (
+          !compact && (
+            <span data-testid="coin-card-subtitle" className="text-xs text-neutral-700">
+              {name.subtitle}
+            </span>
+          )
         )}
         {leftOut && <CollectorOnlyBadge testId="coin-card-not-counted" className="mt-1" />}
 
@@ -326,7 +341,7 @@ export function CoinCard({
               statusLine
             )}
             {inlineCheck && <ReadOnlyCheck owned={owned} compact />}
-            {failed && (
+            {failed && !wholeCardToggle && (
               <button
                 type="button"
                 data-testid="coin-card-retry"
@@ -345,10 +360,47 @@ export function CoinCard({
           </span>
         )}
       </div>
+    </>
+  );
+
+  return (
+    <div
+      data-testid="coin-card"
+      data-coin-id={coin.id}
+      data-state={dataState}
+      data-status={status}
+      data-selected={selected ? 'true' : 'false'}
+      data-key-date={coin.isKeyDate ? 'true' : 'false'}
+      data-upgrade={upgrade ? 'true' : 'false'}
+      data-not-counted={leftOut ? 'true' : 'false'}
+      data-density={density}
+      className={rootClasses}
+    >
+      {wholeCardToggle ? (
+        // One button for the whole card: a tap on the picture, title, status or tick marks the coin.
+        <button
+          type="button"
+          data-testid="coin-card-toggle"
+          aria-pressed={owned}
+          aria-label={
+            toggleLabel ??
+            t(owned ? 'ui.toggle.markMissing' : 'ui.toggle.markOwned')
+              .split('{coin}')
+              .join(titleText)
+          }
+          onClick={onToggle}
+          className="flex w-full cursor-pointer flex-col rounded-lg text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700"
+        >
+          {content}
+          <ReadOnlyCheck owned={owned} compact={false} />
+        </button>
+      ) : (
+        content
+      )}
 
       {!visitor && !selectMode && readOnly && !compact && <ReadOnlyCheck owned={owned} compact={false} />}
 
-      {!visitor && !selectMode && !readOnly && (
+      {!visitor && !selectMode && !readOnly && !wholeCardToggle && (
         <StatusToggle
           variant="check"
           owned={owned}

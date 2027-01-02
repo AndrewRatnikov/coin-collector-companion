@@ -5,7 +5,6 @@ import Link from 'next/link';
 import type { GapSlot } from '@coin-collector/shared';
 import { Badge } from '@/components/ui/badge';
 import { CoinCard } from '@/components/ui/coin-card';
-import { useCoinSwap } from '@/lib/hooks/use-coin-swap';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { fill } from '@/lib/fill-template';
 import { collectorLabel, LINCOLN_SAMPLE_SET_NAME, slotsHavePhoto } from '@/lib/landing/lincoln-sample';
@@ -54,7 +53,8 @@ const SEGMENT_CLASSES =
 /**
  * The sample checklist panel: progress, the All / Missing switch and the cards grouped by year.
  * Network-free: everything comes from `slots`. Variant A shows read-only cards; variant B
- * (`interactive`) puts a StatusToggle on each card and reports taps through `onToggle`.
+ * (`interactive`) makes each card one toggle button (a tap anywhere on it, picture included) and
+ * reports taps through `onToggle`. The sample never flips a coin to its other side.
  */
 export function GapDemo({
   slots,
@@ -93,8 +93,6 @@ export function GapDemo({
       shown: filter === 'missing' ? group.slots.filter((slot) => !slot.owned) : group.slots,
     }))
     .filter((group) => group.shown.length > 0);
-  // The demo's own swap state: a coin that leaves the shown list starts unswapped when it returns.
-  const coinSwap = useCoinSwap(groups.flatMap((group) => group.shown.map((slot) => slot.coin.id)));
 
   // From every sample coin, not only the shown ones, so the line stays when the filter changes.
   const hasPhotos = slotsHavePhoto(slots);
@@ -122,7 +120,7 @@ export function GapDemo({
         )}
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div data-testid="gap-demo-header" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h2 id="gap-demo-title" className="text-[32px] leading-[1.1] text-text">
             {LINCOLN_SAMPLE_SET_NAME}
@@ -154,6 +152,20 @@ export function GapDemo({
           </div>
         </div>
       </div>
+
+      {/* After the first tap, right under the progress bar; it stays for the rest of the visit. */}
+      {interactive && tapped && (
+        <p data-testid="gap-demo-save-note" className="rounded-[var(--radius-md)] bg-accent-100 px-4 py-3 text-sm text-accent-800">
+          {t('landing.saveNote')}{' '}
+          <Link
+            href={saveHref}
+            data-testid="gap-demo-save-link"
+            className="font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+          >
+            {t('landing.ctaPrimary')}
+          </Link>
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
@@ -219,12 +231,12 @@ export function GapDemo({
                         titleOverride={label}
                         linkToCoin={false}
                         readOnly={!interactive}
+                        toggleOnCardClick={interactive}
+                        swappable={false}
                         ownedStatusLabel={t('landing.statusOwned')}
                         missingStatusLabel={t('landing.statusMissing')}
                         toggleLabel={fill(t(slot.owned ? 'landing.markMissing' : 'landing.markOwned'), { coin: label })}
                         onToggle={() => handleToggle(slot.coin.id)}
-                        swapped={coinSwap.isSwapped(slot.coin.id)}
-                        onSwap={() => coinSwap.toggle(slot.coin.id)}
                       />
                     </li>
                   );
@@ -238,19 +250,6 @@ export function GapDemo({
       {hasPhotos && (
         <p data-testid="gap-demo-photo-note" className="text-[13px] text-neutral-700">
           {t('landing.photoNote')}
-        </p>
-      )}
-
-      {interactive && tapped && (
-        <p data-testid="gap-demo-save-note" className="rounded-[var(--radius-md)] bg-accent-100 px-4 py-3 text-sm text-accent-800">
-          {t('landing.saveNote')}{' '}
-          <Link
-            href={saveHref}
-            data-testid="gap-demo-save-link"
-            className="font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
-          >
-            {t('landing.ctaPrimary')}
-          </Link>
         </p>
       )}
 

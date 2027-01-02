@@ -1,4 +1,11 @@
-import type { CanonicalSetCoinItem, GapSlot, SharedCoinStatus, SharedSetProgress } from '@coin-collector/shared';
+import type {
+  CanonicalSetCoinItem,
+  CatalogCoin,
+  GapSlot,
+  SharedCoinStatus,
+  SharedSetProgress,
+} from '@coin-collector/shared';
+import { collectorLabel } from '@/lib/landing/lincoln-sample';
 import { buildWantGroups, type WantGroup } from '@/lib/missing-list';
 import type { YearGroup } from '@/lib/set-page';
 
@@ -22,6 +29,27 @@ export function buildDetailSlots(
     const owned = viewer?.owned === true;
     return { id, position, coin, owned, grade: owned ? (viewer?.grade ?? null) : null };
   });
+}
+
+/** An album card's title (date, mint mark and variety) and the smaller series line below it. */
+export interface AlbumCardName {
+  title: string;
+  series: string;
+}
+
+/**
+ * The card name of a checklist or collector's set album: "1909-S VDB" over "Lincoln Wheat Cent".
+ * Null for a design series coin (shown reverse first, e.g. State quarters), whose design name tells
+ * it apart; its card keeps the usual name. A coin with no defaultSide counts as obverse.
+ */
+export function albumCardName(
+  coin: Pick<CatalogCoin, 'year' | 'mintMark' | 'variety' | 'name' | 'denomination' | 'defaultSide'>,
+): AlbumCardName | null {
+  if (coin.defaultSide === 'reverse') return null;
+  return {
+    title: collectorLabel(coin),
+    series: (coin.name ?? '').trim() || (coin.denomination ?? '').trim(),
+  };
 }
 
 /** The set owner's status of each coin, by coin id. */

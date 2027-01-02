@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { CATALOG_SORTS, DEFAULT_CATALOG_SORT, type CatalogSort } from '@coin-collector/shared';
 
 export class FindCatalogQueryDto {
@@ -18,9 +18,16 @@ export class FindCatalogQueryDto {
   @IsString({ each: true })
   denomination?: string | string[];
 
-  @ApiPropertyOptional({ example: 'Lincoln Wheat Cent' })
+  // Same cap as quick add's `q`. @Transform runs only when the key is present.
+  @ApiPropertyOptional({
+    example: '1909-S VDB',
+    maxLength: 100,
+    description: 'Year, mint mark and words in any order; at most 100 characters after trimming',
+  })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   name?: string;
 
   @ApiPropertyOptional({ example: 1909 })

@@ -120,7 +120,9 @@ export function CanonicalSetDetailView({ id, initialSet }: { id: string; initial
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-4 border-y border-[color:var(--color-divider)] py-4">
+            {/* Under 600px the row wraps only when the sign-up label can't fit on one line beside Print; the
+                button then takes its own full-width row (grow 1 against the Print group's 999). */}
+            <div className="flex items-center justify-between gap-4 border-y border-[color:var(--color-divider)] py-4 max-[599px]:flex-wrap">
               {isLoggedIn ? (
                 <Link
                   href={startSetPath('canonical', id)}
@@ -135,9 +137,11 @@ export function CanonicalSetDetailView({ id, initialSet }: { id: string; initial
                   testIdPrefix="canonical-set"
                   label={t('canonicalSetDetail.signupCta')}
                   returnTo={startSetPath('canonical', id)}
+                  className="max-[599px]:grow max-[599px]:items-stretch"
+                  buttonClassName="max-[599px]:w-full"
                 />
               )}
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 max-[599px]:grow-[999] max-[599px]:justify-end">
                 {set.coins.length > 0 && (
                   <SetPrintButton testId="canonical-set-print-button" label={t('canonicalSetDetail.printButton')} />
                 )}

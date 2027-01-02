@@ -89,6 +89,24 @@ describe('Badge: structure', () => {
   });
 });
 
+describe('Badge: wrap (run_20270102_091853)', () => {
+  it('lets the label wrap onto a second line in a pill that can grow', () => {
+    render(<Badge variant="key-date" wrap />);
+    const badge = screen.getByTestId('badge');
+
+    expect(badge).toHaveTextContent(/^★ Key date$/);
+    expect(badge).toHaveClass('whitespace-normal', 'min-h-[22px]');
+    expect(badge).not.toHaveClass('whitespace-nowrap');
+    expect(badge).not.toHaveClass('h-[22px]');
+  });
+
+  it('keeps today\'s classes with wrap={false}', () => {
+    render(<Badge variant="key-date" wrap={false} />);
+
+    expect(screen.getByTestId('badge')).toHaveClass('h-[22px]', 'rounded-full', 'whitespace-nowrap');
+  });
+});
+
 describe('Badge: variant styling', () => {
   it('owned uses the accent tint with an accent border', () => {
     render(<Badge variant="owned" />);
