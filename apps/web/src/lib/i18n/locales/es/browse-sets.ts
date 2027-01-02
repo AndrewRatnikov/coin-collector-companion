@@ -130,6 +130,17 @@ const browseSets: Record<keyof typeof enBrowseSets, string> = {
   'publicSetDetail.cloneCta': 'Empezar esta colección',
   'publicSetDetail.signupCta': 'Empezar esta colección, gratis',
   'publicSetDetail.printButton': 'Imprimir',
+  'publicSetDetail.ownerSectionLabel': 'Progreso del propietario',
+  'publicSetDetail.ownerHas': 'El propietario tiene {owned} de {total} monedas ({percent}%)',
+  'publicSetDetail.ownerHasOne': 'El propietario tiene {owned} de 1 moneda ({percent}%)',
+  'publicSetDetail.ownerNoCounted':
+    'Todas las monedas de esta colección son solo para coleccionistas, así que ninguna cuenta para el progreso del propietario.',
+  'publicSetDetail.ownerMissingOnly': 'Solo las que faltan',
+  'publicSetDetail.ownerNothingMissing': 'Al propietario no le falta ninguna moneda de esta colección.',
+  'publicSetDetail.ownerMissingNotListed':
+    'Las monedas que le faltan al propietario aún no están en esta lista. Inténtalo más tarde.',
+  'publicSetDetail.youOwnCoin': 'Tú la tienes',
+  'publicSetDetail.youMissCoin': 'Tú no la tienes',
 };
 
 export default browseSets;

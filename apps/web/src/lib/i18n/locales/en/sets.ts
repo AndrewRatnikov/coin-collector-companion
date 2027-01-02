@@ -42,6 +42,20 @@ const sets = {
   'setEditor.circulationOnlyOn': 'Only circulation coins count in this set now.',
   'setEditor.circulationOnlyOff': 'All coins count in this set now.',
   'setEditor.circulationOnlySaveFailed': 'Couldn’t save “Circulation coins only”. It was changed back.',
+  'setEditor.share': 'Share',
+  'setEditor.shareTitle': 'Share this set',
+  'setEditor.shareLinkLabel': 'Link to this set',
+  'setEditor.shareCopy': 'Copy',
+  'setEditor.shareCopied': 'Link copied.',
+  'setEditor.shareCopyFailed': 'Couldn’t copy the link. Select it and copy it by hand.',
+  'setEditor.shareProgressLabel': 'Show my progress',
+  'setEditor.shareProgressHint':
+    'Anyone with the link will see which coins in this set you have and which are missing. You can turn this off at any time.',
+  // Named after the value that is still saved, not the one that failed to save.
+  'setEditor.shareProgressFailedOn':
+    'The change to “Show my progress” wasn’t saved. Anyone with the link can still see your progress.',
+  'setEditor.shareProgressFailedOff':
+    'The change to “Show my progress” wasn’t saved. Your progress isn’t shared.',
 
   // set album
   'setAlbum.legendLabel': 'Legend',

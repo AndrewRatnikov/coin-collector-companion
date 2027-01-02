@@ -46,6 +46,19 @@ const sets: Record<keyof typeof enSets, string> = {
   'setEditor.circulationOnlyOff': 'Ahora cuentan todas las monedas de esta colección.',
   'setEditor.circulationOnlySaveFailed':
     'No se pudo guardar «Solo monedas de circulación». Se ha restaurado el valor anterior.',
+  'setEditor.share': 'Compartir',
+  'setEditor.shareTitle': 'Compartir esta colección',
+  'setEditor.shareLinkLabel': 'Enlace a esta colección',
+  'setEditor.shareCopy': 'Copiar',
+  'setEditor.shareCopied': 'Enlace copiado.',
+  'setEditor.shareCopyFailed': 'No se pudo copiar el enlace. Selecciónalo y cópialo a mano.',
+  'setEditor.shareProgressLabel': 'Mostrar mi progreso',
+  'setEditor.shareProgressHint':
+    'Cualquiera con el enlace verá qué monedas de esta colección tienes y cuáles te faltan. Puedes desactivarlo cuando quieras.',
+  'setEditor.shareProgressFailedOn':
+    'El cambio en «Mostrar mi progreso» no se guardó. Cualquiera con el enlace puede seguir viendo tu progreso.',
+  'setEditor.shareProgressFailedOff':
+    'El cambio en «Mostrar mi progreso» no se guardó. Tu progreso no se comparte.',
 
   // set album
   'setAlbum.legendLabel': 'Leyenda',
