@@ -10,15 +10,18 @@ import { ACCENT_BUTTON_CLASS } from '@/components/ui/button-styles';
 import { withEverySlotCounted } from '@/lib/not-counted';
 import { isNotFoundError } from '@/lib/not-found-error';
 import { usePublicSet } from '@/lib/hooks/use-public-sets';
+import { useOwnerProgress } from '@/lib/hooks/use-owner-progress';
 import { useSlowLoading } from '@/lib/hooks/use-slow-loading';
 import { ServerWakingNotice } from '@/components/ui/server-waking-notice';
 import { useSetGaps } from '@/lib/hooks/use-user-sets';
+import { OwnerProgress } from '@/components/sets/owner-progress';
 import { SetProgress, SetProgressSkeleton } from '@/components/sets/set-progress';
 import { SetDetailAlbum } from '@/components/sets/set-detail-album';
 import { SetPrintButton, SetPrintList } from '@/components/sets/set-print';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NotFoundContent } from '@/components/ui/not-found-content';
 import { formatOwnedOfTotal } from '@/lib/album-layout';
+import { ownerStatusMap } from '@/lib/set-detail-album';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { resolveLocalizedText } from '@/lib/i18n/translate-field';
 
@@ -47,6 +50,13 @@ export function PublicSetDetailView({ id, initialSet }: { id: string; initialSet
   // counts every coin, also for an owner whose "Circulation coins only" is on.
   const gaps =
     isLoggedIn && gapsQuery.isSuccess && gapsQuery.data ? withEverySlotCounted(gapsQuery.data) : null;
+
+  // What the owner chose to share, loaded after mount so it is never in the server HTML. Null also
+  // when the request failed: nothing else on the page depends on it.
+  const progress = useOwnerProgress(id);
+  const ownerProgress = progress !== null && progress.coins.length > 0 ? progress : null;
+  const [ownerMissingOnly, setOwnerMissingOnly] = useState(false);
+
   const showProgressArea = isLoggedIn && set !== undefined && set.coins.length > 0;
   const cloneLabel =
     gaps && gaps.ownedCount > 0
@@ -122,7 +132,25 @@ export function PublicSetDetailView({ id, initialSet }: { id: string; initialSet
               )}
             </div>
 
-            <SetDetailAlbum coins={set.coins} viewerSlots={gaps ? gaps.slots : null} testId="public-set-album" />
+            {ownerProgress && (
+              <OwnerProgress
+                progress={ownerProgress}
+                missingOnly={ownerMissingOnly}
+                onMissingOnlyChange={setOwnerMissingOnly}
+              />
+            )}
+
+            <SetDetailAlbum
+              coins={set.coins}
+              viewerSlots={gaps ? gaps.slots : null}
+              testId="public-set-album"
+              owner={
+                ownerProgress && {
+                  statuses: ownerStatusMap(ownerProgress),
+                  missingOnly: ownerMissingOnly && ownerProgress.totalCount > 0,
+                }
+              }
+            />
           </>
         )}
       </div>

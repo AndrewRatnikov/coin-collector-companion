@@ -40,6 +40,7 @@ import { AddCoinsSheet } from '@/components/sets/add-coins-sheet';
 import { SelectionActionBar } from '@/components/sets/selection-action-bar';
 import { SetActionsMenu } from '@/components/sets/set-actions-menu';
 import { SetCirculationSwitch } from '@/components/sets/set-circulation-switch';
+import { SetShareDialog } from '@/components/sets/set-share-dialog';
 import { SetSourceUpdatesPanel } from '@/components/sets/set-source-updates-panel';
 import { SetPageDeleteDialog } from '@/components/set-page/set-page-delete-dialog';
 import {
@@ -128,11 +129,14 @@ function SetEditor({ id }: { id: string }) {
     request: RemoveDetailsRequest;
     onConfirm: () => void;
   } | null>(null);
-  // Read by the select-mode Escape listener: while the dialog is open, Escape only closes it.
+  const [shareOpen, setShareOpen] = useState(false);
+  // The last failed save of "Show my progress", and the value it tried to save.
+  const [shareFailure, setShareFailure] = useState<{ setId: string; value: boolean } | null>(null);
+  // Read by the select-mode Escape listener: while either dialog is open, Escape only closes it.
   const removeDialogOpenRef = useRef(false);
   useEffect(() => {
-    removeDialogOpenRef.current = removeRequest !== null;
-  }, [removeRequest]);
+    removeDialogOpenRef.current = removeRequest !== null || shareOpen;
+  }, [removeRequest, shareOpen]);
 
   const ownershipMutation = useSetOwnership({
     onSettled: (error, { coinId, owned, coin, restore }) => {
@@ -213,7 +217,7 @@ function SetEditor({ id }: { id: string }) {
     if (!selectMode) return undefined;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
-      // Cancelling the remove dialog with Escape must not also end select mode (R24).
+      // Closing the remove or Share dialog with Escape must not also end select mode (R24).
       if (removeDialogOpenRef.current) return;
       setSelectMode(false);
       setSelected(new Set());
@@ -532,6 +536,10 @@ function SetEditor({ id }: { id: string }) {
     );
   }
 
+  const progressShared = gaps.shareProgress === true;
+  // Once the saved value is the one that "failed", the save did land and there is nothing to report.
+  const shareFailed = shareFailure !== null && shareFailure.setId === id && shareFailure.value !== progressShared;
+
   const isAlbum = view === 'album';
   const selecting = isAlbum && selectMode;
   const countedSlots = gaps.slots.filter(isCounted);
@@ -613,6 +621,7 @@ function SetEditor({ id }: { id: string }) {
           actionsMenu={
             <SetActionsMenu
               onRename={startRename}
+              onShare={() => setShareOpen(true)}
               onDelete={() => setDeleteConfirmOpen(true)}
               onDownloadMissing={() => {
                 downloadMissingCsv(gaps, set.name);
@@ -658,6 +667,12 @@ function SetEditor({ id }: { id: string }) {
         </p>
       )}
 
+      {isOwner && shareFailed && !shareOpen && (
+        <p role="alert" data-testid="set-editor-share-progress-error" className="text-[13px] font-medium text-danger">
+          {t(progressShared ? 'setEditor.shareProgressFailedOn' : 'setEditor.shareProgressFailedOff')}
+        </p>
+      )}
+
       {selecting && <SetPageSelectHint />}
 
       {body}
@@ -679,6 +694,17 @@ function SetEditor({ id }: { id: string }) {
           setName={resolveLocalizedText(savedName, locale)}
           slots={gaps.slots}
           onClose={() => setPickerOpen(false)}
+        />
+      )}
+
+      {isOwner && shareOpen && (
+        <SetShareDialog
+          setId={id}
+          shared={progressShared}
+          failed={shareFailed}
+          onClose={() => setShareOpen(false)}
+          onSaving={() => setShareFailure(null)}
+          onFailed={(value) => setShareFailure({ setId: id, value })}
         />
       )}
 

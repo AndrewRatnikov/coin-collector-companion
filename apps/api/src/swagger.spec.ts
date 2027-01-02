@@ -25,6 +25,7 @@ const PUBLIC_GETS = [
   '/api/v1/sets/canonical/{id}',
   '/api/v1/sets/public',
   '/api/v1/sets/public/{id}',
+  '/api/v1/sets/public/{id}/progress',
 ];
 
 describe('setupSwagger', () => {

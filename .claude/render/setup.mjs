@@ -37,6 +37,7 @@
  *       MIN_GRADE_SET "Wheat Cents 1946-1950", 15 coins, min grade VF, 6 owned:
  *                     F, VG and ungraded below VF (to upgrade), XF, VF, AU meeting it
  *       EMPTY_SET     "Empty set", no coins
+ *       SHARED_SET    "Wheat Cents 1941-1945, shared", OWNER_SET's 15 coins (8 owned), no min grade
  *   - Visitor (render-visitor@example.com): owns 3 of OWNER_SET's coins, no sets.
  *   - Melt (render-melt@example.com): no sets; owns 3 silver Morgan dollars (1921), 1 silver
  *     Washington quarter (1964) and 1 gold Indian Head half eagle (1909). Their metal columns
@@ -48,6 +49,8 @@
  *       CIRC_ON_SET   "Presidential dollars", all 6, min grade VF, switch on
  *       CIRC_OFF_SET  "Presidential dollars, all coins", all 6, switch off
  *       CIRC_NONE_SET "Collector dollars", the four collector-only coins, switch on
+ *   - Shared progress: `shareProgress` is on for SHARED_SET, CIRC_ON_SET and CIRC_NONE_SET, only
+ *     when the database has the column.
  *
  * The "render-set" alias: render targets open /sets/render-set, but the API validates set
  * ids as UUIDs. seed() installs a page.route on the API origin that rewrites "/render-set"
@@ -61,6 +64,7 @@
  *   visitor-set          visitor, alias -> OWNER_SET (someone else's public set)
  *   set-load-error       owner, alias -> OWNER_SET, GET /sets/render-set/gaps answered with 500
  *   new-set-sources      owner; the canonical sets above and every user set exist
+ *   owner-share-dialog   owner, alias -> SHARED_SET; opens the Share dialog once the page is ready
  *   owner-melt           melt user (/collection and the three coins' pages); alias -> OWNER_SET
  *   circulation-only-on            circulation user, alias -> CIRC_ON_SET
  *   circulation-only-off           circulation user, alias -> CIRC_OFF_SET
@@ -99,6 +103,7 @@ const EMPTY_SET = uuid('5e70', 3)
 const CIRC_ON_SET = uuid('5e70', 4)
 const CIRC_OFF_SET = uuid('5e70', 5)
 const CIRC_NONE_SET = uuid('5e70', 6)
+const SHARED_SET = uuid('5e70', 7)
 const CANON_EARLY = uuid('ca70', 1)
 const CANON_LATE = uuid('ca70', 2)
 
@@ -109,6 +114,7 @@ const FIXTURES = {
   'visitor-set': { user: 'visitor', setId: OWNER_SET },
   'set-load-error': { user: 'owner', setId: OWNER_SET, failGaps: true },
   'new-set-sources': { user: 'owner', setId: OWNER_SET },
+  'owner-share-dialog': { user: 'owner', setId: SHARED_SET, openShare: true },
   'owner-melt': { user: 'melt', setId: OWNER_SET },
   'circulation-only-on': { user: 'circulation', setId: CIRC_ON_SET },
   'circulation-only-off': { user: 'circulation', setId: CIRC_OFF_SET },
@@ -322,6 +328,17 @@ function circulationSql() {
   ]
 }
 
+// The "Show my progress" switch, guarded like circulationSql(): the original branch lacks the column.
+function shareProgressSql() {
+  const ids = [SHARED_SET, CIRC_ON_SET, CIRC_NONE_SET].map(q).join(', ')
+  return [
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns`,
+    `  WHERE table_name = 'UserSet' AND column_name = 'shareProgress') THEN`,
+    `    UPDATE "UserSet" SET "shareProgress" = true WHERE id IN (${ids});`,
+    `END IF; END $$;`,
+  ]
+}
+
 function buildSql() {
   const owner = `(SELECT id FROM "User" WHERE email = ${q(USERS.owner)})`
   const visitor = `(SELECT id FROM "User" WHERE email = ${q(USERS.visitor)})`
@@ -374,6 +391,7 @@ function buildSql() {
     [owner, OWNER_SET, 'Wheat Cents 1941-1945', null, EARLY, 1],
     [owner, MIN_GRADE_SET, 'Wheat Cents 1946-1950', 'VF', LATE, 101],
     [owner, EMPTY_SET, 'Empty set', null, [], 0],
+    [owner, SHARED_SET, 'Wheat Cents 1941-1945, shared', null, EARLY, 301],
     [circulation, CIRC_ON_SET, 'Presidential dollars', 'VF', DOLLARS, 201],
     [circulation, CIRC_OFF_SET, 'Presidential dollars, all coins', null, DOLLARS, 211],
     [circulation, CIRC_NONE_SET, 'Collector dollars', null, COLLECTOR_DOLLARS, 221],
@@ -386,9 +404,10 @@ function buildSql() {
   }
 
   lines.push(...circulationSql())
+  lines.push(...shareProgressSql())
 
   const owned = [
-    // OWNER_SET: 1941 complete, 1942 two of three, 1943 one, 1944 two, 1945 none (8 of 15)
+    // OWNER_SET and SHARED_SET: 1941 complete, 1942 two of three, 1943 one, 1944 two, 1945 none (8 of 15)
     [owner, pick(EARLY, 1941, ''), null], [owner, pick(EARLY, 1941, 'D'), null], [owner, pick(EARLY, 1941, 'S'), null],
     [owner, pick(EARLY, 1942, ''), null], [owner, pick(EARLY, 1942, 'D'), null],
     [owner, pick(EARLY, 1943, ''), null],
@@ -492,6 +511,22 @@ async function installAlias(page, fx) {
   )
 }
 
+// Runs in the page on the next navigation (the target route): opens the actions menu, then Share.
+// On a branch without the Share item the menu just stays open.
+function openShareDialog() {
+  const find = (testId) => window.document.querySelector(`[data-testid="${testId}"]`)
+  const timer = window.setInterval(() => {
+    const item = find('set-editor-share-item')
+    if (item) {
+      window.clearInterval(timer)
+      item.click()
+      return
+    }
+    const trigger = find('set-editor-actions-trigger')
+    if (trigger && trigger.getAttribute('aria-expanded') !== 'true') trigger.click()
+  }, 100)
+}
+
 export async function seed({ page, fixture }) {
   const fx = FIXTURES[fixture]
   if (!fx) throw new Error(`setup hook: unknown fixture "${fixture}"`)
@@ -505,4 +540,5 @@ export async function seed({ page, fixture }) {
   const token = await tokenFor(fx.user)
   await page.evaluate(([key, value]) => window.localStorage.setItem(key, value), [TOKEN_KEY, token])
   await installAlias(page, fx)
+  if (fx.openShare) await page.addInitScript(openShareDialog)
 }

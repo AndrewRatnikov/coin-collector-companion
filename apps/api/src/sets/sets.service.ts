@@ -19,6 +19,7 @@ import type {
   PublicSetsResponse,
   SetMembership,
   SetSourceUpdates,
+  SharedSetProgress,
   SuggestedCanonicalSet,
   UserSetCoinSummary,
   UserSetDetail,
@@ -34,6 +35,7 @@ import type { MeltCoinFields } from '../melt/melt';
 import { PublicCacheService } from '../public-cache/public-cache.service';
 import { buildWantList } from './want-list';
 import { isNotCounted, withoutCirculationOnly } from './counted-coins';
+import { buildSharedProgress, withoutShareProgress } from './shared-progress';
 import { buildChecklistProgress } from './checklist-progress';
 import { CreateSetDto } from './dto/create-set.dto';
 import { UpdateSetDto } from './dto/update-set.dto';
@@ -42,6 +44,9 @@ import { ApplySourceUpdatesDto } from './dto/apply-source-updates.dto';
 import { FindPublicSetsQueryDto } from './dto/find-public-sets-query.dto';
 
 const MAX_LIMIT = 100;
+
+/** One message for "sharing is off" and "no such set", so the answer doesn't tell them apart. */
+const PROGRESS_NOT_FOUND = 'Progress not found';
 
 /** The cache key of an anonymous GET /sets/public: the effective query, in a fixed order. */
 export function publicSetsCacheKey(query: FindPublicSetsQueryDto): string {
@@ -406,8 +411,13 @@ export class SetsService {
 
   async update(userId: string, id: string, dto: UpdateSetDto): Promise<UserSetSummary> {
     // Empty body: 400 before any Prisma call (the DTO allows {}; at least one key is required).
-    if (dto.name === undefined && dto.minGrade === undefined && dto.circulationOnly === undefined) {
-      throw new BadRequestException('Send name, minGrade and/or circulationOnly');
+    if (
+      dto.name === undefined &&
+      dto.minGrade === undefined &&
+      dto.circulationOnly === undefined &&
+      dto.shareProgress === undefined
+    ) {
+      throw new BadRequestException('Send name, minGrade, circulationOnly and/or shareProgress');
     }
     await this.getOwnedSetOrThrow(userId, id);
     const updated = await this.prisma.userSet.update({
@@ -416,9 +426,11 @@ export class SetsService {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.minGrade !== undefined ? { minGrade: dto.minGrade } : {}),
         ...(dto.circulationOnly !== undefined ? { circulationOnly: dto.circulationOnly } : {}),
+        ...(dto.shareProgress !== undefined ? { shareProgress: dto.shareProgress } : {}),
       },
     });
     this.cache.invalidate('user-sets');
+    if (dto.shareProgress !== undefined) this.cache.invalidate('shared-sets');
     return updated;
   }
 
@@ -654,7 +666,10 @@ export class SetsService {
       this.prisma.userSet.count({ where: PUBLIC_ORIGIN_WHERE.blank }),
     ]);
 
-    const items = rows.map(({ _count, ...set }) => ({ ...withoutCirculationOnly(set), coinCount: _count.coins }));
+    const items = rows.map(({ _count, ...set }) => ({
+      ...withoutShareProgress(withoutCirculationOnly(set)),
+      coinCount: _count.coins,
+    }));
     return { items, page, limit, total, counts: { all, checklist, collector, blank } };
   }
 
@@ -678,7 +693,54 @@ export class SetsService {
     if (!set) {
       throw new NotFoundException('Set not found');
     }
-    return withoutCirculationOnly(set);
+    return withoutShareProgress(withoutCirculationOnly(set));
+  }
+
+  /**
+   * The owner's progress on a set whose owner shares it. "Not shared" and "no such set" are the
+   * same 404. Progress is never cached: only the ids of the shared sets are, so a visit to any
+   * other set runs no query. A stale id can't expose anything, because the query below checks
+   * `shareProgress` again on every request.
+   */
+  async getPublicProgress(id: string, cacheable = false): Promise<SharedSetProgress> {
+    if (cacheable && this.cache.enabled) {
+      const sharedIds = await this.cache.rememberPinned('sets:shared-ids', ['shared-sets'], () =>
+        this.querySharedSetIds(),
+      );
+      if (!sharedIds.has(id)) throw new NotFoundException(PROGRESS_NOT_FOUND);
+    }
+
+    // Narrow on purpose: a field that is never loaded can't leak.
+    const set = await this.prisma.userSet.findFirst({
+      where: { id, shareProgress: true },
+      select: {
+        circulationOnly: true,
+        coins: {
+          orderBy: { position: 'asc' },
+          select: {
+            coinId: true,
+            coin: {
+              select: {
+                collectorOnly: true,
+                // Only the set owner's rows, and only whether one exists.
+                ownerships: { where: { user: { userSets: { some: { id } } } }, select: { coinId: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!set) throw new NotFoundException(PROGRESS_NOT_FOUND);
+
+    return buildSharedProgress(
+      set.circulationOnly,
+      set.coins.map(({ coinId, coin }) => ({ coinId, coin, owned: coin.ownerships.length > 0 })),
+    );
+  }
+
+  private async querySharedSetIds(): Promise<ReadonlySet<string>> {
+    const sets = await this.prisma.userSet.findMany({ where: { shareProgress: true }, select: { id: true } });
+    return new Set(sets.map((set) => set.id));
   }
 
   async getGaps(callerId: string, setId: string): Promise<GapViewResponse> {
@@ -689,6 +751,7 @@ export class SetsService {
         userId: true,
         minGrade: true,
         circulationOnly: true,
+        shareProgress: true,
         coins: {
           orderBy: { position: 'asc' },
           select: {
@@ -712,8 +775,9 @@ export class SetsService {
       throw new NotFoundException('Set not found');
     }
 
+    const isOwner = set.userId === callerId;
     const { coins } = await this.withMelt(set);
-    return buildGapView(
+    const view = buildGapView(
       setId,
       set.minGrade,
       coins.map(({ id, position, coin: { ownerships, ...coin } }) => ({
@@ -723,8 +787,9 @@ export class SetsService {
         ownership: ownerships[0] ? gapOwnershipWithDetails(ownerships[0]) : null,
       })),
       // The owner's private setting: anyone else sees every coin counted and no switch.
-      set.userId === callerId ? set.circulationOnly : undefined,
+      isOwner ? set.circulationOnly : undefined,
     );
+    return isOwner ? { ...view, shareProgress: set.shareProgress } : view;
   }
 
   async getCanonicalGaps(callerId: string, checklistId: string): Promise<GapViewResponse> {

@@ -11,8 +11,9 @@ import type { MemoryCacheStats } from './memory-cache';
  * - `user-sets`: the public set list and public set details
  * - `checklists`: the curated (canonical) set list and details, changed only by seed:canonical
  * - `spot-prices`: the latest silver and gold prices
+ * - `shared-sets`: the ids of the sets whose owner shares their progress, never the progress itself
  */
-export type PublicCacheTag = 'coins' | 'user-sets' | 'checklists' | 'spot-prices';
+export type PublicCacheTag = 'coins' | 'user-sets' | 'checklists' | 'spot-prices' | 'shared-sets';
 
 export interface PublicCacheSettings {
   /** false: every read goes to the database, exactly as before the cache (PUBLIC_CACHE=off). */

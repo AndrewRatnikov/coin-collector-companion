@@ -127,6 +127,17 @@ const browseSets = {
   'publicSetDetail.cloneCta': 'Start this set',
   'publicSetDetail.signupCta': 'Start this set, free',
   'publicSetDetail.printButton': 'Print',
+  'publicSetDetail.ownerSectionLabel': 'Owner’s progress',
+  'publicSetDetail.ownerHas': 'The owner has {owned} of {total} coins ({percent}%)',
+  'publicSetDetail.ownerHasOne': 'The owner has {owned} of 1 coin ({percent}%)',
+  'publicSetDetail.ownerNoCounted':
+    'All coins in this set are collector only, so none of them count toward the owner’s progress.',
+  'publicSetDetail.ownerMissingOnly': 'Missing only',
+  'publicSetDetail.ownerNothingMissing': 'The owner isn’t missing any coins in this set.',
+  'publicSetDetail.ownerMissingNotListed':
+    'The coins the owner is missing aren’t in this list yet. Try again later.',
+  'publicSetDetail.youOwnCoin': 'You own it',
+  'publicSetDetail.youMissCoin': 'You don’t own it',
 } satisfies Record<string, string>;
 
 export default browseSets;

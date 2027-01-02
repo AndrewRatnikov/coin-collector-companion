@@ -325,6 +325,9 @@ export interface UserSetSummary {
   // "Circulation coins only": collector-only coins don't count in the owner's numbers. Sent to
   // the owner only, never on public responses. Never copied by a clone.
   circulationOnly?: boolean;
+  // "Show my progress": anyone with the link sees the owner's SharedSetProgress. The switch itself
+  // is sent to the owner only, never on public responses. Never copied by a clone.
+  shareProgress?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -334,6 +337,18 @@ export interface UpdateSetRequest {
   name?: string;
   minGrade?: CoinGrade | null;
   circulationOnly?: boolean; // null is a 400
+  shareProgress?: boolean; // null is a 400
+}
+
+/** One coin of GET /sets/public/:id/progress, about the set's owner. */
+export type SharedCoinStatus = 'owned' | 'missing' | 'notCounted';
+
+/** GET /sets/public/:id/progress: exactly these keys. Never add owner data here. */
+export interface SharedSetProgress {
+  ownedCount: number;
+  totalCount: number; // counted coins only
+  notCountedCount: number;
+  coins: { coinId: string; status: SharedCoinStatus }[]; // set position order
 }
 
 export interface CloneFromRequest {
@@ -699,6 +714,7 @@ export interface GapViewResponse {
   upgradeCount?: number; // only when minGrade is non-null: slots with needsUpgrade === true
   circulationOnly?: boolean; // the owner's own view only (true or false)
   notCountedCount?: number; // slots with notCounted; only when circulationOnly is true (may be 0)
+  shareProgress?: boolean; // the owner's own view only (true or false)
   slots: GapSlot[];
 }
 

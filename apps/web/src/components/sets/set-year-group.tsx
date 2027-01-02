@@ -11,11 +11,21 @@ export interface SetYearGroupProps {
   markAllCount: number;
   /** The Mark all button renders only when this is given and markAllCount > 0. */
   onMarkAll?: () => void;
+  /** Translated template with {owned} and {total}. Default t('setPage.groupOwnedOfTotal'). */
+  summaryTemplate?: string;
   children: ReactNode;
 }
 
 /** One year of a set: the mono year header, "N of M owned", a rule, and the optional Mark all. */
-export function SetYearGroup({ year, ownedCount, totalCount, markAllCount, onMarkAll, children }: SetYearGroupProps) {
+export function SetYearGroup({
+  year,
+  ownedCount,
+  totalCount,
+  markAllCount,
+  onMarkAll,
+  summaryTemplate,
+  children,
+}: SetYearGroupProps) {
   const { t } = useTranslation();
   const yearText = String(year);
 
@@ -33,7 +43,7 @@ export function SetYearGroup({ year, ownedCount, totalCount, markAllCount, onMar
         </h2>
         {totalCount > 0 && (
           <span data-testid="set-year-group-summary" className="font-mono text-[13px] tabular-nums text-neutral-700">
-            {t('setPage.groupOwnedOfTotal')
+            {(summaryTemplate ?? t('setPage.groupOwnedOfTotal'))
               .split('{owned}')
               .join(String(ownedCount))
               .split('{total}')

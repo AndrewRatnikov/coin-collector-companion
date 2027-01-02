@@ -27,4 +27,13 @@ export class UpdateSetDto {
   @ValidateIf((o: UpdateSetDto) => o.circulationOnly !== undefined)
   @IsBoolean()
   circulationOnly?: boolean;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Owner-only switch; true lets anyone with the link see which coins of the set the owner has.',
+  })
+  // Not @IsOptional(): that would let `shareProgress: null` through to a NOT NULL column.
+  @ValidateIf((o: UpdateSetDto) => o.shareProgress !== undefined)
+  @IsBoolean()
+  shareProgress?: boolean;
 }

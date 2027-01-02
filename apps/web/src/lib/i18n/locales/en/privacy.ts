@@ -10,6 +10,8 @@ const privacy = {
     'Want lists you open are saved on your device and removed when you sign out.',
   'privacy.markedCoinsBody':
     'Coins you mark as owned on a want list are kept on your device, under your account, until they are saved: the coin’s id, its label and the time you marked it. That record can stay for a while after the coin is saved, so older saved lists stay correct. It is removed when you sign out or delete your account. If the server ends your session, it stays on the device and unsaved coins are sent after you sign in again with the same account.',
+  'privacy.sharedSetsBody':
+    'Anyone can open a set you build and see its list of coins. Which of those coins you own and which are missing becomes public only if you turn on “Show my progress” for that set. You can turn it off at any time.',
   'privacy.googleHeading': 'Signing in with Google',
   'privacy.googleBody':
     'If you sign in with Google, Google shares your name, your email address and your Google account id with us. We store only the email and the account id.',

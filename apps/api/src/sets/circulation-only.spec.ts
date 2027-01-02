@@ -414,7 +414,9 @@ describe('SetsService.update circulationOnly', () => {
     const attempt = service.update('owner', SET_ID, {});
 
     await expect(attempt).rejects.toThrow(BadRequestException);
-    await expect(service.update('owner', SET_ID, {})).rejects.toThrow('Send name, minGrade and/or circulationOnly');
+    await expect(service.update('owner', SET_ID, {})).rejects.toThrow(
+      'Send name, minGrade, circulationOnly and/or shareProgress',
+    );
   });
 });
 

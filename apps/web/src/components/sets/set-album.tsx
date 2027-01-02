@@ -1,6 +1,6 @@
 'use client';
 
-import type { GapSlot } from '@coin-collector/shared';
+import type { GapSlot, SharedCoinStatus } from '@coin-collector/shared';
 import { CoinCard, type CoinCardStatus } from '@/components/ui/coin-card';
 
 export interface SetAlbumProps {
@@ -19,6 +19,10 @@ export interface SetAlbumProps {
   onSwap: (coinId: string) => void;
   /** true: each card shows an aria-hidden check disc in place of its toggle (no control). Default false. */
   readOnly?: boolean;
+  /** The set owner's shared status by coin id; a coin with no entry gets no owner mark. */
+  ownerStatuses?: ReadonlyMap<string, SharedCoinStatus>;
+  /** Replaces the cards' own owned and missing texts, e.g. "You own it" beside the owner's marks. */
+  viewerLabels?: { owned: string; missing: string };
 }
 
 /**
@@ -36,6 +40,8 @@ export function SetAlbum({
   isSwapped,
   onSwap,
   readOnly = false,
+  ownerStatuses,
+  viewerLabels,
 }: SetAlbumProps) {
   return (
     <ul
@@ -60,6 +66,9 @@ export function SetAlbum({
             onSelect={() => onSelect(slot.coin.id)}
             swapped={isSwapped(slot.coin.id)}
             onSwap={() => onSwap(slot.coin.id)}
+            ownerStatus={ownerStatuses?.get(slot.coin.id)}
+            ownedStatusLabel={viewerLabels?.owned}
+            missingStatusLabel={viewerLabels?.missing}
           />
         </li>
       ))}

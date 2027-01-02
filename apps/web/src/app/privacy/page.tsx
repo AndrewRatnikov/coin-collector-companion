@@ -28,6 +28,9 @@ export default function PrivacyPage() {
         <p data-testid="privacy-marked-coins" className={BODY_CLASSES}>
           {t('privacy.markedCoinsBody')}
         </p>
+        <p data-testid="privacy-shared-sets" className={BODY_CLASSES}>
+          {t('privacy.sharedSetsBody')}
+        </p>
       </section>
 
       <section data-testid="privacy-google" className="flex flex-col gap-3">
