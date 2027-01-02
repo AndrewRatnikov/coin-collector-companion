@@ -9,6 +9,8 @@ import { gradeName, gradeOptionLabel, parseGradeValue } from '@/lib/grades';
 
 export interface SetActionsMenuProps {
   onRename: () => void;
+  /** Opens the Share dialog; the item renders only when given. Focus is on the trigger when it runs. */
+  onShare?: () => void;
   onDelete: () => void;
   onDownloadMissing: () => void;
   printMissingHref: string;
@@ -37,6 +39,20 @@ function RenameIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 10V2.5M5 5.25L8 2.25l3 3M5 7.5H3.5v6h9v-6H11"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -119,6 +135,7 @@ function enabledItems(menu: HTMLElement | null): HTMLElement[] {
 // End move between enabled items (wrapping), Escape closes and refocuses the trigger, Tab closes.
 export function SetActionsMenu({
   onRename,
+  onShare,
   onDelete,
   onDownloadMissing,
   printMissingHref,
@@ -207,6 +224,12 @@ export function SetActionsMenu({
     action();
   }
 
+  function handleShare(open: () => void) {
+    // The item unmounts with the menu, and the dialog returns focus to whatever had it on open.
+    triggerRef.current?.focus();
+    run(open);
+  }
+
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -278,6 +301,19 @@ export function SetActionsMenu({
             <RenameIcon />
             {t('setEditor.renameSet')}
           </button>
+          {onShare && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              data-testid="set-editor-share-item"
+              onClick={() => handleShare(onShare)}
+              className={ITEM_CLASSNAME}
+            >
+              <ShareIcon />
+              {t('setEditor.share')}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

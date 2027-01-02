@@ -67,6 +67,13 @@ export async function updateSetCirculationOnly(id: string, circulationOnly: bool
   });
 }
 
+export async function updateSetShareProgress(id: string, shareProgress: boolean): Promise<UserSetSummary> {
+  return apiFetch<UserSetSummary>(`/sets/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ shareProgress }),
+  });
+}
+
 export async function deleteSet(id: string): Promise<void> {
   return apiFetch<void>(`/sets/${id}`, { method: 'DELETE' });
 }
