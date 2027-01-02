@@ -1150,11 +1150,21 @@ export type GoogleSignInErrorCode = (typeof GOOGLE_SIGN_IN_ERROR_CODES)[number];
 export const DEFAULT_RETURN_TO = '/dashboard';
 export const RETURN_TO_MAX_LENGTH = 512;
 
+// The WHATWG URL, typed here because this package compiles with no DOM and no Node types.
+type UrlLike = { protocol: string; hostname: string; origin: string; pathname: string };
+const UrlConstructor = (globalThis as unknown as { URL: new (input: string, base?: string) => UrlLike }).URL;
+
+/** A fixed origin that return-to values are resolved against; `.invalid` never resolves. */
+const RETURN_TO_BASE = 'https://return-to.invalid';
+
 /**
  * The in-app path to land on after sign-in, or DEFAULT_RETURN_TO. Accepts only a string of at
  * most RETURN_TO_MAX_LENGTH characters that starts with "/", whose second character is not "/"
  * or "\", and that contains no "\", no ASCII control character (0-31, 127) and no whitespace
- * (/\s/). Percent-encoded sequences are not decoded. Used by the API and the web app alike.
+ * (/\s/). Percent-encoded sequences are not decoded. Then the value is resolved against a fixed
+ * dummy origin, the way a browser would: it is rejected when that fails, when the origin changes or
+ * when the normalised path starts with "//" (e.g. "/.//evil.com", "/..//evil.com"). An accepted
+ * value is returned exactly as passed, query and hash included. Used by the API and the web app alike.
  */
 export function sanitizeReturnTo(raw: unknown): string {
   if (typeof raw !== 'string' || raw.length > RETURN_TO_MAX_LENGTH || !raw.startsWith('/')) {
@@ -1170,6 +1180,15 @@ export function sanitizeReturnTo(raw: unknown): string {
     }
   }
   if (/\s/.test(raw)) {
+    return DEFAULT_RETURN_TO;
+  }
+  let url: UrlLike;
+  try {
+    url = new UrlConstructor(raw, RETURN_TO_BASE);
+  } catch {
+    return DEFAULT_RETURN_TO;
+  }
+  if (url.origin !== RETURN_TO_BASE || url.pathname.startsWith('//')) {
     return DEFAULT_RETURN_TO;
   }
   return raw;
@@ -1222,9 +1241,6 @@ export function dataReportMaxYear(now: Date = new Date()): number {
 
 // The shared lib targets ES2022 without DOM or Node types, so URL is reached through globalThis
 // (every runtime that loads this package, Node and the browser, has it).
-type UrlLike = { protocol: string; hostname: string };
-const UrlConstructor = (globalThis as unknown as { URL: new (input: string) => UrlLike }).URL;
-
 /** R6 shape only (no length check): parses with `new URL`, protocol http: or https:, hostname contains a dot. Trims first. */
 export function isDataReportSourceUrl(value: string): boolean {
   const text = value.trim();
