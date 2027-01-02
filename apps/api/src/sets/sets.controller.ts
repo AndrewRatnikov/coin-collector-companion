@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type {
   CanonicalSetDetail,
@@ -8,6 +8,7 @@ import type {
   PublicSetsResponse,
   SetMembership,
   SetSourceUpdates,
+  SharedSetProgress,
   UserSetCoinSummary,
   UserSetDetail,
   UserSetListItem,
@@ -146,8 +147,23 @@ export class SetsController {
     return this.setsService.findPublicById(id, anonymous);
   }
 
+  // The header is written before the handler runs, so the 404 carries it too.
+  @Public()
+  @Get('public/:id/progress')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: "Get the owner's progress on a set, when its owner shares it", security: [] })
+  @ApiOkResponse({ description: 'Totals and one status per coin; 404 when not shared or not found' })
+  getPublicProgress(
+    @Param('id', ParseUUIDPipe) id: string,
+    @AnonymousRequest() anonymous: boolean,
+  ): Promise<SharedSetProgress> {
+    return this.setsService.getPublicProgress(id, anonymous);
+  }
+
   @Patch(':id')
-  @ApiOperation({ summary: 'Rename a set, set its minimum grade and/or count circulation coins only (owner only)' })
+  @ApiOperation({
+    summary: 'Rename a set, set its minimum grade, count circulation coins only and/or share its progress (owner only)',
+  })
   @ApiOkResponse({ description: 'The updated set' })
   update(
     @CurrentUser() user: AuthenticatedUser,
