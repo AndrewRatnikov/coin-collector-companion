@@ -8,6 +8,7 @@ const catalog = {
   'catalog.errorLoading': 'Something went wrong loading the catalog. Please try again.',
   'catalog.emptyMessage': 'No coins found.',
   'catalog.coinCount': '{count} coins',
+  'catalog.coinCountOne': '1 coin',
   'catalog.filtersHeading': 'Filters',
   'catalog.filtersButton': 'Filters · {count}',
   'catalog.clearAll': 'Clear all',

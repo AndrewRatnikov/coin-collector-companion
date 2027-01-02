@@ -10,6 +10,7 @@ const catalog: Record<keyof typeof enCatalog, string> = {
   'catalog.errorLoading': 'Algo salió mal al cargar el catálogo. Inténtalo de nuevo.',
   'catalog.emptyMessage': 'No se encontraron monedas.',
   'catalog.coinCount': '{count} monedas',
+  'catalog.coinCountOne': '1 moneda',
   'catalog.filtersHeading': 'Filtros',
   'catalog.filtersButton': 'Filtros · {count}',
   'catalog.clearAll': 'Borrar todo',

@@ -15,6 +15,9 @@ import type { AnalyticsEvents } from '@/lib/analytics';
 
 export const CATALOG_PAGE_SIZE = 20;
 
+/** The longest catalog search text, like the API's `name` cap (and quick add's). */
+export const CATALOG_NAME_MAX_LENGTH = 100;
+
 export interface CatalogViewState {
   country: string; // '' = all countries
   denominations: string[]; // [] = any
@@ -73,7 +76,7 @@ export function parseCatalogSearchParams(params: {
   const state: CatalogViewState = {
     country: (params.get('country') ?? '').trim(),
     denominations,
-    name: (params.get('name') ?? '').trim(),
+    name: (params.get('name') ?? '').trim().slice(0, CATALOG_NAME_MAX_LENGTH).trim(),
     keyDateOnly: params.get('keyDateOnly') === 'true',
     hideOwned: params.get('hideOwned') === 'true',
     sort: isCatalogSort(sort) ? sort : DEFAULT_CATALOG_SORT,
