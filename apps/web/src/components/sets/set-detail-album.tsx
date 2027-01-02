@@ -84,6 +84,7 @@ export function SetDetailAlbum({ coins, viewerSlots, testId, owner = null }: Set
             onSwap={coinSwap.toggle}
             ownerStatuses={owner?.statuses}
             viewerLabels={viewerLabels}
+            collectorTitles
           />
         </SetYearGroup>
       ))}
